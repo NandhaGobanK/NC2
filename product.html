@@ -1,0 +1,1891 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Product Details — Neydhal Clothing</title>
+    <meta
+      name="description"
+      content="Explore full product details, fabric specifications, sizing, availability, and place orders online at Neydhal Clothing."
+    />
+    <meta property="og:title" content="Product Details — Neydhal Clothing" />
+    <meta
+      property="og:description"
+      content="Discover handloom sarees and tailored silk blouses with detailed specifications at Neydhal Clothing."
+    />
+    <meta property="og:type" content="website" />
+
+    <!-- Google Fonts: Playfair Display & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- FontAwesome Icons CDN -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              ivory: '#FAF7FC',
+              sand: '#F3ECF8',
+              stonewarm: '#E2D6EC',
+              rosewood: {
+                DEFAULT: '#431067',
+                dark: '#2F094B',
+                light: '#5D1B8C',
+              },
+              gold: {
+                DEFAULT: '#B8863B',
+                soft: '#E3C17D',
+                muted: '#F5EFFA',
+              },
+            },
+            fontFamily: {
+              serif: ['"Playfair Display"', 'Georgia', 'serif'],
+              sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            },
+          },
+        },
+      };
+    </script>
+
+    <!-- Supabase JS Client v2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+      body {
+        background-color: #FAF7FC;
+        color: #1B1224;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .font-display {
+        font-family: 'Playfair Display', Georgia, serif;
+      }
+
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .text-balance {
+        text-wrap: balance;
+      }
+
+      @keyframes notice-marquee {
+        0% {
+          transform: translateX(0);
+        }
+        100% {
+          transform: translateX(-50%);
+        }
+      }
+
+      .notice-marquee-track {
+        display: flex;
+        width: max-content;
+        animation: notice-marquee 30s linear infinite;
+      }
+
+      .notice-marquee-track:hover {
+        animation-play-state: paused;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+  </head>
+
+  <body class="min-h-screen flex flex-col selection:bg-[#431067] selection:text-white">
+    <!-- Top Bar Navigation -->
+    <header class="sticky top-0 z-40 bg-[#431067]/95 backdrop-blur-md border-b border-[#5D1B8C] text-white">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+        <!-- Zone 1: Logo + Brand Wordmark -->
+        <a
+          href="index.html"
+          class="inline-flex items-center gap-2.5 font-display text-xl sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
+        >
+          <img
+            src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
+            alt="Neydhal Clothing logo"
+            class="w-9 h-9 rounded-full bg-white p-0.5 object-contain shrink-0 shadow-sm"
+          />
+          <span>Neydhal Clothing</span>
+        </a>
+
+        <!-- Zone 2: Clean Single-Line Nav Links -->
+        <nav aria-label="Primary Navigation" class="hidden md:flex items-center gap-7 text-sm font-medium text-white/85">
+          <a
+            href="index.html"
+            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            Categories
+          </a>
+          <a
+            href="collection.html"
+            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            Collection
+          </a>
+          <a
+            href="collection.html#sizing"
+            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            Size Guide
+          </a>
+        </nav>
+
+        <!-- Zone 3: Shopping Bag -->
+        <div class="flex items-center shrink-0">
+          <button
+            id="open-bag-btn"
+            type="button"
+            aria-label="Open Shopping Bag"
+            class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg border border-gold-soft/60 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft focus-visible:ring-offset-2 focus-visible:ring-offset-[#431067]"
+          >
+            <i class="fa-solid fa-bag-shopping text-[#431067] text-xs" aria-hidden="true"></i>
+            <span>Bag (<span id="header-bag-count" class="tabular-nums">0</span>)</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <!-- Running Notice Board -->
+      <section
+        id="running-notice-board"
+        aria-label="Store Notice Board"
+        class="border-b border-[#5D1B8C] bg-[#431067] text-white"
+      >
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center gap-3">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#561883] border border-gold-soft/40 text-[11px] font-bold uppercase tracking-[0.14em] text-gold-soft whitespace-nowrap shrink-0">
+            <i class="fa-solid fa-bullhorn text-[10px]" aria-hidden="true"></i>
+            <span>Notice</span>
+          </span>
+
+          <div class="flex-1 min-w-0 overflow-hidden" role="region" aria-label="Running Announcements">
+            <div id="notice-marquee-track" class="notice-marquee-track text-xs sm:text-sm font-medium text-white/95">
+              <div class="flex items-center gap-8 pr-8 whitespace-nowrap">
+                <span>Welcome to Neydhal Clothing: Explore Saree &amp; Blouse Categories or search directly by SKU Code</span>
+                <span class="text-gold-soft" aria-hidden="true">✦</span>
+              </div>
+              <div class="flex items-center gap-8 pr-8 whitespace-nowrap" aria-hidden="true">
+                <span>Welcome to Neydhal Clothing: Explore Saree &amp; Blouse Categories or search directly by SKU Code</span>
+                <span class="text-gold-soft">✦</span>
+              </div>
+            </div>
+          </div>
+
+          <button
+            id="close-notice-btn"
+            type="button"
+            aria-label="Close notice board"
+            title="Close notice"
+            class="w-7 h-7 rounded-md flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- Breadcrumb & Back Strip -->
+      <section class="border-b border-stonewarm bg-sand/50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-stone-600 flex-wrap">
+            <a href="index.html" class="hover:text-[#431067] font-medium transition-colors">Categories Home</a>
+            <i class="fa-solid fa-chevron-right text-[9px] text-gold" aria-hidden="true"></i>
+            <a id="breadcrumb-type-link" href="collection.html" class="hover:text-[#431067] font-medium transition-colors">Collection</a>
+            <i class="fa-solid fa-chevron-right text-[9px] text-gold" aria-hidden="true"></i>
+            <a id="breadcrumb-category-link" href="products.html" class="hover:text-[#431067] font-medium transition-colors">Category</a>
+            <i class="fa-solid fa-chevron-right text-[9px] text-gold" aria-hidden="true"></i>
+            <span id="breadcrumb-product-title" class="text-[#431067] font-semibold truncate max-w-[220px] sm:max-w-md">Product Details</span>
+          </nav>
+
+          <a
+            id="back-navigation-btn"
+            href="collection.html"
+            class="inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0"
+          >
+            <i class="fa-solid fa-arrow-left text-[11px]" aria-hidden="true"></i>
+            <span>Back</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Main Product Details Content -->
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">
+        <div id="product-detail-container"></div>
+
+        <!-- Product Not Found State -->
+        <div id="product-not-found" class="hidden text-center py-16 px-6 bg-white border border-stonewarm rounded-2xl shadow-sm">
+          <div class="w-14 h-14 rounded-full bg-sand text-[#431067] mx-auto flex items-center justify-center mb-4">
+            <i class="fa-solid fa-vest-patches text-xl" aria-hidden="true"></i>
+          </div>
+          <h1 class="font-display text-2xl font-semibold text-stone-900">Product not found</h1>
+          <p class="mt-2 text-sm text-stone-600 max-w-md mx-auto">
+            This item may have been updated or removed from the catalog. Explore our current collections below.
+          </p>
+          <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <a
+              href="index.html"
+              class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors"
+            >
+              Browse Categories
+            </a>
+            <a
+              href="collection.html"
+              class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-[#431067]/25 rounded-lg transition-colors"
+            >
+              View Full Collection
+            </a>
+          </div>
+        </div>
+
+        <!-- Related Items in Same Collection -->
+        <section id="related-products-section" class="hidden space-y-5 pt-6 border-t border-stonewarm">
+          <div class="flex items-baseline justify-between gap-4">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#431067]">More from this Collection</p>
+              <h2 id="related-section-title" class="font-display text-xl sm:text-2xl font-semibold text-stone-900 mt-0.5">
+                Similar Pieces
+              </h2>
+            </div>
+            <a
+              id="related-view-all-link"
+              href="collection.html"
+              class="text-xs font-semibold text-[#431067] hover:underline underline-offset-4 whitespace-nowrap shrink-0"
+            >
+              View Category →
+            </a>
+          </div>
+          <div id="related-products-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6"></div>
+        </section>
+      </section>
+    </main>
+
+    <!-- Quiet Editorial Footer -->
+    <footer class="border-t border-[#5D1B8C] bg-[#431067] text-ivory">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">
+          <div class="inline-flex items-center gap-2">
+            <img
+              src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
+              alt="Neydhal Clothing logo"
+              class="w-7 h-7 rounded-full bg-white p-0.5 object-contain shrink-0"
+            />
+            <span class="font-display text-lg font-semibold text-white">Neydhal Clothing</span>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-5 text-xs text-ivory/85">
+          <a href="index.html" class="hover:text-white transition-colors">Categories</a>
+          <a href="collection.html" class="hover:text-white transition-colors">Collection</a>
+          <a href="collection.html#sizing" class="hover:text-white transition-colors">Size Guide</a>
+          <span id="footer-whatsapp-display" class="tabular-nums">WhatsApp Concierge Active</span>
+          <a
+            href="admin.html"
+            class="text-gold-soft hover:text-white underline underline-offset-4 transition-colors"
+          >
+            Admin Inventory
+          </a>
+          <button
+            type="button"
+            aria-label="Scroll back to top"
+            class="back-to-top-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-arrow-up text-[11px]" aria-hidden="true"></i>
+            <span>Back to Top</span>
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Slide-Over Shopping Bag Drawer -->
+    <div
+      id="bag-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="bag-drawer-title"
+      class="hidden fixed inset-0 z-50 justify-end bg-stone-950/55 backdrop-blur-sm"
+    >
+      <div class="w-full max-w-md h-full bg-ivory border-l border-stonewarm shadow-2xl flex flex-col">
+        <div class="px-5 py-4 bg-[#431067] text-white flex items-center justify-between gap-4 shrink-0">
+          <div>
+            <h2 id="bag-drawer-title" class="font-display text-xl font-semibold">Shopping Bag</h2>
+            <p id="bag-drawer-subtitle" class="text-xs text-ivory/80 mt-0.5 tabular-nums">0 items selected</p>
+          </div>
+          <button
+            id="close-bag-btn"
+            type="button"
+            aria-label="Close Shopping Bag"
+            class="w-9 h-9 rounded-lg flex items-center justify-center text-white/85 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div id="bag-items-container" class="flex-1 overflow-y-auto p-5 space-y-3">
+          <div id="bag-empty-state" class="text-center py-16 px-4">
+            <div class="w-12 h-12 rounded-full bg-sand text-[#431067] mx-auto flex items-center justify-center mb-3">
+              <i class="fa-solid fa-bag-shopping text-lg" aria-hidden="true"></i>
+            </div>
+            <h3 class="font-display text-lg font-semibold text-stone-900">Your bag is empty</h3>
+            <p class="mt-1 text-xs text-stone-600 max-w-xs mx-auto">
+              Add sarees and blouses across sizes to place one combined bulk order.
+            </p>
+          </div>
+          <div id="bag-items-list" class="space-y-3"></div>
+        </div>
+
+        <div id="bag-footer" class="hidden border-t border-stonewarm bg-white p-5 space-y-4 shrink-0">
+          <div class="space-y-1.5 text-sm">
+            <div id="bag-savings-row" class="hidden items-center justify-between text-xs font-medium text-[#431067] tabular-nums">
+              <span>Discount Savings</span>
+              <span id="bag-savings-amount">-₹0</span>
+            </div>
+            <div class="flex items-center justify-between font-semibold text-stone-900 text-base tabular-nums">
+              <span>Bulk Order Total</span>
+              <span id="bag-subtotal-amount" class="text-lg font-bold text-[#431067]">₹0</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <button
+              id="clear-bag-btn"
+              type="button"
+              class="px-3.5 py-2.5 text-xs font-medium text-stone-700 bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap shrink-0"
+            >
+              Clear Bag
+            </button>
+            <button
+              id="place-bag-order-btn"
+              type="button"
+              class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white shadow-sm transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2"
+            >
+              <i class="fa-solid fa-bag-shopping text-sm text-gold-soft" aria-hidden="true"></i>
+              <span>Place Order</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Upward Navigation Button -->
+    <button
+      id="floating-back-to-top-btn"
+      type="button"
+      aria-label="Scroll back to top"
+      title="Back to Top"
+      class="back-to-top-btn fixed bottom-5 right-5 z-40 w-11 h-11 rounded-full bg-[#431067] hover:bg-[#2F094B] text-white border border-gold-soft/60 shadow-lg flex items-center justify-center opacity-0 pointer-events-none translate-y-2 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+    >
+      <i class="fa-solid fa-arrow-up text-sm" aria-hidden="true"></i>
+    </button>
+
+    <!-- Toast Notification -->
+    <div
+      id="toast-banner"
+      role="status"
+      aria-live="polite"
+      class="pointer-events-none fixed bottom-20 right-5 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-[#431067] text-white text-sm px-4 py-2.5 rounded-lg shadow-lg border border-gold-soft/40 flex items-center gap-2.5"
+    >
+      <i class="fa-solid fa-circle-check text-gold-soft" aria-hidden="true"></i>
+      <span id="toast-message">Updated</span>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        const SUPABASE_URL = '';
+        const SUPABASE_ANON_KEY = '';
+
+        const STORAGE_KEYS = {
+          PRODUCTS: 'ananta_couture_products_v3',
+          NOTICES: 'ananta_couture_notices_v1',
+          BAG: 'ananta_couture_bag_v1',
+          PENDING_CHECKOUT: 'ananta_couture_pending_checkout_v1',
+          WHATSAPP: 'ananta_couture_whatsapp_v1',
+          SB_URL: 'ananta_couture_sb_url_v1',
+          SB_KEY: 'ananta_couture_sb_key_v1',
+        };
+
+        const SYNC_CHANNEL_NAME = 'ananta_couture_sync';
+        const DEFAULT_WHATSAPP_NUMBER = '919876543210';
+        const VALID_OPTIONS = ['S', 'M', 'L', 'XL', 'XXL', 'Standard'];
+        const DEFAULT_CATEGORIES = {
+          saree: ['Kanjivaram Silks', 'Banarasi Silks', 'Organza & Festive', 'Paithani Heritage'],
+          blouse: [
+            'Bridal & Maggam',
+            'Banarasi Brocade',
+            'Chikankari & Threadwork',
+            'Tussar & Mirror Work',
+            'Velvet & Partywear',
+          ],
+        };
+        const DEFAULT_NOTICES = [
+          'Welcome to Neydhal Clothing: Explore Saree & Blouse Categories or search directly by SKU Code',
+          'Live Per-Size Stock & Size Pricing Updates on Every Blouse & Saree',
+          '2-Inch Internal Seam Allowance on All Ready-to-Wear Blouses',
+          'Add multiple Sarees & Blouses to your Bag & Place Bulk Orders Easily',
+          'Pan-India Dispatch within 48 Hours',
+        ];
+        const syncChannel = 'BroadcastChannel' in window ? new BroadcastChannel(SYNC_CHANNEL_NAME) : null;
+
+        function createTextileSvgUri(bgHex, motifHex, borderHex, label) {
+          const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+            <defs>
+              <pattern id="weave" width="24" height="24" patternUnits="userSpaceOnUse">
+                <path d="M0 12 H24 M12 0 V24" stroke="${motifHex}" stroke-opacity="0.16" stroke-width="1"/>
+              </pattern>
+            </defs>
+            <rect width="800" height="600" fill="${bgHex}"/>
+            <rect width="800" height="600" fill="url(#weave)"/>
+            <rect x="34" y="34" width="732" height="532" fill="none" stroke="${borderHex}" stroke-width="2" stroke-opacity="0.7"/>
+            <rect x="46" y="46" width="708" height="508" fill="none" stroke="${borderHex}" stroke-width="1" stroke-dasharray="6 6" stroke-opacity="0.5"/>
+            <g transform="translate(400 280)" fill="none" stroke="${motifHex}" stroke-width="2.2">
+              <circle cx="0" cy="0" r="88" stroke-opacity="0.55"/>
+              <circle cx="0" cy="0" r="64" stroke-opacity="0.85"/>
+              <path d="M0,-54 C18,-26 18,26 0,54 C-18,26 -18,-26 0,-54 Z" fill="${motifHex}" fill-opacity="0.18"/>
+              <path d="M-54,0 C-26,-18 26,-18 54,0 C26,18 -26,18 -54,0 Z" fill="${motifHex}" fill-opacity="0.18"/>
+              <circle cx="0" cy="0" r="10" fill="${borderHex}"/>
+            </g>
+            <text x="400" y="438" text-anchor="middle" fill="${borderHex}" font-family="Georgia, serif" font-size="24" letter-spacing="4">${label}</text>
+          </svg>`;
+          return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+        }
+
+        const INITIAL_MOCK_PRODUCTS = [
+          {
+            id: 'saree-1',
+            sku: 'NC-SAR-101',
+            category: 'saree',
+            subcategory: 'Kanjivaram Silks',
+            title: 'Royal Plum Kanjivaram Silk Saree',
+            fabric: 'Pure Kanjivaram Silk · Zari Border',
+            price: 14500,
+            discount_price: 12760,
+            sizes: ['Standard'],
+            size_stock: { Standard: 6 },
+            image_url: '/src/assets/images/saree_kanjivaram_plum_gold_1796205997384.jpg',
+          },
+          {
+            id: 'blouse-1',
+            sku: 'NC-BLS-201',
+            category: 'blouse',
+            subcategory: 'Bridal & Maggam',
+            title: 'Kanjivaram Silk Embroidery Blouse',
+            fabric: 'Kanjivaram Silk · Maggam Work',
+            price: 4950,
+            discount_price: 4200,
+            sizes: ['S', 'M', 'L', 'XL'],
+            size_stock: { S: 2, M: 5, L: 1, XL: 0 },
+            image_url: '/src/assets/images/blouse_kanjivaram_burgundy_1796205349803.jpg',
+          },
+          {
+            id: 'saree-2',
+            sku: 'NC-SAR-102',
+            category: 'saree',
+            subcategory: 'Banarasi Silks',
+            title: 'Crimson Banarasi Katan Silk Saree',
+            fabric: 'Banarasi Katan · Floral Jaal',
+            price: 14500,
+            discount_price: null,
+            sizes: ['Standard'],
+            size_stock: { Standard: 3 },
+            image_url: '/src/assets/images/saree_banarasi_crimson_1796205997451.jpg',
+          },
+          {
+            id: 'blouse-2',
+            sku: 'NC-BLS-202',
+            category: 'blouse',
+            subcategory: 'Banarasi Brocade',
+            title: 'Emerald Banarasi Brocade Blouse',
+            fabric: 'Banarasi Silk · Gold Butti',
+            price: 4200,
+            discount_price: 3570,
+            sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+            size_stock: { S: 1, M: 3, L: 4, XL: 2, XXL: 0 },
+            image_url: '/src/assets/images/blouse_banarasi_emerald_1796205350580.jpg',
+          },
+          {
+            id: 'saree-3',
+            sku: 'NC-SAR-103',
+            category: 'saree',
+            subcategory: 'Organza & Festive',
+            title: 'Champagne Zari Organza Saree',
+            fabric: 'Silk Organza · Pearl Border',
+            price: 9800,
+            discount_price: 8330,
+            sizes: ['Standard'],
+            size_stock: { Standard: 6 },
+            image_url: '/src/assets/images/saree_pastel_organza_1796205997567.jpg',
+          },
+          {
+            id: 'blouse-3',
+            sku: 'NC-BLS-203',
+            category: 'blouse',
+            subcategory: 'Chikankari & Threadwork',
+            title: 'Ivory Pearl Chikankari Blouse',
+            fabric: 'Raw Silk · Lucknowi Threadwork',
+            price: 3450,
+            discount_price: null,
+            sizes: ['S', 'M', 'L'],
+            size_stock: { S: 2, M: 0, L: 3 },
+            image_url: '/src/assets/images/blouse_ivory_chikankari_1796205352125.jpg',
+          },
+          {
+            id: 'blouse-4',
+            sku: 'NC-BLS-204',
+            category: 'blouse',
+            subcategory: 'Tussar & Mirror Work',
+            title: 'Mustard Tussar Mirror-Work Blouse',
+            fabric: 'Tussar Silk · Kutch Craft',
+            price: 3400,
+            discount_price: 2890,
+            sizes: ['M', 'L', 'XL', 'XXL'],
+            size_stock: { M: 4, L: 2, XL: 3, XXL: 1 },
+            image_url: '/src/assets/images/blouse_mustard_tussar_1796205352383.jpg',
+          },
+          {
+            id: 'saree-4',
+            sku: 'NC-SAR-104',
+            category: 'saree',
+            subcategory: 'Paithani Heritage',
+            title: 'Handloom Paithani Lotus Silk Saree',
+            fabric: 'Paithani Silk · Woven Pallu',
+            price: 16200,
+            discount_price: null,
+            sizes: ['Standard'],
+            size_stock: { Standard: 0 },
+            image_url: createTextileSvgUri('#431067', '#E3C17D', '#F3D8A4', 'PAITHANI SAREE'),
+          },
+          {
+            id: 'blouse-5',
+            sku: 'NC-BLS-205',
+            category: 'blouse',
+            subcategory: 'Velvet & Partywear',
+            title: 'Midnight Velvet Zardozi Blouse',
+            fabric: 'Silk Velvet · Antique Zardozi',
+            price: 4800,
+            discount_price: null,
+            sizes: ['S', 'M', 'L', 'XL'],
+            size_stock: { S: 0, M: 0, L: 0, XL: 0 },
+            image_url: '/src/assets/images/blouse_midnight_velvet_1796205352684.jpg',
+          },
+          {
+            id: 'blouse-6',
+            sku: 'NC-BLS-206',
+            category: 'blouse',
+            subcategory: 'Bridal & Maggam',
+            title: 'Rosewood Bridal Zari Atelier Blouse',
+            fabric: 'Kanjivaram Silk · Bridal Edit',
+            price: 6200,
+            discount_price: 4960,
+            discount_percent: 20,
+            sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+            size_stock: { S: 1, M: 2, L: 2, XL: 1, XXL: 1 },
+            size_prices: { S: 5800, M: 6200, L: 6500, XL: 6800, XXL: 7100 },
+            image_url: '/src/assets/images/hero_saree_blouse_atelier_1796205351330.jpg',
+          },
+          {
+            id: 'blouse-7',
+            sku: 'NC-BLS-207',
+            category: 'blouse',
+            subcategory: 'Banarasi Brocade',
+            title: 'Temple Border Paithani Silk Blouse',
+            fabric: 'Paithani Silk · Handloom Weave',
+            price: 3950,
+            discount_price: null,
+            sizes: ['S', 'M', 'L', 'XL'],
+            size_stock: { S: 2, M: 3, L: 1, XL: 2 },
+            image_url: createTextileSvgUri('#431067', '#E3C17D', '#F3D8A4', 'PAITHANI BLOUSE'),
+          },
+          {
+            id: 'blouse-8',
+            sku: 'NC-BLS-208',
+            category: 'blouse',
+            subcategory: 'Velvet & Partywear',
+            title: 'Royal Plum Organza Sequined Blouse',
+            fabric: 'Silk Organza · Tonal Sequins',
+            price: 2650,
+            discount_price: null,
+            sizes: ['M', 'L', 'XL'],
+            size_stock: { M: 0, L: 0, XL: 0 },
+            image_url: createTextileSvgUri('#2F094B', '#C9A25D', '#E8D1A7', 'SILK ORGANZA'),
+          },
+        ];
+
+        const state = {
+          products: [],
+          bag: [],
+          productId: '',
+          productSku: '',
+          selectedSize: '',
+          selectedQty: 1,
+          returnUrl: '',
+          whatsappNumber: DEFAULT_WHATSAPP_NUMBER,
+          supabaseClient: null,
+          isSupabaseActive: false,
+        };
+
+        const els = {
+          breadcrumbTypeLink: document.getElementById('breadcrumb-type-link'),
+          breadcrumbCategoryLink: document.getElementById('breadcrumb-category-link'),
+          breadcrumbProductTitle: document.getElementById('breadcrumb-product-title'),
+          backNavigationBtn: document.getElementById('back-navigation-btn'),
+          productDetailContainer: document.getElementById('product-detail-container'),
+          productNotFound: document.getElementById('product-not-found'),
+          relatedProductsSection: document.getElementById('related-products-section'),
+          relatedSectionTitle: document.getElementById('related-section-title'),
+          relatedViewAllLink: document.getElementById('related-view-all-link'),
+          relatedProductsGrid: document.getElementById('related-products-grid'),
+          footerWhatsappDisplay: document.getElementById('footer-whatsapp-display'),
+          openBagBtn: document.getElementById('open-bag-btn'),
+          headerBagCount: document.getElementById('header-bag-count'),
+          bagDrawer: document.getElementById('bag-drawer'),
+          closeBagBtn: document.getElementById('close-bag-btn'),
+          bagDrawerSubtitle: document.getElementById('bag-drawer-subtitle'),
+          bagEmptyState: document.getElementById('bag-empty-state'),
+          bagItemsList: document.getElementById('bag-items-list'),
+          bagFooter: document.getElementById('bag-footer'),
+          bagSavingsRow: document.getElementById('bag-savings-row'),
+          bagSavingsAmount: document.getElementById('bag-savings-amount'),
+          bagSubtotalAmount: document.getElementById('bag-subtotal-amount'),
+          clearBagBtn: document.getElementById('clear-bag-btn'),
+          placeBagOrderBtn: document.getElementById('place-bag-order-btn'),
+          runningNoticeBoard: document.getElementById('running-notice-board'),
+          noticeMarqueeTrack: document.getElementById('notice-marquee-track'),
+          closeNoticeBtn: document.getElementById('close-notice-btn'),
+          toastBanner: document.getElementById('toast-banner'),
+          toastMessage: document.getElementById('toast-message'),
+        };
+
+        function escapeHtml(value) {
+          const div = document.createElement('div');
+          div.textContent = value == null ? '' : String(value);
+          return div.innerHTML;
+        }
+
+        function formatInr(amount) {
+          const num = Number(amount);
+          if (!Number.isFinite(num) || num <= 0) return '0';
+          return num.toLocaleString('en-IN');
+        }
+
+        function sanitizePhone(phone) {
+          const digits = String(phone || '').replace(/\D/g, '');
+          return digits || DEFAULT_WHATSAPP_NUMBER;
+        }
+
+        let toastTimer = null;
+        function showToast(message) {
+          if (!els.toastBanner || !els.toastMessage) return;
+          els.toastMessage.textContent = message;
+          els.toastBanner.classList.remove('translate-y-4', 'opacity-0');
+          els.toastBanner.classList.add('translate-y-0', 'opacity-100');
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            els.toastBanner.classList.add('translate-y-4', 'opacity-0');
+            els.toastBanner.classList.remove('translate-y-0', 'opacity-100');
+          }, 2600);
+        }
+
+        function normalizeCategory(rawCat, title) {
+          const cat = String(rawCat || '').trim().toLowerCase();
+          if (cat === 'saree' || cat === 'sarees') return 'saree';
+          if (cat === 'blouse' || cat === 'blouses') return 'blouse';
+          if (String(title || '').toLowerCase().includes('saree') && !String(title || '').toLowerCase().includes('blouse')) {
+            return 'saree';
+          }
+          return 'blouse';
+        }
+
+        function normalizeSizes(rawSizes, category) {
+          if (category === 'saree') return ['Standard'];
+          const fallback = ['S', 'M', 'L', 'XL'];
+          const matchOption = (val) => {
+            const clean = String(val || '').trim();
+            const found = VALID_OPTIONS.find((opt) => opt.toLowerCase() === clean.toLowerCase());
+            return found || clean;
+          };
+          if (Array.isArray(rawSizes)) {
+            const valid = rawSizes.map(matchOption).filter(Boolean);
+            return valid.length > 0 ? valid : fallback;
+          }
+          if (typeof rawSizes === 'string') {
+            try {
+              const parsed = JSON.parse(rawSizes);
+              if (Array.isArray(parsed)) return normalizeSizes(parsed, category);
+            } catch (_) {
+              const split = rawSizes.split(',').map(matchOption).filter(Boolean);
+              if (split.length > 0) return split;
+            }
+          }
+          return fallback;
+        }
+
+        function normalizeSizeStock(rawSizeStock, sizes, fallbackTotal, category) {
+          const result = {};
+          let parsedMap = rawSizeStock;
+          if (typeof rawSizeStock === 'string') {
+            try {
+              parsedMap = JSON.parse(rawSizeStock);
+            } catch (_) {
+              parsedMap = null;
+            }
+          }
+          if (category === 'saree') {
+            if (parsedMap && typeof parsedMap === 'object' && !Array.isArray(parsedMap)) {
+              if (parsedMap.Standard !== undefined && Number.isFinite(parseInt(parsedMap.Standard, 10))) {
+                return { Standard: Math.max(0, parseInt(parsedMap.Standard, 10) || 0) };
+              }
+              const summed = Object.values(parsedMap).reduce((sum, v) => {
+                const n = parseInt(v, 10);
+                return sum + (Number.isFinite(n) && n > 0 ? n : 0);
+              }, 0);
+              return { Standard: summed };
+            }
+            return { Standard: Math.max(0, parseInt(fallbackTotal, 10) || 0) };
+          }
+          if (parsedMap && typeof parsedMap === 'object' && !Array.isArray(parsedMap)) {
+            sizes.forEach((sz) => {
+              const val = parseInt(parsedMap[sz], 10);
+              result[sz] = Number.isFinite(val) && val >= 0 ? val : 0;
+            });
+            return result;
+          }
+          const total = Math.max(0, parseInt(fallbackTotal, 10) || 0);
+          sizes.forEach((sz, idx) => {
+            result[sz] = idx === 0 ? total : 0;
+          });
+          return result;
+        }
+
+        function normalizeSizePrices(rawSizePrices, sizes) {
+          const result = {};
+          let parsedMap = rawSizePrices;
+          if (typeof rawSizePrices === 'string') {
+            try {
+              parsedMap = JSON.parse(rawSizePrices);
+            } catch (_) {
+              parsedMap = null;
+            }
+          }
+          if (parsedMap && typeof parsedMap === 'object' && !Array.isArray(parsedMap)) {
+            sizes.forEach((sz) => {
+              const val = Number(parsedMap[sz]);
+              if (Number.isFinite(val) && val > 0) {
+                result[sz] = Math.round(val);
+              }
+            });
+          }
+          return result;
+        }
+
+        function calcDiscountPercent(price, discountPrice) {
+          if (!discountPrice || discountPrice <= 0 || discountPrice >= price || price <= 0) return 0;
+          return Math.round(((price - discountPrice) / price) * 100);
+        }
+
+        function inferSubcategory(category, title, fabric) {
+          const text = `${title || ''} ${fabric || ''}`.toLowerCase();
+          if (category === 'saree') {
+            if (text.includes('kanjivaram')) return 'Kanjivaram Silks';
+            if (text.includes('banarasi')) return 'Banarasi Silks';
+            if (text.includes('organza')) return 'Organza & Festive';
+            if (text.includes('paithani')) return 'Paithani Heritage';
+            return DEFAULT_CATEGORIES.saree[0];
+          }
+          if (text.includes('maggam') || text.includes('bridal')) return 'Bridal & Maggam';
+          if (text.includes('banarasi') || text.includes('brocade') || text.includes('paithani')) return 'Banarasi Brocade';
+          if (text.includes('chikankari')) return 'Chikankari & Threadwork';
+          if (text.includes('tussar') || text.includes('mirror')) return 'Tussar & Mirror Work';
+          if (text.includes('velvet') || text.includes('sequin') || text.includes('organza')) return 'Velvet & Partywear';
+          return DEFAULT_CATEGORIES.blouse[0];
+        }
+
+        function generateFallbackSku(id, category) {
+          const match = String(id || '').match(/(\d+)/);
+          const num = match ? parseInt(match[1], 10) : Math.floor(100 + Math.random() * 900);
+          if (category === 'saree') return `NC-SAR-${100 + num}`;
+          return `NC-BLS-${200 + num}`;
+        }
+
+        function normalizeProduct(raw) {
+          const category = normalizeCategory(raw.category, raw.title);
+          const subcategory = String(raw.subcategory || '').trim() || inferSubcategory(category, raw.title, raw.fabric);
+          const id = String(raw.id || category + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
+          const sku = String(raw.sku || '').trim().toUpperCase() || generateFallbackSku(id, category);
+          const sizes = normalizeSizes(raw.sizes, category);
+          const size_stock = normalizeSizeStock(raw.size_stock, sizes, raw.stock_quantity, category);
+          const size_prices = category === 'blouse' ? normalizeSizePrices(raw.size_prices, sizes) : {};
+          const stock_quantity = sizes.reduce((sum, sz) => sum + (size_stock[sz] || 0), 0);
+
+          const price = Math.max(0, Number(raw.price) || 0);
+          const rawDiscount = raw.discount_price !== undefined && raw.discount_price !== null && raw.discount_price !== ''
+            ? Number(raw.discount_price)
+            : null;
+          const discount_price =
+            rawDiscount !== null && Number.isFinite(rawDiscount) && rawDiscount > 0 && rawDiscount < price
+              ? Math.round(rawDiscount)
+              : null;
+          const rawPct = raw.discount_percent !== undefined && raw.discount_percent !== null && raw.discount_percent !== ''
+            ? Math.round(Number(raw.discount_percent))
+            : 0;
+          const discount_percent = discount_price
+            ? (rawPct > 0 && rawPct < 100 ? rawPct : calcDiscountPercent(price, discount_price))
+            : (rawPct > 0 && rawPct < 100 ? rawPct : 0);
+
+          return {
+            id,
+            sku,
+            category,
+            subcategory,
+            title: String(raw.title || (category === 'saree' ? 'Untitled Handloom Saree' : 'Untitled Saree Blouse')).trim(),
+            fabric: String(raw.fabric || 'Pure Handloom Silk').trim(),
+            price,
+            discount_price,
+            discount_percent,
+            sizes,
+            size_stock,
+            size_prices,
+            stock_quantity,
+            out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
+            image_url: String(raw.image_url || '').trim(),
+            description: String(raw.description || '').trim(),
+          };
+        }
+
+        function getPricingInfo(product, selectedSize) {
+          const sizeCustomPrice =
+            product.category === 'blouse' &&
+            selectedSize &&
+            product.size_prices &&
+            Number(product.size_prices[selectedSize]) > 0
+              ? Math.round(Number(product.size_prices[selectedSize]))
+              : 0;
+          const originalPrice = sizeCustomPrice > 0 ? sizeCustomPrice : product.price;
+          const pctFromProd =
+            product.discount_percent > 0 && product.discount_percent < 100
+              ? Math.round(product.discount_percent)
+              : calcDiscountPercent(product.price, product.discount_price);
+
+          let finalPrice = originalPrice;
+          let discountPercent = 0;
+
+          if (originalPrice > 0) {
+            if (sizeCustomPrice > 0 && sizeCustomPrice !== product.price) {
+              if (pctFromProd > 0) {
+                discountPercent = pctFromProd;
+                finalPrice = Math.max(1, Math.round(originalPrice * (1 - discountPercent / 100)));
+              }
+            } else if (product.discount_price !== null && product.discount_price > 0 && product.discount_price < originalPrice) {
+              finalPrice = Math.round(product.discount_price);
+              discountPercent = pctFromProd > 0 ? pctFromProd : calcDiscountPercent(originalPrice, finalPrice);
+            } else if (pctFromProd > 0) {
+              discountPercent = pctFromProd;
+              finalPrice = Math.max(1, Math.round(originalPrice * (1 - discountPercent / 100)));
+            }
+          }
+
+          const hasDiscount = originalPrice > 0 && finalPrice > 0 && finalPrice < originalPrice && discountPercent > 0;
+          const savings = hasDiscount ? originalPrice - finalPrice : 0;
+          return { hasDiscount, finalPrice, originalPrice, discountPercent, savings };
+        }
+
+        function getSizeStock(product, size) {
+          if (!product.size_stock) return product.stock_quantity || 0;
+          return Math.max(0, parseInt(product.size_stock[size], 10) || 0);
+        }
+
+        function getActiveSupabaseCredentials() {
+          const storedUrl = localStorage.getItem(STORAGE_KEYS.SB_URL) || '';
+          const storedKey = localStorage.getItem(STORAGE_KEYS.SB_KEY) || '';
+          return {
+            url: SUPABASE_URL.trim() || storedUrl.trim(),
+            key: SUPABASE_ANON_KEY.trim() || storedKey.trim(),
+          };
+        }
+
+        function initSupabaseClient() {
+          const { url, key } = getActiveSupabaseCredentials();
+          if (url && key && window.supabase && typeof window.supabase.createClient === 'function') {
+            try {
+              state.supabaseClient = window.supabase.createClient(url, key);
+              state.isSupabaseActive = true;
+              return true;
+            } catch (err) {
+              console.warn('Supabase init error:', err);
+            }
+          }
+          state.supabaseClient = null;
+          state.isSupabaseActive = false;
+          return false;
+        }
+
+        function saveLocalProducts(products) {
+          try {
+            localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
+          } catch (_) {}
+        }
+
+        function loadLocalProducts() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) return parsed.map(normalizeProduct);
+            }
+          } catch (_) {}
+          const initial = INITIAL_MOCK_PRODUCTS.map(normalizeProduct);
+          saveLocalProducts(initial);
+          return initial;
+        }
+
+        function loadLocalNotices() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.NOTICES);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) {
+                const cleaned = parsed.map((n) => String(n || '').trim()).filter(Boolean);
+                if (cleaned.length > 0) return cleaned;
+              }
+            }
+          } catch (_) {}
+          return [...DEFAULT_NOTICES];
+        }
+
+        function renderNoticeBoard() {
+          if (!els.noticeMarqueeTrack) return;
+          const notices = loadLocalNotices();
+          const buildGroup = (isClone) => {
+            const group = document.createElement('div');
+            group.className = 'flex items-center gap-8 pr-8 whitespace-nowrap';
+            if (isClone) group.setAttribute('aria-hidden', 'true');
+            notices.forEach((msg) => {
+              const textSpan = document.createElement('span');
+              textSpan.textContent = msg;
+              const sep = document.createElement('span');
+              sep.className = 'text-gold-soft';
+              if (!isClone) sep.setAttribute('aria-hidden', 'true');
+              sep.textContent = '✦';
+              group.appendChild(textSpan);
+              group.appendChild(sep);
+            });
+            return group;
+          };
+
+          els.noticeMarqueeTrack.innerHTML = '';
+          els.noticeMarqueeTrack.appendChild(buildGroup(false));
+          els.noticeMarqueeTrack.appendChild(buildGroup(true));
+        }
+
+        function refreshWhatsappFromStorage() {
+          const savedPhone = localStorage.getItem(STORAGE_KEYS.WHATSAPP);
+          state.whatsappNumber = sanitizePhone(savedPhone || DEFAULT_WHATSAPP_NUMBER);
+          if (els.footerWhatsappDisplay) {
+            els.footerWhatsappDisplay.textContent = `WhatsApp: +${state.whatsappNumber}`;
+          }
+        }
+
+        function loadBagFromStorage() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.BAG);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) {
+                return parsed
+                  .filter((item) => item && item.productId && item.size && Number(item.quantity) > 0)
+                  .map((item) => ({
+                    productId: String(item.productId),
+                    size: String(item.size),
+                    quantity: Math.max(1, parseInt(item.quantity, 10) || 1),
+                  }));
+              }
+            }
+          } catch (_) {}
+          return [];
+        }
+
+        function saveBagToStorage() {
+          try {
+            localStorage.setItem(STORAGE_KEYS.BAG, JSON.stringify(state.bag));
+          } catch (_) {}
+        }
+
+        function reconcileBagWithProducts() {
+          const merged = [];
+          state.bag.forEach((entry) => {
+            const prod = state.products.find((p) => p.id === entry.productId);
+            if (!prod || prod.out_of_stock) return;
+            const normSize = prod.category === 'saree' ? 'Standard' : entry.size;
+            const pricing = getPricingInfo(prod, normSize);
+            if (pricing.finalPrice <= 0) return;
+            const maxStock = getSizeStock(prod, normSize);
+            if (maxStock <= 0) return;
+            const existing = merged.find((m) => m.productId === entry.productId && m.size === normSize);
+            if (existing) {
+              existing.quantity = Math.min(maxStock, existing.quantity + entry.quantity);
+            } else {
+              merged.push({ ...entry, size: normSize, quantity: Math.min(entry.quantity, maxStock) });
+            }
+          });
+          state.bag = merged;
+          saveBagToStorage();
+        }
+
+        function getBagQtyFor(productId, size) {
+          const found = state.bag.find((b) => b.productId === productId && b.size === size);
+          return found ? found.quantity : 0;
+        }
+
+        function addToBag(productId, size, qty = 1) {
+          const prod = state.products.find((p) => p.id === productId);
+          if (!prod) return;
+          const isSaree = prod.category === 'saree';
+          const effectiveSize = isSaree ? 'Standard' : size;
+          const maxStock = getSizeStock(prod, effectiveSize);
+          if (prod.out_of_stock || maxStock <= 0) {
+            showToast(prod.out_of_stock || isSaree ? `${prod.title} is out of stock` : `Size ${effectiveSize} is out of stock`);
+            return;
+          }
+          const addAmt = Math.max(1, parseInt(qty, 10) || 1);
+          const existing = state.bag.find((b) => b.productId === productId && b.size === effectiveSize);
+          if (existing) {
+            if (existing.quantity >= maxStock) {
+              showToast(
+                isSaree
+                  ? 'Maximum available quantity is already in bag'
+                  : `Maximum available quantity for ${effectiveSize} is already in bag`
+              );
+              return;
+            }
+            existing.quantity = Math.min(maxStock, existing.quantity + addAmt);
+          } else {
+            state.bag.push({ productId, size: effectiveSize, quantity: Math.min(maxStock, addAmt) });
+          }
+          saveBagToStorage();
+          renderBagUI();
+          renderProductDetailPage();
+          showToast(
+            isSaree
+              ? `Added ${Math.min(maxStock, addAmt)} × ${prod.title} to Bag`
+              : `Added ${Math.min(maxStock, addAmt)} × ${prod.title} (${effectiveSize}) to Bag`
+          );
+        }
+
+        function updateBagItemQty(productId, size, delta) {
+          const idx = state.bag.findIndex((b) => b.productId === productId && b.size === size);
+          if (idx === -1) return;
+          const prod = state.products.find((p) => p.id === productId);
+          const isSaree = prod && prod.category === 'saree';
+          const maxStock = prod ? getSizeStock(prod, size) : 0;
+          const nextQty = state.bag[idx].quantity + delta;
+
+          if (nextQty <= 0) {
+            state.bag.splice(idx, 1);
+          } else if (nextQty > maxStock) {
+            showToast(isSaree ? 'Maximum available quantity reached' : `Maximum available quantity for ${size} reached`);
+            return;
+          } else {
+            state.bag[idx].quantity = nextQty;
+          }
+          saveBagToStorage();
+          renderBagUI();
+          renderProductDetailPage();
+        }
+
+        function removeBagItem(productId, size) {
+          state.bag = state.bag.filter((b) => !(b.productId === productId && b.size === size));
+          saveBagToStorage();
+          renderBagUI();
+          renderProductDetailPage();
+        }
+
+        function navigateToPlaceOrder(items, source) {
+          if (!Array.isArray(items) || items.length === 0) return;
+          try {
+            localStorage.setItem(
+              STORAGE_KEYS.PENDING_CHECKOUT,
+              JSON.stringify({ source, items, returnUrl: window.location.href })
+            );
+          } catch (_) {}
+
+          if (source === 'bag') {
+            window.location.href = `place-order.html?source=bag&return=${encodeURIComponent(window.location.href)}`;
+            return;
+          }
+          const first = items[0];
+          const params = new URLSearchParams({
+            source: source || 'product',
+            productId: first.productId,
+            size: first.size || 'Standard',
+            qty: String(first.quantity || 1),
+            return: window.location.href,
+          });
+          window.location.href = `place-order.html?${params.toString()}`;
+        }
+
+        function buildProductUrl(productId, size) {
+          const params = new URLSearchParams({ id: productId });
+          if (size) params.set('size', size);
+          const ret = state.returnUrl || 'collection.html';
+          params.set('from', ret);
+          return `product.html?${params.toString()}`;
+        }
+
+        function createFallbackCardVisual(title, fabric, category) {
+          const wrapper = document.createElement('div');
+          wrapper.className =
+            'w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-sand via-ivory to-gold-muted';
+          const iconClass = category === 'saree' ? 'fa-rug' : 'fa-vest-patches';
+          wrapper.innerHTML = `
+            <div class="w-14 h-14 rounded-full border border-gold/50 bg-white/80 flex items-center justify-center text-[#431067] mb-3 shadow-sm">
+              <i class="fa-solid ${iconClass} text-xl" aria-hidden="true"></i>
+            </div>
+            <p class="font-display text-base font-semibold text-stone-800 line-clamp-2">${escapeHtml(title)}</p>
+            <p class="mt-1 text-xs uppercase tracking-widest text-[#431067] font-medium">${escapeHtml(fabric)}</p>
+          `;
+          return wrapper;
+        }
+
+        function findActiveProduct() {
+          if (state.productId) {
+            const byId = state.products.find((p) => p.id === state.productId);
+            if (byId) return byId;
+          }
+          if (state.productSku) {
+            const bySku = state.products.find((p) => p.sku.toUpperCase() === state.productSku.toUpperCase());
+            if (bySku) return bySku;
+          }
+          return null;
+        }
+
+        function createRelatedCard(product) {
+          const isSaree = product.category === 'saree';
+          const defaultSize = isSaree
+            ? 'Standard'
+            : product.sizes.find((sz) => getSizeStock(product, sz) > 0) || product.sizes[0] || 'M';
+          const pricing = getPricingInfo(product, defaultSize);
+          const isOut = Boolean(product.out_of_stock) || product.stock_quantity <= 0 || pricing.finalPrice <= 0;
+
+          const card = document.createElement('a');
+          card.href = buildProductUrl(product.id, defaultSize);
+          card.className = [
+            'group flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]',
+            isOut ? 'grayscale opacity-80 bg-stone-50' : 'hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067]/50',
+          ].join(' ');
+
+          const mediaBox = document.createElement('div');
+          mediaBox.className = 'relative aspect-[4/3] w-full bg-sand overflow-hidden border-b border-stonewarm/70';
+          if (product.image_url) {
+            const img = document.createElement('img');
+            img.src = product.image_url;
+            img.alt = `${product.title} — ${product.fabric}`;
+            img.setAttribute('referrerpolicy', 'no-referrer');
+            img.loading = 'lazy';
+            img.className = 'w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300';
+            img.addEventListener('error', () => {
+              img.remove();
+              mediaBox.appendChild(createFallbackCardVisual(product.title, product.fabric, product.category));
+            });
+            mediaBox.appendChild(img);
+          } else {
+            mediaBox.appendChild(createFallbackCardVisual(product.title, product.fabric, product.category));
+          }
+
+          if (isOut) {
+            const overlay = document.createElement('div');
+            overlay.className = 'absolute inset-0 bg-stone-900/35 flex items-center justify-center p-3 pointer-events-none';
+            overlay.innerHTML =
+              '<span class="px-3.5 py-1 bg-stone-950/90 text-white text-[11px] font-bold uppercase tracking-[0.16em] rounded border border-white/25">OUT OF STOCK</span>';
+            mediaBox.appendChild(overlay);
+          }
+
+          const body = document.createElement('div');
+          body.className = 'p-2.5 sm:p-4 flex flex-col flex-1 justify-between gap-2';
+          body.innerHTML = `
+            <div>
+              <p class="text-[10px] sm:text-[11px] font-mono font-semibold text-[#431067] truncate">${escapeHtml(product.sku)} · ${escapeHtml(product.subcategory)}</p>
+              <h3 class="mt-1 font-display text-sm sm:text-base font-semibold text-stone-900 line-clamp-2 group-hover:text-[#431067] transition-colors">${escapeHtml(product.title)}</h3>
+              <p class="mt-0.5 text-[11px] sm:text-xs text-stone-500 truncate">${escapeHtml(product.fabric)}</p>
+            </div>
+            <div class="pt-2 border-t border-stonewarm/60 flex items-center justify-between gap-1.5 flex-wrap">
+              <span class="text-sm sm:text-base font-bold text-[#431067] tabular-nums">${pricing.finalPrice > 0 ? `₹${formatInr(pricing.finalPrice)}` : 'Price Unavailable'}</span>
+              <span class="text-[11px] sm:text-xs font-medium ${isOut ? 'text-rose-700' : 'text-emerald-700'}">${isOut ? 'Out of Stock' : 'Available'}</span>
+            </div>
+          `;
+
+          card.appendChild(mediaBox);
+          card.appendChild(body);
+          return card;
+        }
+
+        function renderProductDetailPage() {
+          const product = findActiveProduct();
+          if (!els.productDetailContainer || !els.productNotFound) return;
+
+          if (!product) {
+            els.productDetailContainer.innerHTML = '';
+            els.productNotFound.classList.remove('hidden');
+            if (els.relatedProductsSection) els.relatedProductsSection.classList.add('hidden');
+            document.title = 'Product Not Found — Neydhal Clothing';
+            return;
+          }
+
+          els.productNotFound.classList.add('hidden');
+          const isSaree = product.category === 'saree';
+          if (isSaree) {
+            state.selectedSize = 'Standard';
+          } else if (!state.selectedSize || !product.sizes.includes(state.selectedSize)) {
+            const firstInStock = product.sizes.find((sz) => getSizeStock(product, sz) > 0);
+            state.selectedSize = firstInStock || product.sizes[0] || 'M';
+          }
+          const selectedOption = state.selectedSize;
+
+          const pricing = getPricingInfo(product, selectedOption);
+          const selectedSizeQty = getSizeStock(product, selectedOption);
+          const isProductOutOfStock = Boolean(product.out_of_stock) || product.stock_quantity <= 0 || pricing.finalPrice <= 0;
+          const isSelectedSizeOut = isProductOutOfStock || selectedSizeQty <= 0;
+
+          const typeLabel = isSaree ? 'Sarees' : 'Blouses';
+          const catHref = `products.html?type=${encodeURIComponent(product.category)}&category=${encodeURIComponent(product.subcategory)}`;
+          document.title = `${product.title} — Neydhal Clothing`;
+
+          if (els.breadcrumbTypeLink) {
+            els.breadcrumbTypeLink.textContent = typeLabel;
+            els.breadcrumbTypeLink.href = `index.html?type=${encodeURIComponent(product.category)}`;
+          }
+          if (els.breadcrumbCategoryLink) {
+            els.breadcrumbCategoryLink.textContent = product.subcategory;
+            els.breadcrumbCategoryLink.href = catHref;
+          }
+          if (els.breadcrumbProductTitle) {
+            els.breadcrumbProductTitle.textContent = product.title;
+          }
+          if (els.backNavigationBtn) {
+            els.backNavigationBtn.href = state.returnUrl || catHref;
+          }
+
+          const detailDesc =
+            (product.description && product.description.trim()) ||
+            (isSaree
+              ? `Handpicked ${product.subcategory} crafted in ${product.fabric}. Includes full saree drape with coordinated unstitched blouse piece and traditional border artistry.`
+              : `Tailored ${product.subcategory} crafted in ${product.fabric}. Designed for comfortable festive & bridal wear with neat internal lining and 2-inch internal seam allowance.`);
+
+          els.productDetailContainer.innerHTML = '';
+          const layout = document.createElement('div');
+          layout.className = 'grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start';
+
+          // Left: Sticky Product Media
+          const mediaCol = document.createElement('div');
+          mediaCol.className = 'lg:col-span-6 lg:sticky lg:top-24';
+
+          const mediaFrame = document.createElement('div');
+          mediaFrame.className = 'relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-sand border border-stonewarm shadow-sm';
+          if (product.image_url) {
+            const img = document.createElement('img');
+            img.src = product.image_url;
+            img.alt = `${product.title} — ${product.fabric}`;
+            img.setAttribute('referrerpolicy', 'no-referrer');
+            img.className = 'w-full h-full object-cover object-center';
+            img.addEventListener('error', () => {
+              img.remove();
+              mediaFrame.appendChild(createFallbackCardVisual(product.title, product.fabric, product.category));
+            });
+            mediaFrame.appendChild(img);
+          } else {
+            mediaFrame.appendChild(createFallbackCardVisual(product.title, product.fabric, product.category));
+          }
+
+          if (pricing.hasDiscount && !isProductOutOfStock) {
+            const discountTag = document.createElement('div');
+            discountTag.className =
+              'absolute top-4 left-4 px-3 py-1 bg-[#431067] text-white text-xs font-bold uppercase tracking-wider rounded shadow-md border border-gold-soft/50 tabular-nums';
+            discountTag.textContent = `${pricing.discountPercent}% OFF`;
+            mediaFrame.appendChild(discountTag);
+          }
+
+          if (isProductOutOfStock) {
+            const overlay = document.createElement('div');
+            overlay.className = 'absolute inset-0 bg-stone-900/40 flex items-center justify-center p-4';
+            overlay.innerHTML =
+              '<span class="px-5 py-2 bg-stone-950/90 text-white text-xs sm:text-sm font-bold uppercase tracking-[0.2em] rounded border border-white/25 shadow-lg">OUT OF STOCK</span>';
+            mediaFrame.appendChild(overlay);
+          }
+
+          mediaCol.appendChild(mediaFrame);
+          layout.appendChild(mediaCol);
+
+          // Right: Contiguous Purchase Module & Full Specifications
+          const infoCol = document.createElement('div');
+          infoCol.className = 'lg:col-span-6 space-y-6';
+
+          const priceBlockHtml =
+            pricing.finalPrice <= 0
+              ? '<span class="text-lg font-semibold text-stone-500">Price Unavailable</span>'
+              : pricing.hasDiscount
+                ? `<div class="flex items-baseline gap-3 flex-wrap">
+                     <span class="text-3xl font-bold text-[#431067] tabular-nums">₹${formatInr(pricing.finalPrice)}</span>
+                     <span class="text-base text-stone-400 line-through tabular-nums">₹${formatInr(pricing.originalPrice)}</span>
+                     <span class="text-xs font-semibold text-emerald-700 tabular-nums">Save ₹${formatInr(pricing.savings)}</span>
+                   </div>`
+                : `<span class="text-3xl font-bold text-stone-900 tabular-nums">₹${formatInr(pricing.finalPrice)}</span>`;
+
+          const availabilityText = isProductOutOfStock
+            ? 'Out of Stock'
+            : selectedSizeQty <= 0
+              ? isSaree
+                ? 'Out of Stock'
+                : `Out of Stock (${selectedOption})`
+              : isSaree
+                ? 'Available'
+                : `Available (${selectedOption})`;
+
+          const availabilityColor = !isProductOutOfStock && selectedSizeQty > 0 ? 'text-emerald-700' : 'text-rose-700';
+
+          const headerSection = document.createElement('div');
+          headerSection.className = 'space-y-2.5 pb-5 border-b border-stonewarm';
+          headerSection.innerHTML = `
+            <div class="flex flex-wrap items-center gap-2 text-xs text-stone-600">
+              <span class="font-semibold text-[#431067] uppercase tracking-[0.12em]">${isSaree ? 'Handloom Saree' : 'Tailored Blouse'}</span>
+              <span aria-hidden="true">·</span>
+              <a href="${catHref}" class="hover:text-[#431067] hover:underline font-medium">${escapeHtml(product.subcategory)}</a>
+              <span aria-hidden="true">·</span>
+              <span class="font-mono font-semibold text-[#431067]">SKU: ${escapeHtml(product.sku)}</span>
+            </div>
+            <h1 class="font-display text-2xl sm:text-4xl font-semibold text-stone-900 text-balance leading-tight">
+              ${escapeHtml(product.title)}
+            </h1>
+            <p class="text-sm sm:text-base text-stone-600">${escapeHtml(product.fabric)}</p>
+            <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
+              ${priceBlockHtml}
+              <span class="inline-flex items-center gap-1.5 text-sm font-semibold ${availabilityColor}">
+                <i class="fa-solid ${!isProductOutOfStock && selectedSizeQty > 0 ? 'fa-check' : 'fa-circle-xmark'} text-xs" aria-hidden="true"></i>
+                <span>${escapeHtml(availabilityText)}</span>
+              </span>
+            </div>
+          `;
+          infoCol.appendChild(headerSection);
+
+          // Size Picker (Blouses)
+          if (!isSaree) {
+            const sizeSection = document.createElement('div');
+            sizeSection.className = 'space-y-2.5';
+            sizeSection.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-stone-700">Select Blouse Size</span>
+                <a href="collection.html#sizing" class="text-xs font-semibold text-[#431067] hover:underline underline-offset-4">
+                  Size Guide
+                </a>
+              </div>
+            `;
+            const pillsWrap = document.createElement('div');
+            pillsWrap.className = 'flex flex-wrap gap-2';
+            product.sizes.forEach((sz) => {
+              const szQty = getSizeStock(product, sz);
+              const szPricing = getPricingInfo(product, sz);
+              const szAvailable = !isProductOutOfStock && szQty > 0;
+              const isSelected = sz === selectedOption && !isProductOutOfStock;
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.disabled = isProductOutOfStock;
+              btn.title = `${sz}: ${szAvailable ? 'Available' : 'Out of Stock'}${szPricing.finalPrice > 0 ? ` · ₹${formatInr(szPricing.finalPrice)}` : ''}`;
+              btn.textContent = sz;
+              btn.className = isProductOutOfStock
+                ? 'px-4 py-2 text-xs font-medium rounded-lg border border-stone-200 bg-stone-100 text-stone-400 cursor-not-allowed whitespace-nowrap'
+                : isSelected
+                  ? szQty <= 0
+                    ? 'px-4 py-2 text-xs font-semibold rounded-lg border border-stone-400 bg-stone-600 text-white line-through shadow-sm whitespace-nowrap'
+                    : 'px-4 py-2 text-xs font-semibold rounded-lg border border-[#431067] bg-[#431067] text-white shadow-sm whitespace-nowrap'
+                  : szQty <= 0
+                    ? 'px-4 py-2 text-xs font-medium rounded-lg border border-stone-200 bg-stone-100 text-stone-400 line-through hover:border-stone-400 whitespace-nowrap'
+                    : 'px-4 py-2 text-xs font-semibold rounded-lg border border-stonewarm bg-white text-stone-800 hover:border-[#431067] hover:text-[#431067] transition-colors whitespace-nowrap';
+
+              if (!isProductOutOfStock) {
+                btn.addEventListener('click', () => {
+                  state.selectedSize = sz;
+                  state.selectedQty = 1;
+                  renderProductDetailPage();
+                });
+              }
+              pillsWrap.appendChild(btn);
+            });
+            sizeSection.appendChild(pillsWrap);
+            infoCol.appendChild(sizeSection);
+          }
+
+          // Quantity + Bag + Place Order Module
+          const purchaseBox = document.createElement('div');
+          purchaseBox.className = 'bg-white border border-stonewarm rounded-xl p-5 space-y-3.5 shadow-sm';
+
+          if (isSelectedSizeOut) {
+            const disabledBtn = document.createElement('button');
+            disabledBtn.type = 'button';
+            disabledBtn.disabled = true;
+            disabledBtn.className =
+              'w-full py-3 px-5 text-sm font-semibold rounded-lg bg-stone-200 text-stone-500 border border-stone-300 cursor-not-allowed';
+            disabledBtn.textContent = isProductOutOfStock || isSaree ? 'Out of Stock' : `Out of Stock (${selectedOption})`;
+            purchaseBox.appendChild(disabledBtn);
+          } else {
+            const inBagQty = getBagQtyFor(product.id, selectedOption);
+            state.selectedQty = Math.min(selectedSizeQty, Math.max(1, state.selectedQty || 1));
+            const activeQty = inBagQty > 0 ? inBagQty : state.selectedQty;
+
+            const topActionRow = document.createElement('div');
+            topActionRow.className = 'flex flex-wrap items-center gap-3';
+
+            const stepper = document.createElement('div');
+            stepper.className = 'inline-flex items-center border border-stonewarm rounded-lg bg-ivory overflow-hidden shrink-0';
+
+            const decBtn = document.createElement('button');
+            decBtn.type = 'button';
+            decBtn.ariaLabel = `Decrease quantity for ${product.title}`;
+            decBtn.disabled = inBagQty === 0 && state.selectedQty <= 1;
+            decBtn.className =
+              'w-10 h-11 flex items-center justify-center text-xs font-bold text-[#431067] hover:bg-sand disabled:text-stone-300 transition-colors';
+            decBtn.innerHTML = '<i class="fa-solid fa-minus" aria-hidden="true"></i>';
+            decBtn.addEventListener('click', () => {
+              if (inBagQty > 0) {
+                updateBagItemQty(product.id, selectedOption, -1);
+              } else if (state.selectedQty > 1) {
+                state.selectedQty -= 1;
+                renderProductDetailPage();
+              }
+            });
+
+            const qtyDisplay = document.createElement('span');
+            qtyDisplay.className = 'w-10 text-center text-sm font-bold text-[#431067] tabular-nums select-none';
+            qtyDisplay.textContent = String(activeQty);
+
+            const incBtn = document.createElement('button');
+            incBtn.type = 'button';
+            incBtn.ariaLabel = `Increase quantity for ${product.title}`;
+            incBtn.className =
+              'w-10 h-11 flex items-center justify-center text-xs font-bold text-[#431067] hover:bg-sand transition-colors';
+            incBtn.innerHTML = '<i class="fa-solid fa-plus" aria-hidden="true"></i>';
+            incBtn.addEventListener('click', () => {
+              if (inBagQty > 0) {
+                updateBagItemQty(product.id, selectedOption, 1);
+              } else if (state.selectedQty >= selectedSizeQty) {
+                showToast(isSaree ? 'Maximum available quantity reached' : `Maximum available quantity for ${selectedOption} reached`);
+              } else {
+                state.selectedQty += 1;
+                renderProductDetailPage();
+              }
+            });
+
+            stepper.appendChild(decBtn);
+            stepper.appendChild(qtyDisplay);
+            stepper.appendChild(incBtn);
+
+            const bagBtn = document.createElement('button');
+            bagBtn.type = 'button';
+            bagBtn.className =
+              'flex-1 min-w-[150px] h-11 inline-flex items-center justify-center gap-2 px-5 text-sm font-semibold rounded-lg bg-sand hover:bg-stonewarm/70 text-[#431067] border border-[#431067]/30 transition-colors whitespace-nowrap';
+            bagBtn.innerHTML = inBagQty > 0
+              ? `<i class="fa-solid fa-bag-shopping text-xs" aria-hidden="true"></i><span>View in Bag (${inBagQty})</span>`
+              : '<i class="fa-solid fa-bag-shopping text-xs" aria-hidden="true"></i><span>Add to Bag</span>';
+            bagBtn.addEventListener('click', () => {
+              if (inBagQty > 0) {
+                openBagDrawer();
+              } else {
+                addToBag(product.id, selectedOption, state.selectedQty);
+              }
+            });
+
+            topActionRow.appendChild(stepper);
+            topActionRow.appendChild(bagBtn);
+            purchaseBox.appendChild(topActionRow);
+
+            const orderBtn = document.createElement('button');
+            orderBtn.type = 'button';
+            orderBtn.className =
+              'w-full h-12 inline-flex items-center justify-center gap-2 px-6 text-sm font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white shadow-sm transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2';
+            orderBtn.innerHTML =
+              '<i class="fa-solid fa-bag-shopping text-xs text-gold-soft" aria-hidden="true"></i><span>Place Order</span>';
+            orderBtn.addEventListener('click', () => {
+              navigateToPlaceOrder([{ productId: product.id, size: selectedOption, quantity: activeQty }], 'product');
+            });
+            purchaseBox.appendChild(orderBtn);
+          }
+
+          infoCol.appendChild(purchaseBox);
+
+          // Full Product Details & Specifications
+          const specsCard = document.createElement('div');
+          specsCard.className = 'bg-white border border-stonewarm rounded-xl p-5 space-y-3 text-sm';
+          const availabilityBreakdown = isSaree
+            ? `Standard Saree Length · ${isProductOutOfStock ? 'Out of Stock' : 'Available'}`
+            : product.sizes
+                .map(
+                  (sz) =>
+                    `${sz} (${!isProductOutOfStock && getSizeStock(product, sz) > 0 ? 'Available' : 'Out of Stock'} · ₹${formatInr(getPricingInfo(product, sz).finalPrice)})`
+                )
+                .join(' · ');
+
+          specsCard.innerHTML = `
+            <h2 class="text-xs font-bold uppercase tracking-[0.14em] text-[#431067]">Product Details &amp; Specifications</h2>
+            <p class="text-sm text-stone-700 leading-relaxed whitespace-pre-line">${escapeHtml(detailDesc)}</p>
+            <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 pt-3 border-t border-stonewarm/70 text-xs">
+              <div>
+                <dt class="text-stone-500">Category</dt>
+                <dd class="font-semibold text-stone-900 mt-0.5">${isSaree ? 'Handloom Saree' : 'Tailored Blouse'}</dd>
+              </div>
+              <div>
+                <dt class="text-stone-500">Collection</dt>
+                <dd class="font-semibold text-stone-900 mt-0.5">${escapeHtml(product.subcategory)}</dd>
+              </div>
+              <div>
+                <dt class="text-stone-500">Fabric / Weave</dt>
+                <dd class="font-semibold text-stone-900 mt-0.5">${escapeHtml(product.fabric)}</dd>
+              </div>
+              <div>
+                <dt class="text-stone-500">SKU Code</dt>
+                <dd class="font-mono font-semibold text-[#431067] mt-0.5">${escapeHtml(product.sku)}</dd>
+              </div>
+              <div class="sm:col-span-2 pt-1">
+                <dt class="text-stone-500">Availability</dt>
+                <dd class="font-medium text-stone-800 mt-0.5 leading-relaxed">${escapeHtml(availabilityBreakdown)}</dd>
+              </div>
+            </dl>
+          `;
+          infoCol.appendChild(specsCard);
+
+          layout.appendChild(infoCol);
+          els.productDetailContainer.appendChild(layout);
+
+          // Render Related Pieces
+          if (els.relatedProductsSection && els.relatedProductsGrid) {
+            const related = state.products
+              .filter((p) => p.id !== product.id && p.category === product.category && p.subcategory === product.subcategory)
+              .slice(0, 4);
+            if (related.length > 0) {
+              els.relatedProductsSection.classList.remove('hidden');
+              if (els.relatedSectionTitle) els.relatedSectionTitle.textContent = `More in ${product.subcategory}`;
+              if (els.relatedViewAllLink) els.relatedViewAllLink.href = catHref;
+              els.relatedProductsGrid.innerHTML = '';
+              related.forEach((rel) => els.relatedProductsGrid.appendChild(createRelatedCard(rel)));
+            } else {
+              els.relatedProductsSection.classList.add('hidden');
+            }
+          }
+        }
+
+        function renderBagUI() {
+          const totalUnits = state.bag.reduce((sum, item) => sum + item.quantity, 0);
+          if (els.headerBagCount) els.headerBagCount.textContent = String(totalUnits);
+          if (els.bagDrawerSubtitle) {
+            els.bagDrawerSubtitle.textContent = `${totalUnits} ${totalUnits === 1 ? 'item' : 'items'} selected`;
+          }
+          if (!els.bagItemsList || !els.bagEmptyState || !els.bagFooter) return;
+          els.bagItemsList.innerHTML = '';
+
+          if (state.bag.length === 0) {
+            els.bagEmptyState.classList.remove('hidden');
+            els.bagFooter.classList.add('hidden');
+            return;
+          }
+
+          els.bagEmptyState.classList.add('hidden');
+          els.bagFooter.classList.remove('hidden');
+
+          let subtotal = 0;
+          let totalSavings = 0;
+
+          state.bag.forEach((entry) => {
+            const prod = state.products.find((p) => p.id === entry.productId);
+            if (!prod) return;
+            const pricing = getPricingInfo(prod, entry.size);
+            const maxStock = getSizeStock(prod, entry.size);
+            const lineTotal = pricing.finalPrice * entry.quantity;
+            subtotal += lineTotal;
+            totalSavings += pricing.savings * entry.quantity;
+
+            const row = document.createElement('div');
+            row.className = 'bg-white border border-stonewarm rounded-xl p-3.5 flex gap-3 items-start';
+
+            const thumbWrap = document.createElement('div');
+            thumbWrap.className = 'w-16 h-14 rounded-lg bg-sand border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center';
+            if (prod.image_url) {
+              const img = document.createElement('img');
+              img.src = prod.image_url;
+              img.alt = prod.title;
+              img.className = 'w-full h-full object-cover';
+              img.onerror = () => {
+                img.remove();
+                thumbWrap.innerHTML = `<i class="fa-solid ${prod.category === 'saree' ? 'fa-rug' : 'fa-vest-patches'} text-[#431067]"></i>`;
+              };
+              thumbWrap.appendChild(img);
+            } else {
+              thumbWrap.innerHTML = `<i class="fa-solid ${prod.category === 'saree' ? 'fa-rug' : 'fa-vest-patches'} text-[#431067]"></i>`;
+            }
+
+            const details = document.createElement('div');
+            details.className = 'flex-1 min-w-0';
+            const catLabel = prod.category === 'saree' ? 'Saree' : 'Blouse';
+            const optionSuffix = prod.category === 'saree' ? '' : ` · Size: ${escapeHtml(entry.size)}`;
+            const unitPriceHtml = pricing.hasDiscount
+              ? `<span class="font-semibold text-[#431067] tabular-nums">₹${formatInr(pricing.finalPrice)}</span> <span class="line-through text-stone-400 text-[11px] tabular-nums">₹${formatInr(pricing.originalPrice)}</span>`
+              : `<span class="font-semibold text-stone-800 tabular-nums">₹${formatInr(pricing.finalPrice)}</span>`;
+
+            details.innerHTML = `
+              <p class="text-[10px] font-bold uppercase tracking-wider text-[#431067]">${catLabel} · ${escapeHtml(prod.sku)}${optionSuffix}</p>
+              <h4 class="font-display text-sm font-semibold text-stone-900 truncate">${escapeHtml(prod.title)}</h4>
+              <p class="text-xs text-stone-600 mt-0.5">${unitPriceHtml} <span class="text-stone-400">·</span> <span class="text-[11px] ${maxStock > 0 && !prod.out_of_stock ? 'text-emerald-700 font-medium' : 'text-rose-700 font-medium'}">${maxStock > 0 && !prod.out_of_stock ? 'Available' : 'Out of Stock'}</span></p>
+            `;
+
+            const controlsRow = document.createElement('div');
+            controlsRow.className = 'mt-2.5 flex items-center justify-between gap-2';
+
+            const stepper = document.createElement('div');
+            stepper.className = 'inline-flex items-center gap-1';
+
+            const decBtn = document.createElement('button');
+            decBtn.type = 'button';
+            decBtn.ariaLabel = `Decrease quantity of ${prod.title} (${entry.size})`;
+            decBtn.className = 'w-7 h-7 rounded border border-stonewarm bg-ivory hover:bg-sand text-stone-700 flex items-center justify-center text-xs';
+            decBtn.innerHTML = '<i class="fa-solid fa-minus" aria-hidden="true"></i>';
+            decBtn.addEventListener('click', () => updateBagItemQty(entry.productId, entry.size, -1));
+
+            const qtyBadge = document.createElement('span');
+            qtyBadge.className = 'w-7 text-center text-xs font-bold tabular-nums text-stone-900';
+            qtyBadge.textContent = String(entry.quantity);
+
+            const incBtn = document.createElement('button');
+            incBtn.type = 'button';
+            incBtn.ariaLabel = `Increase quantity of ${prod.title} (${entry.size})`;
+            incBtn.disabled = entry.quantity >= maxStock;
+            incBtn.className =
+              entry.quantity >= maxStock
+                ? 'w-7 h-7 rounded border border-stone-200 bg-stone-100 text-stone-400 flex items-center justify-center text-xs cursor-not-allowed'
+                : 'w-7 h-7 rounded border border-stonewarm bg-ivory hover:bg-sand text-stone-700 flex items-center justify-center text-xs';
+            incBtn.innerHTML = '<i class="fa-solid fa-plus" aria-hidden="true"></i>';
+            incBtn.addEventListener('click', () => updateBagItemQty(entry.productId, entry.size, 1));
+
+            stepper.appendChild(decBtn);
+            stepper.appendChild(qtyBadge);
+            stepper.appendChild(incBtn);
+
+            const rightActions = document.createElement('div');
+            rightActions.className = 'flex items-center gap-2.5';
+
+            const lineTotalEl = document.createElement('span');
+            lineTotalEl.className = 'text-sm font-bold text-stone-900 tabular-nums';
+            lineTotalEl.textContent = `₹${formatInr(lineTotal)}`;
+
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.ariaLabel = `Remove ${prod.title} (${entry.size}) from bag`;
+            removeBtn.className = 'text-stone-400 hover:text-[#431067] p-1 transition-colors';
+            removeBtn.innerHTML = '<i class="fa-regular fa-trash-can text-xs" aria-hidden="true"></i>';
+            removeBtn.addEventListener('click', () => removeBagItem(entry.productId, entry.size));
+
+            rightActions.appendChild(lineTotalEl);
+            rightActions.appendChild(removeBtn);
+
+            controlsRow.appendChild(stepper);
+            controlsRow.appendChild(rightActions);
+            details.appendChild(controlsRow);
+
+            row.appendChild(thumbWrap);
+            row.appendChild(details);
+            els.bagItemsList.appendChild(row);
+          });
+
+          els.bagSubtotalAmount.textContent = `₹${formatInr(subtotal)}`;
+          if (totalSavings > 0) {
+            els.bagSavingsRow.classList.remove('hidden');
+            els.bagSavingsRow.classList.add('flex');
+            els.bagSavingsAmount.textContent = `-₹${formatInr(totalSavings)}`;
+          } else {
+            els.bagSavingsRow.classList.add('hidden');
+            els.bagSavingsRow.classList.remove('flex');
+          }
+        }
+
+        function openBagDrawer() {
+          if (!els.bagDrawer) return;
+          renderBagUI();
+          els.bagDrawer.classList.remove('hidden');
+          els.bagDrawer.classList.add('flex');
+          document.body.style.overflow = 'hidden';
+          els.closeBagBtn.focus();
+        }
+
+        function closeBagDrawer() {
+          if (!els.bagDrawer) return;
+          els.bagDrawer.classList.add('hidden');
+          els.bagDrawer.classList.remove('flex');
+          document.body.style.overflow = '';
+          if (els.openBagBtn) els.openBagBtn.focus();
+        }
+
+        async function loadProducts() {
+          refreshWhatsappFromStorage();
+          initSupabaseClient();
+
+          if (state.isSupabaseActive && state.supabaseClient) {
+            try {
+              const { data, error } = await state.supabaseClient
+                .from('products')
+                .select('*')
+                .order('id', { ascending: true });
+              if (error) throw error;
+              if (Array.isArray(data)) {
+                state.products = data.map(normalizeProduct);
+                reconcileBagWithProducts();
+                renderProductDetailPage();
+                renderBagUI();
+                return;
+              }
+            } catch (err) {
+              console.warn('Supabase fetch error, using local catalog:', err);
+              state.isSupabaseActive = false;
+            }
+          }
+
+          state.products = loadLocalProducts();
+          reconcileBagWithProducts();
+          renderProductDetailPage();
+          renderBagUI();
+        }
+
+        function bindEvents() {
+          if (els.closeNoticeBtn && els.runningNoticeBoard) {
+            els.closeNoticeBtn.addEventListener('click', () => {
+              els.runningNoticeBoard.classList.add('hidden');
+            });
+          }
+
+          els.openBagBtn.addEventListener('click', openBagDrawer);
+          els.closeBagBtn.addEventListener('click', closeBagDrawer);
+          els.bagDrawer.addEventListener('click', (e) => {
+            if (e.target === els.bagDrawer) closeBagDrawer();
+          });
+          document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !els.bagDrawer.classList.contains('hidden')) {
+              closeBagDrawer();
+            }
+          });
+
+          els.clearBagBtn.addEventListener('click', () => {
+            state.bag = [];
+            saveBagToStorage();
+            renderBagUI();
+            renderProductDetailPage();
+            showToast('Shopping bag cleared');
+          });
+
+          if (els.placeBagOrderBtn) {
+            els.placeBagOrderBtn.addEventListener('click', () => {
+              if (state.bag.length === 0) return;
+              const snapshot = state.bag.map((item) => ({ ...item }));
+              closeBagDrawer();
+              navigateToPlaceOrder(snapshot, 'bag');
+            });
+          }
+
+          window.addEventListener('storage', (e) => {
+            if (e.key === STORAGE_KEYS.NOTICES) {
+              renderNoticeBoard();
+            } else if (
+              e.key === STORAGE_KEYS.PRODUCTS ||
+              e.key === STORAGE_KEYS.WHATSAPP ||
+              e.key === STORAGE_KEYS.SB_URL ||
+              e.key === STORAGE_KEYS.SB_KEY
+            ) {
+              loadProducts();
+            } else if (e.key === STORAGE_KEYS.BAG) {
+              state.bag = loadBagFromStorage();
+              reconcileBagWithProducts();
+              renderBagUI();
+              renderProductDetailPage();
+            }
+          });
+
+          if (syncChannel) {
+            syncChannel.addEventListener('message', (event) => {
+              if (event && event.data && event.data.type === 'CATALOG_UPDATED') {
+                renderNoticeBoard();
+                loadProducts();
+              }
+            });
+          }
+
+          window.addEventListener('focus', () => {
+            state.bag = loadBagFromStorage();
+            renderNoticeBoard();
+            loadProducts();
+          });
+          document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+              state.bag = loadBagFromStorage();
+              renderNoticeBoard();
+              loadProducts();
+            }
+          });
+
+          document.querySelectorAll('.back-to-top-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+          });
+          const floatingTopBtn = document.getElementById('floating-back-to-top-btn');
+          const updateFloatingTopBtn = () => {
+            if (!floatingTopBtn) return;
+            if (window.scrollY > 220) {
+              floatingTopBtn.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
+              floatingTopBtn.classList.add('opacity-100', 'translate-y-0');
+            } else {
+              floatingTopBtn.classList.add('opacity-0', 'pointer-events-none', 'translate-y-2');
+              floatingTopBtn.classList.remove('opacity-100', 'translate-y-0');
+            }
+          };
+          window.addEventListener('scroll', updateFloatingTopBtn, { passive: true });
+          updateFloatingTopBtn();
+        }
+
+        function init() {
+          const urlParams = new URLSearchParams(window.location.search);
+          state.productId = (urlParams.get('id') || '').trim();
+          state.productSku = (urlParams.get('sku') || '').trim();
+          state.selectedSize = (urlParams.get('size') || '').trim();
+          state.selectedQty = Math.max(1, parseInt(urlParams.get('qty') || '1', 10) || 1);
+          const rawFrom = (urlParams.get('from') || '').trim();
+          if (rawFrom && !rawFrom.toLowerCase().startsWith('javascript:')) {
+            state.returnUrl = rawFrom;
+          }
+
+          state.bag = loadBagFromStorage();
+          renderNoticeBoard();
+          bindEvents();
+          loadProducts();
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+      })();
+    </script>
+    <script src="/admin-auth-gate.js"></script>
+  </body>
+</html>

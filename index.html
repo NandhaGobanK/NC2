@@ -314,7 +314,7 @@
               Filter SKUs on Collection Page →
             </a>
           </div>
-          <div id="sku-results-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"></div>
+          <div id="sku-results-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6"></div>
         </div>
 
         <!-- Category Cards Grid -->
@@ -328,7 +328,7 @@
             </p>
           </div>
 
-          <div id="category-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5"></div>
+          <div id="category-cards-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5"></div>
         </div>
 
         <!-- Empty Category Search State -->
@@ -467,137 +467,6 @@
       </div>
     </div>
 
-    <!-- Place Order Checkout Modal -->
-    <div
-      id="place-order-modal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="order-modal-title"
-      class="hidden fixed inset-0 z-50 items-center justify-center p-4 bg-stone-950/60 backdrop-blur-sm"
-    >
-      <div class="w-full max-w-lg bg-ivory border border-stonewarm rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
-        <div class="px-5 py-4 bg-[#431067] text-white flex items-center justify-between gap-4 shrink-0">
-          <div>
-            <h2 id="order-modal-title" class="font-display text-xl font-semibold">Place Order</h2>
-            <p id="order-modal-subtitle" class="text-xs text-ivory/80 mt-0.5">Submit your order directly to Neydhal Clothing</p>
-          </div>
-          <button
-            id="close-order-modal-btn"
-            type="button"
-            aria-label="Close Place Order modal"
-            class="w-9 h-9 rounded-lg flex items-center justify-center text-white/85 hover:text-white hover:bg-white/10 transition-colors"
-          >
-            <i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
-          </button>
-        </div>
-
-        <div class="p-5 overflow-y-auto flex-1 space-y-4">
-          <div id="order-form-view" class="space-y-4">
-            <div class="bg-white border border-stonewarm rounded-xl p-3.5 space-y-2">
-              <p class="text-[11px] font-bold uppercase tracking-wider text-[#431067]">Order Summary</p>
-              <div id="order-summary-items" class="divide-y divide-stonewarm/60 max-h-44 overflow-y-auto"></div>
-              <div id="order-summary-savings-row" class="hidden items-center justify-between pt-2 border-t border-stonewarm/70 text-xs font-medium text-emerald-700 tabular-nums">
-                <span>Discount Savings</span>
-                <span id="order-summary-savings">-₹0</span>
-              </div>
-              <div class="flex items-center justify-between pt-2 border-t border-stonewarm/70 text-xs text-stone-700 tabular-nums">
-                <span>Items Subtotal</span>
-                <span id="order-summary-items-subtotal" class="font-semibold text-stone-900">₹0</span>
-              </div>
-              <div id="order-summary-delivery-row" class="flex items-center justify-between text-xs text-stone-700 tabular-nums">
-                <span id="order-summary-delivery-label">Delivery Charge</span>
-                <span id="order-summary-delivery" class="font-semibold text-stone-900">Select state</span>
-              </div>
-              <div class="flex items-center justify-between pt-2 border-t border-stonewarm text-sm font-bold text-stone-900 tabular-nums">
-                <span>Order Total</span>
-                <span id="order-summary-total" class="text-lg text-[#431067]">₹0</span>
-              </div>
-            </div>
-
-            <form id="place-order-form" class="space-y-3.5">
-              <div>
-                <label for="order-customer-name" class="block text-xs font-semibold text-stone-700 mb-1">Full Name *</label>
-                <input
-                  id="order-customer-name"
-                  type="text"
-                  required
-                  placeholder="Enter your full name"
-                  class="w-full px-3.5 py-2 text-sm bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                />
-              </div>
-              <div>
-                <label for="order-customer-phone" class="block text-xs font-semibold text-stone-700 mb-1">WhatsApp Mobile Number *</label>
-                <input
-                  id="order-customer-phone"
-                  type="tel"
-                  required
-                  placeholder="10-digit WhatsApp number (e.g. 9876543210)"
-                  class="w-full px-3.5 py-2 text-sm tabular-nums bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                />
-                <p class="mt-1 text-[11px] text-stone-500">Our store team will connect with you on this WhatsApp number for order confirmation &amp; UPI payment.</p>
-              </div>
-              <div>
-                <label for="order-customer-state" class="block text-xs font-semibold text-stone-700 mb-1">Delivery State / Union Territory (India) *</label>
-                <select
-                  id="order-customer-state"
-                  required
-                  class="w-full px-3.5 py-2 text-sm bg-white border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                ></select>
-              </div>
-              <div>
-                <label for="order-customer-notes" class="block text-xs font-semibold text-stone-700 mb-1">Delivery Address / Tailoring Note (Optional)</label>
-                <textarea
-                  id="order-customer-notes"
-                  rows="2"
-                  placeholder="City, pin code, or any blouse tailoring / saree fall &amp; pico note"
-                  class="w-full px-3.5 py-2 text-sm bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                ></textarea>
-              </div>
-              <div class="pt-2 flex items-center justify-end gap-2.5">
-                <button
-                  id="cancel-order-modal-btn"
-                  type="button"
-                  class="px-4 py-2 text-xs font-semibold text-stone-700 bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors"
-                >
-                  <i class="fa-solid fa-check text-xs text-gold-soft" aria-hidden="true"></i>
-                  <span>Confirm &amp; Place Order</span>
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <div id="order-success-view" class="hidden text-center py-4 space-y-4">
-            <div class="w-14 h-14 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 mx-auto flex items-center justify-center">
-              <i class="fa-solid fa-circle-check text-2xl" aria-hidden="true"></i>
-            </div>
-            <div>
-              <p class="text-xs font-bold uppercase tracking-widest text-[#431067]">Order Received</p>
-              <h3 class="font-display text-2xl font-semibold text-stone-900 mt-1">Thank You for Your Order!</h3>
-              <p class="mt-1.5 text-xs text-stone-600">
-                Order ID <span id="order-confirmed-number" class="font-mono font-bold text-[#431067] bg-sand px-2 py-0.5 rounded">NC-ORD-1001</span> · Total <span id="order-confirmed-total" class="font-bold text-stone-900">₹0</span>
-              </p>
-            </div>
-            <p class="text-xs text-stone-600 bg-white border border-stonewarm rounded-xl p-3.5 leading-relaxed">
-              Your order is now visible on our store order desk. Our team will message you on WhatsApp (<span id="order-confirmed-phone" class="font-mono font-semibold text-stone-800"></span>) shortly with confirmation and payment details.
-            </p>
-            <button
-              id="order-success-done-btn"
-              type="button"
-              class="w-full py-2.5 px-5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors"
-            >
-              Continue Shopping
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <!-- Floating Upward Navigation Button -->
     <button
       id="floating-back-to-top-btn"
@@ -634,53 +503,14 @@
           CATEGORY_IMAGES: 'ananta_couture_category_images_v1',
           NOTICES: 'ananta_couture_notices_v1',
           BAG: 'ananta_couture_bag_v1',
-          ORDERS: 'ananta_couture_orders_v1',
+          PENDING_CHECKOUT: 'ananta_couture_pending_checkout_v1',
           WHATSAPP: 'ananta_couture_whatsapp_v1',
-          DELIVERY_CHARGES: 'ananta_couture_delivery_charges_v1',
           SB_URL: 'ananta_couture_sb_url_v1',
           SB_KEY: 'ananta_couture_sb_key_v1',
         };
 
         const SYNC_CHANNEL_NAME = 'ananta_couture_sync';
         const DEFAULT_WHATSAPP_NUMBER = '919876543210';
-        const INDIA_STATES_AND_UTS = [
-          { name: 'Andhra Pradesh', type: 'State' },
-          { name: 'Arunachal Pradesh', type: 'State' },
-          { name: 'Assam', type: 'State' },
-          { name: 'Bihar', type: 'State' },
-          { name: 'Chhattisgarh', type: 'State' },
-          { name: 'Goa', type: 'State' },
-          { name: 'Gujarat', type: 'State' },
-          { name: 'Haryana', type: 'State' },
-          { name: 'Himachal Pradesh', type: 'State' },
-          { name: 'Jharkhand', type: 'State' },
-          { name: 'Karnataka', type: 'State' },
-          { name: 'Kerala', type: 'State' },
-          { name: 'Madhya Pradesh', type: 'State' },
-          { name: 'Maharashtra', type: 'State' },
-          { name: 'Manipur', type: 'State' },
-          { name: 'Meghalaya', type: 'State' },
-          { name: 'Mizoram', type: 'State' },
-          { name: 'Nagaland', type: 'State' },
-          { name: 'Odisha', type: 'State' },
-          { name: 'Punjab', type: 'State' },
-          { name: 'Rajasthan', type: 'State' },
-          { name: 'Sikkim', type: 'State' },
-          { name: 'Tamil Nadu', type: 'State' },
-          { name: 'Telangana', type: 'State' },
-          { name: 'Tripura', type: 'State' },
-          { name: 'Uttar Pradesh', type: 'State' },
-          { name: 'Uttarakhand', type: 'State' },
-          { name: 'West Bengal', type: 'State' },
-          { name: 'Andaman and Nicobar Islands', type: 'UT' },
-          { name: 'Chandigarh', type: 'UT' },
-          { name: 'Dadra and Nagar Haveli and Daman and Diu', type: 'UT' },
-          { name: 'Delhi', type: 'UT' },
-          { name: 'Jammu and Kashmir', type: 'UT' },
-          { name: 'Ladakh', type: 'UT' },
-          { name: 'Lakshadweep', type: 'UT' },
-          { name: 'Puducherry', type: 'UT' },
-        ];
         const VALID_OPTIONS = ['S', 'M', 'L', 'XL', 'XXL', 'Standard'];
         const DEFAULT_CATEGORIES = {
           saree: ['Kanjivaram Silks', 'Banarasi Silks', 'Organza & Festive', 'Paithani Heritage'],
@@ -891,6 +721,7 @@
           categoryImages: {},
           bag: [],
           selectedSizes: {},
+          selectedQuantities: {},
           categoryFilter: 'ALL',
           searchQuery: '',
           whatsappNumber: DEFAULT_WHATSAPP_NUMBER,
@@ -927,27 +758,6 @@
           bagSubtotalAmount: document.getElementById('bag-subtotal-amount'),
           clearBagBtn: document.getElementById('clear-bag-btn'),
           placeBagOrderBtn: document.getElementById('place-bag-order-btn'),
-          placeOrderModal: document.getElementById('place-order-modal'),
-          closeOrderModalBtn: document.getElementById('close-order-modal-btn'),
-          cancelOrderModalBtn: document.getElementById('cancel-order-modal-btn'),
-          orderFormView: document.getElementById('order-form-view'),
-          orderSuccessView: document.getElementById('order-success-view'),
-          orderSummaryItems: document.getElementById('order-summary-items'),
-          orderSummarySavingsRow: document.getElementById('order-summary-savings-row'),
-          orderSummarySavings: document.getElementById('order-summary-savings'),
-          orderSummaryItemsSubtotal: document.getElementById('order-summary-items-subtotal'),
-          orderSummaryDeliveryLabel: document.getElementById('order-summary-delivery-label'),
-          orderSummaryDelivery: document.getElementById('order-summary-delivery'),
-          orderSummaryTotal: document.getElementById('order-summary-total'),
-          placeOrderForm: document.getElementById('place-order-form'),
-          orderCustomerName: document.getElementById('order-customer-name'),
-          orderCustomerPhone: document.getElementById('order-customer-phone'),
-          orderCustomerState: document.getElementById('order-customer-state'),
-          orderCustomerNotes: document.getElementById('order-customer-notes'),
-          orderConfirmedNumber: document.getElementById('order-confirmed-number'),
-          orderConfirmedTotal: document.getElementById('order-confirmed-total'),
-          orderConfirmedPhone: document.getElementById('order-confirmed-phone'),
-          orderSuccessDoneBtn: document.getElementById('order-success-done-btn'),
           runningNoticeBoard: document.getElementById('running-notice-board'),
           noticeMarqueeTrack: document.getElementById('notice-marquee-track'),
           closeNoticeBtn: document.getElementById('close-notice-btn'),
@@ -1149,8 +959,9 @@
             size_stock,
             size_prices,
             stock_quantity,
-            out_of_stock: Boolean(raw.out_of_stock),
+            out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
             image_url: String(raw.image_url || '').trim(),
+            description: String(raw.description || '').trim(),
           };
         }
 
@@ -1353,127 +1164,15 @@
           });
         }
 
-        function loadLocalOrders() {
-          try {
-            const raw = localStorage.getItem(STORAGE_KEYS.ORDERS);
-            if (raw) {
-              const parsed = JSON.parse(raw);
-              if (Array.isArray(parsed)) return parsed;
-            }
-          } catch (_) {}
-          return [];
+        function buildProductDetailUrl(productId, size) {
+          const params = new URLSearchParams({ id: productId });
+          if (size) params.set('size', size);
+          params.set('from', window.location.href);
+          return `product.html?${params.toString()}`;
         }
 
-        function saveLocalOrders(orders) {
-          try {
-            localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders || []));
-          } catch (_) {}
-        }
-
-        function generateNextOrderNumber(existingOrders) {
-          let maxNum = 1000;
-          (existingOrders || []).forEach((o) => {
-            const match = String(o.orderNumber || '').match(/(\d+)$/);
-            if (match) {
-              const n = parseInt(match[1], 10);
-              if (Number.isFinite(n) && n > maxNum) maxNum = n;
-            }
-          });
-          return `NC-ORD-${maxNum + 1}`;
-        }
-
-        let pendingOrderCheckout = null;
-
-        function loadDeliveryChargesConfig() {
-          try {
-            const raw = localStorage.getItem(STORAGE_KEYS.DELIVERY_CHARGES);
-            if (raw) {
-              const parsed = JSON.parse(raw);
-              const defNum = Number(parsed && parsed.defaultPrice);
-              const defaultPrice = Number.isFinite(defNum) && defNum >= 0 ? Math.round(defNum) : 0;
-              const statePrices = {};
-              const rawMap = parsed && typeof parsed.statePrices === 'object' && parsed.statePrices ? parsed.statePrices : {};
-              Object.keys(rawMap).forEach((k) => {
-                const v = Number(rawMap[k]);
-                if (Number.isFinite(v) && v >= 0) statePrices[k] = Math.round(v);
-              });
-              return { defaultPrice, statePrices };
-            }
-          } catch (_) {}
-          return { defaultPrice: 0, statePrices: {} };
-        }
-
-        function getDeliveryChargeForState(stateName) {
-          const cfg = loadDeliveryChargesConfig();
-          if (stateName && Object.prototype.hasOwnProperty.call(cfg.statePrices, stateName)) {
-            return cfg.statePrices[stateName];
-          }
-          return cfg.defaultPrice;
-        }
-
-        function populateCheckoutStateSelect() {
-          if (!els.orderCustomerState) return;
-          const prev = els.orderCustomerState.value;
-          const cfg = loadDeliveryChargesConfig();
-          els.orderCustomerState.innerHTML = '';
-
-          const placeholder = document.createElement('option');
-          placeholder.value = '';
-          placeholder.textContent = 'Select State / Union Territory…';
-          els.orderCustomerState.appendChild(placeholder);
-
-          const statesGroup = document.createElement('optgroup');
-          statesGroup.label = 'Indian States';
-          const utGroup = document.createElement('optgroup');
-          utGroup.label = 'Union Territories';
-
-          INDIA_STATES_AND_UTS.forEach((entry) => {
-            const opt = document.createElement('option');
-            opt.value = entry.name;
-            const rate = Object.prototype.hasOwnProperty.call(cfg.statePrices, entry.name)
-              ? cfg.statePrices[entry.name]
-              : cfg.defaultPrice;
-            opt.textContent = `${entry.name} (${rate > 0 ? `₹${formatInr(rate)}` : 'Free'})`;
-            if (entry.type === 'UT') {
-              utGroup.appendChild(opt);
-            } else {
-              statesGroup.appendChild(opt);
-            }
-          });
-
-          els.orderCustomerState.appendChild(statesGroup);
-          els.orderCustomerState.appendChild(utGroup);
-          if (prev && INDIA_STATES_AND_UTS.some((s) => s.name === prev)) {
-            els.orderCustomerState.value = prev;
-          }
-        }
-
-        function updateOrderCheckoutSummaryTotals() {
-          if (!pendingOrderCheckout) return;
-          const itemsSubtotal = Number(pendingOrderCheckout.subtotal) || 0;
-          const selectedState = els.orderCustomerState ? els.orderCustomerState.value : '';
-          const deliveryCharge = getDeliveryChargeForState(selectedState);
-          const grandTotal = itemsSubtotal + deliveryCharge;
-
-          if (els.orderSummaryItemsSubtotal) {
-            els.orderSummaryItemsSubtotal.textContent = `₹${formatInr(itemsSubtotal)}`;
-          }
-          if (els.orderSummaryDeliveryLabel) {
-            els.orderSummaryDeliveryLabel.textContent = selectedState
-              ? `Delivery Charge (${selectedState})`
-              : 'Delivery Charge (Default)';
-          }
-          if (els.orderSummaryDelivery) {
-            els.orderSummaryDelivery.textContent = deliveryCharge > 0 ? `₹${formatInr(deliveryCharge)}` : 'Free (₹0)';
-          }
-          if (els.orderSummaryTotal) {
-            els.orderSummaryTotal.textContent = `₹${formatInr(grandTotal)}`;
-          }
-        }
-
-        function openPlaceOrderModal(items, source) {
-          if (!els.placeOrderModal || !Array.isArray(items) || items.length === 0) return;
-
+        function navigateToPlaceOrder(items, source) {
+          if (!Array.isArray(items) || items.length === 0) return;
           const resolvedItems = items
             .map((entry) => {
               const prod = state.products.find((p) => p.id === entry.productId);
@@ -1481,19 +1180,7 @@
               const maxStock = getSizeStock(prod, entry.size);
               if (maxStock <= 0) return null;
               const qty = Math.min(Math.max(1, parseInt(entry.quantity, 10) || 1), maxStock);
-              const pricing = getPricingInfo(prod, entry.size);
-              return {
-                productId: prod.id,
-                sku: prod.sku,
-                title: prod.title,
-                category: prod.category,
-                size: entry.size,
-                quantity: qty,
-                unitPrice: pricing.finalPrice,
-                originalPrice: pricing.originalPrice,
-                lineTotal: pricing.finalPrice * qty,
-                savings: pricing.savings * qty,
-              };
+              return { productId: prod.id, size: entry.size, quantity: qty };
             })
             .filter(Boolean);
 
@@ -1502,142 +1189,27 @@
             return;
           }
 
-          const subtotal = resolvedItems.reduce((sum, it) => sum + it.lineTotal, 0);
-          const totalSavings = resolvedItems.reduce((sum, it) => sum + it.savings, 0);
-          const totalUnits = resolvedItems.reduce((sum, it) => sum + it.quantity, 0);
+          try {
+            localStorage.setItem(
+              STORAGE_KEYS.PENDING_CHECKOUT,
+              JSON.stringify({ source: source || 'card', items: resolvedItems, returnUrl: window.location.href })
+            );
+          } catch (_) {}
 
-          pendingOrderCheckout = { source, items: resolvedItems, subtotal, totalSavings, totalUnits };
-
-          if (els.orderSummaryItems) {
-            els.orderSummaryItems.innerHTML = '';
-            resolvedItems.forEach((it) => {
-              const row = document.createElement('div');
-              row.className = 'py-2 flex items-center justify-between gap-3 text-xs';
-              row.innerHTML = `
-                <div class="min-w-0">
-                  <p class="font-semibold text-stone-900 truncate">${escapeHtml(it.title)}</p>
-                  <p class="text-stone-500 text-[11px] font-mono">${escapeHtml(it.sku)}${it.category === 'saree' ? '' : ` · ${escapeHtml(it.size)}`} × ${it.quantity}</p>
-                </div>
-                <span class="font-bold text-stone-900 tabular-nums shrink-0">₹${formatInr(it.lineTotal)}</span>
-              `;
-              els.orderSummaryItems.appendChild(row);
-            });
-          }
-
-          if (els.orderSummarySavingsRow && els.orderSummarySavings) {
-            if (totalSavings > 0) {
-              els.orderSummarySavingsRow.classList.remove('hidden');
-              els.orderSummarySavingsRow.classList.add('flex');
-              els.orderSummarySavings.textContent = `-₹${formatInr(totalSavings)}`;
-            } else {
-              els.orderSummarySavingsRow.classList.add('hidden');
-              els.orderSummarySavingsRow.classList.remove('flex');
-            }
-          }
-          populateCheckoutStateSelect();
-          updateOrderCheckoutSummaryTotals();
-
-          if (els.orderFormView) els.orderFormView.classList.remove('hidden');
-          if (els.orderSuccessView) els.orderSuccessView.classList.add('hidden');
-
-          els.placeOrderModal.classList.remove('hidden');
-          els.placeOrderModal.classList.add('flex');
-          document.body.style.overflow = 'hidden';
-          setTimeout(() => els.orderCustomerName?.focus(), 40);
-        }
-
-        function closePlaceOrderModal() {
-          if (!els.placeOrderModal) return;
-          els.placeOrderModal.classList.add('hidden');
-          els.placeOrderModal.classList.remove('flex');
-          document.body.style.overflow = '';
-          pendingOrderCheckout = null;
-        }
-
-        async function submitCustomerOrder(e) {
-          e.preventDefault();
-          if (!pendingOrderCheckout) return;
-
-          const name = els.orderCustomerName ? els.orderCustomerName.value.trim() : '';
-          const rawPhone = els.orderCustomerPhone ? els.orderCustomerPhone.value.trim() : '';
-          const digits = rawPhone.replace(/\D/g, '');
-          const deliveryState = els.orderCustomerState ? els.orderCustomerState.value.trim() : '';
-          const notes = els.orderCustomerNotes ? els.orderCustomerNotes.value.trim() : '';
-
-          if (!name) {
-            showToast('Please enter your name');
-            els.orderCustomerName?.focus();
-            return;
-          }
-          if (digits.length < 10) {
-            showToast('Please enter a valid 10-digit WhatsApp number');
-            els.orderCustomerPhone?.focus();
-            return;
-          }
-          if (!deliveryState) {
-            showToast('Please select your Delivery State / Union Territory');
-            els.orderCustomerState?.focus();
+          if (source === 'bag') {
+            window.location.href = `place-order.html?source=bag&return=${encodeURIComponent(window.location.href)}`;
             return;
           }
 
-          const customerPhoneWa = digits.length === 10 ? `91${digits}` : digits;
-          const existingOrders = loadLocalOrders();
-          const orderNumber = generateNextOrderNumber(existingOrders);
-          const itemsSubtotal = Number(pendingOrderCheckout.subtotal) || 0;
-          const deliveryCharge = getDeliveryChargeForState(deliveryState);
-          const totalPayable = itemsSubtotal + deliveryCharge;
-
-          const placedAtIso = new Date().toISOString();
-          const orderRecord = {
-            id: `ord-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            orderNumber,
-            createdAt: placedAtIso,
-            customerName: name,
-            customerPhone: rawPhone,
-            customerPhoneWa,
-            deliveryState,
-            deliveryAddress: notes,
-            items: pendingOrderCheckout.items,
-            totalUnits: pendingOrderCheckout.totalUnits,
-            itemsSubtotal,
-            deliveryCharge,
-            subtotal: totalPayable,
-            totalSavings: pendingOrderCheckout.totalSavings,
-            orderStatus: 'New',
-            paymentStatus: 'Pending',
-            activityLog: [
-              {
-                id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                timestamp: placedAtIso,
-                action: 'Order Placed',
-                details: `Placed by ${name} (${pendingOrderCheckout.totalUnits} pcs · Items ₹${itemsSubtotal.toLocaleString('en-IN')} + Delivery ${deliveryCharge > 0 ? `₹${deliveryCharge.toLocaleString('en-IN')}` : 'Free'} · Total ₹${totalPayable.toLocaleString('en-IN')}, State: ${deliveryState})`,
-              },
-            ],
-          };
-
-          existingOrders.unshift(orderRecord);
-          saveLocalOrders(existingOrders);
-
-          if (pendingOrderCheckout.source === 'bag') {
-            state.bag = [];
-            saveBagToStorage();
-          }
-
-          if (syncChannel) {
-            syncChannel.postMessage({ type: 'ORDERS_UPDATED', timestamp: Date.now() });
-          }
-
-          renderBagUI();
-          renderCategoryDirectory();
-
-          if (els.orderConfirmedNumber) els.orderConfirmedNumber.textContent = orderNumber;
-          if (els.orderConfirmedTotal) els.orderConfirmedTotal.textContent = `₹${formatInr(orderRecord.subtotal)}`;
-          if (els.orderConfirmedPhone) els.orderConfirmedPhone.textContent = `+${customerPhoneWa}`;
-          if (els.orderFormView) els.orderFormView.classList.add('hidden');
-          if (els.orderSuccessView) els.orderSuccessView.classList.remove('hidden');
-          if (els.placeOrderForm) els.placeOrderForm.reset();
-          pendingOrderCheckout = null;
-          showToast(`Order ${orderNumber} placed!`);
+          const first = resolvedItems[0];
+          const params = new URLSearchParams({
+            source: source || 'card',
+            productId: first.productId,
+            size: first.size || 'Standard',
+            qty: String(first.quantity || 1),
+            return: window.location.href,
+          });
+          window.location.href = `place-order.html?${params.toString()}`;
         }
 
         function loadBagFromStorage() {
@@ -1691,7 +1263,7 @@
           return found ? found.quantity : 0;
         }
 
-        function addToBag(productId, size) {
+        function addToBag(productId, size, qty = 1) {
           const prod = state.products.find((p) => p.id === productId);
           if (!prod) return;
           const isSaree = prod.category === 'saree';
@@ -1701,24 +1273,29 @@
             showToast(prod.out_of_stock || isSaree ? `${prod.title} is out of stock` : `Size ${effectiveSize} is out of stock`);
             return;
           }
+          const addAmt = Math.max(1, parseInt(qty, 10) || 1);
           const existing = state.bag.find((b) => b.productId === productId && b.size === effectiveSize);
           if (existing) {
             if (existing.quantity >= maxStock) {
               showToast(
                 isSaree
-                  ? `Max available stock (${maxStock}) is already in bag`
-                  : `Max available stock (${maxStock}) for ${effectiveSize} is already in bag`
+                  ? 'Maximum available quantity is already in bag'
+                  : `Maximum available quantity for ${effectiveSize} is already in bag`
               );
               return;
             }
-            existing.quantity += 1;
+            existing.quantity = Math.min(maxStock, existing.quantity + addAmt);
           } else {
-            state.bag.push({ productId, size: effectiveSize, quantity: 1 });
+            state.bag.push({ productId, size: effectiveSize, quantity: Math.min(maxStock, addAmt) });
           }
           saveBagToStorage();
           renderBagUI();
           renderCategoryDirectory();
-          showToast(isSaree ? `Added ${prod.title} to Bag` : `Added ${prod.title} (${effectiveSize}) to Bag`);
+          showToast(
+            isSaree
+              ? `Added ${Math.min(maxStock, addAmt)} × ${prod.title} to Bag`
+              : `Added ${Math.min(maxStock, addAmt)} × ${prod.title} (${effectiveSize}) to Bag`
+          );
         }
 
         function updateBagItemQty(productId, size, delta) {
@@ -1732,7 +1309,7 @@
           if (nextQty <= 0) {
             state.bag.splice(idx, 1);
           } else if (nextQty > maxStock) {
-            showToast(isSaree ? `Only ${maxStock} left in stock` : `Only ${maxStock} left in ${size}`);
+            showToast(isSaree ? 'Maximum available quantity reached' : `Maximum available quantity for ${size} reached`);
             return;
           } else {
             state.bag[idx].quantity = nextQty;
@@ -1811,12 +1388,25 @@
           const isSelectedSizeOut = isProductOutOfStock || selectedSizeQty <= 0;
 
           const card = document.createElement('article');
+          card.setAttribute('tabindex', '0');
+          card.setAttribute('aria-label', `View full details for ${product.title}`);
           card.className = [
-            'group flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden transition-all duration-200',
+            'group cursor-pointer flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]',
             isProductOutOfStock
               ? 'grayscale opacity-80 bg-stone-50'
               : 'hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067]/50',
           ].join(' ');
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('button, a, input, select, textarea, label')) return;
+            window.location.href = buildProductDetailUrl(product.id, selectedOption);
+          });
+          card.addEventListener('keydown', (e) => {
+            if (e.target !== card) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              window.location.href = buildProductDetailUrl(product.id, selectedOption);
+            }
+          });
 
           const mediaBox = document.createElement('div');
           mediaBox.className = 'relative aspect-[4/3] w-full bg-sand overflow-hidden border-b border-stonewarm/70';
@@ -1840,49 +1430,57 @@
           if (pricing.hasDiscount && !isProductOutOfStock) {
             const discountTag = document.createElement('div');
             discountTag.className =
-              'absolute top-3 left-3 px-2.5 py-1 bg-[#431067] text-white text-[11px] font-bold uppercase tracking-wider rounded shadow-md border border-gold-soft/50 tabular-nums';
+              'absolute top-2 left-2 sm:top-3 sm:left-3 px-2 sm:px-2.5 py-0.5 sm:py-1 bg-[#431067] text-white text-[10px] sm:text-[11px] font-bold uppercase tracking-wider rounded shadow-md border border-gold-soft/50 tabular-nums';
             discountTag.textContent = `${pricing.discountPercent}% OFF`;
             mediaBox.appendChild(discountTag);
           }
 
           if (isProductOutOfStock) {
             const oosOverlay = document.createElement('div');
-            oosOverlay.className = 'absolute inset-0 bg-stone-900/35 flex items-center justify-center p-3 pointer-events-none';
-            oosOverlay.innerHTML = `<span class="px-4 py-1.5 bg-stone-950/90 text-white text-xs font-bold uppercase tracking-[0.18em] rounded border border-white/25 shadow-md">OUT OF STOCK</span>`;
+            oosOverlay.className = 'absolute inset-0 bg-stone-900/35 flex items-center justify-center p-2 sm:p-3 pointer-events-none';
+            oosOverlay.innerHTML = `<span class="px-2.5 sm:px-4 py-1 sm:py-1.5 bg-stone-950/90 text-white text-[10px] sm:text-xs font-bold uppercase tracking-[0.14em] sm:tracking-[0.18em] rounded border border-white/25 shadow-md">OUT OF STOCK</span>`;
             mediaBox.appendChild(oosOverlay);
+          }
+
+          if (!isProductOutOfStock) {
+            const viewCue = document.createElement('span');
+            viewCue.className =
+              'hidden sm:inline-flex absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full bg-white/95 text-[#431067] text-[10px] font-semibold border border-stonewarm shadow-sm opacity-90 group-hover:opacity-100 transition-opacity items-center gap-1';
+            viewCue.innerHTML = '<i class="fa-regular fa-eye text-[10px]" aria-hidden="true"></i><span>View Details</span>';
+            mediaBox.appendChild(viewCue);
           }
 
           card.appendChild(mediaBox);
 
           const body = document.createElement('div');
-          body.className = 'p-4 flex flex-col flex-1 justify-between gap-3';
+          body.className = 'p-2.5 sm:p-4 flex flex-col flex-1 justify-between gap-2.5 sm:gap-3';
 
           const catHref = `products.html?type=${encodeURIComponent(product.category)}&category=${encodeURIComponent(product.subcategory)}`;
           const priceHtml = pricing.hasDiscount
-            ? `<div class="flex items-baseline gap-2"><span class="text-lg font-bold text-[#431067] tabular-nums">₹${formatInr(pricing.finalPrice)}</span><span class="text-xs text-stone-400 line-through tabular-nums">₹${formatInr(pricing.originalPrice)}</span></div>`
-            : `<span class="text-lg font-bold text-stone-900 tabular-nums">₹${formatInr(pricing.finalPrice)}</span>`;
+            ? `<div class="flex items-baseline gap-1.5 sm:gap-2 flex-wrap"><span class="text-base sm:text-lg font-bold text-[#431067] tabular-nums">₹${formatInr(pricing.finalPrice)}</span><span class="text-[11px] sm:text-xs text-stone-400 line-through tabular-nums">₹${formatInr(pricing.originalPrice)}</span></div>`
+            : `<span class="text-base sm:text-lg font-bold text-stone-900 tabular-nums">₹${formatInr(pricing.finalPrice)}</span>`;
 
           const infoDiv = document.createElement('div');
           infoDiv.innerHTML = `
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-mono font-bold text-[#431067] bg-sand px-2 py-0.5 rounded">${escapeHtml(product.sku)}</span>
-              <a href="${catHref}" class="text-[11px] font-semibold text-[#431067] hover:underline truncate">${escapeHtml(product.subcategory)} →</a>
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
+              <span class="text-[10px] sm:text-[11px] font-mono font-bold text-[#431067] bg-sand px-1.5 sm:px-2 py-0.5 rounded">${escapeHtml(product.sku)}</span>
+              <a href="${catHref}" class="text-[10px] sm:text-[11px] font-semibold text-[#431067] hover:underline truncate max-w-full">${escapeHtml(product.subcategory)} →</a>
             </div>
-            <h3 class="mt-2 font-display text-base font-semibold text-stone-900 line-clamp-2">${escapeHtml(product.title)}</h3>
-            <p class="mt-0.5 text-xs text-stone-500 truncate">${escapeHtml(product.fabric)}</p>
-            <div class="mt-2 flex items-center justify-between gap-2">
+            <h3 class="mt-1.5 sm:mt-2 font-display text-sm sm:text-base font-semibold text-stone-900 line-clamp-2">${escapeHtml(product.title)}</h3>
+            <p class="mt-0.5 text-[11px] sm:text-xs text-stone-500 truncate">${escapeHtml(product.fabric)}</p>
+            <div class="mt-1.5 sm:mt-2 flex items-center justify-between gap-1.5 flex-wrap">
               ${priceHtml}
-              <span class="text-xs font-medium tabular-nums ${!isProductOutOfStock && selectedSizeQty > 0 ? 'text-emerald-700' : 'text-rose-700'}">
+              <span class="text-[11px] sm:text-xs font-medium ${!isProductOutOfStock && selectedSizeQty > 0 ? 'text-emerald-700' : 'text-rose-700'}">
                 ${
                   isProductOutOfStock
-                    ? 'Out of stock'
+                    ? 'Out of Stock'
                     : isSaree
                       ? selectedSizeQty > 0
-                        ? `${selectedSizeQty} in stock`
-                        : 'Out of stock'
+                        ? 'Available'
+                        : 'Out of Stock'
                       : selectedSizeQty > 0
-                        ? `${selectedSizeQty} in stock (${escapeHtml(selectedOption)})`
-                        : `0 in ${escapeHtml(selectedOption)}`
+                        ? `Available (${escapeHtml(selectedOption)})`
+                        : `Out of Stock (${escapeHtml(selectedOption)})`
                 }
               </span>
             </div>
@@ -1898,18 +1496,25 @@
             product.sizes.forEach((sz) => {
               const szQty = getSizeStock(product, sz);
               const szPricing = getPricingInfo(product, sz);
+              const szAvailable = !isProductOutOfStock && szQty > 0;
               const isSelected = sz === selectedOption && !isProductOutOfStock;
               const pill = document.createElement('button');
               pill.type = 'button';
               pill.disabled = isProductOutOfStock;
               pill.title =
                 szPricing.finalPrice > 0
-                  ? `${sz}: ₹${formatInr(szPricing.finalPrice)} (${szQty} in stock)`
-                  : `${sz}: ${szQty} in stock`;
-              pill.innerHTML = `<span>${escapeHtml(sz)}</span><span class="text-[10px] tabular-nums">(${szQty})</span>`;
-              pill.className = isSelected
-                ? 'inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full bg-[#431067] text-white border border-[#431067]'
-                : 'inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067]';
+                  ? `${sz}: ₹${formatInr(szPricing.finalPrice)} (${szAvailable ? 'Available' : 'Out of Stock'})`
+                  : `${sz}: ${szAvailable ? 'Available' : 'Out of Stock'}`;
+              pill.innerHTML = `<span>${escapeHtml(sz)}</span>`;
+              pill.className = isProductOutOfStock
+                ? 'inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-stone-100 text-stone-400 border border-stone-200 cursor-not-allowed'
+                : isSelected
+                  ? szQty <= 0
+                    ? 'inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full bg-stone-600 text-white border border-stone-500 line-through'
+                    : 'inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full bg-[#431067] text-white border border-[#431067]'
+                  : szQty <= 0
+                    ? 'inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-stone-100 text-stone-400 border border-stone-200 line-through'
+                    : 'inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067]';
               pill.addEventListener('click', () => {
                 state.selectedSizes[product.id] = sz;
                 renderCategoryDirectory();
@@ -1929,23 +1534,23 @@
             controls.appendChild(disabledBtn);
           } else {
             const btnRow = document.createElement('div');
-            btnRow.className = 'grid grid-cols-2 gap-2';
+            btnRow.className = 'grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2';
 
             const inBagQty = getBagQtyFor(product.id, selectedOption);
             const bagBtn = document.createElement('button');
             bagBtn.type = 'button';
             bagBtn.className =
-              'py-2 px-2.5 text-xs font-semibold rounded-lg bg-sand hover:bg-stonewarm/70 text-[#431067] border border-[#431067]/30 transition-colors whitespace-nowrap';
+              'py-1.5 sm:py-2 px-2 sm:px-2.5 text-[11px] sm:text-xs font-semibold rounded-lg bg-sand hover:bg-stonewarm/70 text-[#431067] border border-[#431067]/30 transition-colors whitespace-nowrap';
             bagBtn.textContent = inBagQty > 0 ? `In Bag (${inBagQty})` : 'Add to Bag';
             bagBtn.addEventListener('click', () => addToBag(product.id, selectedOption));
 
             const orderBtn = document.createElement('button');
             orderBtn.type = 'button';
             orderBtn.className =
-              'inline-flex items-center justify-center gap-1.5 py-2 px-2.5 text-xs font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white transition-colors whitespace-nowrap';
+              'inline-flex items-center justify-center gap-1.5 py-1.5 sm:py-2 px-2 sm:px-2.5 text-[11px] sm:text-xs font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white transition-colors whitespace-nowrap';
             orderBtn.innerHTML = '<i class="fa-solid fa-bag-shopping text-gold-soft" aria-hidden="true"></i><span>Place Order</span>';
             orderBtn.addEventListener('click', () => {
-              openPlaceOrderModal([{ productId: product.id, size: selectedOption, quantity: 1 }], 'card');
+              navigateToPlaceOrder([{ productId: product.id, size: selectedOption, quantity: 1 }], 'card');
             });
 
             btnRow.appendChild(bagBtn);
@@ -2092,7 +1697,7 @@
 
             const typeBadge = document.createElement('span');
             typeBadge.className =
-              'absolute top-3 left-3 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-[#431067]/90 text-white rounded border border-gold-soft/40';
+              'absolute top-2 left-2 sm:top-3 sm:left-3 px-2 sm:px-2.5 py-0.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider bg-[#431067]/90 text-white rounded border border-gold-soft/40';
             typeBadge.textContent = cardInfo.type === 'saree' ? 'Saree' : 'Blouse';
             imgWrap.appendChild(typeBadge);
 
@@ -2104,18 +1709,19 @@
                   : 'New Category';
 
             const info = document.createElement('div');
-            info.className = 'p-4 flex flex-col justify-between flex-1 gap-2';
+            info.className = 'p-2.5 sm:p-4 flex flex-col justify-between flex-1 gap-1.5 sm:gap-2';
             info.innerHTML = `
               <div>
-                <h3 class="font-display text-lg font-semibold text-stone-900 group-hover:text-[#431067] transition-colors line-clamp-1">
+                <h3 class="font-display text-sm sm:text-lg font-semibold text-stone-900 group-hover:text-[#431067] transition-colors line-clamp-1">
                   ${escapeHtml(cardInfo.catName)}
                 </h3>
-                <p class="mt-0.5 text-[11px] font-mono text-stone-500 truncate">${escapeHtml(skuPreview)}</p>
+                <p class="mt-0.5 text-[10px] sm:text-[11px] font-mono text-stone-500 truncate">${escapeHtml(skuPreview)}</p>
               </div>
-              <div class="flex items-center justify-between text-xs text-stone-600 tabular-nums pt-2 border-t border-stonewarm/60">
-                <span>${cardInfo.count} ${cardInfo.count === 1 ? 'piece' : 'pieces'}</span>
-                <span class="inline-flex items-center gap-1 font-semibold text-[#431067]">
-                  <span>View Products</span>
+              <div class="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-stone-600 tabular-nums pt-1.5 sm:pt-2 border-t border-stonewarm/60">
+                <span class="truncate">${cardInfo.count} ${cardInfo.count === 1 ? 'piece' : 'pieces'}</span>
+                <span class="inline-flex items-center gap-1 font-semibold text-[#431067] whitespace-nowrap shrink-0">
+                  <span class="hidden sm:inline">View Products</span>
+                  <span class="sm:hidden">View</span>
                   <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-0.5 transition-transform" aria-hidden="true"></i>
                 </span>
               </div>
@@ -2190,7 +1796,7 @@
             details.innerHTML = `
               <p class="text-[10px] font-bold uppercase tracking-wider text-[#431067]">${catLabel} · ${escapeHtml(prod.sku)}${optionSuffix}</p>
               <h4 class="font-display text-sm font-semibold text-stone-900 truncate">${escapeHtml(prod.title)}</h4>
-              <p class="text-xs text-stone-600 mt-0.5">${unitPriceHtml} <span class="text-stone-400">·</span> <span class="tabular-nums text-[11px] text-stone-500">${maxStock} available</span></p>
+              <p class="text-xs text-stone-600 mt-0.5">${unitPriceHtml} <span class="text-stone-400">·</span> <span class="text-[11px] ${maxStock > 0 && !prod.out_of_stock ? 'text-emerald-700 font-medium' : 'text-rose-700 font-medium'}">${maxStock > 0 && !prod.out_of_stock ? 'Available' : 'Out of Stock'}</span></p>
             `;
 
             const controlsRow = document.createElement('div');
@@ -2354,12 +1960,8 @@
             if (e.target === els.bagDrawer) closeBagDrawer();
           });
           document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-              if (els.placeOrderModal && !els.placeOrderModal.classList.contains('hidden')) {
-                closePlaceOrderModal();
-              } else if (!els.bagDrawer.classList.contains('hidden')) {
-                closeBagDrawer();
-              }
+            if (e.key === 'Escape' && !els.bagDrawer.classList.contains('hidden')) {
+              closeBagDrawer();
             }
           });
           els.clearBagBtn.addEventListener('click', () => {
@@ -2374,30 +1976,13 @@
               if (state.bag.length === 0) return;
               const snapshot = state.bag.map((item) => ({ ...item }));
               closeBagDrawer();
-              openPlaceOrderModal(snapshot, 'bag');
+              navigateToPlaceOrder(snapshot, 'bag');
             });
-          }
-          if (els.closeOrderModalBtn) els.closeOrderModalBtn.addEventListener('click', closePlaceOrderModal);
-          if (els.cancelOrderModalBtn) els.cancelOrderModalBtn.addEventListener('click', closePlaceOrderModal);
-          if (els.orderSuccessDoneBtn) els.orderSuccessDoneBtn.addEventListener('click', closePlaceOrderModal);
-          if (els.placeOrderModal) {
-            els.placeOrderModal.addEventListener('click', (e) => {
-              if (e.target === els.placeOrderModal) closePlaceOrderModal();
-            });
-          }
-          if (els.placeOrderForm) {
-            els.placeOrderForm.addEventListener('submit', submitCustomerOrder);
-          }
-          if (els.orderCustomerState) {
-            els.orderCustomerState.addEventListener('change', updateOrderCheckoutSummaryTotals);
           }
 
           window.addEventListener('storage', (e) => {
             if (e.key === STORAGE_KEYS.NOTICES) {
               renderNoticeBoard();
-            } else if (e.key === STORAGE_KEYS.DELIVERY_CHARGES) {
-              populateCheckoutStateSelect();
-              updateOrderCheckoutSummaryTotals();
             } else if (
               e.key === STORAGE_KEYS.PRODUCTS ||
               e.key === STORAGE_KEYS.CATEGORIES ||
@@ -2419,8 +2004,6 @@
             syncChannel.addEventListener('message', (event) => {
               if (event && event.data && event.data.type === 'CATALOG_UPDATED') {
                 renderNoticeBoard();
-                populateCheckoutStateSelect();
-                updateOrderCheckoutSummaryTotals();
                 loadProducts();
               }
             });

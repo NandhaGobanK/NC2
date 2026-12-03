@@ -1,0 +1,1725 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Place Order — Neydhal Clothing</title>
+    <meta
+      name="description"
+      content="Enter your delivery details, calculate state-wise shipping charges, and confirm your order summary at Neydhal Clothing."
+    />
+    <meta property="og:title" content="Place Order — Neydhal Clothing" />
+    <meta
+      property="og:description"
+      content="Complete your delivery details and review your order summary to place your order online at Neydhal Clothing."
+    />
+    <meta property="og:type" content="website" />
+
+    <!-- Google Fonts: Playfair Display & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- FontAwesome Icons CDN -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              ivory: '#FAF7FC',
+              sand: '#F3ECF8',
+              stonewarm: '#E2D6EC',
+              rosewood: {
+                DEFAULT: '#431067',
+                dark: '#2F094B',
+                light: '#5D1B8C',
+              },
+              gold: {
+                DEFAULT: '#B8863B',
+                soft: '#E3C17D',
+                muted: '#F5EFFA',
+              },
+            },
+            fontFamily: {
+              serif: ['"Playfair Display"', 'Georgia', 'serif'],
+              sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            },
+          },
+        },
+      };
+    </script>
+
+    <!-- Supabase JS Client v2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+      body {
+        background-color: #FAF7FC;
+        color: #1B1224;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .font-display {
+        font-family: 'Playfair Display', Georgia, serif;
+      }
+
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .text-balance {
+        text-wrap: balance;
+      }
+
+      @keyframes notice-marquee {
+        0% {
+          transform: translateX(0);
+        }
+        100% {
+          transform: translateX(-50%);
+        }
+      }
+
+      .notice-marquee-track {
+        display: flex;
+        width: max-content;
+        animation: notice-marquee 30s linear infinite;
+      }
+
+      .notice-marquee-track:hover {
+        animation-play-state: paused;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+  </head>
+
+  <body class="min-h-screen flex flex-col selection:bg-[#431067] selection:text-white">
+    <!-- Top Bar Navigation -->
+    <header class="sticky top-0 z-40 bg-[#431067]/95 backdrop-blur-md border-b border-[#5D1B8C] text-white">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+        <!-- Zone 1: Logo + Brand Wordmark -->
+        <a
+          href="index.html"
+          class="inline-flex items-center gap-2.5 font-display text-xl sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
+        >
+          <img
+            src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
+            alt="Neydhal Clothing logo"
+            class="w-9 h-9 rounded-full bg-white p-0.5 object-contain shrink-0 shadow-sm"
+          />
+          <span>Neydhal Clothing</span>
+        </a>
+
+        <!-- Zone 2: Clean Single-Line Nav Links -->
+        <nav aria-label="Primary Navigation" class="hidden md:flex items-center gap-7 text-sm font-medium text-white/85">
+          <a
+            href="index.html"
+            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            Categories
+          </a>
+          <a
+            href="collection.html"
+            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            Collection
+          </a>
+          <a
+            href="collection.html#sizing"
+            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            Size Guide
+          </a>
+        </nav>
+
+        <!-- Zone 3: Back to Shopping Link -->
+        <div class="flex items-center shrink-0">
+          <a
+            id="header-back-btn"
+            href="collection.html"
+            class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg border border-gold-soft/60 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft focus-visible:ring-offset-2 focus-visible:ring-offset-[#431067]"
+          >
+            <i class="fa-solid fa-arrow-left text-[#431067] text-xs" aria-hidden="true"></i>
+            <span>Continue Shopping</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <!-- Running Notice Board -->
+      <section
+        id="running-notice-board"
+        aria-label="Store Notice Board"
+        class="border-b border-[#5D1B8C] bg-[#431067] text-white"
+      >
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center gap-3">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#561883] border border-gold-soft/40 text-[11px] font-bold uppercase tracking-[0.14em] text-gold-soft whitespace-nowrap shrink-0">
+            <i class="fa-solid fa-bullhorn text-[10px]" aria-hidden="true"></i>
+            <span>Notice</span>
+          </span>
+
+          <div class="flex-1 min-w-0 overflow-hidden" role="region" aria-label="Running Announcements">
+            <div id="notice-marquee-track" class="notice-marquee-track text-xs sm:text-sm font-medium text-white/95">
+              <div class="flex items-center gap-8 pr-8 whitespace-nowrap">
+                <span>Welcome to Neydhal Clothing: Explore Saree &amp; Blouse Categories or search directly by SKU Code</span>
+                <span class="text-gold-soft" aria-hidden="true">✦</span>
+              </div>
+              <div class="flex items-center gap-8 pr-8 whitespace-nowrap" aria-hidden="true">
+                <span>Welcome to Neydhal Clothing: Explore Saree &amp; Blouse Categories or search directly by SKU Code</span>
+                <span class="text-gold-soft">✦</span>
+              </div>
+            </div>
+          </div>
+
+          <button
+            id="close-notice-btn"
+            type="button"
+            aria-label="Close notice board"
+            title="Close notice"
+            class="w-7 h-7 rounded-md flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- Breadcrumb Strip -->
+      <section class="border-b border-stonewarm bg-sand/50">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-stone-600 flex-wrap">
+            <a href="index.html" class="hover:text-[#431067] font-medium transition-colors">Categories Home</a>
+            <i class="fa-solid fa-chevron-right text-[9px] text-gold" aria-hidden="true"></i>
+            <a href="collection.html" class="hover:text-[#431067] font-medium transition-colors">Collection</a>
+            <i class="fa-solid fa-chevron-right text-[9px] text-gold" aria-hidden="true"></i>
+            <span class="text-[#431067] font-semibold">Place Order</span>
+          </nav>
+
+          <a
+            id="back-link-btn"
+            href="collection.html"
+            class="inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0"
+          >
+            <i class="fa-solid fa-arrow-left text-[11px]" aria-hidden="true"></i>
+            <span>Back</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Checkout Content -->
+      <section class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        <div class="mb-6">
+          <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#431067] mb-1">Neydhal Clothing · Order Desk</p>
+          <h1 class="font-display text-3xl sm:text-4xl font-semibold text-stone-900">Place Your Order</h1>
+          <p class="mt-1.5 text-sm text-stone-600">
+            First enter your compulsory delivery details below, then review your Order Summary at the bottom before confirming.
+          </p>
+        </div>
+
+        <!-- Empty / Unavailable Order State -->
+        <div id="order-empty-state" class="hidden text-center py-16 px-6 bg-white border border-stonewarm rounded-2xl shadow-sm">
+          <div class="w-14 h-14 rounded-full bg-sand text-[#431067] mx-auto flex items-center justify-center mb-4">
+            <i class="fa-solid fa-bag-shopping text-xl" aria-hidden="true"></i>
+          </div>
+          <h2 class="font-display text-2xl font-semibold text-stone-900">No items selected for order</h2>
+          <p class="mt-2 text-sm text-stone-600 max-w-md mx-auto">
+            Select a saree or blouse from our catalog or add pieces to your bag before placing an order.
+          </p>
+          <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <a
+              href="index.html"
+              class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors"
+            >
+              Browse Categories
+            </a>
+            <a
+              href="collection.html"
+              class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-[#431067]/25 rounded-lg transition-colors"
+            >
+              View Full Collection
+            </a>
+          </div>
+        </div>
+
+        <!-- Step 1: Delivery Details FIRST -> Step 2: Order Summary LAST -->
+        <div id="order-form-view" class="hidden">
+          <form id="place-order-form" class="space-y-8">
+            <!-- SECTION 1: DELIVERY DETAILS -->
+            <div class="bg-white border border-stonewarm rounded-2xl p-5 sm:p-7 shadow-sm space-y-5">
+              <div class="border-b border-stonewarm/70 pb-3.5">
+                <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-[#431067]">Step 1</p>
+                <h2 class="font-display text-xl sm:text-2xl font-semibold text-stone-900 mt-0.5">
+                  Delivery Details
+                </h2>
+                <p class="text-xs text-stone-500 mt-1">
+                  Fields marked with * are compulsory. Delivery Notes &amp; Requests is optional.
+                </p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="order-customer-name" class="block text-xs font-semibold text-stone-700 mb-1.5">Full Name *</label>
+                  <input
+                    id="order-customer-name"
+                    type="text"
+                    required
+                    placeholder="Enter your full name"
+                    class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                </div>
+                <div>
+                  <label for="order-customer-phone" class="block text-xs font-semibold text-stone-700 mb-1.5">Contact Mobile Number (WhatsApp) *</label>
+                  <input
+                    id="order-customer-phone"
+                    type="tel"
+                    required
+                    placeholder="10-digit mobile number"
+                    class="w-full px-3.5 py-2.5 text-sm tabular-nums bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="order-customer-door" class="block text-xs font-semibold text-stone-700 mb-1.5">Door / Flat / House Number *</label>
+                  <input
+                    id="order-customer-door"
+                    type="text"
+                    required
+                    placeholder="e.g. No. 12B / Flat 304"
+                    class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                </div>
+                <div>
+                  <label for="order-customer-street" class="block text-xs font-semibold text-stone-700 mb-1.5">Street Name / Colony Name *</label>
+                  <input
+                    id="order-customer-street"
+                    type="text"
+                    required
+                    placeholder="e.g. Gandhi Road / Anna Nagar"
+                    class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="order-customer-town" class="block text-xs font-semibold text-stone-700 mb-1.5">Town / Village Name *</label>
+                  <input
+                    id="order-customer-town"
+                    type="text"
+                    required
+                    placeholder="Enter town or village name"
+                    class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                </div>
+                <div>
+                  <label for="order-customer-city" class="block text-xs font-semibold text-stone-700 mb-1.5">City Name *</label>
+                  <input
+                    id="order-customer-city"
+                    type="text"
+                    required
+                    placeholder="Enter city / district name"
+                    class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="sm:col-span-2">
+                  <label for="order-customer-state" class="block text-xs font-semibold text-stone-700 mb-1.5">State / Union Territory (India) *</label>
+                  <select
+                    id="order-customer-state"
+                    required
+                    class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  ></select>
+                </div>
+                <div>
+                  <label for="order-customer-pincode" class="block text-xs font-semibold text-stone-700 mb-1.5">Pincode *</label>
+                  <input
+                    id="order-customer-pincode"
+                    type="text"
+                    inputmode="numeric"
+                    maxlength="6"
+                    required
+                    placeholder="6-digit PIN"
+                    class="w-full px-3.5 py-2.5 text-sm tabular-nums font-mono bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                </div>
+              </div>
+
+              <p id="order-state-charge-hint" class="hidden text-xs font-medium text-[#431067] bg-sand/70 border border-stonewarm rounded-lg px-3.5 py-2.5"></p>
+
+              <div>
+                <label for="order-customer-notes" class="block text-xs font-semibold text-stone-700 mb-1.5">
+                  Delivery Notes &amp; Requests <span class="font-normal text-stone-500">(Optional)</span>
+                </label>
+                <textarea
+                  id="order-customer-notes"
+                  rows="3"
+                  placeholder="Landmark, preferred delivery timing, blouse tailoring or saree fall &amp; pico requests (optional)"
+                  class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                ></textarea>
+                <p class="mt-1.5 text-[11px] text-stone-500">
+                  Our store team will connect on your contact mobile number for order confirmation &amp; UPI payment.
+                </p>
+              </div>
+            </div>
+
+            <!-- SECTION 2 (AT THE LAST): ORDER SUMMARY -->
+            <div class="bg-white border border-stonewarm rounded-2xl p-5 sm:p-7 shadow-sm space-y-5">
+              <div class="border-b border-stonewarm/70 pb-3.5 flex items-center justify-between gap-4">
+                <div>
+                  <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-[#431067]">Step 2</p>
+                  <h2 class="font-display text-xl sm:text-2xl font-semibold text-stone-900 mt-0.5">
+                    Order Summary
+                  </h2>
+                </div>
+                <span id="order-summary-unit-count" class="text-xs font-semibold text-stone-600 tabular-nums"></span>
+              </div>
+
+              <div id="order-summary-items" class="divide-y divide-stonewarm/70"></div>
+
+              <div class="space-y-2.5 pt-3 border-t border-stonewarm">
+                <div id="order-summary-savings-row" class="hidden items-center justify-between text-xs font-medium text-emerald-700 tabular-nums">
+                  <span>Discount Savings</span>
+                  <span id="order-summary-savings">-₹0</span>
+                </div>
+                <div class="flex items-center justify-between text-sm text-stone-700 tabular-nums">
+                  <span>Items Subtotal</span>
+                  <span id="order-summary-items-subtotal" class="font-semibold text-stone-900">₹0</span>
+                </div>
+                <div id="order-summary-delivery-row" class="flex items-center justify-between text-sm text-stone-700 tabular-nums">
+                  <span id="order-summary-delivery-label">Delivery Charge</span>
+                  <span id="order-summary-delivery" class="font-semibold text-stone-900">Select state</span>
+                </div>
+                <div class="flex items-center justify-between pt-3 border-t border-stonewarm text-base font-bold text-stone-900 tabular-nums">
+                  <span>Order Total</span>
+                  <span id="order-summary-total" class="text-2xl text-[#431067]">₹0</span>
+                </div>
+              </div>
+
+              <div class="pt-2 flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-3">
+                <a
+                  id="cancel-order-btn"
+                  href="collection.html"
+                  class="inline-flex items-center justify-center px-5 py-3 text-xs sm:text-sm font-semibold text-stone-700 bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors"
+                >
+                  Cancel &amp; Go Back
+                </a>
+                <button
+                  type="submit"
+                  class="inline-flex items-center justify-center gap-2 px-7 py-3 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2"
+                >
+                  <i class="fa-solid fa-check text-xs text-gold-soft" aria-hidden="true"></i>
+                  <span>Confirm &amp; Place Order</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Order Confirmed View -->
+        <div id="order-success-view" class="hidden bg-white border border-stonewarm rounded-2xl p-6 sm:p-10 shadow-sm text-center space-y-5">
+          <div class="w-16 h-16 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 mx-auto flex items-center justify-center">
+            <i class="fa-solid fa-circle-check text-3xl" aria-hidden="true"></i>
+          </div>
+          <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-[#431067]">Order Received</p>
+            <h2 class="font-display text-2xl sm:text-3xl font-semibold text-stone-900 mt-1">Thank You for Your Order!</h2>
+            <p class="mt-2 text-sm text-stone-600">
+              Order ID <span id="order-confirmed-number" class="font-mono font-bold text-[#431067] bg-sand px-2.5 py-0.5 rounded">NC-ORD-1001</span> · Total <span id="order-confirmed-total" class="font-bold text-stone-900 tabular-nums">₹0</span>
+            </p>
+          </div>
+          <div id="order-confirmed-summary" class="text-left bg-ivory/60 border border-stonewarm rounded-xl p-4 text-xs text-stone-700 space-y-1.5"></div>
+          <p class="text-xs sm:text-sm text-stone-600 bg-sand/40 border border-stonewarm rounded-xl p-4 leading-relaxed">
+            Your order is now visible on our store order desk. Our team will message you on WhatsApp (<span id="order-confirmed-phone" class="font-mono font-semibold text-stone-800"></span>) shortly with confirmation and UPI payment details.
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <a
+              href="index.html"
+              class="inline-flex items-center justify-center px-6 py-2.5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors"
+            >
+              Browse Categories
+            </a>
+            <a
+              href="collection.html"
+              class="inline-flex items-center justify-center px-6 py-2.5 text-sm font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-[#431067]/25 rounded-lg transition-colors"
+            >
+              View Full Collection
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Quiet Editorial Footer -->
+    <footer class="border-t border-[#5D1B8C] bg-[#431067] text-ivory">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">
+          <div class="inline-flex items-center gap-2">
+            <img
+              src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
+              alt="Neydhal Clothing logo"
+              class="w-7 h-7 rounded-full bg-white p-0.5 object-contain shrink-0"
+            />
+            <span class="font-display text-lg font-semibold text-white">Neydhal Clothing</span>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-5 text-xs text-ivory/85">
+          <a href="index.html" class="hover:text-white transition-colors">Categories</a>
+          <a href="collection.html" class="hover:text-white transition-colors">Collection</a>
+          <a href="collection.html#sizing" class="hover:text-white transition-colors">Size Guide</a>
+          <span id="footer-whatsapp-display" class="tabular-nums">WhatsApp Concierge Active</span>
+          <a
+            href="admin.html"
+            class="text-gold-soft hover:text-white underline underline-offset-4 transition-colors"
+          >
+            Admin Inventory
+          </a>
+          <button
+            type="button"
+            aria-label="Scroll back to top"
+            class="back-to-top-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-arrow-up text-[11px]" aria-hidden="true"></i>
+            <span>Back to Top</span>
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Floating Upward Navigation Button -->
+    <button
+      id="floating-back-to-top-btn"
+      type="button"
+      aria-label="Scroll back to top"
+      title="Back to Top"
+      class="back-to-top-btn fixed bottom-5 right-5 z-40 w-11 h-11 rounded-full bg-[#431067] hover:bg-[#2F094B] text-white border border-gold-soft/60 shadow-lg flex items-center justify-center opacity-0 pointer-events-none translate-y-2 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+    >
+      <i class="fa-solid fa-arrow-up text-sm" aria-hidden="true"></i>
+    </button>
+
+    <!-- Toast Notification -->
+    <div
+      id="toast-banner"
+      role="status"
+      aria-live="polite"
+      class="pointer-events-none fixed bottom-20 right-5 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-[#431067] text-white text-sm px-4 py-2.5 rounded-lg shadow-lg border border-gold-soft/40 flex items-center gap-2.5"
+    >
+      <i class="fa-solid fa-circle-check text-gold-soft" aria-hidden="true"></i>
+      <span id="toast-message">Updated</span>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        const SUPABASE_URL = '';
+        const SUPABASE_ANON_KEY = '';
+
+        const STORAGE_KEYS = {
+          PRODUCTS: 'ananta_couture_products_v3',
+          NOTICES: 'ananta_couture_notices_v1',
+          BAG: 'ananta_couture_bag_v1',
+          PENDING_CHECKOUT: 'ananta_couture_pending_checkout_v1',
+          ORDERS: 'ananta_couture_orders_v1',
+          WHATSAPP: 'ananta_couture_whatsapp_v1',
+          DELIVERY_CHARGES: 'ananta_couture_delivery_charges_v1',
+          SB_URL: 'ananta_couture_sb_url_v1',
+          SB_KEY: 'ananta_couture_sb_key_v1',
+        };
+
+        const SYNC_CHANNEL_NAME = 'ananta_couture_sync';
+        const DEFAULT_WHATSAPP_NUMBER = '919876543210';
+        const INDIA_STATES_AND_UTS = [
+          { name: 'Andhra Pradesh', type: 'State' },
+          { name: 'Arunachal Pradesh', type: 'State' },
+          { name: 'Assam', type: 'State' },
+          { name: 'Bihar', type: 'State' },
+          { name: 'Chhattisgarh', type: 'State' },
+          { name: 'Goa', type: 'State' },
+          { name: 'Gujarat', type: 'State' },
+          { name: 'Haryana', type: 'State' },
+          { name: 'Himachal Pradesh', type: 'State' },
+          { name: 'Jharkhand', type: 'State' },
+          { name: 'Karnataka', type: 'State' },
+          { name: 'Kerala', type: 'State' },
+          { name: 'Madhya Pradesh', type: 'State' },
+          { name: 'Maharashtra', type: 'State' },
+          { name: 'Manipur', type: 'State' },
+          { name: 'Meghalaya', type: 'State' },
+          { name: 'Mizoram', type: 'State' },
+          { name: 'Nagaland', type: 'State' },
+          { name: 'Odisha', type: 'State' },
+          { name: 'Punjab', type: 'State' },
+          { name: 'Rajasthan', type: 'State' },
+          { name: 'Sikkim', type: 'State' },
+          { name: 'Tamil Nadu', type: 'State' },
+          { name: 'Telangana', type: 'State' },
+          { name: 'Tripura', type: 'State' },
+          { name: 'Uttar Pradesh', type: 'State' },
+          { name: 'Uttarakhand', type: 'State' },
+          { name: 'West Bengal', type: 'State' },
+          { name: 'Andaman and Nicobar Islands', type: 'UT' },
+          { name: 'Chandigarh', type: 'UT' },
+          { name: 'Dadra and Nagar Haveli and Daman and Diu', type: 'UT' },
+          { name: 'Delhi', type: 'UT' },
+          { name: 'Jammu and Kashmir', type: 'UT' },
+          { name: 'Ladakh', type: 'UT' },
+          { name: 'Lakshadweep', type: 'UT' },
+          { name: 'Puducherry', type: 'UT' },
+        ];
+        const VALID_OPTIONS = ['S', 'M', 'L', 'XL', 'XXL', 'Standard'];
+        const DEFAULT_CATEGORIES = {
+          saree: ['Kanjivaram Silks', 'Banarasi Silks', 'Organza & Festive', 'Paithani Heritage'],
+          blouse: [
+            'Bridal & Maggam',
+            'Banarasi Brocade',
+            'Chikankari & Threadwork',
+            'Tussar & Mirror Work',
+            'Velvet & Partywear',
+          ],
+        };
+        const DEFAULT_NOTICES = [
+          'Welcome to Neydhal Clothing: Explore Saree & Blouse Categories or search directly by SKU Code',
+          'Live Per-Size Stock & Size Pricing Updates on Every Blouse & Saree',
+          '2-Inch Internal Seam Allowance on All Ready-to-Wear Blouses',
+          'Add multiple Sarees & Blouses to your Bag & Place Bulk Orders Easily',
+          'Pan-India Dispatch within 48 Hours',
+        ];
+        const syncChannel = 'BroadcastChannel' in window ? new BroadcastChannel(SYNC_CHANNEL_NAME) : null;
+
+        function createTextileSvgUri(bgHex, motifHex, borderHex, label) {
+          const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+            <defs>
+              <pattern id="weave" width="24" height="24" patternUnits="userSpaceOnUse">
+                <path d="M0 12 H24 M12 0 V24" stroke="${motifHex}" stroke-opacity="0.16" stroke-width="1"/>
+              </pattern>
+            </defs>
+            <rect width="800" height="600" fill="${bgHex}"/>
+            <rect width="800" height="600" fill="url(#weave)"/>
+            <rect x="34" y="34" width="732" height="532" fill="none" stroke="${borderHex}" stroke-width="2" stroke-opacity="0.7"/>
+            <rect x="46" y="46" width="708" height="508" fill="none" stroke="${borderHex}" stroke-width="1" stroke-dasharray="6 6" stroke-opacity="0.5"/>
+            <g transform="translate(400 280)" fill="none" stroke="${motifHex}" stroke-width="2.2">
+              <circle cx="0" cy="0" r="88" stroke-opacity="0.55"/>
+              <circle cx="0" cy="0" r="64" stroke-opacity="0.85"/>
+              <path d="M0,-54 C18,-26 18,26 0,54 C-18,26 -18,-26 0,-54 Z" fill="${motifHex}" fill-opacity="0.18"/>
+              <path d="M-54,0 C-26,-18 26,-18 54,0 C26,18 -26,18 -54,0 Z" fill="${motifHex}" fill-opacity="0.18"/>
+              <circle cx="0" cy="0" r="10" fill="${borderHex}"/>
+            </g>
+            <text x="400" y="438" text-anchor="middle" fill="${borderHex}" font-family="Georgia, serif" font-size="24" letter-spacing="4">${label}</text>
+          </svg>`;
+          return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+        }
+
+        const INITIAL_MOCK_PRODUCTS = [
+          {
+            id: 'saree-1',
+            sku: 'NC-SAR-101',
+            category: 'saree',
+            subcategory: 'Kanjivaram Silks',
+            title: 'Royal Plum Kanjivaram Silk Saree',
+            fabric: 'Pure Kanjivaram Silk · Zari Border',
+            price: 14500,
+            discount_price: 12760,
+            sizes: ['Standard'],
+            size_stock: { Standard: 6 },
+            image_url: '/src/assets/images/saree_kanjivaram_plum_gold_1796205997384.jpg',
+          },
+          {
+            id: 'blouse-1',
+            sku: 'NC-BLS-201',
+            category: 'blouse',
+            subcategory: 'Bridal & Maggam',
+            title: 'Kanjivaram Silk Embroidery Blouse',
+            fabric: 'Kanjivaram Silk · Maggam Work',
+            price: 4950,
+            discount_price: 4200,
+            sizes: ['S', 'M', 'L', 'XL'],
+            size_stock: { S: 2, M: 5, L: 1, XL: 0 },
+            image_url: '/src/assets/images/blouse_kanjivaram_burgundy_1796205349803.jpg',
+          },
+          {
+            id: 'saree-2',
+            sku: 'NC-SAR-102',
+            category: 'saree',
+            subcategory: 'Banarasi Silks',
+            title: 'Crimson Banarasi Katan Silk Saree',
+            fabric: 'Banarasi Katan · Floral Jaal',
+            price: 14500,
+            discount_price: null,
+            sizes: ['Standard'],
+            size_stock: { Standard: 3 },
+            image_url: '/src/assets/images/saree_banarasi_crimson_1796205997451.jpg',
+          },
+          {
+            id: 'blouse-2',
+            sku: 'NC-BLS-202',
+            category: 'blouse',
+            subcategory: 'Banarasi Brocade',
+            title: 'Emerald Banarasi Brocade Blouse',
+            fabric: 'Banarasi Silk · Gold Butti',
+            price: 4200,
+            discount_price: 3570,
+            sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+            size_stock: { S: 1, M: 3, L: 4, XL: 2, XXL: 0 },
+            image_url: '/src/assets/images/blouse_banarasi_emerald_1796205350580.jpg',
+          },
+          {
+            id: 'saree-3',
+            sku: 'NC-SAR-103',
+            category: 'saree',
+            subcategory: 'Organza & Festive',
+            title: 'Champagne Zari Organza Saree',
+            fabric: 'Silk Organza · Pearl Border',
+            price: 9800,
+            discount_price: 8330,
+            sizes: ['Standard'],
+            size_stock: { Standard: 6 },
+            image_url: '/src/assets/images/saree_pastel_organza_1796205997567.jpg',
+          },
+          {
+            id: 'blouse-3',
+            sku: 'NC-BLS-203',
+            category: 'blouse',
+            subcategory: 'Chikankari & Threadwork',
+            title: 'Ivory Pearl Chikankari Blouse',
+            fabric: 'Raw Silk · Lucknowi Threadwork',
+            price: 3450,
+            discount_price: null,
+            sizes: ['S', 'M', 'L'],
+            size_stock: { S: 2, M: 0, L: 3 },
+            image_url: '/src/assets/images/blouse_ivory_chikankari_1796205352125.jpg',
+          },
+          {
+            id: 'blouse-4',
+            sku: 'NC-BLS-204',
+            category: 'blouse',
+            subcategory: 'Tussar & Mirror Work',
+            title: 'Mustard Tussar Mirror-Work Blouse',
+            fabric: 'Tussar Silk · Kutch Craft',
+            price: 3400,
+            discount_price: 2890,
+            sizes: ['M', 'L', 'XL', 'XXL'],
+            size_stock: { M: 4, L: 2, XL: 3, XXL: 1 },
+            image_url: '/src/assets/images/blouse_mustard_tussar_1796205352383.jpg',
+          },
+          {
+            id: 'saree-4',
+            sku: 'NC-SAR-104',
+            category: 'saree',
+            subcategory: 'Paithani Heritage',
+            title: 'Handloom Paithani Lotus Silk Saree',
+            fabric: 'Paithani Silk · Woven Pallu',
+            price: 16200,
+            discount_price: null,
+            sizes: ['Standard'],
+            size_stock: { Standard: 0 },
+            image_url: createTextileSvgUri('#431067', '#E3C17D', '#F3D8A4', 'PAITHANI SAREE'),
+          },
+          {
+            id: 'blouse-5',
+            sku: 'NC-BLS-205',
+            category: 'blouse',
+            subcategory: 'Velvet & Partywear',
+            title: 'Midnight Velvet Zardozi Blouse',
+            fabric: 'Silk Velvet · Antique Zardozi',
+            price: 4800,
+            discount_price: null,
+            sizes: ['S', 'M', 'L', 'XL'],
+            size_stock: { S: 0, M: 0, L: 0, XL: 0 },
+            image_url: '/src/assets/images/blouse_midnight_velvet_1796205352684.jpg',
+          },
+          {
+            id: 'blouse-6',
+            sku: 'NC-BLS-206',
+            category: 'blouse',
+            subcategory: 'Bridal & Maggam',
+            title: 'Rosewood Bridal Zari Atelier Blouse',
+            fabric: 'Kanjivaram Silk · Bridal Edit',
+            price: 6200,
+            discount_price: 4960,
+            discount_percent: 20,
+            sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+            size_stock: { S: 1, M: 2, L: 2, XL: 1, XXL: 1 },
+            size_prices: { S: 5800, M: 6200, L: 6500, XL: 6800, XXL: 7100 },
+            image_url: '/src/assets/images/hero_saree_blouse_atelier_1796205351330.jpg',
+          },
+          {
+            id: 'blouse-7',
+            sku: 'NC-BLS-207',
+            category: 'blouse',
+            subcategory: 'Banarasi Brocade',
+            title: 'Temple Border Paithani Silk Blouse',
+            fabric: 'Paithani Silk · Handloom Weave',
+            price: 3950,
+            discount_price: null,
+            sizes: ['S', 'M', 'L', 'XL'],
+            size_stock: { S: 2, M: 3, L: 1, XL: 2 },
+            image_url: createTextileSvgUri('#431067', '#E3C17D', '#F3D8A4', 'PAITHANI BLOUSE'),
+          },
+          {
+            id: 'blouse-8',
+            sku: 'NC-BLS-208',
+            category: 'blouse',
+            subcategory: 'Velvet & Partywear',
+            title: 'Royal Plum Organza Sequined Blouse',
+            fabric: 'Silk Organza · Tonal Sequins',
+            price: 2650,
+            discount_price: null,
+            sizes: ['M', 'L', 'XL'],
+            size_stock: { M: 0, L: 0, XL: 0 },
+            image_url: createTextileSvgUri('#2F094B', '#C9A25D', '#E8D1A7', 'SILK ORGANZA'),
+          },
+        ];
+
+        const state = {
+          products: [],
+          pendingCheckout: null,
+          orderPlaced: false,
+          returnUrl: 'collection.html',
+          whatsappNumber: DEFAULT_WHATSAPP_NUMBER,
+          supabaseClient: null,
+          isSupabaseActive: false,
+        };
+
+        const els = {
+          headerBackBtn: document.getElementById('header-back-btn'),
+          backLinkBtn: document.getElementById('back-link-btn'),
+          cancelOrderBtn: document.getElementById('cancel-order-btn'),
+          orderEmptyState: document.getElementById('order-empty-state'),
+          orderFormView: document.getElementById('order-form-view'),
+          orderSuccessView: document.getElementById('order-success-view'),
+          placeOrderForm: document.getElementById('place-order-form'),
+          orderSummaryUnitCount: document.getElementById('order-summary-unit-count'),
+          orderSummaryItems: document.getElementById('order-summary-items'),
+          orderSummarySavingsRow: document.getElementById('order-summary-savings-row'),
+          orderSummarySavings: document.getElementById('order-summary-savings'),
+          orderSummaryItemsSubtotal: document.getElementById('order-summary-items-subtotal'),
+          orderSummaryDeliveryLabel: document.getElementById('order-summary-delivery-label'),
+          orderSummaryDelivery: document.getElementById('order-summary-delivery'),
+          orderSummaryTotal: document.getElementById('order-summary-total'),
+          orderCustomerName: document.getElementById('order-customer-name'),
+          orderCustomerPhone: document.getElementById('order-customer-phone'),
+          orderCustomerDoor: document.getElementById('order-customer-door'),
+          orderCustomerStreet: document.getElementById('order-customer-street'),
+          orderCustomerTown: document.getElementById('order-customer-town'),
+          orderCustomerCity: document.getElementById('order-customer-city'),
+          orderCustomerState: document.getElementById('order-customer-state'),
+          orderCustomerPincode: document.getElementById('order-customer-pincode'),
+          orderStateChargeHint: document.getElementById('order-state-charge-hint'),
+          orderCustomerNotes: document.getElementById('order-customer-notes'),
+          orderConfirmedNumber: document.getElementById('order-confirmed-number'),
+          orderConfirmedTotal: document.getElementById('order-confirmed-total'),
+          orderConfirmedPhone: document.getElementById('order-confirmed-phone'),
+          orderConfirmedSummary: document.getElementById('order-confirmed-summary'),
+          footerWhatsappDisplay: document.getElementById('footer-whatsapp-display'),
+          runningNoticeBoard: document.getElementById('running-notice-board'),
+          noticeMarqueeTrack: document.getElementById('notice-marquee-track'),
+          closeNoticeBtn: document.getElementById('close-notice-btn'),
+          toastBanner: document.getElementById('toast-banner'),
+          toastMessage: document.getElementById('toast-message'),
+        };
+
+        function escapeHtml(value) {
+          const div = document.createElement('div');
+          div.textContent = value == null ? '' : String(value);
+          return div.innerHTML;
+        }
+
+        function formatInr(amount) {
+          const num = Number(amount);
+          if (!Number.isFinite(num) || num <= 0) return '0';
+          return num.toLocaleString('en-IN');
+        }
+
+        function sanitizePhone(phone) {
+          const digits = String(phone || '').replace(/\D/g, '');
+          return digits || DEFAULT_WHATSAPP_NUMBER;
+        }
+
+        let toastTimer = null;
+        function showToast(message) {
+          if (!els.toastBanner || !els.toastMessage) return;
+          els.toastMessage.textContent = message;
+          els.toastBanner.classList.remove('translate-y-4', 'opacity-0');
+          els.toastBanner.classList.add('translate-y-0', 'opacity-100');
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            els.toastBanner.classList.add('translate-y-4', 'opacity-0');
+            els.toastBanner.classList.remove('translate-y-0', 'opacity-100');
+          }, 2600);
+        }
+
+        function normalizeCategory(rawCat, title) {
+          const cat = String(rawCat || '').trim().toLowerCase();
+          if (cat === 'saree' || cat === 'sarees') return 'saree';
+          if (cat === 'blouse' || cat === 'blouses') return 'blouse';
+          if (String(title || '').toLowerCase().includes('saree') && !String(title || '').toLowerCase().includes('blouse')) {
+            return 'saree';
+          }
+          return 'blouse';
+        }
+
+        function normalizeSizes(rawSizes, category) {
+          if (category === 'saree') return ['Standard'];
+          const fallback = ['S', 'M', 'L', 'XL'];
+          const matchOption = (val) => {
+            const clean = String(val || '').trim();
+            const found = VALID_OPTIONS.find((opt) => opt.toLowerCase() === clean.toLowerCase());
+            return found || clean;
+          };
+          if (Array.isArray(rawSizes)) {
+            const valid = rawSizes.map(matchOption).filter(Boolean);
+            return valid.length > 0 ? valid : fallback;
+          }
+          if (typeof rawSizes === 'string') {
+            try {
+              const parsed = JSON.parse(rawSizes);
+              if (Array.isArray(parsed)) return normalizeSizes(parsed, category);
+            } catch (_) {
+              const split = rawSizes.split(',').map(matchOption).filter(Boolean);
+              if (split.length > 0) return split;
+            }
+          }
+          return fallback;
+        }
+
+        function normalizeSizeStock(rawSizeStock, sizes, fallbackTotal, category) {
+          const result = {};
+          let parsedMap = rawSizeStock;
+          if (typeof rawSizeStock === 'string') {
+            try {
+              parsedMap = JSON.parse(rawSizeStock);
+            } catch (_) {
+              parsedMap = null;
+            }
+          }
+          if (category === 'saree') {
+            if (parsedMap && typeof parsedMap === 'object' && !Array.isArray(parsedMap)) {
+              if (parsedMap.Standard !== undefined && Number.isFinite(parseInt(parsedMap.Standard, 10))) {
+                return { Standard: Math.max(0, parseInt(parsedMap.Standard, 10) || 0) };
+              }
+              const summed = Object.values(parsedMap).reduce((sum, v) => {
+                const n = parseInt(v, 10);
+                return sum + (Number.isFinite(n) && n > 0 ? n : 0);
+              }, 0);
+              return { Standard: summed };
+            }
+            return { Standard: Math.max(0, parseInt(fallbackTotal, 10) || 0) };
+          }
+          if (parsedMap && typeof parsedMap === 'object' && !Array.isArray(parsedMap)) {
+            sizes.forEach((sz) => {
+              const val = parseInt(parsedMap[sz], 10);
+              result[sz] = Number.isFinite(val) && val >= 0 ? val : 0;
+            });
+            return result;
+          }
+          const total = Math.max(0, parseInt(fallbackTotal, 10) || 0);
+          sizes.forEach((sz, idx) => {
+            result[sz] = idx === 0 ? total : 0;
+          });
+          return result;
+        }
+
+        function normalizeSizePrices(rawSizePrices, sizes) {
+          const result = {};
+          let parsedMap = rawSizePrices;
+          if (typeof rawSizePrices === 'string') {
+            try {
+              parsedMap = JSON.parse(rawSizePrices);
+            } catch (_) {
+              parsedMap = null;
+            }
+          }
+          if (parsedMap && typeof parsedMap === 'object' && !Array.isArray(parsedMap)) {
+            sizes.forEach((sz) => {
+              const val = Number(parsedMap[sz]);
+              if (Number.isFinite(val) && val > 0) {
+                result[sz] = Math.round(val);
+              }
+            });
+          }
+          return result;
+        }
+
+        function calcDiscountPercent(price, discountPrice) {
+          if (!discountPrice || discountPrice <= 0 || discountPrice >= price || price <= 0) return 0;
+          return Math.round(((price - discountPrice) / price) * 100);
+        }
+
+        function inferSubcategory(category, title, fabric) {
+          const text = `${title || ''} ${fabric || ''}`.toLowerCase();
+          if (category === 'saree') {
+            if (text.includes('kanjivaram')) return 'Kanjivaram Silks';
+            if (text.includes('banarasi')) return 'Banarasi Silks';
+            if (text.includes('organza')) return 'Organza & Festive';
+            if (text.includes('paithani')) return 'Paithani Heritage';
+            return DEFAULT_CATEGORIES.saree[0];
+          }
+          if (text.includes('maggam') || text.includes('bridal')) return 'Bridal & Maggam';
+          if (text.includes('banarasi') || text.includes('brocade') || text.includes('paithani')) return 'Banarasi Brocade';
+          if (text.includes('chikankari')) return 'Chikankari & Threadwork';
+          if (text.includes('tussar') || text.includes('mirror')) return 'Tussar & Mirror Work';
+          if (text.includes('velvet') || text.includes('sequin') || text.includes('organza')) return 'Velvet & Partywear';
+          return DEFAULT_CATEGORIES.blouse[0];
+        }
+
+        function generateFallbackSku(id, category) {
+          const match = String(id || '').match(/(\d+)/);
+          const num = match ? parseInt(match[1], 10) : Math.floor(100 + Math.random() * 900);
+          if (category === 'saree') return `NC-SAR-${100 + num}`;
+          return `NC-BLS-${200 + num}`;
+        }
+
+        function normalizeProduct(raw) {
+          const category = normalizeCategory(raw.category, raw.title);
+          const subcategory = String(raw.subcategory || '').trim() || inferSubcategory(category, raw.title, raw.fabric);
+          const id = String(raw.id || category + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
+          const sku = String(raw.sku || '').trim().toUpperCase() || generateFallbackSku(id, category);
+          const sizes = normalizeSizes(raw.sizes, category);
+          const size_stock = normalizeSizeStock(raw.size_stock, sizes, raw.stock_quantity, category);
+          const size_prices = category === 'blouse' ? normalizeSizePrices(raw.size_prices, sizes) : {};
+          const stock_quantity = sizes.reduce((sum, sz) => sum + (size_stock[sz] || 0), 0);
+
+          const price = Math.max(0, Number(raw.price) || 0);
+          const rawDiscount = raw.discount_price !== undefined && raw.discount_price !== null && raw.discount_price !== ''
+            ? Number(raw.discount_price)
+            : null;
+          const discount_price =
+            rawDiscount !== null && Number.isFinite(rawDiscount) && rawDiscount > 0 && rawDiscount < price
+              ? Math.round(rawDiscount)
+              : null;
+          const rawPct = raw.discount_percent !== undefined && raw.discount_percent !== null && raw.discount_percent !== ''
+            ? Math.round(Number(raw.discount_percent))
+            : 0;
+          const discount_percent = discount_price
+            ? (rawPct > 0 && rawPct < 100 ? rawPct : calcDiscountPercent(price, discount_price))
+            : (rawPct > 0 && rawPct < 100 ? rawPct : 0);
+
+          return {
+            id,
+            sku,
+            category,
+            subcategory,
+            title: String(raw.title || (category === 'saree' ? 'Untitled Handloom Saree' : 'Untitled Saree Blouse')).trim(),
+            fabric: String(raw.fabric || 'Pure Handloom Silk').trim(),
+            price,
+            discount_price,
+            discount_percent,
+            sizes,
+            size_stock,
+            size_prices,
+            stock_quantity,
+            out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
+            image_url: String(raw.image_url || '').trim(),
+            description: String(raw.description || '').trim(),
+          };
+        }
+
+        function getPricingInfo(product, selectedSize) {
+          const sizeCustomPrice =
+            product.category === 'blouse' &&
+            selectedSize &&
+            product.size_prices &&
+            Number(product.size_prices[selectedSize]) > 0
+              ? Math.round(Number(product.size_prices[selectedSize]))
+              : 0;
+          const originalPrice = sizeCustomPrice > 0 ? sizeCustomPrice : product.price;
+          const pctFromProd =
+            product.discount_percent > 0 && product.discount_percent < 100
+              ? Math.round(product.discount_percent)
+              : calcDiscountPercent(product.price, product.discount_price);
+
+          let finalPrice = originalPrice;
+          let discountPercent = 0;
+
+          if (originalPrice > 0) {
+            if (sizeCustomPrice > 0 && sizeCustomPrice !== product.price) {
+              if (pctFromProd > 0) {
+                discountPercent = pctFromProd;
+                finalPrice = Math.max(1, Math.round(originalPrice * (1 - discountPercent / 100)));
+              }
+            } else if (product.discount_price !== null && product.discount_price > 0 && product.discount_price < originalPrice) {
+              finalPrice = Math.round(product.discount_price);
+              discountPercent = pctFromProd > 0 ? pctFromProd : calcDiscountPercent(originalPrice, finalPrice);
+            } else if (pctFromProd > 0) {
+              discountPercent = pctFromProd;
+              finalPrice = Math.max(1, Math.round(originalPrice * (1 - discountPercent / 100)));
+            }
+          }
+
+          const hasDiscount = originalPrice > 0 && finalPrice > 0 && finalPrice < originalPrice && discountPercent > 0;
+          const savings = hasDiscount ? originalPrice - finalPrice : 0;
+          return { hasDiscount, finalPrice, originalPrice, discountPercent, savings };
+        }
+
+        function getSizeStock(product, size) {
+          if (!product.size_stock) return product.stock_quantity || 0;
+          return Math.max(0, parseInt(product.size_stock[size], 10) || 0);
+        }
+
+        function getActiveSupabaseCredentials() {
+          const storedUrl = localStorage.getItem(STORAGE_KEYS.SB_URL) || '';
+          const storedKey = localStorage.getItem(STORAGE_KEYS.SB_KEY) || '';
+          return {
+            url: SUPABASE_URL.trim() || storedUrl.trim(),
+            key: SUPABASE_ANON_KEY.trim() || storedKey.trim(),
+          };
+        }
+
+        function initSupabaseClient() {
+          const { url, key } = getActiveSupabaseCredentials();
+          if (url && key && window.supabase && typeof window.supabase.createClient === 'function') {
+            try {
+              state.supabaseClient = window.supabase.createClient(url, key);
+              state.isSupabaseActive = true;
+              return true;
+            } catch (err) {
+              console.warn('Supabase init error:', err);
+            }
+          }
+          state.supabaseClient = null;
+          state.isSupabaseActive = false;
+          return false;
+        }
+
+        function saveLocalProducts(products) {
+          try {
+            localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
+          } catch (_) {}
+        }
+
+        function loadLocalProducts() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) return parsed.map(normalizeProduct);
+            }
+          } catch (_) {}
+          const initial = INITIAL_MOCK_PRODUCTS.map(normalizeProduct);
+          saveLocalProducts(initial);
+          return initial;
+        }
+
+        function loadLocalNotices() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.NOTICES);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) {
+                const cleaned = parsed.map((n) => String(n || '').trim()).filter(Boolean);
+                if (cleaned.length > 0) return cleaned;
+              }
+            }
+          } catch (_) {}
+          return [...DEFAULT_NOTICES];
+        }
+
+        function renderNoticeBoard() {
+          if (!els.noticeMarqueeTrack) return;
+          const notices = loadLocalNotices();
+          const buildGroup = (isClone) => {
+            const group = document.createElement('div');
+            group.className = 'flex items-center gap-8 pr-8 whitespace-nowrap';
+            if (isClone) group.setAttribute('aria-hidden', 'true');
+            notices.forEach((msg) => {
+              const textSpan = document.createElement('span');
+              textSpan.textContent = msg;
+              const sep = document.createElement('span');
+              sep.className = 'text-gold-soft';
+              if (!isClone) sep.setAttribute('aria-hidden', 'true');
+              sep.textContent = '✦';
+              group.appendChild(textSpan);
+              group.appendChild(sep);
+            });
+            return group;
+          };
+
+          els.noticeMarqueeTrack.innerHTML = '';
+          els.noticeMarqueeTrack.appendChild(buildGroup(false));
+          els.noticeMarqueeTrack.appendChild(buildGroup(true));
+        }
+
+        function refreshWhatsappFromStorage() {
+          const savedPhone = localStorage.getItem(STORAGE_KEYS.WHATSAPP);
+          state.whatsappNumber = sanitizePhone(savedPhone || DEFAULT_WHATSAPP_NUMBER);
+          if (els.footerWhatsappDisplay) {
+            els.footerWhatsappDisplay.textContent = `WhatsApp: +${state.whatsappNumber}`;
+          }
+        }
+
+        function loadBagFromStorage() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.BAG);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) {
+                return parsed
+                  .filter((item) => item && item.productId && item.size && Number(item.quantity) > 0)
+                  .map((item) => ({
+                    productId: String(item.productId),
+                    size: String(item.size),
+                    quantity: Math.max(1, parseInt(item.quantity, 10) || 1),
+                  }));
+              }
+            }
+          } catch (_) {}
+          return [];
+        }
+
+        function saveBagToStorage(bag) {
+          try {
+            localStorage.setItem(STORAGE_KEYS.BAG, JSON.stringify(bag || []));
+          } catch (_) {}
+        }
+
+        function loadLocalOrders() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.ORDERS);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) return parsed;
+            }
+          } catch (_) {}
+          return [];
+        }
+
+        function saveLocalOrders(orders) {
+          try {
+            localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders || []));
+          } catch (_) {}
+        }
+
+        function generateNextOrderNumber(existingOrders) {
+          let maxNum = 1000;
+          (existingOrders || []).forEach((o) => {
+            const match = String(o.orderNumber || '').match(/(\d+)$/);
+            if (match) {
+              const n = parseInt(match[1], 10);
+              if (Number.isFinite(n) && n > maxNum) maxNum = n;
+            }
+          });
+          return `NC-ORD-${maxNum + 1}`;
+        }
+
+        function loadDeliveryChargesConfig() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.DELIVERY_CHARGES);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              const defNum = Number(parsed && parsed.defaultPrice);
+              const defaultPrice = Number.isFinite(defNum) && defNum >= 0 ? Math.round(defNum) : 0;
+              const statePrices = {};
+              const rawMap = parsed && typeof parsed.statePrices === 'object' && parsed.statePrices ? parsed.statePrices : {};
+              Object.keys(rawMap).forEach((k) => {
+                const v = Number(rawMap[k]);
+                if (Number.isFinite(v) && v >= 0) statePrices[k] = Math.round(v);
+              });
+              return { defaultPrice, statePrices };
+            }
+          } catch (_) {}
+          return { defaultPrice: 0, statePrices: {} };
+        }
+
+        function getDeliveryChargeForState(stateName) {
+          const cfg = loadDeliveryChargesConfig();
+          if (stateName && Object.prototype.hasOwnProperty.call(cfg.statePrices, stateName)) {
+            return cfg.statePrices[stateName];
+          }
+          return cfg.defaultPrice;
+        }
+
+        function populateCheckoutStateSelect() {
+          if (!els.orderCustomerState) return;
+          const prev = els.orderCustomerState.value;
+          const cfg = loadDeliveryChargesConfig();
+          els.orderCustomerState.innerHTML = '';
+
+          const placeholder = document.createElement('option');
+          placeholder.value = '';
+          placeholder.textContent = 'Select State / Union Territory…';
+          els.orderCustomerState.appendChild(placeholder);
+
+          const statesGroup = document.createElement('optgroup');
+          statesGroup.label = 'Indian States';
+          const utGroup = document.createElement('optgroup');
+          utGroup.label = 'Union Territories';
+
+          INDIA_STATES_AND_UTS.forEach((entry) => {
+            const opt = document.createElement('option');
+            opt.value = entry.name;
+            const rate = Object.prototype.hasOwnProperty.call(cfg.statePrices, entry.name)
+              ? cfg.statePrices[entry.name]
+              : cfg.defaultPrice;
+            opt.textContent = `${entry.name} (${rate > 0 ? `₹${formatInr(rate)}` : 'Free'})`;
+            if (entry.type === 'UT') {
+              utGroup.appendChild(opt);
+            } else {
+              statesGroup.appendChild(opt);
+            }
+          });
+
+          els.orderCustomerState.appendChild(statesGroup);
+          els.orderCustomerState.appendChild(utGroup);
+          if (prev && INDIA_STATES_AND_UTS.some((s) => s.name === prev)) {
+            els.orderCustomerState.value = prev;
+          }
+        }
+
+        function updateOrderCheckoutSummaryTotals() {
+          if (!state.pendingCheckout) return;
+          const itemsSubtotal = Number(state.pendingCheckout.subtotal) || 0;
+          const selectedState = els.orderCustomerState ? els.orderCustomerState.value.trim() : '';
+          const hasState = Boolean(selectedState);
+          const deliveryCharge = hasState ? getDeliveryChargeForState(selectedState) : 0;
+          const grandTotal = itemsSubtotal + deliveryCharge;
+
+          if (els.orderSummaryItemsSubtotal) {
+            els.orderSummaryItemsSubtotal.textContent = `₹${formatInr(itemsSubtotal)}`;
+          }
+          if (els.orderSummaryDeliveryLabel) {
+            els.orderSummaryDeliveryLabel.textContent = hasState
+              ? `Delivery Charge (${selectedState})`
+              : 'Delivery Charge';
+          }
+          if (els.orderSummaryDelivery) {
+            els.orderSummaryDelivery.textContent = !hasState
+              ? 'Select state'
+              : deliveryCharge > 0
+                ? `₹${formatInr(deliveryCharge)}`
+                : 'Free (₹0)';
+          }
+          if (els.orderSummaryTotal) {
+            els.orderSummaryTotal.textContent = `₹${formatInr(grandTotal)}`;
+          }
+          if (els.orderStateChargeHint) {
+            if (hasState) {
+              els.orderStateChargeHint.textContent =
+                deliveryCharge > 0
+                  ? `Delivery charge calculated for ${selectedState}: ₹${formatInr(deliveryCharge)}`
+                  : `Delivery charge calculated for ${selectedState}: Free (₹0)`;
+              els.orderStateChargeHint.classList.remove('hidden');
+            } else {
+              els.orderStateChargeHint.classList.add('hidden');
+            }
+          }
+        }
+
+        function resolveCheckoutRequest() {
+          const urlParams = new URLSearchParams(window.location.search);
+          const urlReturn = (urlParams.get('return') || '').trim();
+          const urlSource = (urlParams.get('source') || '').trim();
+          const urlProductId = (urlParams.get('productId') || '').trim();
+          const urlSize = (urlParams.get('size') || '').trim();
+          const urlQty = Math.max(1, parseInt(urlParams.get('qty') || '1', 10) || 1);
+
+          let draft = null;
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.PENDING_CHECKOUT);
+            if (raw) draft = JSON.parse(raw);
+          } catch (_) {}
+
+          const safeReturn =
+            (urlReturn && !urlReturn.toLowerCase().startsWith('javascript:') && urlReturn) ||
+            (draft && draft.returnUrl && !String(draft.returnUrl).toLowerCase().startsWith('javascript:') && draft.returnUrl) ||
+            'collection.html';
+          state.returnUrl = safeReturn;
+          if (els.headerBackBtn) els.headerBackBtn.href = safeReturn;
+          if (els.backLinkBtn) els.backLinkBtn.href = safeReturn;
+          if (els.cancelOrderBtn) els.cancelOrderBtn.href = safeReturn;
+
+          let source = urlSource || (draft && draft.source) || '';
+          let rawItems = [];
+
+          if (source === 'bag') {
+            rawItems = loadBagFromStorage();
+          } else if (urlProductId) {
+            source = source || 'product';
+            rawItems = [{ productId: urlProductId, size: urlSize || 'Standard', quantity: urlQty }];
+          } else if (draft && Array.isArray(draft.items) && draft.items.length > 0) {
+            rawItems = draft.items;
+          } else {
+            const bagItems = loadBagFromStorage();
+            if (bagItems.length > 0) {
+              source = 'bag';
+              rawItems = bagItems;
+            }
+          }
+
+          const resolvedItems = rawItems
+            .map((entry) => {
+              const prod = state.products.find((p) => p.id === entry.productId);
+              if (!prod || prod.out_of_stock) return null;
+              const effectiveSize = prod.category === 'saree' ? 'Standard' : entry.size;
+              const maxStock = getSizeStock(prod, effectiveSize);
+              if (maxStock <= 0) return null;
+              const qty = Math.min(Math.max(1, parseInt(entry.quantity, 10) || 1), maxStock);
+              const pricing = getPricingInfo(prod, effectiveSize);
+              if (pricing.finalPrice <= 0) return null;
+              return {
+                productId: prod.id,
+                sku: prod.sku,
+                title: prod.title,
+                category: prod.category,
+                size: effectiveSize,
+                quantity: qty,
+                unitPrice: pricing.finalPrice,
+                originalPrice: pricing.originalPrice,
+                lineTotal: pricing.finalPrice * qty,
+                savings: pricing.savings * qty,
+                image_url: prod.image_url || '',
+              };
+            })
+            .filter(Boolean);
+
+          if (resolvedItems.length === 0) {
+            state.pendingCheckout = null;
+            return null;
+          }
+
+          const subtotal = resolvedItems.reduce((sum, it) => sum + it.lineTotal, 0);
+          const totalSavings = resolvedItems.reduce((sum, it) => sum + it.savings, 0);
+          const totalUnits = resolvedItems.reduce((sum, it) => sum + it.quantity, 0);
+          state.pendingCheckout = { source: source || 'product', items: resolvedItems, subtotal, totalSavings, totalUnits };
+          return state.pendingCheckout;
+        }
+
+        function renderOrderPage() {
+          if (state.orderPlaced) return;
+          const checkout = resolveCheckoutRequest();
+
+          if (!checkout) {
+            if (els.orderEmptyState) els.orderEmptyState.classList.remove('hidden');
+            if (els.orderFormView) els.orderFormView.classList.add('hidden');
+            if (els.orderSuccessView) els.orderSuccessView.classList.add('hidden');
+            return;
+          }
+
+          if (els.orderEmptyState) els.orderEmptyState.classList.add('hidden');
+          if (els.orderSuccessView) els.orderSuccessView.classList.add('hidden');
+          if (els.orderFormView) els.orderFormView.classList.remove('hidden');
+
+          if (els.orderSummaryUnitCount) {
+            els.orderSummaryUnitCount.textContent = `${checkout.totalUnits} ${checkout.totalUnits === 1 ? 'piece' : 'pieces'}`;
+          }
+
+          if (els.orderSummaryItems) {
+            els.orderSummaryItems.innerHTML = '';
+            checkout.items.forEach((it) => {
+              const row = document.createElement('div');
+              row.className = 'py-3 flex items-center justify-between gap-4';
+
+              const left = document.createElement('div');
+              left.className = 'flex items-center gap-3 min-w-0';
+
+              const thumb = document.createElement('div');
+              thumb.className = 'w-14 h-12 rounded-lg bg-sand border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center';
+              if (it.image_url) {
+                const img = document.createElement('img');
+                img.src = it.image_url;
+                img.alt = it.title;
+                img.className = 'w-full h-full object-cover';
+                img.onerror = () => {
+                  img.remove();
+                  thumb.innerHTML = `<i class="fa-solid ${it.category === 'saree' ? 'fa-rug' : 'fa-vest-patches'} text-[#431067]"></i>`;
+                };
+                thumb.appendChild(img);
+              } else {
+                thumb.innerHTML = `<i class="fa-solid ${it.category === 'saree' ? 'fa-rug' : 'fa-vest-patches'} text-[#431067]"></i>`;
+              }
+
+              const meta = document.createElement('div');
+              meta.className = 'min-w-0';
+              const metaText = it.category === 'saree'
+                ? `${escapeHtml(it.sku)} · Qty: ${it.quantity} × ₹${formatInr(it.unitPrice)}`
+                : `${escapeHtml(it.sku)} · Size ${escapeHtml(it.size)} · Qty: ${it.quantity} × ₹${formatInr(it.unitPrice)}`;
+              meta.innerHTML = `
+                <p class="font-display text-sm font-semibold text-stone-900 truncate">${escapeHtml(it.title)}</p>
+                <p class="text-stone-500 text-xs font-mono mt-0.5">${metaText}</p>
+              `;
+
+              left.appendChild(thumb);
+              left.appendChild(meta);
+
+              const priceSpan = document.createElement('span');
+              priceSpan.className = 'text-sm font-bold text-stone-900 tabular-nums shrink-0';
+              priceSpan.textContent = `₹${formatInr(it.lineTotal)}`;
+
+              row.appendChild(left);
+              row.appendChild(priceSpan);
+              els.orderSummaryItems.appendChild(row);
+            });
+          }
+
+          if (els.orderSummarySavingsRow && els.orderSummarySavings) {
+            if (checkout.totalSavings > 0) {
+              els.orderSummarySavingsRow.classList.remove('hidden');
+              els.orderSummarySavingsRow.classList.add('flex');
+              els.orderSummarySavings.textContent = `-₹${formatInr(checkout.totalSavings)}`;
+            } else {
+              els.orderSummarySavingsRow.classList.add('hidden');
+              els.orderSummarySavingsRow.classList.remove('flex');
+            }
+          }
+
+          populateCheckoutStateSelect();
+          updateOrderCheckoutSummaryTotals();
+        }
+
+        async function submitCustomerOrder(e) {
+          e.preventDefault();
+          if (!state.pendingCheckout) return;
+
+          const name = els.orderCustomerName ? els.orderCustomerName.value.trim() : '';
+          const rawPhone = els.orderCustomerPhone ? els.orderCustomerPhone.value.trim() : '';
+          const digits = rawPhone.replace(/\D/g, '');
+          const doorNumber = els.orderCustomerDoor ? els.orderCustomerDoor.value.trim() : '';
+          const streetName = els.orderCustomerStreet ? els.orderCustomerStreet.value.trim() : '';
+          const townVillage = els.orderCustomerTown ? els.orderCustomerTown.value.trim() : '';
+          const cityName = els.orderCustomerCity ? els.orderCustomerCity.value.trim() : '';
+          const deliveryState = els.orderCustomerState ? els.orderCustomerState.value.trim() : '';
+          const pincode = els.orderCustomerPincode ? els.orderCustomerPincode.value.replace(/\D/g, '') : '';
+          const notes = els.orderCustomerNotes ? els.orderCustomerNotes.value.trim() : '';
+
+          if (!name) {
+            showToast('Please enter your full name');
+            els.orderCustomerName?.focus();
+            return;
+          }
+          if (digits.length < 10) {
+            showToast('Please enter a valid 10-digit mobile number');
+            els.orderCustomerPhone?.focus();
+            return;
+          }
+          if (!doorNumber) {
+            showToast('Please enter your door / flat / house number');
+            els.orderCustomerDoor?.focus();
+            return;
+          }
+          if (!streetName) {
+            showToast('Please enter your street name / colony name');
+            els.orderCustomerStreet?.focus();
+            return;
+          }
+          if (!townVillage) {
+            showToast('Please enter your town / village name');
+            els.orderCustomerTown?.focus();
+            return;
+          }
+          if (!cityName) {
+            showToast('Please enter your city name');
+            els.orderCustomerCity?.focus();
+            return;
+          }
+          if (!deliveryState) {
+            showToast('Please select your Delivery State / Union Territory');
+            els.orderCustomerState?.focus();
+            return;
+          }
+          if (pincode.length !== 6) {
+            showToast('Please enter a valid 6-digit pincode');
+            els.orderCustomerPincode?.focus();
+            return;
+          }
+
+          const customerPhoneWa = digits.length === 10 ? `91${digits}` : digits;
+          const existingOrders = loadLocalOrders();
+          const orderNumber = generateNextOrderNumber(existingOrders);
+          const itemsSubtotal = Number(state.pendingCheckout.subtotal) || 0;
+          const deliveryCharge = getDeliveryChargeForState(deliveryState);
+          const totalPayable = itemsSubtotal + deliveryCharge;
+          const formattedAddress = `Door/Flat: ${doorNumber}, ${streetName}, ${townVillage}, ${cityName}, ${deliveryState} - ${pincode}`;
+
+          const placedAtIso = new Date().toISOString();
+          const orderRecord = {
+            id: `ord-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            orderNumber,
+            createdAt: placedAtIso,
+            customerName: name,
+            customerPhone: rawPhone,
+            customerPhoneWa,
+            doorNumber,
+            streetName,
+            townVillage,
+            cityName,
+            deliveryState,
+            pincode,
+            deliveryNotes: notes,
+            deliveryAddress: notes ? `${formattedAddress} | Notes: ${notes}` : formattedAddress,
+            items: state.pendingCheckout.items,
+            totalUnits: state.pendingCheckout.totalUnits,
+            itemsSubtotal,
+            deliveryCharge,
+            subtotal: totalPayable,
+            totalSavings: state.pendingCheckout.totalSavings,
+            orderStatus: 'New',
+            paymentStatus: 'Pending',
+            activityLog: [
+              {
+                id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                timestamp: placedAtIso,
+                action: 'Order Placed',
+                details: `Placed by ${name} (${state.pendingCheckout.totalUnits} pcs · Items ₹${itemsSubtotal.toLocaleString('en-IN')} + Delivery ${deliveryCharge > 0 ? `₹${deliveryCharge.toLocaleString('en-IN')}` : 'Free'} · Total ₹${totalPayable.toLocaleString('en-IN')}, ${formattedAddress})`,
+              },
+            ],
+          };
+
+          existingOrders.unshift(orderRecord);
+          saveLocalOrders(existingOrders);
+
+          if (state.pendingCheckout.source === 'bag') {
+            saveBagToStorage([]);
+          }
+          try {
+            localStorage.removeItem(STORAGE_KEYS.PENDING_CHECKOUT);
+          } catch (_) {}
+
+          if (syncChannel) {
+            syncChannel.postMessage({ type: 'ORDERS_UPDATED', timestamp: Date.now() });
+          }
+
+          state.orderPlaced = true;
+          if (els.orderConfirmedNumber) els.orderConfirmedNumber.textContent = orderNumber;
+          if (els.orderConfirmedTotal) els.orderConfirmedTotal.textContent = `₹${formatInr(orderRecord.subtotal)}`;
+          if (els.orderConfirmedPhone) els.orderConfirmedPhone.textContent = `+${customerPhoneWa}`;
+          if (els.orderConfirmedSummary) {
+            els.orderConfirmedSummary.innerHTML = `
+              <p><span class="font-semibold text-stone-900">Deliver To:</span> ${escapeHtml(name)} (${escapeHtml(rawPhone)})</p>
+              <p><span class="font-semibold text-stone-900">Address:</span> ${escapeHtml(formattedAddress)}</p>
+              ${notes ? `<p><span class="font-semibold text-stone-900">Notes:</span> ${escapeHtml(notes)}</p>` : ''}
+              <p><span class="font-semibold text-stone-900">Breakdown:</span> Items ₹${formatInr(itemsSubtotal)} + Delivery (${escapeHtml(deliveryState)}) ${deliveryCharge > 0 ? `₹${formatInr(deliveryCharge)}` : 'Free (₹0)'}</p>
+            `;
+          }
+          if (els.orderFormView) els.orderFormView.classList.add('hidden');
+          if (els.orderSuccessView) els.orderSuccessView.classList.remove('hidden');
+          if (els.placeOrderForm) els.placeOrderForm.reset();
+          state.pendingCheckout = null;
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          showToast(`Order ${orderNumber} placed!`);
+        }
+
+        async function loadProducts() {
+          refreshWhatsappFromStorage();
+          initSupabaseClient();
+
+          if (state.isSupabaseActive && state.supabaseClient) {
+            try {
+              const { data, error } = await state.supabaseClient
+                .from('products')
+                .select('*')
+                .order('id', { ascending: true });
+              if (error) throw error;
+              if (Array.isArray(data)) {
+                state.products = data.map(normalizeProduct);
+                renderOrderPage();
+                return;
+              }
+            } catch (err) {
+              console.warn('Supabase fetch error, using local catalog:', err);
+              state.isSupabaseActive = false;
+            }
+          }
+
+          state.products = loadLocalProducts();
+          renderOrderPage();
+        }
+
+        function bindEvents() {
+          if (els.closeNoticeBtn && els.runningNoticeBoard) {
+            els.closeNoticeBtn.addEventListener('click', () => {
+              els.runningNoticeBoard.classList.add('hidden');
+            });
+          }
+          if (els.placeOrderForm) {
+            els.placeOrderForm.addEventListener('submit', submitCustomerOrder);
+          }
+          if (els.orderCustomerState) {
+            els.orderCustomerState.addEventListener('change', updateOrderCheckoutSummaryTotals);
+          }
+
+          window.addEventListener('storage', (e) => {
+            if (e.key === STORAGE_KEYS.NOTICES) {
+              renderNoticeBoard();
+            } else if (e.key === STORAGE_KEYS.DELIVERY_CHARGES) {
+              populateCheckoutStateSelect();
+              updateOrderCheckoutSummaryTotals();
+            } else if (
+              e.key === STORAGE_KEYS.PRODUCTS ||
+              e.key === STORAGE_KEYS.BAG ||
+              e.key === STORAGE_KEYS.WHATSAPP ||
+              e.key === STORAGE_KEYS.SB_URL ||
+              e.key === STORAGE_KEYS.SB_KEY
+            ) {
+              loadProducts();
+            }
+          });
+
+          if (syncChannel) {
+            syncChannel.addEventListener('message', (event) => {
+              if (event && event.data && event.data.type === 'CATALOG_UPDATED') {
+                renderNoticeBoard();
+                populateCheckoutStateSelect();
+                updateOrderCheckoutSummaryTotals();
+                loadProducts();
+              }
+            });
+          }
+
+          document.querySelectorAll('.back-to-top-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+          });
+          const floatingTopBtn = document.getElementById('floating-back-to-top-btn');
+          const updateFloatingTopBtn = () => {
+            if (!floatingTopBtn) return;
+            if (window.scrollY > 220) {
+              floatingTopBtn.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
+              floatingTopBtn.classList.add('opacity-100', 'translate-y-0');
+            } else {
+              floatingTopBtn.classList.add('opacity-0', 'pointer-events-none', 'translate-y-2');
+              floatingTopBtn.classList.remove('opacity-100', 'translate-y-0');
+            }
+          };
+          window.addEventListener('scroll', updateFloatingTopBtn, { passive: true });
+          updateFloatingTopBtn();
+        }
+
+        function init() {
+          renderNoticeBoard();
+          bindEvents();
+          loadProducts();
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+      })();
+    </script>
+    <script src="/admin-auth-gate.js"></script>
+  </body>
+</html>
