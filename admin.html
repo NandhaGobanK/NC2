@@ -192,32 +192,32 @@
 
     <!-- Admin Header -->
     <header id="admin-header" class="hidden sticky top-0 z-40 bg-[#431067] border-b border-[#5D1B8C] text-white">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 sm:py-0 flex items-center justify-between gap-2 sm:gap-4">
         <a
           href="admin.html"
-          class="inline-flex items-center gap-2.5 font-display text-xl sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap shrink-0"
+          class="min-w-0 inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight leading-tight text-white sm:whitespace-nowrap"
         >
           <img
             src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
             alt="Neydhal Clothing logo"
-            class="w-9 h-9 rounded-full bg-white p-0.5 object-contain shrink-0 shadow-sm"
+            class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white p-0.5 object-contain shrink-0 shadow-sm"
           />
-          <span>Neydhal Clothing · Admin</span>
+          <span class="break-words">Neydhal Clothing · Admin</span>
         </a>
-        <div class="flex items-center gap-2.5">
+        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <span
             id="header-admin-user-pill"
-            class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#561883] border border-white/20 text-xs font-medium text-ivory"
+            class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 rounded-lg bg-[#561883] border border-white/20 text-[11px] sm:text-xs font-medium text-ivory max-w-[96px] sm:max-w-none"
           >
-            <i class="fa-solid fa-user-shield text-gold-soft text-[11px]" aria-hidden="true"></i>
-            <span id="header-admin-username">Admin</span>
+            <i class="fa-solid fa-user-shield text-gold-soft text-[10px] sm:text-[11px] shrink-0" aria-hidden="true"></i>
+            <span id="header-admin-username" class="truncate">Admin</span>
           </span>
           <button
             id="admin-logout-btn"
             type="button"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0"
+            class="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0"
           >
-            <i class="fa-solid fa-right-from-bracket text-[11px]" aria-hidden="true"></i>
+            <i class="fa-solid fa-right-from-bracket text-[10px] sm:text-[11px]" aria-hidden="true"></i>
             <span>Sign Out</span>
           </button>
         </div>
@@ -1808,36 +1808,39 @@
             </p>
           </div>
 
-          <div id="supabase-settings" data-settings-card="supabase-settings" class="scroll-mt-20 bg-white border border-stonewarm rounded-xl p-5 shadow-sm">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-sm font-semibold text-stone-900">Supabase Synchronization</span>
-              <span id="db-mode-label" class="text-xs font-medium text-stone-600">Mock Catalog (Local)</span>
-            </div>
-            <p class="text-xs text-stone-500 mb-3">
-              Connect your Supabase <code class="px-1 py-0.5 bg-sand rounded text-stone-800">products</code> table or manage the local catalog.
-            </p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
-              <input
-                id="admin-supabase-url"
-                type="url"
-                placeholder="https://xyz.supabase.co"
-                class="w-full px-3 py-2 text-xs bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
-              />
-              <input
-                id="admin-supabase-key"
-                type="password"
-                placeholder="Supabase Anon Key"
-                class="w-full px-3 py-2 text-xs bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
-              />
-            </div>
+          <div id="supabase-settings" data-settings-card="supabase-settings" class="scroll-mt-20 bg-white border border-stonewarm rounded-xl p-5 shadow-sm space-y-3">
             <div class="flex items-center justify-between gap-2">
-              <button
-                id="connect-supabase-btn"
-                type="button"
-                class="px-4 py-1.5 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-[#431067]/25 rounded-lg transition-colors"
-              >
-                Connect &amp; Sync
-              </button>
+              <span class="text-sm font-semibold text-stone-900">Supabase Database Sync</span>
+              <span id="db-mode-label" class="text-xs font-medium text-stone-600">Checking Server…</span>
+            </div>
+            <p class="text-xs text-stone-600 leading-relaxed">
+              Database connections run securely on the server using <code class="px-1 py-0.5 bg-sand rounded text-stone-800">SUPABASE_URL</code> and <code class="px-1 py-0.5 bg-sand rounded text-stone-800">SUPABASE_SERVICE_ROLE_KEY</code> environment secrets, after running the SQL setup script in Supabase SQL Editor.
+            </p>
+            <p id="supabase-status-alert" class="hidden text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 leading-relaxed"></p>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  id="connect-supabase-btn"
+                  type="button"
+                  class="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors"
+                >
+                  Re-sync from Supabase
+                </button>
+                <button
+                  id="push-local-to-supabase-btn"
+                  type="button"
+                  class="px-3.5 py-1.5 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-[#431067]/25 rounded-lg transition-colors"
+                >
+                  Push Local Data to Supabase
+                </button>
+                <button
+                  id="copy-supabase-sql-btn"
+                  type="button"
+                  class="px-3 py-1.5 text-xs font-medium text-stone-700 bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors"
+                >
+                  Copy SQL Script
+                </button>
+              </div>
               <button
                 id="reset-demo-btn"
                 type="button"
@@ -3931,6 +3934,11 @@
           notificationFilter: 'ALL',
           supabaseClient: null,
           isSupabaseActive: false,
+          isServerSupabase: false,
+          lastSupabaseWarning: '',
+          lastSupabaseSyncAt: 0,
+          syncInFlightPromise: null,
+          backgroundSyncTimer: null,
         };
 
         const els = {
@@ -4144,7 +4152,10 @@
           adminSupabaseUrl: document.getElementById('admin-supabase-url'),
           adminSupabaseKey: document.getElementById('admin-supabase-key'),
           connectSupabaseBtn: document.getElementById('connect-supabase-btn'),
+          pushLocalToSupabaseBtn: document.getElementById('push-local-to-supabase-btn'),
+          copySupabaseSqlBtn: document.getElementById('copy-supabase-sql-btn'),
           dbModeLabel: document.getElementById('db-mode-label'),
+          supabaseStatusAlert: document.getElementById('supabase-status-alert'),
           resetDemoBtn: document.getElementById('reset-demo-btn'),
           noticePreviewText: document.getElementById('notice-preview-text'),
           noticeListContainer: document.getElementById('notice-list-container'),
@@ -4483,14 +4494,48 @@
           return false;
         }
 
-        function updateDbModeIndicator(connected) {
-          if (!els.dbModeLabel) return;
-          if (connected) {
-            els.dbModeLabel.textContent = 'Supabase Connected';
-            els.dbModeLabel.className = 'text-xs font-semibold text-emerald-700';
-          } else {
-            els.dbModeLabel.textContent = 'Mock Catalog (Local)';
-            els.dbModeLabel.className = 'text-xs font-medium text-stone-600';
+        function updateDbModeIndicator(connected, warningText = '') {
+          state.lastSupabaseWarning = warningText || '';
+          if (els.dbModeLabel) {
+            if (connected) {
+              els.dbModeLabel.textContent = 'Supabase Connected (Server)';
+              els.dbModeLabel.className = 'text-xs font-semibold text-emerald-700';
+            } else if (warningText) {
+              els.dbModeLabel.textContent = 'Supabase Setup Needed';
+              els.dbModeLabel.className = 'text-xs font-semibold text-amber-700';
+            } else {
+              els.dbModeLabel.textContent = 'Local Storage Mode';
+              els.dbModeLabel.className = 'text-xs font-medium text-stone-600';
+            }
+          }
+          if (els.supabaseStatusAlert) {
+            if (!connected && warningText) {
+              els.supabaseStatusAlert.textContent = warningText;
+              els.supabaseStatusAlert.classList.remove('hidden');
+            } else {
+              els.supabaseStatusAlert.textContent = '';
+              els.supabaseStatusAlert.classList.add('hidden');
+            }
+          }
+        }
+
+        async function syncAdminSettingsToServer(patch) {
+          if (!state.isServerSupabase) return;
+          try {
+            await adminApiRequest('/api/admin/settings', { method: 'PUT', body: patch });
+          } catch (err) {
+            console.warn('Settings sync to Supabase failed:', err);
+            showToast(err.message || 'Could not sync settings to Supabase');
+          }
+        }
+
+        async function syncNoticesToServer(notices) {
+          if (!state.isServerSupabase) return;
+          try {
+            await adminApiRequest('/api/admin/notices', { method: 'PUT', body: { notices } });
+          } catch (err) {
+            console.warn('Notices sync to Supabase failed:', err);
+            showToast(err.message || 'Could not sync notices to Supabase');
           }
         }
 
@@ -4650,6 +4695,13 @@
           renderAdminUI();
           syncCategoryFormUI();
           showToast(`Created "${clean}" category card — click to open and add products`);
+
+          if (state.isServerSupabase) {
+            adminApiRequest('/api/admin/categories', {
+              method: 'POST',
+              body: { type, name: clean, imageUrl: cleanImg },
+            }).catch((err) => showToast(err.message || 'Could not save category in Supabase'));
+          }
           return true;
         }
 
@@ -4698,6 +4750,13 @@
               ? `Removed "${categoryName}" (${reassigned} item(s) moved to "${fallbackCategory}")`
               : `Removed category "${categoryName}"`
           );
+
+          if (state.isServerSupabase) {
+            adminApiRequest('/api/admin/categories', {
+              method: 'DELETE',
+              body: { type, name: categoryName, fallbackName: fallbackCategory },
+            }).catch((err) => showToast(err.message || 'Could not remove category in Supabase'));
+          }
         }
 
         function loadLocalProducts() {
@@ -4772,6 +4831,7 @@
               }
               state.notices[index] = nextVal;
               saveLocalNotices(state.notices);
+              syncNoticesToServer(state.notices);
               notifyCustomerStorefront();
               renderNoticeManager();
               showToast('Announcement updated & live on customer notice board');
@@ -4791,6 +4851,7 @@
               if (state.notices.length <= 1) return;
               state.notices.splice(index, 1);
               saveLocalNotices(state.notices);
+              syncNoticesToServer(state.notices);
               notifyCustomerStorefront();
               renderNoticeManager();
               showToast('Announcement removed & storefront updated');
@@ -5456,7 +5517,24 @@
             notifyCustomerStorefront();
             renderAdminUI();
 
-            if (state.isSupabaseActive && state.supabaseClient) {
+            if (state.isServerSupabase) {
+              for (const pid of touchedIds) {
+                const merged = state.products.find((p) => p.id === pid);
+                if (!merged) continue;
+                try {
+                  await adminApiRequest(`/api/admin/products/${encodeURIComponent(pid)}`, {
+                    method: 'PATCH',
+                    body: {
+                      stock_quantity: merged.stock_quantity,
+                      size_stock: merged.size_stock,
+                      out_of_stock: merged.out_of_stock,
+                    },
+                  });
+                } catch (err) {
+                  console.warn('Supabase stock deduction sync failed:', err);
+                }
+              }
+            } else if (state.isSupabaseActive && state.supabaseClient) {
               for (const pid of touchedIds) {
                 const merged = state.products.find((p) => p.id === pid);
                 if (!merged) continue;
@@ -5518,6 +5596,9 @@
         }
 
         function loadOrders() {
+          if (state.isServerSupabase) {
+            return syncFromSupabase({ silent: true, force: false });
+          }
           state.orders = loadLocalOrders().sort((a, b) => {
             return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
           });
@@ -5766,6 +5847,12 @@
             const nextLogs = [...baseLogs, createOrderLogEntry(action, details)];
             state.orders[idx] = { ...current, activityLog: nextLogs };
             saveLocalOrders(state.orders);
+            if (state.isServerSupabase) {
+              adminApiRequest(`/api/admin/orders/${encodeURIComponent(orderId)}`, {
+                method: 'PATCH',
+                body: { activityLog: nextLogs },
+              }).catch((err) => console.warn('Order log sync failed:', err));
+            }
             notifyOrdersUpdated();
             renderOrdersUI();
           };
@@ -5887,10 +5974,17 @@
             logEntry && logEntry.action
               ? [...baseLogs, createOrderLogEntry(logEntry.action, logEntry.details)]
               : baseLogs;
-          state.orders[idx] = { ...existing, ...patch, activityLog: nextLogs };
+          const updatedOrder = { ...existing, ...patch, activityLog: nextLogs };
+          state.orders[idx] = updatedOrder;
           saveLocalOrders(state.orders);
           notifyOrdersUpdated();
           renderOrdersUI();
+          if (state.isServerSupabase) {
+            adminApiRequest(`/api/admin/orders/${encodeURIComponent(orderId)}`, {
+              method: 'PATCH',
+              body: { ...patch, activityLog: nextLogs },
+            }).catch((err) => showToast(err.message || 'Could not sync order update to Supabase'));
+          }
           if (toastText) showToast(toastText);
         }
 
@@ -5946,6 +6040,7 @@
           try {
             localStorage.setItem(STORAGE_KEYS.ORDER_DELETE_LOCK, state.orderDeletionLocked ? 'true' : 'false');
           } catch (_) {}
+          syncAdminSettingsToServer({ orderDeletionLocked: state.orderDeletionLocked });
           renderOrderDeleteLockSettingsUI();
           renderOrdersUI();
         }
@@ -5972,10 +6067,20 @@
           if (els.orderDeleteModal) els.orderDeleteModal.classList.add('hidden');
         }
 
-        function deleteOrderRecord(orderId) {
+        async function deleteOrderRecord(orderId) {
           if (state.orderDeletionLocked) {
             showToast('Order deletion is locked in Settings');
             return;
+          }
+          if (state.isServerSupabase) {
+            try {
+              await adminApiRequest(`/api/admin/orders/${encodeURIComponent(orderId)}`, {
+                method: 'DELETE',
+              });
+            } catch (err) {
+              showToast(err.message || 'Could not delete order from Supabase');
+              return;
+            }
           }
           const target = state.orders.find((o) => o.id === orderId);
           state.orders = state.orders.filter((o) => o.id !== orderId);
@@ -6097,6 +6202,11 @@
             card.querySelector('.courier-del-btn')?.addEventListener('click', () => {
               state.couriers = (state.couriers || []).filter((c) => c.id !== courier.id);
               saveLocalCouriers(state.couriers);
+              if (state.isServerSupabase) {
+                adminApiRequest(`/api/admin/couriers/${encodeURIComponent(courier.id)}`, {
+                  method: 'DELETE',
+                }).catch((err) => showToast(err.message || 'Could not delete courier in Supabase'));
+              }
               if (els.courierEditId && els.courierEditId.value === courier.id) resetCourierForm();
               renderCourierSettingsUI();
               showToast(`Removed courier "${courier.name}"`);
@@ -6140,10 +6250,9 @@
           state.deliveryCharges = normalized;
           try {
             localStorage.setItem(STORAGE_KEYS.DELIVERY_CHARGES, JSON.stringify(normalized));
-            return true;
-          } catch (_) {
-            return false;
-          }
+          } catch (_) {}
+          syncAdminSettingsToServer({ deliveryCharges: normalized });
+          return true;
         }
 
         function populateDeliveryStateSelect(preserveValue) {
@@ -7322,7 +7431,170 @@
           });
         }
 
+        function isAnyEditingModalOpen() {
+          const modals = [
+            els.editProductModal,
+            els.paidModal,
+            els.dispatchModal,
+            els.cancelOrderModal,
+            els.refundModal,
+            els.deleteOrderModal,
+          ];
+          return modals.some((m) => m && !m.classList.contains('hidden')) || state.inlineEditingDeliveryState !== null;
+        }
+
+        function isElementFocused(el) {
+          return Boolean(el && document.activeElement === el);
+        }
+
+        function syncFromSupabase(options = {}) {
+          const silent = Boolean(options.silent);
+          const force = Boolean(options.force);
+          if (!state.isAuthenticated) {
+            return Promise.resolve({ ok: false, configured: false });
+          }
+          if (state.syncInFlightPromise) {
+            return state.syncInFlightPromise;
+          }
+          if (silent && !force && Date.now() - state.lastSupabaseSyncAt < 3000) {
+            return Promise.resolve({ ok: true, skipped: true, configured: state.isServerSupabase });
+          }
+
+          const run = (async () => {
+            const hadSyncedBefore = state.lastSupabaseSyncAt > 0;
+            const prevOrderIds = new Set((state.orders || []).map((o) => o.id));
+            state.lastSupabaseWarning = '';
+            try {
+              const boot = await adminApiRequest('/api/admin/bootstrap');
+              if (boot && boot.supabaseConfigured) {
+                state.isServerSupabase = true;
+                state.isSupabaseActive = true;
+                state.lastSupabaseSyncAt = Date.now();
+                updateDbModeIndicator(true);
+
+                state.categories =
+                  boot.categories && typeof boot.categories === 'object'
+                    ? {
+                        saree: Array.isArray(boot.categories.saree)
+                          ? boot.categories.saree
+                          : [...DEFAULT_CATEGORIES.saree],
+                        blouse: Array.isArray(boot.categories.blouse)
+                          ? boot.categories.blouse
+                          : [...DEFAULT_CATEGORIES.blouse],
+                      }
+                    : { saree: [...DEFAULT_CATEGORIES.saree], blouse: [...DEFAULT_CATEGORIES.blouse] };
+                state.categoryImages =
+                  boot.categoryImages && typeof boot.categoryImages === 'object' ? boot.categoryImages : {};
+                state.notices =
+                  Array.isArray(boot.notices) && boot.notices.length > 0
+                    ? boot.notices
+                    : [...DEFAULT_NOTICES];
+                state.products = Array.isArray(boot.products) ? boot.products.map(normalizeProduct) : [];
+
+                const nextOrders = Array.isArray(boot.orders)
+                  ? boot.orders.sort(
+                      (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+                    )
+                  : [];
+                const newlyArrivedOrders = hadSyncedBefore
+                  ? nextOrders.filter((o) => o && o.id && !prevOrderIds.has(o.id))
+                  : [];
+                state.orders = nextOrders;
+                state.couriers = Array.isArray(boot.couriers) ? boot.couriers : [];
+
+                if (Array.isArray(boot.notifications)) {
+                  state.notifications = boot.notifications;
+                }
+                if (boot.settings) {
+                  state.whatsappNumber = sanitizePhone(boot.settings.whatsappNumber || DEFAULT_WHATSAPP_NUMBER);
+                  if (els.adminWhatsappInput && !isElementFocused(els.adminWhatsappInput)) {
+                    els.adminWhatsappInput.value = state.whatsappNumber;
+                  }
+
+                  state.payeeName = boot.settings.payeeName || DEFAULT_PAYEE_NAME;
+                  state.upiId = boot.settings.upiId || DEFAULT_UPI_ID;
+                  state.upiDetails = boot.settings.upiDetails || '';
+                  const editingPayment =
+                    isElementFocused(els.adminPayeeInput) ||
+                    isElementFocused(els.adminUpiInput) ||
+                    isElementFocused(els.adminUpiDetailsInput);
+                  if (!editingPayment) {
+                    if (els.adminPayeeInput) els.adminPayeeInput.value = state.payeeName;
+                    if (els.adminUpiInput) els.adminUpiInput.value = state.upiId;
+                    if (els.adminUpiDetailsInput) els.adminUpiDetailsInput.value = state.upiDetails;
+                  }
+
+                  if (boot.settings.deliveryCharges) {
+                    state.deliveryCharges = normalizeDeliveryCharges(boot.settings.deliveryCharges);
+                  }
+                  state.orderDeletionLocked = boot.settings.orderDeletionLocked !== false;
+                }
+
+                reconcileCategoriesWithProducts();
+
+                const editingNotices = isElementFocused(els.newNoticeInput);
+                if (!editingNotices) {
+                  renderNoticeManager();
+                }
+                renderOrdersUI();
+                renderPaymentSettingsUI();
+
+                const courierSection = document.getElementById('courier-settings');
+                const editingCourier = Boolean(courierSection && courierSection.contains(document.activeElement));
+                if (!editingCourier) {
+                  renderCourierSettingsUI();
+                }
+
+                const deliverySection = document.getElementById('delivery-charges-settings');
+                const editingDelivery =
+                  state.inlineEditingDeliveryState !== null ||
+                  Boolean(deliverySection && deliverySection.contains(document.activeElement));
+                if (!editingDelivery) {
+                  renderDeliveryChargesSettingsUI();
+                }
+
+                renderOrderDeleteLockSettingsUI();
+                renderNotificationsUI();
+                renderAdminUI();
+                syncCategoryFormUI();
+
+                if (silent && newlyArrivedOrders.length > 0) {
+                  showToast(
+                    newlyArrivedOrders.length === 1
+                      ? `New order received: ${newlyArrivedOrders[0].orderNumber || 'NC-ORD'}`
+                      : `${newlyArrivedOrders.length} new orders received from storefront`
+                  );
+                }
+                return { ok: true, configured: true };
+              }
+              if (boot && boot.supabaseWarning) {
+                updateDbModeIndicator(false, boot.supabaseWarning);
+              } else {
+                updateDbModeIndicator(false);
+              }
+              return { ok: true, configured: false };
+            } catch (err) {
+              if (err && err.isAuthError) {
+                return { ok: false, authError: true, configured: false };
+              }
+              console.warn('Server Supabase bootstrap failed, falling back to local mode:', err);
+              return { ok: false, configured: false };
+            } finally {
+              state.syncInFlightPromise = null;
+            }
+          })();
+
+          state.syncInFlightPromise = run;
+          return run;
+        }
+
         async function loadProducts() {
+          const res = await syncFromSupabase({ silent: false, force: true });
+          if (res && (res.configured || res.authError)) {
+            return;
+          }
+
+          state.isServerSupabase = false;
           state.categories = loadLocalCategories();
           state.categoryImages = loadLocalCategoryImages();
           state.notices = loadLocalNotices();
@@ -7366,7 +7638,38 @@
           notifyCustomerStorefront();
           renderAdminUI();
 
-          if (state.isSupabaseActive && state.supabaseClient) {
+          if (state.isServerSupabase) {
+            try {
+              const resp = await adminApiRequest(`/api/admin/products/${encodeURIComponent(productId)}`, {
+                method: 'PATCH',
+                body: {
+                  sku: merged.sku,
+                  category: merged.category,
+                  subcategory: merged.subcategory,
+                  title: merged.title,
+                  fabric: merged.fabric,
+                  description: merged.description,
+                  price: merged.price,
+                  discount_price: merged.discount_price,
+                  discount_percent: merged.discount_percent,
+                  stock_quantity: merged.stock_quantity,
+                  sizes: merged.sizes,
+                  size_stock: merged.size_stock,
+                  size_prices: merged.size_prices,
+                  image_url: merged.image_url,
+                  out_of_stock: merged.out_of_stock,
+                },
+              });
+              if (resp && resp.product) {
+                state.products[idx] = normalizeProduct(resp.product);
+                renderAdminUI();
+              }
+            } catch (err) {
+              console.warn('Server Supabase product update failed:', err);
+              showToast(err.message || 'Updated locally (Supabase sync failed)');
+              return;
+            }
+          } else if (state.isSupabaseActive && state.supabaseClient) {
             try {
               const { error } = await state.supabaseClient
                 .from('products')
@@ -7481,7 +7784,27 @@
             saveLocalCategories(state.categories);
           }
 
-          if (state.isSupabaseActive && state.supabaseClient) {
+          if (state.isServerSupabase) {
+            try {
+              const resp = await adminApiRequest('/api/admin/products', {
+                method: 'POST',
+                body: item,
+              });
+              if (resp && resp.product) {
+                const inserted = normalizeProduct(resp.product);
+                state.products.unshift(inserted);
+                saveLocalProducts(state.products);
+                notifyCustomerStorefront();
+                renderAdminUI();
+                syncCategoryFormUI();
+                showToast(`Added "${inserted.title}" under ${inserted.subcategory}`);
+                return;
+              }
+            } catch (err) {
+              showToast(err.message || 'Could not create product in Supabase');
+              return;
+            }
+          } else if (state.isSupabaseActive && state.supabaseClient) {
             try {
               const payload = {
                 sku: item.sku,
@@ -7532,12 +7855,23 @@
           const target = state.products.find((p) => p.id === productId);
           if (!target) return;
 
+          if (state.isServerSupabase) {
+            try {
+              await adminApiRequest(`/api/admin/products/${encodeURIComponent(productId)}`, {
+                method: 'DELETE',
+              });
+            } catch (err) {
+              showToast(err.message || 'Could not delete product from Supabase');
+              return;
+            }
+          }
+
           state.products = state.products.filter((p) => p.id !== productId);
           saveLocalProducts(state.products);
           notifyCustomerStorefront();
           renderAdminUI();
 
-          if (state.isSupabaseActive && state.supabaseClient) {
+          if (!state.isServerSupabase && state.isSupabaseActive && state.supabaseClient) {
             try {
               const { error } = await state.supabaseClient.from('products').delete().eq('id', productId);
               if (error) throw error;
@@ -8822,6 +9156,9 @@
             els.notifMarkAllReadBtn.addEventListener('click', () => {
               state.notifications = (state.notifications || []).map((n) => ({ ...n, read: true }));
               saveNotificationsToStorage();
+              if (state.isServerSupabase) {
+                adminApiRequest('/api/admin/notifications/read-all', { method: 'PATCH' }).catch(() => {});
+              }
               renderNotificationsUI();
               showToast('All activity updates marked as read');
             });
@@ -8830,6 +9167,9 @@
             els.notifClearReadBtn.addEventListener('click', () => {
               state.notifications = (state.notifications || []).filter((n) => !n.read);
               saveNotificationsToStorage();
+              if (state.isServerSupabase) {
+                adminApiRequest('/api/admin/notifications', { method: 'DELETE' }).catch(() => {});
+              }
               renderNotificationsUI();
               showToast('Cleared read updates');
             });
@@ -8921,16 +9261,17 @@
             els.newDiscountPercentInput.addEventListener('input', () => updateDiscountPreview('percent'));
           }
 
-          els.saveWhatsappBtn.addEventListener('click', () => {
+          els.saveWhatsappBtn.addEventListener('click', async () => {
             const clean = sanitizePhone(els.adminWhatsappInput.value);
             state.whatsappNumber = clean;
             els.adminWhatsappInput.value = clean;
             localStorage.setItem(STORAGE_KEYS.WHATSAPP, clean);
+            await syncAdminSettingsToServer({ whatsappNumber: clean });
             notifyCustomerStorefront();
             showToast(`WhatsApp number saved (+${clean}) & synced`);
           });
 
-          const persistPaymentSettings = (toastMessage) => {
+          const persistPaymentSettings = async (toastMessage) => {
             const cleanPayee = (els.adminPayeeInput ? els.adminPayeeInput.value.trim() : '') || DEFAULT_PAYEE_NAME;
             const cleanUpi = (els.adminUpiInput ? els.adminUpiInput.value.trim() : '') || DEFAULT_UPI_ID;
             const cleanDetails = els.adminUpiDetailsInput ? els.adminUpiDetailsInput.value.trim() : '';
@@ -8946,10 +9287,13 @@
               localStorage.setItem(STORAGE_KEYS.PAYEE_NAME, cleanPayee);
               localStorage.setItem(STORAGE_KEYS.UPI_ID, cleanUpi);
               localStorage.setItem(STORAGE_KEYS.UPI_DETAILS, cleanDetails);
-            } catch (_) {
-              showToast('Could not save payment settings in browser storage.');
-              return;
-            }
+            } catch (_) {}
+
+            await syncAdminSettingsToServer({
+              payeeName: cleanPayee,
+              upiId: cleanUpi,
+              upiDetails: cleanDetails,
+            });
 
             renderPaymentSettingsUI();
             renderOrdersUI();
@@ -9049,7 +9393,7 @@
             els.courierFormCancelBtn.addEventListener('click', resetCourierForm);
           }
           if (els.courierForm) {
-            els.courierForm.addEventListener('submit', (e) => {
+            els.courierForm.addEventListener('submit', async (e) => {
               e.preventDefault();
               const editId = els.courierEditId ? els.courierEditId.value.trim() : '';
               const name = els.courierNameInput ? els.courierNameInput.value.trim() : '';
@@ -9062,22 +9406,33 @@
                 return;
               }
 
+              const entry = {
+                id: editId || `courier-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                name,
+                customerCarePhone,
+                trackingLink,
+                address,
+              };
+
+              if (state.isServerSupabase) {
+                try {
+                  await adminApiRequest('/api/admin/couriers', {
+                    method: 'POST',
+                    body: entry,
+                  });
+                } catch (err) {
+                  showToast(err.message || 'Could not save courier in Supabase');
+                  return;
+                }
+              }
+
               if (editId) {
-                state.couriers = (state.couriers || []).map((c) =>
-                  c.id === editId ? { ...c, name, customerCarePhone, trackingLink, address } : c
-                );
+                state.couriers = (state.couriers || []).map((c) => (c.id === editId ? entry : c));
                 saveLocalCouriers(state.couriers);
                 renderCourierSettingsUI();
                 resetCourierForm();
                 showToast(`Updated delivery partner "${name}"`);
               } else {
-                const entry = {
-                  id: `courier-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                  name,
-                  customerCarePhone,
-                  trackingLink,
-                  address,
-                };
                 state.couriers = [...(state.couriers || []), entry];
                 saveLocalCouriers(state.couriers);
                 renderCourierSettingsUI();
@@ -9554,20 +9909,75 @@
             });
           }
 
-          els.connectSupabaseBtn.addEventListener('click', async () => {
-            const url = els.adminSupabaseUrl.value.trim();
-            const key = els.adminSupabaseKey.value.trim();
-            localStorage.setItem(STORAGE_KEYS.SB_URL, url);
-            localStorage.setItem(STORAGE_KEYS.SB_KEY, key);
+          if (els.connectSupabaseBtn) {
+            els.connectSupabaseBtn.addEventListener('click', async () => {
+              await loadProducts();
+              if (!state.isAuthenticated) return;
+              notifyCustomerStorefront();
+              showToast(
+                state.isServerSupabase
+                  ? 'Synced latest catalog, orders & settings from Supabase'
+                  : state.lastSupabaseWarning || 'Server SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not configured yet'
+              );
+            });
+          }
 
-            const ok = initSupabaseClient();
-            await loadProducts();
-            notifyCustomerStorefront();
-            showToast(ok ? 'Connected to Supabase & synced' : 'Using local catalog');
-          });
+          if (els.pushLocalToSupabaseBtn) {
+            els.pushLocalToSupabaseBtn.addEventListener('click', async () => {
+              try {
+                const payload = {
+                  categories: state.categories || loadLocalCategories(),
+                  categoryImages: state.categoryImages || loadLocalCategoryImages(),
+                  products: state.products && state.products.length > 0 ? state.products : loadLocalProducts(),
+                  notices: state.notices && state.notices.length > 0 ? state.notices : loadLocalNotices(),
+                  orders: state.orders && state.orders.length > 0 ? state.orders : loadLocalOrders(),
+                  couriers: state.couriers && state.couriers.length > 0 ? state.couriers : loadLocalCouriers(),
+                  settings: {
+                    whatsappNumber: state.whatsappNumber,
+                    payeeName: state.payeeName,
+                    upiId: state.upiId,
+                    upiDetails: state.upiDetails,
+                    deliveryCharges: state.deliveryCharges,
+                    orderDeletionLocked: state.orderDeletionLocked,
+                  },
+                };
+                const res = await adminApiRequest('/api/admin/migrate-local', {
+                  method: 'POST',
+                  body: payload,
+                });
+                await loadProducts();
+                notifyCustomerStorefront();
+                const imp = res.imported || {};
+                showToast(
+                  `Pushed to Supabase: ${imp.products || 0} products, ${imp.categories || 0} categories, ${imp.orders || 0} orders`
+                );
+              } catch (err) {
+                showToast(err.message || 'Could not push local data to Supabase');
+              }
+            });
+          }
+
+          if (els.copySupabaseSqlBtn) {
+            els.copySupabaseSqlBtn.addEventListener('click', async () => {
+              try {
+                const resp = await fetch('/api/admin/supabase/schema.sql', { credentials: 'same-origin' });
+                if (resp.status === 401) {
+                  lockConsoleToGate('login');
+                  setGateMessages('Your admin session expired. Please sign in again.', '');
+                  return;
+                }
+                if (!resp.ok) throw new Error('Could not load SQL schema');
+                const sqlText = await resp.text();
+                await navigator.clipboard.writeText(sqlText);
+                showToast('Copied Supabase SQL setup script to clipboard');
+              } catch (err) {
+                showToast(err.message || 'Could not copy SQL script');
+              }
+            });
+          }
 
           if (els.addNoticeForm) {
-            els.addNoticeForm.addEventListener('submit', (e) => {
+            els.addNoticeForm.addEventListener('submit', async (e) => {
               e.preventDefault();
               const clean = els.newNoticeInput.value.trim();
               if (!clean) {
@@ -9576,6 +9986,7 @@
               }
               state.notices.push(clean);
               saveLocalNotices(state.notices);
+              await syncNoticesToServer(state.notices);
               els.newNoticeInput.value = '';
               notifyCustomerStorefront();
               renderNoticeManager();
@@ -9584,9 +9995,10 @@
           }
 
           if (els.resetNoticesBtn) {
-            els.resetNoticesBtn.addEventListener('click', () => {
+            els.resetNoticesBtn.addEventListener('click', async () => {
               state.notices = [...DEFAULT_NOTICES];
               saveLocalNotices(state.notices);
+              await syncNoticesToServer(state.notices);
               notifyCustomerStorefront();
               renderNoticeManager();
               showToast('Default announcements restored');
@@ -9651,7 +10063,17 @@
                 const dataUrl = await readAndCompressImageFile(file);
                 const key = getCategoryImageKey(state.openedCategory.type, state.openedCategory.name);
                 state.categoryImages[key] = dataUrl;
-                if (saveLocalCategoryImages(state.categoryImages)) {
+                if (state.isServerSupabase) {
+                  await adminApiRequest('/api/admin/categories/image', {
+                    method: 'PUT',
+                    body: {
+                      type: state.openedCategory.type,
+                      name: state.openedCategory.name,
+                      imageUrl: dataUrl,
+                    },
+                  });
+                }
+                if (saveLocalCategoryImages(state.categoryImages) || state.isServerSupabase) {
                   notifyCustomerStorefront();
                   renderCategoryManagers();
                   showToast(`Updated picture for "${state.openedCategory.name}"`);
@@ -9815,7 +10237,7 @@
             });
           }
 
-          els.resetDemoBtn.addEventListener('click', () => {
+          els.resetDemoBtn.addEventListener('click', async () => {
             const restoredCats = {
               saree: [...DEFAULT_CATEGORIES.saree],
               blouse: [...DEFAULT_CATEGORIES.blouse],
@@ -9829,6 +10251,21 @@
             saveLocalCategories(restoredCats);
             saveLocalCategoryImages({});
             saveLocalProducts(restored);
+            if (state.isServerSupabase) {
+              try {
+                await adminApiRequest('/api/admin/migrate-local', {
+                  method: 'POST',
+                  body: {
+                    categories: restoredCats,
+                    categoryImages: {},
+                    products: restored,
+                  },
+                });
+              } catch (err) {
+                showToast(err.message || 'Could not restore defaults in Supabase');
+                return;
+              }
+            }
             notifyCustomerStorefront();
             renderAdminUI();
             syncCategoryFormUI();
@@ -10106,18 +10543,34 @@
           if (syncChannel) {
             syncChannel.addEventListener('message', (event) => {
               if (!event || !event.data) return;
-              if (event.data.type === 'ORDERS_UPDATED') {
-                loadOrders();
-                loadProducts();
-              } else if (event.data.type === 'CATALOG_UPDATED') {
-                loadProducts();
+              if (event.data.type === 'ORDERS_UPDATED' || event.data.type === 'CATALOG_UPDATED') {
+                if (state.isServerSupabase) {
+                  syncFromSupabase({ silent: true, force: true });
+                } else if (event.data.type === 'ORDERS_UPDATED') {
+                  loadOrders();
+                } else {
+                  loadProducts();
+                }
               }
             });
           }
 
-          window.addEventListener('focus', loadOrders);
+          window.addEventListener('focus', () => {
+            if (!state.isAuthenticated) return;
+            if (state.isServerSupabase) {
+              syncFromSupabase({ silent: true, force: false });
+            } else {
+              loadOrders();
+            }
+          });
           document.addEventListener('visibilitychange', () => {
-            if (!document.hidden) loadOrders();
+            if (!document.hidden && state.isAuthenticated) {
+              if (state.isServerSupabase) {
+                syncFromSupabase({ silent: true, force: false });
+              } else {
+                loadOrders();
+              }
+            }
           });
 
           document.querySelectorAll('.back-to-top-btn').forEach((btn) => {
@@ -10162,7 +10615,13 @@
           });
           const data = await res.json().catch(() => ({}));
           if (!res.ok) {
-            throw new Error(data.error || 'Request failed');
+            const err = new Error(data.error || 'Request failed');
+            if (res.status === 401 && !String(url).startsWith('/api/admin/auth/')) {
+              err.isAuthError = true;
+              lockConsoleToGate('login');
+              setGateMessages('Your admin session expired. Please sign in again.', '');
+            }
+            throw err;
           }
           return data;
         }
@@ -10329,6 +10788,24 @@
           }
         }
 
+        function startBackgroundSyncTimer() {
+          if (state.backgroundSyncTimer) {
+            clearInterval(state.backgroundSyncTimer);
+          }
+          state.backgroundSyncTimer = setInterval(() => {
+            if (!state.isAuthenticated || !state.isServerSupabase || document.hidden) return;
+            if (isAnyEditingModalOpen()) return;
+            syncFromSupabase({ silent: true, force: false });
+          }, 30000);
+        }
+
+        function stopBackgroundSyncTimer() {
+          if (state.backgroundSyncTimer) {
+            clearInterval(state.backgroundSyncTimer);
+            state.backgroundSyncTimer = null;
+          }
+        }
+
         function unlockConsole(username) {
           state.isAuthenticated = true;
           state.currentAdminUsername = username || '';
@@ -10338,17 +10815,24 @@
           if (els.adminFooter) els.adminFooter.classList.remove('hidden');
           if (els.headerAdminUsername) els.headerAdminUsername.textContent = username || 'Admin';
 
+          startBackgroundSyncTimer();
+
           if (!state.consoleInitialized) {
             state.consoleInitialized = true;
             bootAdminConsole();
           } else {
             loadAdminAccounts();
-            loadOrders();
+            if (state.isServerSupabase) {
+              syncFromSupabase({ silent: true, force: true });
+            } else {
+              loadOrders();
+            }
           }
         }
 
         function lockConsoleToGate(mode) {
           state.isAuthenticated = false;
+          stopBackgroundSyncTimer();
           if (els.adminHeader) els.adminHeader.classList.add('hidden');
           if (els.adminMain) els.adminMain.classList.add('hidden');
           if (els.adminFooter) els.adminFooter.classList.add('hidden');
@@ -10534,7 +11018,7 @@
             switchAdminTab('orders');
           }
 
-          initSupabaseClient();
+          updateDbModeIndicator(false);
           syncCategoryFormUI();
           bindEvents();
           loadProducts();

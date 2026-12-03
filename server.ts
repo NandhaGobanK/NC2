@@ -4,24 +4,201 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
-import { createServer as createViteServer } from 'vite';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const isProduction = process.env.NODE_ENV === 'production';
-const PORT = 3000;
+const isVercel = Boolean(process.env.VERCEL);
+const PORT = Number(process.env.PORT) || 3000;
 
 const DATA_DIR = path.resolve(__dirname, '.data');
 const AUTH_STORE_FILE = path.resolve(DATA_DIR, 'admin-auth.json');
+const SCHEMA_SQL_FILE = path.resolve(__dirname, 'supabase', 'schema.sql');
+const SESSION_SECRET_FILE = path.resolve(DATA_DIR, 'session-secret');
 const SESSION_COOKIE_NAME = 'nc_admin_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
 
-// In-memory signing secret fallback when SESSION_SECRET env var is not provided
-const SESSION_SIGNING_SECRET =
-  (process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim()) ||
-  crypto.randomBytes(32).toString('hex');
+function resolveSessionSigningSecret(): string {
+  const envSecret = process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim();
+  if (envSecret) return envSecret;
+  if (isVercel) {
+    console.warn(
+      '[Auth] SESSION_SECRET environment variable is not set on Vercel; using an ephemeral per-instance secret. Set SESSION_SECRET in Vercel Project Settings for persistent admin logins.'
+    );
+    return crypto.randomBytes(32).toString('hex');
+  }
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    if (fs.existsSync(SESSION_SECRET_FILE)) {
+      const existing = fs.readFileSync(SESSION_SECRET_FILE, 'utf8').trim();
+      if (existing.length >= 32) return existing;
+    }
+    const generated = crypto.randomBytes(32).toString('hex');
+    const tmp = `${SESSION_SECRET_FILE}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, generated, { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmp, SESSION_SECRET_FILE);
+    return generated;
+  } catch {
+    return crypto.randomBytes(32).toString('hex');
+  }
+}
+
+const SESSION_SIGNING_SECRET = resolveSessionSigningSecret();
+
+function stripWrappingQuotes(raw: string): string {
+  const trimmed = raw.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+const SUPABASE_URL = stripWrappingQuotes(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+const SUPABASE_SERVICE_ROLE_KEY = stripWrappingQuotes(
+  process.env.SUPABASE_SERVICE_ROLE_KEY || ''
+);
+
+let supabaseAdmin: SupabaseClient | null = null;
+let supabaseInitIssue = '';
+
+function detectWrongSupabaseKey(key: string): string {
+  if (!key) return '';
+  if (key.startsWith('sb_publishable_')) {
+    return 'SUPABASE_SERVICE_ROLE_KEY is set to a Supabase publishable (anon) key. Replace it with your secret service_role key from Supabase Project Settings -> API Keys.';
+  }
+  const parts = key.split('.');
+  if (parts.length === 3) {
+    try {
+      const payloadJson = Buffer.from(parts[1], 'base64url').toString('utf8');
+      const payload = JSON.parse(payloadJson) as { role?: string };
+      if (payload.role && payload.role !== 'service_role') {
+        return `SUPABASE_SERVICE_ROLE_KEY has role "${payload.role}" instead of "service_role". Replace it with the service_role secret key from Supabase Project Settings -> API Keys.`;
+      }
+    } catch {
+      // ignore non-JWT key formats
+    }
+  }
+  return '';
+}
+
+if (SUPABASE_URL || SUPABASE_SERVICE_ROLE_KEY) {
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+    supabaseInitIssue = 'Both SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set.';
+  } else {
+    const keyIssue = detectWrongSupabaseKey(SUPABASE_SERVICE_ROLE_KEY);
+    if (keyIssue) {
+      supabaseInitIssue = keyIssue;
+    } else {
+      try {
+        const parsed = new URL(SUPABASE_URL);
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+          supabaseInitIssue = 'SUPABASE_URL must start with https://';
+        } else if (parsed.hostname === 'supabase.com' && parsed.pathname.includes('/dashboard/')) {
+          supabaseInitIssue =
+            'SUPABASE_URL appears to be your Supabase Dashboard URL. Use the Project API URL (https://<project-ref>.supabase.co) from Project Settings -> Data API.';
+        } else {
+          const isOpaqueSecretKey = SUPABASE_SERVICE_ROLE_KEY.startsWith('sb_secret_');
+          const customServerFetch: typeof fetch | undefined = isOpaqueSecretKey
+            ? (input, init) => {
+                const headers = new Headers(init?.headers);
+                headers.set('apikey', SUPABASE_SERVICE_ROLE_KEY);
+                const authVal = headers.get('Authorization') || headers.get('authorization');
+                if (authVal === `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`) {
+                  headers.delete('Authorization');
+                  headers.delete('authorization');
+                }
+                return fetch(input, { ...init, headers });
+              }
+            : undefined;
+
+          supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+            auth: {
+              persistSession: false,
+              autoRefreshToken: false,
+              detectSessionInUrl: false,
+            },
+            ...(customServerFetch ? { global: { fetch: customServerFetch } } : {}),
+          });
+        }
+      } catch {
+        supabaseInitIssue = 'SUPABASE_URL is not a valid URL (expected https://<project-ref>.supabase.co).';
+      }
+    }
+  }
+}
+
+if (supabaseInitIssue) {
+  console.warn(`[Supabase config] ${supabaseInitIssue}`);
+}
+
+function isSupabaseEnabled(): boolean {
+  return Boolean(supabaseAdmin);
+}
+
+interface SupabaseDiagnostic {
+  code: string;
+  rawMessage: string;
+  schemaMissing: boolean;
+  friendlyMessage: string;
+}
+
+function getSupabaseDiagnostic(err: unknown): SupabaseDiagnostic {
+  let code = '';
+  let rawMessage = '';
+  if (err && typeof err === 'object') {
+    const e = err as Record<string, unknown>;
+    const cause =
+      e.cause && typeof e.cause === 'object' ? (e.cause as Record<string, unknown>) : null;
+    code = String(e.code || cause?.code || '');
+    rawMessage = String(e.message || cause?.message || e.statusText || e.details || '');
+    if (!rawMessage) {
+      try {
+        rawMessage = JSON.stringify(err);
+      } catch {
+        rawMessage = 'Supabase request failed';
+      }
+    }
+  } else {
+    rawMessage = String(err || 'Unknown Supabase error');
+  }
+
+  const lower = rawMessage.toLowerCase();
+  const schemaMissing =
+    code === 'PGRST205' ||
+    code === '42P01' ||
+    lower.includes('schema cache') ||
+    (lower.includes('relation') && lower.includes('does not exist'));
+
+  let friendlyMessage = rawMessage;
+  if (schemaMissing) {
+    friendlyMessage =
+      'Supabase database tables not found yet. Run supabase/schema.sql in your Supabase SQL Editor.';
+  } else if (lower.includes('permission denied')) {
+    friendlyMessage =
+      'Supabase permission denied on table. Re-run the updated supabase/schema.sql (to apply GRANT permissions) and confirm SUPABASE_SERVICE_ROLE_KEY is your secret service_role key.';
+  } else if (
+    lower.includes('invalid api key') ||
+    lower.includes('jwt') ||
+    lower.includes('apikey') ||
+    code === '401' ||
+    code === '403'
+  ) {
+    friendlyMessage =
+      'Supabase rejected the key. Verify SUPABASE_SERVICE_ROLE_KEY (use service_role secret key, not anon key).';
+  } else if (lower.includes('fetch failed') || code === 'ENOTFOUND' || code === 'ECONNREFUSED') {
+    friendlyMessage = 'Could not reach SUPABASE_URL. Check that the Project URL is correct.';
+  }
+
+  return { code, rawMessage, schemaMissing, friendlyMessage };
+}
 
 interface AdminUserRecord {
   id: string;
@@ -41,6 +218,9 @@ interface ResetPasscodeRecord {
 interface AdminAuthStore {
   admins: AdminUserRecord[];
   resetPasscode: ResetPasscodeRecord | null;
+  source?: 'supabase' | 'local';
+  supabaseSchemaMissing?: boolean;
+  supabaseWarning?: string;
 }
 
 interface RateLimitBucket {
@@ -56,28 +236,86 @@ function ensureDataDir(): void {
   }
 }
 
-function readAuthStore(): AdminAuthStore {
-  ensureDataDir();
-  if (!fs.existsSync(AUTH_STORE_FILE)) {
-    return { admins: [], resetPasscode: null };
-  }
+function readLocalAuthStore(): AdminAuthStore {
   try {
+    if (!fs.existsSync(AUTH_STORE_FILE)) {
+      return { admins: [], resetPasscode: null, source: 'local' };
+    }
     const raw = fs.readFileSync(AUTH_STORE_FILE, 'utf8');
     const parsed = JSON.parse(raw) as Partial<AdminAuthStore>;
     return {
       admins: Array.isArray(parsed.admins) ? parsed.admins : [],
       resetPasscode: parsed.resetPasscode || null,
+      source: 'local',
     };
   } catch {
-    return { admins: [], resetPasscode: null };
+    return { admins: [], resetPasscode: null, source: 'local' };
   }
 }
 
-function writeAuthStore(store: AdminAuthStore): void {
+function writeLocalAuthStore(store: AdminAuthStore): void {
   ensureDataDir();
   const tempFile = `${AUTH_STORE_FILE}.${process.pid}.tmp`;
-  fs.writeFileSync(tempFile, JSON.stringify(store, null, 2), { encoding: 'utf8', mode: 0o600 });
+  const payload = {
+    admins: store.admins,
+    resetPasscode: store.resetPasscode,
+  };
+  fs.writeFileSync(tempFile, JSON.stringify(payload, null, 2), { encoding: 'utf8', mode: 0o600 });
   fs.renameSync(tempFile, AUTH_STORE_FILE);
+}
+
+async function readAuthStore(): Promise<AdminAuthStore> {
+  if (!supabaseAdmin) {
+    const local = readLocalAuthStore();
+    if (supabaseInitIssue) {
+      local.supabaseWarning = supabaseInitIssue;
+    }
+    return local;
+  }
+  try {
+    const [usersRes, settingsRes] = await Promise.all([
+      supabaseAdmin
+        .from('admin_users')
+        .select('id, username, password_hash, salt, created_at, updated_at')
+        .order('created_at', { ascending: true }),
+      supabaseAdmin
+        .from('store_settings')
+        .select('reset_passcode_hash, reset_passcode_salt, reset_passcode_updated_at')
+        .eq('id', 'default')
+        .maybeSingle(),
+    ]);
+
+    if (usersRes.error) throw usersRes.error;
+    if (settingsRes.error) throw settingsRes.error;
+
+    const admins: AdminUserRecord[] = (usersRes.data || []).map((row) => ({
+      id: String(row.id),
+      username: String(row.username),
+      passwordHash: String(row.password_hash),
+      salt: String(row.salt),
+      createdAt: String(row.created_at || new Date().toISOString()),
+      updatedAt: String(row.updated_at || new Date().toISOString()),
+    }));
+
+    const s = settingsRes.data;
+    const resetPasscode: ResetPasscodeRecord | null =
+      s && s.reset_passcode_hash && s.reset_passcode_salt
+        ? {
+            hash: String(s.reset_passcode_hash),
+            salt: String(s.reset_passcode_salt),
+            updatedAt: String(s.reset_passcode_updated_at || new Date().toISOString()),
+          }
+        : null;
+
+    return { admins, resetPasscode, source: 'supabase' };
+  } catch (err) {
+    const diag = getSupabaseDiagnostic(err);
+    console.warn(`[Admin Auth] Supabase fallback to local store: ${diag.friendlyMessage}`);
+    const local = readLocalAuthStore();
+    local.supabaseSchemaMissing = diag.schemaMissing;
+    local.supabaseWarning = diag.friendlyMessage;
+    return local;
+  }
 }
 
 function hashSecret(secret: string, salt?: string): { hash: string; salt: string } {
@@ -172,7 +410,7 @@ function parseCookies(cookieHeader: string | undefined): Record<string, string> 
   return cookies;
 }
 
-function getAuthenticatedAdmin(req: express.Request): AdminUserRecord | null {
+async function getAuthenticatedAdmin(req: express.Request): Promise<AdminUserRecord | null> {
   const cookies = parseCookies(req.headers.cookie);
   const authHeader = req.get('authorization');
   const bearerToken =
@@ -181,7 +419,7 @@ function getAuthenticatedAdmin(req: express.Request): AdminUserRecord | null {
   const verified = verifySessionToken(token);
   if (!verified) return null;
 
-  const store = readAuthStore();
+  const store = await readAuthStore();
   const match = store.admins.find(
     (a) => a.username.toLowerCase() === verified.username.toLowerCase()
   );
@@ -249,10 +487,259 @@ function normalizeUsername(raw: unknown): string {
   return typeof raw === 'string' ? raw.trim() : '';
 }
 
-async function startServer(): Promise<void> {
+const DEFAULT_CATEGORIES = {
+  saree: ['Kanjivaram Silks', 'Banarasi Silks', 'Organza & Festive', 'Paithani Heritage'],
+  blouse: [
+    'Bridal & Maggam',
+    'Banarasi Brocade',
+    'Chikankari & Threadwork',
+    'Tussar & Mirror Work',
+    'Velvet & Partywear',
+  ],
+};
+
+const VALID_OPTIONS = ['S', 'M', 'L', 'XL', 'XXL', 'Standard'];
+
+function slugifyId(prefix: string, name: string): string {
+  const slug = String(name || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+  return `${prefix}-${slug || crypto.randomBytes(3).toString('hex')}`;
+}
+
+function normalizeServerProduct(raw: Record<string, unknown>) {
+  const rawCat = String(raw.category || '').toLowerCase();
+  const category = rawCat === 'saree' ? 'saree' : 'blouse';
+  const defaultSub = category === 'saree' ? DEFAULT_CATEGORIES.saree[0] : DEFAULT_CATEGORIES.blouse[0];
+  const subcategory = String(raw.subcategory || '').trim() || defaultSub;
+  const id =
+    String(raw.id || '').trim() ||
+    `${category}-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`;
+  const sku =
+    String(raw.sku || '').trim().toUpperCase() ||
+    `NC-${category === 'saree' ? 'SAR' : 'BLS'}-${crypto.randomInt(100, 999)}`;
+
+  let sizes: string[] = [];
+  if (category === 'saree') {
+    sizes = ['Standard'];
+  } else if (Array.isArray(raw.sizes)) {
+    sizes = Array.from(
+      new Set(
+        raw.sizes
+          .map((s) => String(s).trim().toUpperCase())
+          .filter((s) => VALID_OPTIONS.includes(s) && s !== 'STANDARD')
+      )
+    );
+    if (sizes.length === 0) sizes = ['S', 'M', 'L', 'XL'];
+  } else {
+    sizes = ['S', 'M', 'L', 'XL'];
+  }
+
+  const rawSizeStock =
+    raw.size_stock && typeof raw.size_stock === 'object' && !Array.isArray(raw.size_stock)
+      ? (raw.size_stock as Record<string, unknown>)
+      : {};
+  const size_stock: Record<string, number> = {};
+  sizes.forEach((sz) => {
+    const val = Number(rawSizeStock[sz]);
+    size_stock[sz] = Number.isFinite(val) && val >= 0 ? Math.floor(val) : 0;
+  });
+  if (
+    Object.values(size_stock).every((v) => v === 0) &&
+    Number(raw.stock_quantity) > 0 &&
+    !raw.size_stock
+  ) {
+    size_stock[sizes[0]] = Math.floor(Number(raw.stock_quantity));
+  }
+
+  const size_prices: Record<string, number> = {};
+  if (category === 'blouse' && raw.size_prices && typeof raw.size_prices === 'object') {
+    const rawSizePrices = raw.size_prices as Record<string, unknown>;
+    sizes.forEach((sz) => {
+      const val = Number(rawSizePrices[sz]);
+      if (Number.isFinite(val) && val > 0) {
+        size_prices[sz] = Math.round(val);
+      }
+    });
+  }
+
+  const stock_quantity = sizes.reduce((sum, sz) => sum + (size_stock[sz] || 0), 0);
+  const price = Math.max(0, Math.round(Number(raw.price) || 0));
+  const rawDisc =
+    raw.discount_price !== undefined && raw.discount_price !== null && raw.discount_price !== ''
+      ? Math.round(Number(raw.discount_price))
+      : null;
+  const discount_price =
+    rawDisc !== null && Number.isFinite(rawDisc) && rawDisc > 0 && rawDisc < price ? rawDisc : null;
+  const rawPct = Number(raw.discount_percent);
+  let discount_percent = Number.isFinite(rawPct) && rawPct > 0 && rawPct < 100 ? Math.round(rawPct) : 0;
+  if (discount_price && price > 0 && discount_percent === 0) {
+    discount_percent = Math.round(((price - discount_price) / price) * 100);
+  }
+
+  return {
+    id,
+    sku,
+    category,
+    subcategory,
+    title: String(raw.title || (category === 'saree' ? 'Untitled Handloom Saree' : 'Untitled Saree Blouse')).trim(),
+    fabric: String(raw.fabric || 'Pure Handloom Silk').trim(),
+    description: String(raw.description || '').trim(),
+    price,
+    discount_price,
+    discount_percent,
+    stock_quantity,
+    sizes,
+    size_stock,
+    size_prices,
+    image_url: String(raw.image_url || '').trim(),
+    out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
+  };
+}
+
+function mapOrderRowToClient(row: Record<string, unknown>) {
+  return {
+    id: String(row.id),
+    orderNumber: String(row.order_number || ''),
+    createdAt: String(row.created_at || new Date().toISOString()),
+    customerName: String(row.customer_name || ''),
+    customerPhone: String(row.customer_phone || ''),
+    customerPhoneWa: String(row.customer_phone_wa || ''),
+    doorNumber: String(row.door_number || ''),
+    streetName: String(row.street_name || ''),
+    townVillage: String(row.town_village || ''),
+    cityName: String(row.city_name || ''),
+    deliveryState: String(row.delivery_state || ''),
+    pincode: String(row.pincode || ''),
+    deliveryNotes: String(row.delivery_notes || ''),
+    deliveryAddress: String(row.delivery_address || ''),
+    items: Array.isArray(row.items) ? row.items : [],
+    totalUnits: Number(row.total_units) || 0,
+    itemsSubtotal: Number(row.items_subtotal) || 0,
+    deliveryCharge: Number(row.delivery_charge) || 0,
+    subtotal: Number(row.subtotal) || 0,
+    totalSavings: Number(row.total_savings) || 0,
+    orderStatus: String(row.order_status || 'New'),
+    paymentStatus: String(row.payment_status || 'Pending'),
+    paymentMode: String(row.payment_mode || ''),
+    paymentUtr: String(row.payment_utr || ''),
+    paymentSendCount: Number(row.payment_send_count) || 0,
+    paymentRequestCount: Number(row.payment_send_count) || 0,
+    lastPaymentRequestedAt: row.last_payment_requested_at ? String(row.last_payment_requested_at) : null,
+    paidAt: row.paid_at ? String(row.paid_at) : null,
+    dispatchDetails: row.dispatch_details || null,
+    dispatchedAt: row.dispatched_at ? String(row.dispatched_at) : null,
+    cancellationReason: String(row.cancellation_reason || ''),
+    cancelledAt: row.cancelled_at ? String(row.cancelled_at) : null,
+    refundDetails: row.refund_details || null,
+    refundedAt: row.refunded_at ? String(row.refunded_at) : null,
+    activityLog: Array.isArray(row.activity_log) ? row.activity_log : [],
+  };
+}
+
+function mapCourierRowToClient(row: Record<string, unknown>) {
+  const link = String(row.tracking_url_template || '');
+  return {
+    id: String(row.id),
+    name: String(row.name || ''),
+    trackingLink: link,
+    trackingUrlTemplate: link,
+    address: String(row.address || ''),
+    customerCarePhone: String(row.customer_care_phone || ''),
+    createdAt: String(row.created_at || ''),
+    updatedAt: String(row.updated_at || ''),
+  };
+}
+
+function computeProductUnitPrice(
+  product: ReturnType<typeof normalizeServerProduct>,
+  size: string
+): { unitPrice: number; originalUnitPrice: number } {
+  const customPrice =
+    product.category === 'blouse' && product.size_prices && Number(product.size_prices[size]) > 0
+      ? Math.round(Number(product.size_prices[size]))
+      : 0;
+  const originalUnitPrice = customPrice > 0 ? customPrice : product.price;
+  const pct =
+    product.discount_percent > 0 && product.discount_percent < 100
+      ? product.discount_percent
+      : product.discount_price && product.price > 0 && product.discount_price < product.price
+        ? Math.round(((product.price - product.discount_price) / product.price) * 100)
+        : 0;
+
+  let unitPrice = originalUnitPrice;
+  if (originalUnitPrice > 0) {
+    if (customPrice > 0 && customPrice !== product.price) {
+      if (pct > 0) {
+        unitPrice = Math.max(1, Math.round(originalUnitPrice * (1 - pct / 100)));
+      }
+    } else if (product.discount_price && product.discount_price > 0 && product.discount_price < originalUnitPrice) {
+      unitPrice = product.discount_price;
+    } else if (pct > 0) {
+      unitPrice = Math.max(1, Math.round(originalUnitPrice * (1 - pct / 100)));
+    }
+  }
+  return { unitPrice, originalUnitPrice };
+}
+
+async function fetchStoreSettingsRow(client: SupabaseClient) {
+  const { data, error } = await client
+    .from('store_settings')
+    .select('*')
+    .eq('id', 'default')
+    .maybeSingle();
+  if (error) throw error;
+  if (data) return data;
+
+  const fallback = {
+    id: 'default',
+    whatsapp_number: '919876543210',
+    payee_name: 'Neydhal Clothing',
+    upi_id: 'neydhalclothing@upi',
+    upi_details: '',
+    delivery_default_price: 0,
+    delivery_state_prices: {},
+    order_deletion_locked: true,
+  };
+  await client.from('store_settings').upsert(fallback, { onConflict: 'id' });
+  return fallback;
+}
+
+async function fetchCategoriesAndImages(client: SupabaseClient) {
+  const { data, error } = await client
+    .from('categories')
+    .select('*')
+    .order('sort_order', { ascending: true })
+    .order('name', { ascending: true });
+  if (error) throw error;
+
+  const categories: { saree: string[]; blouse: string[] } = { saree: [], blouse: [] };
+  const categoryImages: Record<string, string> = {};
+
+  (data || []).forEach((row) => {
+    const type = row.type === 'saree' ? 'saree' : 'blouse';
+    const name = String(row.name || '').trim();
+    if (!name) return;
+    if (!categories[type].includes(name)) {
+      categories[type].push(name);
+    }
+    if (row.image_url) {
+      categoryImages[`${type}::${name}`] = String(row.image_url);
+    }
+  });
+
+  if (categories.saree.length === 0) categories.saree = [...DEFAULT_CATEGORIES.saree];
+  if (categories.blouse.length === 0) categories.blouse = [...DEFAULT_CATEGORIES.blouse];
+
+  return { categories, categoryImages };
+}
+
+export function createApiApp(): express.Express {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '64kb' }));
+  app.use(express.json({ limit: '5mb' }));
 
   // CSRF / Origin check for state-changing API requests
   app.use('/api/admin', (req, res, next) => {
@@ -265,282 +752,1429 @@ async function startServer(): Promise<void> {
     next();
   });
 
-  // Public auth status check
-  app.get('/api/admin/auth/status', (req, res) => {
-    const store = readAuthStore();
-    const envPasscode = getConfiguredEnvPasscode();
-    const admin = getAuthenticatedAdmin(req);
-    res.json({
-      needsSetup: store.admins.length === 0,
-      authenticated: Boolean(admin),
-      username: admin ? admin.username : null,
-      hasResetPasscode: Boolean(envPasscode || store.resetPasscode),
-      envPasscodeActive: Boolean(envPasscode),
-    });
-  });
-
-  // One-time first-run admin bootstrap (locks permanently after first admin is created)
-  app.post('/api/admin/auth/setup', (req, res) => {
-    const store = readAuthStore();
-    if (store.admins.length > 0) {
-      res.status(409).json({ error: 'Admin access is already configured. Please sign in.' });
-      return;
-    }
-
-    const username = normalizeUsername(req.body?.username);
-    const password = typeof req.body?.password === 'string' ? req.body.password : '';
-    const resetPasscode = typeof req.body?.resetPasscode === 'string' ? req.body.resetPasscode.trim() : '';
-
-    if (username.length < 3 || username.length > 40 || !/^[a-zA-Z0-9._-]+$/.test(username)) {
-      res.status(400).json({
-        error: 'Username must be 3–40 characters using letters, numbers, dots, underscores, or hyphens.',
+  // =========================================================================
+  // PUBLIC STOREFRONT API ROUTES
+  // =========================================================================
+  app.get('/api/store/bootstrap', async (_req, res) => {
+    if (!supabaseAdmin) {
+      res.json({
+        supabaseConfigured: false,
+        ...(supabaseInitIssue ? { supabaseWarning: supabaseInitIssue } : {}),
       });
       return;
     }
-    if (password.length < 6 || password.length > 128) {
-      res.status(400).json({ error: 'Password must be at least 6 characters.' });
-      return;
-    }
-    if (resetPasscode.length < 4 || resetPasscode.length > 64) {
-      res.status(400).json({ error: 'Password reset passcode must be 4–64 characters.' });
-      return;
-    }
 
-    const now = new Date().toISOString();
-    const pwHashed = hashSecret(password);
-    const passcodeHashed = hashSecret(resetPasscode);
+    try {
+      const [productsRes, catData, noticesRes, settingsRow] = await Promise.all([
+        supabaseAdmin.from('products').select('*').order('created_at', { ascending: false }),
+        fetchCategoriesAndImages(supabaseAdmin),
+        supabaseAdmin
+          .from('notices')
+          .select('id, message, sort_order, is_active')
+          .eq('is_active', true)
+          .order('sort_order', { ascending: true }),
+        fetchStoreSettingsRow(supabaseAdmin),
+      ]);
 
-    const nextStore: AdminAuthStore = {
-      admins: [
-        {
-          id: `adm-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
-          username,
-          passwordHash: pwHashed.hash,
-          salt: pwHashed.salt,
-          createdAt: now,
-          updatedAt: now,
+      if (productsRes.error) throw productsRes.error;
+      if (noticesRes.error) throw noticesRes.error;
+
+      const products = (productsRes.data || []).map((row) =>
+        normalizeServerProduct(row as Record<string, unknown>)
+      );
+      const notices = (noticesRes.data || [])
+        .map((n) => String(n.message || '').trim())
+        .filter(Boolean);
+
+      res.json({
+        supabaseConfigured: true,
+        products,
+        categories: catData.categories,
+        categoryImages: catData.categoryImages,
+        notices,
+        settings: {
+          whatsappNumber: String(settingsRow.whatsapp_number || '919876543210'),
+          payeeName: String(settingsRow.payee_name || 'Neydhal Clothing'),
+          upiId: String(settingsRow.upi_id || 'neydhalclothing@upi'),
+          upiDetails: String(settingsRow.upi_details || ''),
+          deliveryCharges: {
+            defaultPrice: Math.max(0, Number(settingsRow.delivery_default_price) || 0),
+            statePrices:
+              settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+                ? settingsRow.delivery_state_prices
+                : {},
+          },
         },
-      ],
-      resetPasscode: {
-        hash: passcodeHashed.hash,
-        salt: passcodeHashed.salt,
-        updatedAt: now,
-      },
-    };
-    writeAuthStore(nextStore);
-    setSessionCookie(req, res, username);
-    res.status(201).json({ ok: true, username });
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.warn(`[Storefront Bootstrap] Falling back to local catalog: ${diag.friendlyMessage}`);
+      res.json({
+        supabaseConfigured: false,
+        supabaseSchemaMissing: diag.schemaMissing,
+        supabaseWarning: diag.friendlyMessage,
+      });
+    }
   });
 
-  // Admin Login
-  app.post('/api/admin/auth/login', (req, res) => {
-    const clientIp = req.ip || 'unknown';
-    if (!checkRateLimit(`login:${clientIp}`)) {
-      res.status(429).json({ error: 'Too many login attempts. Please wait a few minutes and try again.' });
+  app.post('/api/store/orders', async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.', fallbackLocal: true });
       return;
     }
 
-    const store = readAuthStore();
-    if (store.admins.length === 0) {
-      res.status(400).json({ error: 'No admin account configured yet. Complete first-time setup.' });
-      return;
+    try {
+      const body = req.body || {};
+      const customerName = String(body.customerName || '').trim();
+      const customerPhone = String(body.customerPhone || '').trim();
+      const digits = customerPhone.replace(/\D/g, '');
+      const doorNumber = String(body.doorNumber || '').trim();
+      const streetName = String(body.streetName || '').trim();
+      const townVillage = String(body.townVillage || '').trim();
+      const cityName = String(body.cityName || '').trim();
+      const deliveryState = String(body.deliveryState || '').trim();
+      const pincode = String(body.pincode || '').replace(/\D/g, '').slice(0, 6);
+      const deliveryNotes = String(body.deliveryNotes || '').trim();
+      const rawItems = Array.isArray(body.items) ? body.items : [];
+
+      if (
+        !customerName ||
+        digits.length < 10 ||
+        !doorNumber ||
+        !streetName ||
+        !townVillage ||
+        !cityName ||
+        !deliveryState ||
+        pincode.length !== 6 ||
+        rawItems.length === 0
+      ) {
+        res.status(400).json({ error: 'Please provide complete customer, delivery address, and item details.' });
+        return;
+      }
+
+      const [productsRes, settingsRow, existingOrdersRes] = await Promise.all([
+        supabaseAdmin.from('products').select('*'),
+        fetchStoreSettingsRow(supabaseAdmin),
+        supabaseAdmin.from('orders').select('order_number'),
+      ]);
+      if (productsRes.error) throw productsRes.error;
+      if (existingOrdersRes.error) throw existingOrdersRes.error;
+
+      const productMap = new Map<string, ReturnType<typeof normalizeServerProduct>>();
+      (productsRes.data || []).forEach((row) => {
+        const p = normalizeServerProduct(row as Record<string, unknown>);
+        productMap.set(p.id, p);
+      });
+
+      const validatedItems: Array<Record<string, unknown>> = [];
+      let itemsSubtotal = 0;
+      let totalUnits = 0;
+      let totalSavings = 0;
+
+      for (const rawIt of rawItems) {
+        const prodId = String(rawIt?.id || rawIt?.productId || '').trim();
+        const prod = productMap.get(prodId);
+        const qty = Math.max(1, Math.min(99, Math.floor(Number(rawIt?.quantity) || 1)));
+        const reqSize = String(rawIt?.size || (prod?.category === 'saree' ? 'Standard' : 'M')).trim();
+
+        if (!prod) {
+          res.status(400).json({ error: `Product "${String(rawIt?.title || prodId)}" is no longer available.` });
+          return;
+        }
+        const sizeKey = prod.category === 'saree' ? 'Standard' : reqSize;
+        const { unitPrice, originalUnitPrice } = computeProductUnitPrice(prod, sizeKey);
+        const lineTotal = unitPrice * qty;
+        const lineSavings = Math.max(0, (originalUnitPrice - unitPrice) * qty);
+
+        itemsSubtotal += lineTotal;
+        totalUnits += qty;
+        totalSavings += lineSavings;
+
+        validatedItems.push({
+          id: prod.id,
+          sku: prod.sku,
+          title: prod.title,
+          category: prod.category,
+          subcategory: prod.subcategory,
+          size: sizeKey,
+          quantity: qty,
+          unitPrice,
+          originalUnitPrice,
+          lineTotal,
+          image_url: prod.image_url,
+        });
+      }
+
+      const statePrices =
+        settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+          ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+          : {};
+      const stateRate = Number(statePrices[deliveryState]);
+      const defaultRate = Math.max(0, Number(settingsRow.delivery_default_price) || 0);
+      const deliveryCharge = Number.isFinite(stateRate) && stateRate >= 0 ? Math.round(stateRate) : defaultRate;
+      const totalPayable = itemsSubtotal + deliveryCharge;
+
+      let maxNum = 1000;
+      (existingOrdersRes.data || []).forEach((row) => {
+        const match = String(row.order_number || '').match(/(\d+)$/);
+        if (match) {
+          const parsed = parseInt(match[1], 10);
+          if (Number.isFinite(parsed) && parsed > maxNum) maxNum = parsed;
+        }
+      });
+      const orderNumber = `NC-ORD-${maxNum + 1}`;
+      const customerPhoneWa = digits.length === 10 ? `91${digits}` : digits;
+      const formattedAddress = `Door/Flat: ${doorNumber}, ${streetName}, ${townVillage}, ${cityName}, ${deliveryState} - ${pincode}`;
+      const fullAddress = deliveryNotes ? `${formattedAddress} | Notes: ${deliveryNotes}` : formattedAddress;
+      const nowIso = new Date().toISOString();
+      const orderId = `ord-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+
+      const activityLog = [
+        {
+          id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+          timestamp: nowIso,
+          action: 'Order Placed',
+          details: `Placed by ${customerName} (${totalUnits} pcs · Items ₹${itemsSubtotal.toLocaleString('en-IN')} + Delivery ${deliveryCharge > 0 ? `₹${deliveryCharge.toLocaleString('en-IN')}` : 'Free'} · Total ₹${totalPayable.toLocaleString('en-IN')}, ${formattedAddress})`,
+        },
+      ];
+
+      const rowToInsert = {
+        id: orderId,
+        order_number: orderNumber,
+        customer_name: customerName,
+        customer_phone: customerPhone,
+        customer_phone_wa: customerPhoneWa,
+        door_number: doorNumber,
+        street_name: streetName,
+        town_village: townVillage,
+        city_name: cityName,
+        delivery_state: deliveryState,
+        pincode,
+        delivery_notes: deliveryNotes,
+        delivery_address: fullAddress,
+        items: validatedItems,
+        total_units: totalUnits,
+        items_subtotal: itemsSubtotal,
+        delivery_charge: deliveryCharge,
+        subtotal: totalPayable,
+        total_savings: totalSavings,
+        order_status: 'New',
+        payment_status: 'Pending',
+        activity_log: activityLog,
+        created_at: nowIso,
+      };
+
+      const { data: insertedOrder, error: insertErr } = await supabaseAdmin
+        .from('orders')
+        .insert([rowToInsert])
+        .select()
+        .single();
+      if (insertErr) throw insertErr;
+
+      await supabaseAdmin.from('admin_notifications').insert([
+        {
+          id: `notif-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+          order_id: orderId,
+          category: 'order',
+          severity: 'primary',
+          badge: 'New Order',
+          title: `New Order ${orderNumber} · ${customerName}`,
+          message: `${totalUnits} item${totalUnits === 1 ? '' : 's'} · ₹${totalPayable.toLocaleString('en-IN')} (${deliveryState})`,
+          is_read: false,
+          created_at: nowIso,
+        },
+      ]);
+
+      res.status(201).json({
+        ok: true,
+        order: mapOrderRowToClient(insertedOrder as Record<string, unknown>),
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Order creation failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: diag.friendlyMessage || 'Could not place order. Please try again.' });
     }
-
-    const username = normalizeUsername(req.body?.username);
-    const password = typeof req.body?.password === 'string' ? req.body.password : '';
-    const admin = store.admins.find((a) => a.username.toLowerCase() === username.toLowerCase());
-
-    if (!admin || !verifySecret(password, admin.passwordHash, admin.salt)) {
-      res.status(401).json({ error: 'Invalid admin username or password.' });
-      return;
-    }
-
-    setSessionCookie(req, res, admin.username);
-    res.json({ ok: true, username: admin.username });
   });
 
-  // Admin Logout
+  // =========================================================================
+  // ADMIN AUTH ROUTES
+  // =========================================================================
+  app.get('/api/admin/auth/status', async (req, res) => {
+    try {
+      const store = await readAuthStore();
+      const envPasscode = getConfiguredEnvPasscode();
+      const admin = await getAuthenticatedAdmin(req);
+      res.json({
+        needsSetup: store.admins.length === 0,
+        authenticated: Boolean(admin),
+        username: admin ? admin.username : null,
+        hasResetPasscode: Boolean(envPasscode || store.resetPasscode),
+        envPasscodeActive: Boolean(envPasscode),
+        supabaseConfigured: isSupabaseEnabled() && store.source === 'supabase',
+        supabaseSchemaMissing: Boolean(store.supabaseSchemaMissing),
+        ...(store.supabaseWarning ? { supabaseWarning: store.supabaseWarning } : {}),
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Auth status check failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not verify admin session status.' });
+    }
+  });
+
+  app.post('/api/admin/auth/setup', async (req, res) => {
+    try {
+      const store = await readAuthStore();
+      if (store.admins.length > 0) {
+        res.status(409).json({ error: 'Admin access is already configured. Please sign in.' });
+        return;
+      }
+
+      const username = normalizeUsername(req.body?.username);
+      const password = typeof req.body?.password === 'string' ? req.body.password : '';
+      const resetPasscode =
+        typeof req.body?.resetPasscode === 'string' ? req.body.resetPasscode.trim() : '';
+
+      if (username.length < 3 || username.length > 40 || !/^[a-zA-Z0-9._-]+$/.test(username)) {
+        res.status(400).json({
+          error: 'Username must be 3–40 characters using letters, numbers, dots, underscores, or hyphens.',
+        });
+        return;
+      }
+      if (password.length < 6 || password.length > 128) {
+        res.status(400).json({ error: 'Password must be at least 6 characters.' });
+        return;
+      }
+      if (resetPasscode.length < 4 || resetPasscode.length > 64) {
+        res.status(400).json({ error: 'Password reset passcode must be 4–64 characters.' });
+        return;
+      }
+
+      const now = new Date().toISOString();
+      const pwHashed = hashSecret(password);
+      const passcodeHashed = hashSecret(resetPasscode);
+      const newId = `adm-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+
+      if (supabaseAdmin && store.source === 'supabase') {
+        const { error: userErr } = await supabaseAdmin.from('admin_users').insert([
+          {
+            id: newId,
+            username,
+            password_hash: pwHashed.hash,
+            salt: pwHashed.salt,
+            created_at: now,
+            updated_at: now,
+          },
+        ]);
+        if (userErr) throw userErr;
+
+        await fetchStoreSettingsRow(supabaseAdmin);
+        const { error: setErr } = await supabaseAdmin
+          .from('store_settings')
+          .update({
+            reset_passcode_hash: passcodeHashed.hash,
+            reset_passcode_salt: passcodeHashed.salt,
+            reset_passcode_updated_at: now,
+          })
+          .eq('id', 'default');
+        if (setErr) throw setErr;
+      } else {
+        const nextStore: AdminAuthStore = {
+          admins: [
+            {
+              id: newId,
+              username,
+              passwordHash: pwHashed.hash,
+              salt: pwHashed.salt,
+              createdAt: now,
+              updatedAt: now,
+            },
+          ],
+          resetPasscode: {
+            hash: passcodeHashed.hash,
+            salt: passcodeHashed.salt,
+            updatedAt: now,
+          },
+        };
+        writeLocalAuthStore(nextStore);
+      }
+
+      setSessionCookie(req, res, username);
+      res.status(201).json({ ok: true, username });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Admin setup failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not complete admin setup.' });
+    }
+  });
+
+  app.post('/api/admin/auth/login', async (req, res) => {
+    try {
+      const clientIp = req.ip || 'unknown';
+      if (!checkRateLimit(`login:${clientIp}`)) {
+        res.status(429).json({ error: 'Too many login attempts. Please wait a few minutes and try again.' });
+        return;
+      }
+
+      const store = await readAuthStore();
+      if (store.admins.length === 0) {
+        res.status(400).json({ error: 'No admin account configured yet. Complete first-time setup.' });
+        return;
+      }
+
+      const username = normalizeUsername(req.body?.username);
+      const password = typeof req.body?.password === 'string' ? req.body.password : '';
+      const admin = store.admins.find((a) => a.username.toLowerCase() === username.toLowerCase());
+
+      if (!admin || !verifySecret(password, admin.passwordHash, admin.salt)) {
+        res.status(401).json({ error: 'Invalid admin username or password.' });
+        return;
+      }
+
+      setSessionCookie(req, res, admin.username);
+      res.json({ ok: true, username: admin.username });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Admin login failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Sign-in failed. Please try again.' });
+    }
+  });
+
   app.post('/api/admin/auth/logout', (req, res) => {
     clearSessionCookie(req, res);
     res.json({ ok: true });
   });
 
-  // Reset Admin Password using Defined Passcode (or ADMIN_RESET_PASSCODE env override)
-  app.post('/api/admin/auth/reset-password', (req, res) => {
-    const clientIp = req.ip || 'unknown';
-    if (!checkRateLimit(`reset:${clientIp}`)) {
-      res.status(429).json({ error: 'Too many reset attempts. Please wait a few minutes and try again.' });
-      return;
+  app.post('/api/admin/auth/reset-password', async (req, res) => {
+    try {
+      const clientIp = req.ip || 'unknown';
+      if (!checkRateLimit(`reset:${clientIp}`)) {
+        res.status(429).json({ error: 'Too many reset attempts. Please wait a few minutes and try again.' });
+        return;
+      }
+
+      const store = await readAuthStore();
+      if (store.admins.length === 0) {
+        res.status(400).json({ error: 'No admin account configured yet.' });
+        return;
+      }
+
+      const username = normalizeUsername(req.body?.username);
+      const resetPasscode =
+        typeof req.body?.resetPasscode === 'string' ? req.body.resetPasscode.trim() : '';
+      const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+
+      if (!username || !resetPasscode) {
+        res.status(400).json({ error: 'Please enter admin username and reset passcode.' });
+        return;
+      }
+      if (newPassword.length < 6 || newPassword.length > 128) {
+        res.status(400).json({ error: 'New password must be at least 6 characters.' });
+        return;
+      }
+
+      const envPasscode = getConfiguredEnvPasscode();
+      const passcodeValid = envPasscode
+        ? verifyEnvPasscode(resetPasscode, envPasscode)
+        : Boolean(
+            store.resetPasscode &&
+              verifySecret(resetPasscode, store.resetPasscode.hash, store.resetPasscode.salt)
+          );
+
+      if (!passcodeValid) {
+        res.status(403).json({ error: 'Invalid password reset passcode.' });
+        return;
+      }
+
+      const idx = store.admins.findIndex((a) => a.username.toLowerCase() === username.toLowerCase());
+      if (idx === -1) {
+        res.status(404).json({ error: 'Admin username not found.' });
+        return;
+      }
+
+      const nextPw = hashSecret(newPassword);
+      const now = new Date().toISOString();
+
+      if (supabaseAdmin && store.source === 'supabase') {
+        const { error } = await supabaseAdmin
+          .from('admin_users')
+          .update({
+            password_hash: nextPw.hash,
+            salt: nextPw.salt,
+            updated_at: now,
+          })
+          .eq('id', store.admins[idx].id);
+        if (error) throw error;
+      } else {
+        store.admins[idx] = {
+          ...store.admins[idx],
+          passwordHash: nextPw.hash,
+          salt: nextPw.salt,
+          updatedAt: now,
+        };
+        writeLocalAuthStore(store);
+      }
+
+      res.json({ ok: true, username: store.admins[idx].username });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Reset password failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not reset admin password.' });
     }
-
-    const store = readAuthStore();
-    if (store.admins.length === 0) {
-      res.status(400).json({ error: 'No admin account configured yet.' });
-      return;
-    }
-
-    const username = normalizeUsername(req.body?.username);
-    const resetPasscode = typeof req.body?.resetPasscode === 'string' ? req.body.resetPasscode.trim() : '';
-    const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
-
-    if (!username || !resetPasscode) {
-      res.status(400).json({ error: 'Please enter admin username and reset passcode.' });
-      return;
-    }
-    if (newPassword.length < 6 || newPassword.length > 128) {
-      res.status(400).json({ error: 'New password must be at least 6 characters.' });
-      return;
-    }
-
-    const envPasscode = getConfiguredEnvPasscode();
-    const passcodeValid = envPasscode
-      ? verifyEnvPasscode(resetPasscode, envPasscode)
-      : Boolean(
-          store.resetPasscode &&
-            verifySecret(resetPasscode, store.resetPasscode.hash, store.resetPasscode.salt)
-        );
-
-    if (!passcodeValid) {
-      res.status(403).json({ error: 'Invalid password reset passcode.' });
-      return;
-    }
-
-    const idx = store.admins.findIndex((a) => a.username.toLowerCase() === username.toLowerCase());
-    if (idx === -1) {
-      res.status(404).json({ error: 'Admin username not found.' });
-      return;
-    }
-
-    const nextPw = hashSecret(newPassword);
-    store.admins[idx] = {
-      ...store.admins[idx],
-      passwordHash: nextPw.hash,
-      salt: nextPw.salt,
-      updatedAt: new Date().toISOString(),
-    };
-    writeAuthStore(store);
-
-    res.json({ ok: true, username: store.admins[idx].username });
   });
 
-  // Require valid admin session for admin account & passcode management endpoints
-  function requireAdmin(req: express.Request, res: express.Response, next: express.NextFunction): void {
-    const admin = getAuthenticatedAdmin(req);
-    if (!admin) {
-      res.status(401).json({ error: 'Admin sign-in required.' });
-      return;
+  // Require valid admin session for all remaining /api/admin endpoints
+  async function requireAdmin(
+    req: express.Request,
+    res: express.Response,
+    next: express.NextFunction
+  ): Promise<void> {
+    try {
+      const admin = await getAuthenticatedAdmin(req);
+      if (!admin) {
+        res.status(401).json({ error: 'Admin sign-in required.' });
+        return;
+      }
+      (req as express.Request & { adminUser?: AdminUserRecord }).adminUser = admin;
+      next();
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Admin auth middleware error: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Authentication verification failed.' });
     }
-    (req as express.Request & { adminUser?: AdminUserRecord }).adminUser = admin;
-    next();
   }
 
-  app.get('/api/admin/accounts', requireAdmin, (req, res) => {
-    const adminUser = (req as express.Request & { adminUser?: AdminUserRecord }).adminUser!;
-    const store = readAuthStore();
-    const envPasscode = getConfiguredEnvPasscode();
-    res.json({
-      currentUsername: adminUser.username,
-      admins: store.admins.map((a) => ({
-        id: a.id,
-        username: a.username,
-        createdAt: a.createdAt,
-        updatedAt: a.updatedAt,
-      })),
-      hasResetPasscode: Boolean(envPasscode || store.resetPasscode),
-      resetPasscodeUpdatedAt: store.resetPasscode ? store.resetPasscode.updatedAt : null,
-      envPasscodeActive: Boolean(envPasscode),
-    });
+  app.get('/api/admin/accounts', requireAdmin, async (req, res) => {
+    try {
+      const adminUser = (req as express.Request & { adminUser?: AdminUserRecord }).adminUser!;
+      const store = await readAuthStore();
+      const envPasscode = getConfiguredEnvPasscode();
+      res.json({
+        currentUsername: adminUser.username,
+        admins: store.admins.map((a) => ({
+          id: a.id,
+          username: a.username,
+          createdAt: a.createdAt,
+          updatedAt: a.updatedAt,
+        })),
+        hasResetPasscode: Boolean(envPasscode || store.resetPasscode),
+        resetPasscodeUpdatedAt: store.resetPasscode ? store.resetPasscode.updatedAt : null,
+        envPasscodeActive: Boolean(envPasscode),
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Fetch admin accounts failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not load admin accounts.' });
+    }
   });
 
-  app.post('/api/admin/accounts', requireAdmin, (req, res) => {
-    const username = normalizeUsername(req.body?.username);
-    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  app.post('/api/admin/accounts', requireAdmin, async (req, res) => {
+    try {
+      const username = normalizeUsername(req.body?.username);
+      const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
-    if (username.length < 3 || username.length > 40 || !/^[a-zA-Z0-9._-]+$/.test(username)) {
-      res.status(400).json({
-        error: 'Username must be 3–40 characters using letters, numbers, dots, underscores, or hyphens.',
+      if (username.length < 3 || username.length > 40 || !/^[a-zA-Z0-9._-]+$/.test(username)) {
+        res.status(400).json({
+          error: 'Username must be 3–40 characters using letters, numbers, dots, underscores, or hyphens.',
+        });
+        return;
+      }
+      if (password.length < 6 || password.length > 128) {
+        res.status(400).json({ error: 'Password must be at least 6 characters.' });
+        return;
+      }
+
+      const store = await readAuthStore();
+      if (store.admins.some((a) => a.username.toLowerCase() === username.toLowerCase())) {
+        res.status(409).json({ error: `Admin username "${username}" already exists.` });
+        return;
+      }
+
+      const now = new Date().toISOString();
+      const pwHashed = hashSecret(password);
+      const created: AdminUserRecord = {
+        id: `adm-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+        username,
+        passwordHash: pwHashed.hash,
+        salt: pwHashed.salt,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      if (supabaseAdmin && store.source === 'supabase') {
+        const { error } = await supabaseAdmin.from('admin_users').insert([
+          {
+            id: created.id,
+            username: created.username,
+            password_hash: created.passwordHash,
+            salt: created.salt,
+            created_at: created.createdAt,
+            updated_at: created.updatedAt,
+          },
+        ]);
+        if (error) throw error;
+      } else {
+        store.admins.push(created);
+        writeLocalAuthStore(store);
+      }
+
+      res.status(201).json({
+        ok: true,
+        admin: {
+          id: created.id,
+          username: created.username,
+          createdAt: created.createdAt,
+          updatedAt: created.updatedAt,
+        },
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Create admin account failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not create admin account.' });
+    }
+  });
+
+  app.delete('/api/admin/accounts/:id', requireAdmin, async (req, res) => {
+    try {
+      const adminUser = (req as express.Request & { adminUser?: AdminUserRecord }).adminUser!;
+      const targetId = String(req.params.id || '');
+      const store = await readAuthStore();
+      if (store.admins.length <= 1) {
+        res.status(400).json({ error: 'At least one admin account must remain.' });
+        return;
+      }
+      const target = store.admins.find((a) => a.id === targetId);
+      if (!target) {
+        res.status(404).json({ error: 'Admin account not found.' });
+        return;
+      }
+      if (target.id === adminUser.id) {
+        res.status(400).json({ error: 'You cannot remove the currently signed-in admin account.' });
+        return;
+      }
+
+      if (supabaseAdmin && store.source === 'supabase') {
+        const { error } = await supabaseAdmin.from('admin_users').delete().eq('id', targetId);
+        if (error) throw error;
+      } else {
+        store.admins = store.admins.filter((a) => a.id !== targetId);
+        writeLocalAuthStore(store);
+      }
+
+      res.json({ ok: true, removedUsername: target.username });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Delete admin account failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not remove admin account.' });
+    }
+  });
+
+  app.put('/api/admin/reset-passcode', requireAdmin, async (req, res) => {
+    try {
+      const resetPasscode =
+        typeof req.body?.resetPasscode === 'string' ? req.body.resetPasscode.trim() : '';
+      if (resetPasscode.length < 4 || resetPasscode.length > 64) {
+        res.status(400).json({ error: 'Password reset passcode must be 4–64 characters.' });
+        return;
+      }
+      const now = new Date().toISOString();
+      const hashed = hashSecret(resetPasscode);
+      const store = await readAuthStore();
+
+      if (supabaseAdmin && store.source === 'supabase') {
+        await fetchStoreSettingsRow(supabaseAdmin);
+        const { error } = await supabaseAdmin
+          .from('store_settings')
+          .update({
+            reset_passcode_hash: hashed.hash,
+            reset_passcode_salt: hashed.salt,
+            reset_passcode_updated_at: now,
+          })
+          .eq('id', 'default');
+        if (error) throw error;
+      } else {
+        store.resetPasscode = {
+          hash: hashed.hash,
+          salt: hashed.salt,
+          updatedAt: now,
+        };
+        writeLocalAuthStore(store);
+      }
+      res.json({ ok: true, resetPasscodeUpdatedAt: now });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Update reset passcode failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not update reset passcode.' });
+    }
+  });
+
+  // =========================================================================
+  // PROTECTED ADMIN STORE & SUPABASE MANAGEMENT ROUTES
+  // =========================================================================
+  app.get('/api/admin/supabase/schema.sql', requireAdmin, (_req, res) => {
+    const candidates = [SCHEMA_SQL_FILE, path.resolve(process.cwd(), 'supabase', 'schema.sql')];
+    const resolvedSchema = candidates.find((candidate) => fs.existsSync(candidate));
+    if (!resolvedSchema) {
+      res.status(404).send('-- schema.sql not found');
+      return;
+    }
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.send(fs.readFileSync(resolvedSchema, 'utf8'));
+  });
+
+  app.get('/api/admin/bootstrap', requireAdmin, async (_req, res) => {
+    if (!supabaseAdmin) {
+      res.json({
+        supabaseConfigured: false,
+        ...(supabaseInitIssue ? { supabaseWarning: supabaseInitIssue } : {}),
       });
       return;
     }
-    if (password.length < 6 || password.length > 128) {
-      res.status(400).json({ error: 'Password must be at least 6 characters.' });
-      return;
+
+    try {
+      const [productsRes, catData, noticesRes, ordersRes, couriersRes, notifsRes, settingsRow] =
+        await Promise.all([
+          supabaseAdmin.from('products').select('*').order('created_at', { ascending: false }),
+          fetchCategoriesAndImages(supabaseAdmin),
+          supabaseAdmin.from('notices').select('*').order('sort_order', { ascending: true }),
+          supabaseAdmin.from('orders').select('*').order('created_at', { ascending: false }),
+          supabaseAdmin.from('couriers').select('*').order('name', { ascending: true }),
+          supabaseAdmin
+            .from('admin_notifications')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(80),
+          fetchStoreSettingsRow(supabaseAdmin),
+        ]);
+
+      if (productsRes.error) throw productsRes.error;
+      if (noticesRes.error) throw noticesRes.error;
+      if (ordersRes.error) throw ordersRes.error;
+      if (couriersRes.error) throw couriersRes.error;
+      if (notifsRes.error) throw notifsRes.error;
+
+      res.json({
+        supabaseConfigured: true,
+        products: (productsRes.data || []).map((row) =>
+          normalizeServerProduct(row as Record<string, unknown>)
+        ),
+        categories: catData.categories,
+        categoryImages: catData.categoryImages,
+        notices: (noticesRes.data || [])
+          .filter((n) => n.is_active !== false)
+          .map((n) => String(n.message || '').trim())
+          .filter(Boolean),
+        orders: (ordersRes.data || []).map((o) => mapOrderRowToClient(o as Record<string, unknown>)),
+        couriers: (couriersRes.data || []).map((c) =>
+          mapCourierRowToClient(c as Record<string, unknown>)
+        ),
+        notifications: (notifsRes.data || []).map((n) => ({
+          id: String(n.id),
+          orderId: n.order_id ? String(n.order_id) : null,
+          category: String(n.category || 'order'),
+          severity: String(n.severity || 'primary'),
+          badge: String(n.badge || 'Notification'),
+          title: String(n.title || ''),
+          message: String(n.message || ''),
+          read: Boolean(n.is_read),
+          createdAt: String(n.created_at || ''),
+        })),
+        settings: {
+          whatsappNumber: String(settingsRow.whatsapp_number || '919876543210'),
+          payeeName: String(settingsRow.payee_name || 'Neydhal Clothing'),
+          upiId: String(settingsRow.upi_id || 'neydhalclothing@upi'),
+          upiDetails: String(settingsRow.upi_details || ''),
+          orderDeletionLocked: settingsRow.order_deletion_locked !== false,
+          deliveryCharges: {
+            defaultPrice: Math.max(0, Number(settingsRow.delivery_default_price) || 0),
+            statePrices:
+              settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+                ? settingsRow.delivery_state_prices
+                : {},
+          },
+        },
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.warn(`[Admin Bootstrap] Falling back to local store: ${diag.friendlyMessage}`);
+      res.json({
+        supabaseConfigured: false,
+        supabaseSchemaMissing: diag.schemaMissing,
+        supabaseWarning: diag.friendlyMessage,
+      });
     }
-
-    const store = readAuthStore();
-    if (store.admins.some((a) => a.username.toLowerCase() === username.toLowerCase())) {
-      res.status(409).json({ error: `Admin username "${username}" already exists.` });
-      return;
-    }
-
-    const now = new Date().toISOString();
-    const pwHashed = hashSecret(password);
-    const created: AdminUserRecord = {
-      id: `adm-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
-      username,
-      passwordHash: pwHashed.hash,
-      salt: pwHashed.salt,
-      createdAt: now,
-      updatedAt: now,
-    };
-    store.admins.push(created);
-    writeAuthStore(store);
-
-    res.status(201).json({
-      ok: true,
-      admin: {
-        id: created.id,
-        username: created.username,
-        createdAt: created.createdAt,
-        updatedAt: created.updatedAt,
-      },
-    });
   });
 
-  app.delete('/api/admin/accounts/:id', requireAdmin, (req, res) => {
-    const adminUser = (req as express.Request & { adminUser?: AdminUserRecord }).adminUser!;
-    const targetId = String(req.params.id || '');
-    const store = readAuthStore();
-    if (store.admins.length <= 1) {
-      res.status(400).json({ error: 'At least one admin account must remain.' });
+  // Products CRUD
+  app.post('/api/admin/products', requireAdmin, async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
     }
-    const target = store.admins.find((a) => a.id === targetId);
-    if (!target) {
-      res.status(404).json({ error: 'Admin account not found.' });
-      return;
+    try {
+      const normalized = normalizeServerProduct((req.body || {}) as Record<string, unknown>);
+      await supabaseAdmin.from('categories').upsert(
+        {
+          id: slugifyId(`cat-${normalized.category}`, normalized.subcategory),
+          type: normalized.category,
+          name: normalized.subcategory,
+        },
+        { onConflict: 'type,name', ignoreDuplicates: true }
+      );
+
+      const { data, error } = await supabaseAdmin
+        .from('products')
+        .insert([normalized])
+        .select()
+        .single();
+      if (error) throw error;
+      res.status(201).json({ ok: true, product: normalizeServerProduct(data as Record<string, unknown>) });
+    } catch (err) {
+      console.error('Create product failed:', err);
+      res.status(500).json({ error: 'Could not create product in Supabase.' });
     }
-    if (target.id === adminUser.id) {
-      res.status(400).json({ error: 'You cannot remove the currently signed-in admin account.' });
-      return;
-    }
-    store.admins = store.admins.filter((a) => a.id !== targetId);
-    writeAuthStore(store);
-    res.json({ ok: true, removedUsername: target.username });
   });
 
-  app.put('/api/admin/reset-passcode', requireAdmin, (req, res) => {
-    const resetPasscode = typeof req.body?.resetPasscode === 'string' ? req.body.resetPasscode.trim() : '';
-    if (resetPasscode.length < 4 || resetPasscode.length > 64) {
-      res.status(400).json({ error: 'Password reset passcode must be 4–64 characters.' });
+  app.patch('/api/admin/products/:id', requireAdmin, async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
     }
-    const store = readAuthStore();
-    const now = new Date().toISOString();
-    const hashed = hashSecret(resetPasscode);
-    store.resetPasscode = {
-      hash: hashed.hash,
-      salt: hashed.salt,
-      updatedAt: now,
-    };
-    writeAuthStore(store);
-    res.json({ ok: true, resetPasscodeUpdatedAt: now });
+    try {
+      const productId = String(req.params.id || '').trim();
+      const { data: existing, error: fetchErr } = await supabaseAdmin
+        .from('products')
+        .select('*')
+        .eq('id', productId)
+        .maybeSingle();
+      if (fetchErr) throw fetchErr;
+      if (!existing) {
+        res.status(404).json({ error: 'Product not found.' });
+        return;
+      }
+
+      const merged = normalizeServerProduct({
+        ...(existing as Record<string, unknown>),
+        ...(req.body || {}),
+        id: productId,
+      });
+
+      const { data, error } = await supabaseAdmin
+        .from('products')
+        .update({
+          sku: merged.sku,
+          category: merged.category,
+          subcategory: merged.subcategory,
+          title: merged.title,
+          fabric: merged.fabric,
+          description: merged.description,
+          price: merged.price,
+          discount_price: merged.discount_price,
+          discount_percent: merged.discount_percent,
+          stock_quantity: merged.stock_quantity,
+          sizes: merged.sizes,
+          size_stock: merged.size_stock,
+          size_prices: merged.size_prices,
+          image_url: merged.image_url,
+          out_of_stock: merged.out_of_stock,
+        })
+        .eq('id', productId)
+        .select()
+        .single();
+      if (error) throw error;
+
+      res.json({ ok: true, product: normalizeServerProduct(data as Record<string, unknown>) });
+    } catch (err) {
+      console.error('Update product failed:', err);
+      res.status(500).json({ error: 'Could not update product in Supabase.' });
+    }
   });
+
+  app.delete('/api/admin/products/:id', requireAdmin, async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+    try {
+      const productId = String(req.params.id || '').trim();
+      const { error } = await supabaseAdmin.from('products').delete().eq('id', productId);
+      if (error) throw error;
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('Delete product failed:', err);
+      res.status(500).json({ error: 'Could not delete product from Supabase.' });
+    }
+  });
+
+  app.post('/api/admin/products/restore-defaults', requireAdmin, async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+    try {
+      const rawProducts = Array.isArray(req.body?.products) ? req.body.products : [];
+      const normalized = rawProducts.map((p: Record<string, unknown>) => normalizeServerProduct(p));
+      if (normalized.length > 0) {
+        const { error } = await supabaseAdmin.from('products').upsert(normalized, { onConflict: 'id' });
+        if (error) throw error;
+      }
+      res.json({ ok: true, count: normalized.length });
+    } catch (err) {
+      console.error('Restore defaults failed:', err);
+      res.status(500).json({ error: 'Could not restore default products in Supabase.' });
+    }
+  });
+
+  // Categories CRUD
+  app.post('/api/admin/categories', requireAdmin, async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+    try {
+      const type = req.body?.type === 'saree' ? 'saree' : 'blouse';
+      const name = String(req.body?.name || '').trim();
+      const imageUrl = String(req.body?.imageUrl || '').trim();
+      if (!name) {
+        res.status(400).json({ error: 'Category name is required.' });
+        return;
+      }
+      const { error } = await supabaseAdmin.from('categories').upsert(
+        {
+          id: slugifyId(`cat-${type}`, name),
+          type,
+          name,
+          image_url: imageUrl,
+        },
+        { onConflict: 'type,name' }
+      );
+      if (error) throw error;
+      res.status(201).json({ ok: true });
+    } catch (err) {
+      console.error('Create category failed:', err);
+      res.status(500).json({ error: 'Could not save category in Supabase.' });
+    }
+  });
+
+  app.patch('/api/admin/categories', requireAdmin, async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+    try {
+      const type = req.body?.type === 'saree' ? 'saree' : 'blouse';
+      const oldName = String(req.body?.oldName || '').trim();
+      const newName = String(req.body?.newName || '').trim();
+      if (!oldName || !newName) {
+        res.status(400).json({ error: 'Both oldName and newName are required.' });
+        return;
+      }
+
+      const { error: catErr } = await supabaseAdmin
+        .from('categories')
+        .update({ name: newName })
+        .eq('type', type)
+        .eq('name', oldName);
+      if (catErr) throw catErr;
+
+      const { error: prodErr } = await supabaseAdmin
+        .from('products')
+        .update({ subcategory: newName })
+        .eq('category', type)
+        .eq('subcategory', oldName);
+      if (prodErr) throw prodErr;
+
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('Rename category failed:', err);
+      res.status(500).json({ error: 'Could not rename category in Supabase.' });
+    }
+  });
+
+  app.delete('/api/admin/categories', requireAdmin, async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+    try {
+      const type = req.body?.type === 'saree' ? 'saree' : 'blouse';
+      const name = String(req.body?.name || '').trim();
+      const fallbackName = String(req.body?.fallbackName || '').trim();
+      if (!name) {
+        res.status(400).json({ error: 'Category name is required.' });
+        return;
+      }
+
+      if (fallbackName && fallbackName !== name) {
+        await supabaseAdmin
+          .from('products')
+          .update({ subcategory: fallbackName })
+          .eq('category', type)
+          .eq('subcategory', name);
+      }
+
+      const { error } = await supabaseAdmin
+        .from('categories')
+        .delete()
+        .eq('type', type)
+        .eq('name', name);
+      if (error) throw error;
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('Delete category failed:', err);
+      res.status(500).json({ error: 'Could not delete category from Supabase.' });
+    }
+  });
+
+  app.put('/api/admin/categories/image', requireAdmin, async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+    try {
+      const type = req.body?.type === 'saree' ? 'saree' : 'blouse';
+      const name = String(req.body?.name || '').trim();
+      const imageUrl = String(req.body?.imageUrl || '').trim();
+      if (!name) {
+        res.status(400).json({ error: 'Category name is required.' });
+        return;
+      }
+
+      const { error } = await supabaseAdmin.from('categories').upsert(
+        {
+          id: slugifyId(`cat-${type}`, name),
+          type,
+          name,
+          image_url: imageUrl,
+        },
+        { onConflict: 'type,name' }
+      );
+      if (error) throw error;
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('Update category image failed:', err);
+      res.status(500).json({ error: 'Could not save category image in Supabase.' });
+    }
+  });
+
+  // Notices
+  app.put('/api/admin/notices', requireAdmin, async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+    try {
+      const list = Array.isArray(req.body?.notices)
+        ? req.body.notices.map((n: unknown) => String(n || '').trim()).filter(Boolean)
+        : [];
+      const { error: delErr } = await supabaseAdmin.from('notices').delete().neq('id', '');
+      if (delErr) throw delErr;
+
+      if (list.length > 0) {
+        const rows = list.map((msg: string, idx: number) => ({
+          id: `notice-${idx + 1}-${crypto.randomBytes(2).toString('hex')}`,
+          message: msg,
+          sort_order: idx + 1,
+          is_active: true,
+        }));
+        const { error: insErr } = await supabaseAdmin.from('notices').insert(rows);
+        if (insErr) throw insErr;
+      }
+      res.json({ ok: true, notices: list });
+    } catch (err) {
+      console.error('Update notices failed:', err);
+      res.status(500).json({ error: 'Could not save notices in Supabase.' });
+    }
+  });
+
+  // Orders Management
+  app.patch('/api/admin/orders/:id', requireAdmin, async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+    try {
+      const orderId = String(req.params.id || '').trim();
+      const { data: existing, error: fetchErr } = await supabaseAdmin
+        .from('orders')
+        .select('*')
+        .eq('id', orderId)
+        .maybeSingle();
+      if (fetchErr) throw fetchErr;
+      if (!existing) {
+        res.status(404).json({ error: 'Order not found.' });
+        return;
+      }
+
+      const patch = req.body || {};
+      const dbUpdate: Record<string, unknown> = {};
+      if (patch.orderStatus !== undefined) dbUpdate.order_status = String(patch.orderStatus);
+      if (patch.paymentStatus !== undefined) dbUpdate.payment_status = String(patch.paymentStatus);
+      if (patch.paymentMode !== undefined) dbUpdate.payment_mode = String(patch.paymentMode || '');
+      if (patch.paymentUtr !== undefined) dbUpdate.payment_utr = String(patch.paymentUtr || '');
+      if (patch.paymentRequestCount !== undefined || patch.paymentSendCount !== undefined) {
+        const cnt = patch.paymentRequestCount !== undefined ? patch.paymentRequestCount : patch.paymentSendCount;
+        dbUpdate.payment_send_count = Math.max(0, Number(cnt) || 0);
+      }
+      if (patch.lastPaymentRequestedAt !== undefined) {
+        dbUpdate.last_payment_requested_at = patch.lastPaymentRequestedAt || null;
+      }
+      if (patch.paidAt !== undefined) dbUpdate.paid_at = patch.paidAt || null;
+      if (patch.dispatchDetails !== undefined) dbUpdate.dispatch_details = patch.dispatchDetails || null;
+      if (patch.dispatchedAt !== undefined) dbUpdate.dispatched_at = patch.dispatchedAt || null;
+      if (patch.cancellationReason !== undefined) {
+        dbUpdate.cancellation_reason = String(patch.cancellationReason || '');
+      }
+      if (patch.cancelledAt !== undefined) dbUpdate.cancelled_at = patch.cancelledAt || null;
+      if (patch.refundDetails !== undefined) dbUpdate.refund_details = patch.refundDetails || null;
+      if (patch.refundedAt !== undefined) dbUpdate.refunded_at = patch.refundedAt || null;
+      if (Array.isArray(patch.activityLog)) dbUpdate.activity_log = patch.activityLog;
+
+      if (Object.keys(dbUpdate).length === 0) {
+        res.json({ ok: true, order: mapOrderRowToClient(existing as Record<string, unknown>) });
+        return;
+      }
+
+      const { data: updated, error: updErr } = await supabaseAdmin
+        .from('orders')
+        .update(dbUpdate)
+        .eq('id', orderId)
+        .select()
+        .single();
+      if (updErr) throw updErr;
+
+      res.json({ ok: true, order: mapOrderRowToClient(updated as Record<string, unknown>) });
+    } catch (err) {
+      console.error('Update order failed:', err);
+      res.status(500).json({ error: 'Could not update order in Supabase.' });
+    }
+  });
+
+  app.delete('/api/admin/orders/:id', requireAdmin, async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+    try {
+      const settingsRow = await fetchStoreSettingsRow(supabaseAdmin);
+      if (settingsRow.order_deletion_locked !== false) {
+        res.status(403).json({ error: 'Order deletion is currently locked in Settings.' });
+        return;
+      }
+      const orderId = String(req.params.id || '').trim();
+      const { error } = await supabaseAdmin.from('orders').delete().eq('id', orderId);
+      if (error) throw error;
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('Delete order failed:', err);
+      res.status(500).json({ error: 'Could not delete order from Supabase.' });
+    }
+  });
+
+  // Couriers CRUD
+  app.post('/api/admin/couriers', requireAdmin, async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+    try {
+      const id =
+        String(req.body?.id || '').trim() ||
+        `cour-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`;
+      const name = String(req.body?.name || '').trim();
+      if (!name) {
+        res.status(400).json({ error: 'Courier partner name is required.' });
+        return;
+      }
+      const row = {
+        id,
+        name,
+        tracking_url_template: String(req.body?.trackingLink || req.body?.trackingUrlTemplate || '').trim(),
+        address: String(req.body?.address || '').trim(),
+        customer_care_phone: String(req.body?.customerCarePhone || '').trim(),
+      };
+      const { data, error } = await supabaseAdmin
+        .from('couriers')
+        .upsert(row, { onConflict: 'id' })
+        .select()
+        .single();
+      if (error) throw error;
+      res.status(201).json({ ok: true, courier: mapCourierRowToClient(data as Record<string, unknown>) });
+    } catch (err) {
+      console.error('Save courier failed:', err);
+      res.status(500).json({ error: 'Could not save courier in Supabase.' });
+    }
+  });
+
+  app.delete('/api/admin/couriers/:id', requireAdmin, async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+    try {
+      const id = String(req.params.id || '').trim();
+      const { error } = await supabaseAdmin.from('couriers').delete().eq('id', id);
+      if (error) throw error;
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('Delete courier failed:', err);
+      res.status(500).json({ error: 'Could not delete courier from Supabase.' });
+    }
+  });
+
+  // Store Settings
+  app.put('/api/admin/settings', requireAdmin, async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+    try {
+      await fetchStoreSettingsRow(supabaseAdmin);
+      const body = req.body || {};
+      const dbUpdate: Record<string, unknown> = {};
+
+      if (body.whatsappNumber !== undefined) {
+        dbUpdate.whatsapp_number = String(body.whatsappNumber || '').replace(/[^\d]/g, '') || '919876543210';
+      }
+      if (body.payeeName !== undefined) dbUpdate.payee_name = String(body.payeeName || '').trim();
+      if (body.upiId !== undefined) dbUpdate.upi_id = String(body.upiId || '').trim();
+      if (body.upiDetails !== undefined) dbUpdate.upi_details = String(body.upiDetails || '').trim();
+      if (body.orderDeletionLocked !== undefined) {
+        dbUpdate.order_deletion_locked = Boolean(body.orderDeletionLocked);
+      }
+      if (body.deliveryCharges && typeof body.deliveryCharges === 'object') {
+        if (body.deliveryCharges.defaultPrice !== undefined) {
+          dbUpdate.delivery_default_price = Math.max(
+            0,
+            Math.round(Number(body.deliveryCharges.defaultPrice) || 0)
+          );
+        }
+        if (
+          body.deliveryCharges.statePrices &&
+          typeof body.deliveryCharges.statePrices === 'object'
+        ) {
+          dbUpdate.delivery_state_prices = body.deliveryCharges.statePrices;
+        }
+      }
+
+      if (Object.keys(dbUpdate).length === 0) {
+        res.json({ ok: true });
+        return;
+      }
+
+      const { error } = await supabaseAdmin
+        .from('store_settings')
+        .update(dbUpdate)
+        .eq('id', 'default');
+      if (error) throw error;
+
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('Update store settings failed:', err);
+      res.status(500).json({ error: 'Could not update store settings in Supabase.' });
+    }
+  });
+
+  // Notifications
+  app.patch('/api/admin/notifications/read-all', requireAdmin, async (_req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+    try {
+      const { error } = await supabaseAdmin
+        .from('admin_notifications')
+        .update({ is_read: true })
+        .eq('is_read', false);
+      if (error) throw error;
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('Mark notifications read failed:', err);
+      res.status(500).json({ error: 'Could not update notifications.' });
+    }
+  });
+
+  app.delete('/api/admin/notifications', requireAdmin, async (_req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+    try {
+      const { error } = await supabaseAdmin.from('admin_notifications').delete().neq('id', '');
+      if (error) throw error;
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('Clear notifications failed:', err);
+      res.status(500).json({ error: 'Could not clear notifications.' });
+    }
+  });
+
+  // One-Time Local Data -> Supabase Push Helper
+  app.post('/api/admin/migrate-local', requireAdmin, async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+
+    try {
+      const body = req.body || {};
+      let importedCategories = 0;
+      let importedProducts = 0;
+      let importedOrders = 0;
+      let importedCouriers = 0;
+
+      // 1. Categories + Images
+      const cats = body.categories || {};
+      const catImages = (body.categoryImages && typeof body.categoryImages === 'object' ? body.categoryImages : {}) as Record<string, string>;
+      const catRows: Array<Record<string, unknown>> = [];
+      (['saree', 'blouse'] as const).forEach((type) => {
+        const names = Array.isArray(cats[type]) ? cats[type] : [];
+        names.forEach((name: unknown, idx: number) => {
+          const clean = String(name || '').trim();
+          if (!clean) return;
+          catRows.push({
+            id: slugifyId(`cat-${type}`, clean),
+            type,
+            name: clean,
+            image_url: String(catImages[`${type}::${clean}`] || ''),
+            sort_order: idx + 1,
+          });
+        });
+      });
+      if (catRows.length > 0) {
+        const { error } = await supabaseAdmin.from('categories').upsert(catRows, { onConflict: 'type,name' });
+        if (error) throw error;
+        importedCategories = catRows.length;
+      }
+
+      // 2. Products
+      if (Array.isArray(body.products) && body.products.length > 0) {
+        const prodRows = body.products.map((p: Record<string, unknown>) => normalizeServerProduct(p));
+        const { error } = await supabaseAdmin.from('products').upsert(prodRows, { onConflict: 'id' });
+        if (error) throw error;
+        importedProducts = prodRows.length;
+      }
+
+      // 3. Notices
+      if (Array.isArray(body.notices) && body.notices.length > 0) {
+        const cleanNotices = body.notices.map((n: unknown) => String(n || '').trim()).filter(Boolean);
+        if (cleanNotices.length > 0) {
+          await supabaseAdmin.from('notices').delete().neq('id', '');
+          const noticeRows = cleanNotices.map((msg: string, idx: number) => ({
+            id: `notice-${idx + 1}-${crypto.randomBytes(2).toString('hex')}`,
+            message: msg,
+            sort_order: idx + 1,
+            is_active: true,
+          }));
+          const { error } = await supabaseAdmin.from('notices').insert(noticeRows);
+          if (error) throw error;
+        }
+      }
+
+      // 4. Orders
+      if (Array.isArray(body.orders) && body.orders.length > 0) {
+        const orderRows = body.orders.map((o: Record<string, unknown>) => ({
+          id: String(o.id || `ord-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`),
+          order_number: String(o.orderNumber || `NC-ORD-${crypto.randomInt(1001, 9999)}`),
+          customer_name: String(o.customerName || 'Customer'),
+          customer_phone: String(o.customerPhone || ''),
+          customer_phone_wa: String(o.customerPhoneWa || ''),
+          door_number: String(o.doorNumber || ''),
+          street_name: String(o.streetName || ''),
+          town_village: String(o.townVillage || ''),
+          city_name: String(o.cityName || ''),
+          delivery_state: String(o.deliveryState || ''),
+          pincode: String(o.pincode || ''),
+          delivery_notes: String(o.deliveryNotes || ''),
+          delivery_address: String(o.deliveryAddress || ''),
+          items: Array.isArray(o.items) ? o.items : [],
+          total_units: Number(o.totalUnits) || 0,
+          items_subtotal: Number(o.itemsSubtotal) || 0,
+          delivery_charge: Number(o.deliveryCharge) || 0,
+          subtotal: Number(o.subtotal) || 0,
+          total_savings: Number(o.totalSavings) || 0,
+          order_status: String(o.orderStatus || 'New'),
+          payment_status: String(o.paymentStatus || 'Pending'),
+          payment_mode: String(o.paymentMode || ''),
+          payment_utr: String(o.paymentUtr || ''),
+          payment_send_count: Number(o.paymentRequestCount ?? o.paymentSendCount) || 0,
+          last_payment_requested_at: o.lastPaymentRequestedAt || null,
+          paid_at: o.paidAt || null,
+          dispatch_details: o.dispatchDetails || null,
+          dispatched_at: o.dispatchedAt || null,
+          cancellation_reason: String(o.cancellationReason || ''),
+          cancelled_at: o.cancelledAt || null,
+          refund_details: o.refundDetails || null,
+          refunded_at: o.refundedAt || null,
+          activity_log: Array.isArray(o.activityLog) ? o.activityLog : [],
+          created_at: o.createdAt || new Date().toISOString(),
+        }));
+        const { error } = await supabaseAdmin.from('orders').upsert(orderRows, { onConflict: 'id' });
+        if (error) throw error;
+        importedOrders = orderRows.length;
+      }
+
+      // 5. Couriers
+      if (Array.isArray(body.couriers) && body.couriers.length > 0) {
+        const courierRows = body.couriers.map((c: Record<string, unknown>) => ({
+          id: String(c.id || `cour-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`),
+          name: String(c.name || 'Courier'),
+          tracking_url_template: String(c.trackingLink || c.trackingUrlTemplate || ''),
+          address: String(c.address || ''),
+          customer_care_phone: String(c.customerCarePhone || ''),
+        }));
+        const { error } = await supabaseAdmin.from('couriers').upsert(courierRows, { onConflict: 'id' });
+        if (error) throw error;
+        importedCouriers = courierRows.length;
+      }
+
+      // 6. Store Settings
+      if (body.settings && typeof body.settings === 'object') {
+        const s = body.settings as Record<string, unknown>;
+        await fetchStoreSettingsRow(supabaseAdmin);
+        const delivery = (s.deliveryCharges && typeof s.deliveryCharges === 'object' ? s.deliveryCharges : {}) as Record<string, unknown>;
+        const { error } = await supabaseAdmin
+          .from('store_settings')
+          .update({
+            whatsapp_number: String(s.whatsappNumber || '919876543210'),
+            payee_name: String(s.payeeName || 'Neydhal Clothing'),
+            upi_id: String(s.upiId || 'neydhalclothing@upi'),
+            upi_details: String(s.upiDetails || ''),
+            delivery_default_price: Math.max(0, Math.round(Number(delivery.defaultPrice) || 0)),
+            delivery_state_prices:
+              delivery.statePrices && typeof delivery.statePrices === 'object' ? delivery.statePrices : {},
+            order_deletion_locked: s.orderDeletionLocked !== false,
+          })
+          .eq('id', 'default');
+        if (error) throw error;
+      }
+
+      res.json({
+        ok: true,
+        imported: {
+          categories: importedCategories,
+          products: importedProducts,
+          orders: importedOrders,
+          couriers: importedCouriers,
+        },
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Local-to-Supabase migration failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: diag.friendlyMessage || 'Could not push local data into Supabase.' });
+    }
+  });
+
+  return app;
+}
+
+async function startServer(): Promise<void> {
+  const app = createApiApp();
 
   if (isProduction) {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
   } else {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'mpa',
@@ -553,7 +2187,9 @@ async function startServer(): Promise<void> {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+if (!isVercel) {
+  startServer().catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}

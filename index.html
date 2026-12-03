@@ -1121,9 +1121,11 @@
           return [...DEFAULT_NOTICES];
         }
 
-        function renderNoticeBoard() {
+        function renderNoticeBoard(noticesOverride) {
           if (!els.noticeMarqueeTrack) return;
-          const notices = loadLocalNotices();
+          const notices = Array.isArray(noticesOverride) && noticesOverride.length > 0
+            ? noticesOverride
+            : loadLocalNotices();
           const buildGroup = (isClone) => {
             const group = document.createElement('div');
             group.className = 'flex items-center gap-8 pr-8 whitespace-nowrap';
@@ -1330,6 +1332,46 @@
           refreshWhatsappFromStorage();
           state.categories = loadLocalCategories();
           state.categoryImages = loadLocalCategoryImages();
+
+          try {
+            const resp = await fetch('/api/store/bootstrap', { cache: 'no-store' });
+            if (resp.ok) {
+              const boot = await resp.json();
+              if (boot && boot.supabaseConfigured) {
+                state.isSupabaseActive = true;
+                if (Array.isArray(boot.products)) {
+                  state.products = boot.products.map(normalizeProduct);
+                }
+                if (boot.categories && typeof boot.categories === 'object') {
+                  state.categories = {
+                    saree: Array.isArray(boot.categories.saree) ? boot.categories.saree : [...DEFAULT_CATEGORIES.saree],
+                    blouse: Array.isArray(boot.categories.blouse) ? boot.categories.blouse : [...DEFAULT_CATEGORIES.blouse],
+                  };
+                }
+                if (boot.categoryImages && typeof boot.categoryImages === 'object') {
+                  state.categoryImages = boot.categoryImages;
+                }
+                if (Array.isArray(boot.notices) && boot.notices.length > 0) {
+                  renderNoticeBoard(boot.notices);
+                }
+                if (boot.settings && boot.settings.whatsappNumber) {
+                  state.whatsappNumber = sanitizePhone(boot.settings.whatsappNumber);
+                  if (els.footerWhatsappDisplay) {
+                    els.footerWhatsappDisplay.textContent = `WhatsApp: +${state.whatsappNumber}`;
+                  }
+                }
+                reconcileCategoriesWithProducts();
+                reconcileBagWithProducts();
+                syncDefaultSelectedSizes();
+                renderCategoryDirectory();
+                renderBagUI();
+                return;
+              }
+            }
+          } catch (err) {
+            console.warn('Storefront bootstrap fetch error, using local fallback:', err);
+          }
+
           initSupabaseClient();
 
           if (state.isSupabaseActive && state.supabaseClient) {
@@ -1712,7 +1754,7 @@
             info.className = 'p-2.5 sm:p-4 flex flex-col justify-between flex-1 gap-1.5 sm:gap-2';
             info.innerHTML = `
               <div>
-                <h3 class="font-display text-sm sm:text-lg font-semibold text-stone-900 group-hover:text-[#431067] transition-colors line-clamp-1">
+                <h3 class="font-display text-sm sm:text-lg font-semibold leading-snug text-stone-900 group-hover:text-[#431067] transition-colors break-words">
                   ${escapeHtml(cardInfo.catName)}
                 </h3>
                 <p class="mt-0.5 text-[10px] sm:text-[11px] font-mono text-stone-500 truncate">${escapeHtml(skuPreview)}</p>

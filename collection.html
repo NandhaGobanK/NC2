@@ -1278,9 +1278,11 @@
           return [...DEFAULT_NOTICES];
         }
 
-        function renderNoticeBoard() {
+        function renderNoticeBoard(noticesOverride) {
           if (!els.noticeMarqueeTrack) return;
-          const notices = loadLocalNotices();
+          const notices = Array.isArray(noticesOverride) && noticesOverride.length > 0
+            ? noticesOverride
+            : loadLocalNotices();
           const buildGroup = (isClone) => {
             const group = document.createElement('div');
             group.className = 'flex items-center gap-8 pr-8 whitespace-nowrap';
@@ -1552,6 +1554,45 @@
           if (showSkeleton) renderLoading(true);
           refreshWhatsappFromStorage();
           state.categories = loadLocalCategories();
+
+          try {
+            const resp = await fetch('/api/store/bootstrap', { cache: 'no-store' });
+            if (resp.ok) {
+              const boot = await resp.json();
+              if (boot && boot.supabaseConfigured) {
+                state.isSupabaseActive = true;
+                if (Array.isArray(boot.products)) {
+                  state.products = boot.products.map(normalizeProduct);
+                }
+                if (boot.categories && typeof boot.categories === 'object') {
+                  state.categories = {
+                    saree: Array.isArray(boot.categories.saree) ? boot.categories.saree : [...DEFAULT_CATEGORIES.saree],
+                    blouse: Array.isArray(boot.categories.blouse) ? boot.categories.blouse : [...DEFAULT_CATEGORIES.blouse],
+                  };
+                }
+                if (Array.isArray(boot.notices) && boot.notices.length > 0) {
+                  renderNoticeBoard(boot.notices);
+                }
+                if (boot.settings && boot.settings.whatsappNumber) {
+                  state.whatsappNumber = sanitizePhone(boot.settings.whatsappNumber);
+                  if (els.footerWhatsappDisplay) {
+                    els.footerWhatsappDisplay.textContent = `WhatsApp: +${state.whatsappNumber}`;
+                  }
+                }
+                reconcileCategoriesWithProducts();
+                reconcileBagWithProducts();
+                syncDefaultSelectedSizes();
+                populateFilterDropdowns();
+                renderLoading(false);
+                renderProductGrid();
+                renderBagUI();
+                return;
+              }
+            }
+          } catch (err) {
+            console.warn('Storefront bootstrap fetch error, using local fallback:', err);
+          }
+
           initSupabaseClient();
 
           if (state.isSupabaseActive && state.supabaseClient) {

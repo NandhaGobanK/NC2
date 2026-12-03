@@ -1,0 +1,389 @@
+-- ============================================================================
+-- Neydhal Clothing — Complete Supabase PostgreSQL Schema, RLS & Seed Script
+-- Run this entire script in your Supabase Dashboard -> SQL Editor
+-- ============================================================================
+
+-- 1. CATEGORIES
+create table if not exists public.categories (
+  id text primary key,
+  type text not null check (type in ('saree', 'blouse')),
+  name text not null,
+  image_url text not null default '',
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  constraint categories_type_name_key unique (type, name)
+);
+
+create index if not exists idx_categories_type_sort on public.categories (type, sort_order, name);
+
+-- 2. PRODUCTS
+create table if not exists public.products (
+  id text primary key,
+  sku text not null unique,
+  category text not null check (category in ('saree', 'blouse')),
+  subcategory text not null,
+  title text not null,
+  fabric text not null default 'Pure Handloom Silk',
+  description text not null default '',
+  price integer not null default 0 check (price >= 0),
+  discount_price integer null check (discount_price is null or discount_price >= 0),
+  discount_percent integer not null default 0 check (discount_percent >= 0 and discount_percent < 100),
+  stock_quantity integer not null default 0 check (stock_quantity >= 0),
+  sizes jsonb not null default '["Standard"]'::jsonb,
+  size_stock jsonb not null default '{"Standard": 0}'::jsonb,
+  size_prices jsonb not null default '{}'::jsonb,
+  image_url text not null default '',
+  out_of_stock boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_products_category_sub on public.products (category, subcategory);
+create index if not exists idx_products_sku on public.products (sku);
+
+-- 3. ORDERS
+create table if not exists public.orders (
+  id text primary key,
+  order_number text not null unique,
+  customer_name text not null,
+  customer_phone text not null,
+  customer_phone_wa text not null,
+  door_number text not null default '',
+  street_name text not null default '',
+  town_village text not null default '',
+  city_name text not null default '',
+  delivery_state text not null default '',
+  pincode text not null default '',
+  delivery_notes text not null default '',
+  delivery_address text not null default '',
+  items jsonb not null default '[]'::jsonb,
+  total_units integer not null default 0,
+  items_subtotal integer not null default 0,
+  delivery_charge integer not null default 0,
+  subtotal integer not null default 0,
+  total_savings integer not null default 0,
+  order_status text not null default 'New' check (order_status in ('New', 'Confirmed', 'Payment Sent', 'Paid', 'Dispatched', 'Cancelled', 'Refunded')),
+  payment_status text not null default 'Pending' check (payment_status in ('Pending', 'Link Sent', 'Paid', 'Refunded')),
+  payment_mode text not null default '',
+  payment_utr text not null default '',
+  payment_send_count integer not null default 0,
+  last_payment_requested_at timestamptz null,
+  paid_at timestamptz null,
+  dispatch_details jsonb null,
+  dispatched_at timestamptz null,
+  cancellation_reason text not null default '',
+  cancelled_at timestamptz null,
+  refund_details jsonb null,
+  refunded_at timestamptz null,
+  activity_log jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_orders_created_at on public.orders (created_at desc);
+create index if not exists idx_orders_status on public.orders (order_status);
+
+-- 4. NOTICES (Running Notice Board)
+create table if not exists public.notices (
+  id text primary key,
+  message text not null,
+  sort_order integer not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_notices_sort on public.notices (sort_order, created_at);
+
+-- 5. COURIERS
+create table if not exists public.couriers (
+  id text primary key,
+  name text not null,
+  tracking_url_template text not null default '',
+  address text not null default '',
+  customer_care_phone text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- 6. STORE SETTINGS (Singleton Configuration Row)
+create table if not exists public.store_settings (
+  id text primary key default 'default',
+  whatsapp_number text not null default '919876543210',
+  payee_name text not null default 'Neydhal Clothing',
+  upi_id text not null default 'neydhalclothing@upi',
+  upi_details text not null default '',
+  delivery_default_price integer not null default 0 check (delivery_default_price >= 0),
+  delivery_state_prices jsonb not null default '{}'::jsonb,
+  order_deletion_locked boolean not null default true,
+  reset_passcode_hash text null,
+  reset_passcode_salt text null,
+  reset_passcode_updated_at timestamptz null,
+  updated_at timestamptz not null default now()
+);
+
+-- 7. ADMIN USERS (Server-Verified Scrypt Credentials)
+create table if not exists public.admin_users (
+  id text primary key,
+  username text not null unique,
+  password_hash text not null,
+  salt text not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create unique index if not exists idx_admin_users_lower_username on public.admin_users (lower(username));
+
+-- 8. ADMIN NOTIFICATIONS
+create table if not exists public.admin_notifications (
+  id text primary key,
+  order_id text null,
+  category text not null default 'order',
+  severity text not null default 'primary',
+  badge text not null default 'Notification',
+  title text not null,
+  message text not null default '',
+  is_read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_admin_notifications_created on public.admin_notifications (created_at desc);
+
+-- ============================================================================
+-- UPDATED_AT TRIGGER HELPER
+-- ============================================================================
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_products_updated_at on public.products;
+create trigger trg_products_updated_at
+  before update on public.products
+  for each row execute function public.set_updated_at();
+
+drop trigger if exists trg_orders_updated_at on public.orders;
+create trigger trg_orders_updated_at
+  before update on public.orders
+  for each row execute function public.set_updated_at();
+
+drop trigger if exists trg_couriers_updated_at on public.couriers;
+create trigger trg_couriers_updated_at
+  before update on public.couriers
+  for each row execute function public.set_updated_at();
+
+drop trigger if exists trg_store_settings_updated_at on public.store_settings;
+create trigger trg_store_settings_updated_at
+  before update on public.store_settings
+  for each row execute function public.set_updated_at();
+
+drop trigger if exists trg_admin_users_updated_at on public.admin_users;
+create trigger trg_admin_users_updated_at
+  before update on public.admin_users
+  for each row execute function public.set_updated_at();
+
+-- ============================================================================
+-- ROW LEVEL SECURITY (RLS) POLICIES
+-- Note: Server API routes use SUPABASE_SERVICE_ROLE_KEY which safely bypasses
+-- RLS, while direct browser access to orders/settings/admin_users is blocked.
+-- ============================================================================
+alter table public.categories enable row level security;
+alter table public.products enable row level security;
+alter table public.orders enable row level security;
+alter table public.notices enable row level security;
+alter table public.couriers enable row level security;
+alter table public.store_settings enable row level security;
+alter table public.admin_users enable row level security;
+alter table public.admin_notifications enable row level security;
+
+-- Public read-only access for catalog & notices (writes blocked for anon/authenticated)
+drop policy if exists "Public read categories" on public.categories;
+create policy "Public read categories"
+  on public.categories for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "Public read products" on public.products;
+create policy "Public read products"
+  on public.products for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "Public read active notices" on public.notices;
+create policy "Public read active notices"
+  on public.notices for select
+  to anon, authenticated
+  using (is_active = true);
+
+-- Explicitly no anon/authenticated policies on orders, couriers, store_settings,
+-- admin_users, or admin_notifications: all reads/writes go through the server proxy.
+
+-- Ensure schema and table privileges are granted cleanly
+grant usage on schema public to postgres, anon, authenticated, service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant all on table
+  public.categories,
+  public.products,
+  public.orders,
+  public.notices,
+  public.couriers,
+  public.store_settings,
+  public.admin_users,
+  public.admin_notifications
+  to service_role;
+grant select on public.categories, public.products, public.notices to anon, authenticated;
+alter default privileges for role postgres in schema public grant all on tables to service_role;
+alter default privileges for role postgres in schema public grant all on sequences to service_role;
+
+-- ============================================================================
+-- INITIAL SEED DATA (Idempotent: ON CONFLICT DO NOTHING)
+-- ============================================================================
+
+-- Seed Categories
+insert into public.categories (id, type, name, image_url, sort_order) values
+  ('cat-saree-kanjivaram', 'saree', 'Kanjivaram Silks', '/src/assets/images/saree_kanjivaram_plum_gold_1796205997384.jpg', 1),
+  ('cat-saree-banarasi', 'saree', 'Banarasi Silks', '/src/assets/images/saree_banarasi_crimson_1796205997451.jpg', 2),
+  ('cat-saree-organza', 'saree', 'Organza & Festive', '/src/assets/images/saree_pastel_organza_1796205997567.jpg', 3),
+  ('cat-saree-paithani', 'saree', 'Paithani Heritage', '', 4),
+  ('cat-blouse-bridal', 'blouse', 'Bridal & Maggam', '/src/assets/images/blouse_kanjivaram_burgundy_1796205349803.jpg', 1),
+  ('cat-blouse-banarasi', 'blouse', 'Banarasi Brocade', '/src/assets/images/blouse_banarasi_emerald_1796205350580.jpg', 2),
+  ('cat-blouse-chikankari', 'blouse', 'Chikankari & Threadwork', '/src/assets/images/blouse_ivory_chikankari_1796205352125.jpg', 3),
+  ('cat-blouse-tussar', 'blouse', 'Tussar & Mirror Work', '/src/assets/images/blouse_mustard_tussar_1796205352383.jpg', 4),
+  ('cat-blouse-velvet', 'blouse', 'Velvet & Partywear', '/src/assets/images/blouse_midnight_velvet_1796205352684.jpg', 5)
+on conflict (type, name) do nothing;
+
+-- Seed Products
+insert into public.products (
+  id, sku, category, subcategory, title, fabric, description,
+  price, discount_price, discount_percent, stock_quantity,
+  sizes, size_stock, size_prices, image_url, out_of_stock
+) values
+  (
+    'saree-1', 'NC-SAR-101', 'saree', 'Kanjivaram Silks',
+    'Royal Plum Kanjivaram Silk Saree', 'Pure Kanjivaram Silk · Zari Border',
+    'Pure handwoven Kanjivaram silk saree with rich temple gold zari border and contrast woven pallu.',
+    14500, 12760, 12, 6,
+    '["Standard"]'::jsonb, '{"Standard": 6}'::jsonb, '{}'::jsonb,
+    '/src/assets/images/saree_kanjivaram_plum_gold_1796205997384.jpg', false
+  ),
+  (
+    'blouse-1', 'NC-BLS-201', 'blouse', 'Bridal & Maggam',
+    'Kanjivaram Silk Embroidery Blouse', 'Kanjivaram Silk · Maggam Work',
+    'Hand-embroidered bridal blouse crafted in pure Kanjivaram silk with intricate maggam detailing.',
+    4950, 4200, 15, 8,
+    '["S","M","L","XL"]'::jsonb, '{"S": 2, "M": 5, "L": 1, "XL": 0}'::jsonb, '{}'::jsonb,
+    '/src/assets/images/blouse_kanjivaram_burgundy_1796205349803.jpg', false
+  ),
+  (
+    'saree-2', 'NC-SAR-102', 'saree', 'Banarasi Silks',
+    'Crimson Banarasi Katan Silk Saree', 'Banarasi Katan · Floral Jaal',
+    'Classic crimson Banarasi Katan silk featuring fine floral jaal motifs woven in antique gold zari.',
+    14500, null, 0, 3,
+    '["Standard"]'::jsonb, '{"Standard": 3}'::jsonb, '{}'::jsonb,
+    '/src/assets/images/saree_banarasi_crimson_1796205997451.jpg', false
+  ),
+  (
+    'blouse-2', 'NC-BLS-202', 'blouse', 'Banarasi Brocade',
+    'Emerald Banarasi Brocade Blouse', 'Banarasi Silk · Gold Butti',
+    'Tailored emerald Banarasi brocade blouse finished with gold butti weaves and 2-inch seam allowance.',
+    4200, 3570, 15, 10,
+    '["S","M","L","XL","XXL"]'::jsonb, '{"S": 1, "M": 3, "L": 4, "XL": 2, "XXL": 0}'::jsonb, '{}'::jsonb,
+    '/src/assets/images/blouse_banarasi_emerald_1796205350580.jpg', false
+  ),
+  (
+    'saree-3', 'NC-SAR-103', 'saree', 'Organza & Festive',
+    'Champagne Zari Organza Saree', 'Silk Organza · Pearl Border',
+    'Feather-light champagne silk organza saree accented with delicate pearl edging and subtle zari.',
+    9800, 8330, 15, 6,
+    '["Standard"]'::jsonb, '{"Standard": 6}'::jsonb, '{}'::jsonb,
+    '/src/assets/images/saree_pastel_organza_1796205997567.jpg', false
+  ),
+  (
+    'blouse-3', 'NC-BLS-203', 'blouse', 'Chikankari & Threadwork',
+    'Ivory Pearl Chikankari Blouse', 'Raw Silk · Lucknowi Threadwork',
+    'Ivory raw silk blouse adorned with fine Lucknowi chikankari embroidery and subtle pearl highlights.',
+    3450, null, 0, 5,
+    '["S","M","L"]'::jsonb, '{"S": 2, "M": 0, "L": 3}'::jsonb, '{}'::jsonb,
+    '/src/assets/images/blouse_ivory_chikankari_1796205352125.jpg', false
+  ),
+  (
+    'blouse-4', 'NC-BLS-204', 'blouse', 'Tussar & Mirror Work',
+    'Mustard Tussar Mirror-Work Blouse', 'Tussar Silk · Kutch Craft',
+    'Festive mustard tussar silk blouse embellished with traditional Kutch mirror work.',
+    3400, 2890, 15, 10,
+    '["M","L","XL","XXL"]'::jsonb, '{"M": 4, "L": 2, "XL": 3, "XXL": 1}'::jsonb, '{}'::jsonb,
+    '/src/assets/images/blouse_mustard_tussar_1796205352383.jpg', false
+  ),
+  (
+    'saree-4', 'NC-SAR-104', 'saree', 'Paithani Heritage',
+    'Handloom Paithani Lotus Silk Saree', 'Paithani Silk · Woven Pallu',
+    'Heritage Paithani silk saree woven with traditional lotus motifs and rich zari pallu.',
+    16200, null, 0, 0,
+    '["Standard"]'::jsonb, '{"Standard": 0}'::jsonb, '{}'::jsonb,
+    '', true
+  ),
+  (
+    'blouse-5', 'NC-BLS-205', 'blouse', 'Velvet & Partywear',
+    'Midnight Velvet Zardozi Blouse', 'Silk Velvet · Antique Zardozi',
+    'Plush midnight silk velvet blouse detailed with hand-worked antique zardozi borders.',
+    4800, null, 0, 0,
+    '["S","M","L","XL"]'::jsonb, '{"S": 0, "M": 0, "L": 0, "XL": 0}'::jsonb, '{}'::jsonb,
+    '/src/assets/images/blouse_midnight_velvet_1796205352684.jpg', true
+  ),
+  (
+    'blouse-6', 'NC-BLS-206', 'blouse', 'Bridal & Maggam',
+    'Rosewood Bridal Zari Atelier Blouse', 'Kanjivaram Silk · Bridal Edit',
+    'Bespoke bridal atelier blouse in Kanjivaram silk with per-size tailored proportions.',
+    6200, 4960, 20, 7,
+    '["S","M","L","XL","XXL"]'::jsonb,
+    '{"S": 1, "M": 2, "L": 2, "XL": 1, "XXL": 1}'::jsonb,
+    '{"S": 5800, "M": 6200, "L": 6500, "XL": 6800, "XXL": 7100}'::jsonb,
+    '/src/assets/images/hero_saree_blouse_atelier_1796205351330.jpg', false
+  ),
+  (
+    'blouse-7', 'NC-BLS-207', 'blouse', 'Banarasi Brocade',
+    'Temple Border Paithani Silk Blouse', 'Paithani Silk · Handloom Weave',
+    'Handloom Paithani silk blouse styled with classic temple zari borders.',
+    3950, null, 0, 8,
+    '["S","M","L","XL"]'::jsonb, '{"S": 2, "M": 3, "L": 1, "XL": 2}'::jsonb, '{}'::jsonb,
+    '', false
+  ),
+  (
+    'blouse-8', 'NC-BLS-208', 'blouse', 'Velvet & Partywear',
+    'Royal Plum Organza Sequined Blouse', 'Silk Organza · Tonal Sequins',
+    'Sheer-sleeved royal plum silk organza blouse highlighted with tonal hand-sewn sequins.',
+    2650, null, 0, 0,
+    '["M","L","XL"]'::jsonb, '{"M": 0, "L": 0, "XL": 0}'::jsonb, '{}'::jsonb,
+    '', true
+  )
+on conflict (id) do nothing;
+
+-- Seed Notices
+insert into public.notices (id, message, sort_order, is_active) values
+  ('notice-1', 'Welcome to Neydhal Clothing: Explore Saree & Blouse Categories or search directly by SKU Code', 1, true),
+  ('notice-2', 'Live Per-Size Stock & Size Pricing Updates on Every Blouse & Saree', 2, true),
+  ('notice-3', '2-Inch Internal Seam Allowance on All Ready-to-Wear Blouses', 3, true),
+  ('notice-4', 'Add multiple Sarees & Blouses to your Bag & Place Bulk Orders Easily', 4, true),
+  ('notice-5', 'Pan-India Dispatch within 48 Hours', 5, true)
+on conflict (id) do nothing;
+
+-- Seed Default Store Settings
+insert into public.store_settings (
+  id, whatsapp_number, payee_name, upi_id, upi_details,
+  delivery_default_price, delivery_state_prices, order_deletion_locked
+) values (
+  'default',
+  '919876543210',
+  'Neydhal Clothing',
+  'neydhalclothing@upi',
+  '',
+  0,
+  '{}'::jsonb,
+  true
+)
+on conflict (id) do nothing;
