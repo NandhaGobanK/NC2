@@ -8,8 +8,10 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 dotenv.config();
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __dirname =
+  typeof import.meta !== 'undefined' && import.meta.url
+    ? path.dirname(fileURLToPath(import.meta.url))
+    : process.cwd();
 const isProduction = process.env.NODE_ENV === 'production';
 const isVercel = Boolean(process.env.VERCEL);
 const PORT = Number(process.env.PORT) || 3000;
@@ -2174,7 +2176,10 @@ async function startServer(): Promise<void> {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
   } else {
-    const { createServer: createViteServer } = await import('vite');
+    const viteModuleName = 'vite';
+    const { createServer: createViteServer } = (await import(
+      /* @vite-ignore */ viteModuleName
+    )) as typeof import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'mpa',

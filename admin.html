@@ -10607,15 +10607,41 @@
             headers['Content-Type'] = 'application/json';
             headers['X-Requested-With'] = 'XMLHttpRequest';
           }
-          const res = await fetch(url, {
-            method,
-            credentials: 'same-origin',
-            headers,
-            body: opts.body ? JSON.stringify(opts.body) : undefined,
-          });
-          const data = await res.json().catch(() => ({}));
+          let res;
+          try {
+            res = await fetch(url, {
+              method,
+              credentials: 'same-origin',
+              headers,
+              body: opts.body ? JSON.stringify(opts.body) : undefined,
+            });
+          } catch (_networkErr) {
+            throw new Error('Could not reach the server API. Check your internet connection and try again.');
+          }
+          const rawText = await res.text().catch(() => '');
+          let data = {};
+          if (rawText) {
+            try {
+              const parsed = JSON.parse(rawText);
+              if (parsed && typeof parsed === 'object') data = parsed;
+            } catch (_) {
+              data = {};
+            }
+          }
           if (!res.ok) {
-            const err = new Error(data.error || 'Request failed');
+            let errMsg = data && typeof data.error === 'string' ? data.error : '';
+            if (!errMsg) {
+              if (res.status === 500 && rawText.includes('FUNCTION_INVOCATION_FAILED')) {
+                errMsg = 'Server API crashed (HTTP 500 FUNCTION_INVOCATION_FAILED). Please push the latest server fix or check Vercel Runtime Logs.';
+              } else if (res.status === 404) {
+                errMsg = 'Server API endpoint not found (HTTP 404). Verify Vercel API routing and deployment.';
+              } else if (res.status >= 500) {
+                errMsg = `Server API error (HTTP ${res.status}). Check Vercel Runtime Logs and Supabase environment variables.`;
+              } else {
+                errMsg = `Request failed (HTTP ${res.status}).`;
+              }
+            }
+            const err = new Error(errMsg);
             if (res.status === 401 && !String(url).startsWith('/api/admin/auth/')) {
               err.isAuthError = true;
               lockConsoleToGate('login');
