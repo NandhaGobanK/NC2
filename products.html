@@ -137,12 +137,6 @@
           >
             Collection
           </a>
-          <a
-            href="collection.html#sizing"
-            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
-          >
-            Size Guide
-          </a>
         </nav>
 
         <!-- Zone 3: Shopping Bag Button -->
@@ -198,115 +192,94 @@
         </div>
       </section>
 
-      <!-- Category Hero & Breadcrumb Banner -->
+      <!-- Compact Category Hero & Breadcrumb Banner -->
       <section class="border-b border-[#5D1B8C] bg-[#431067] text-white">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
-            <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-white/80 flex-wrap">
-              <a href="index.html" class="hover:text-white transition-colors">Categories Home</a>
-              <i class="fa-solid fa-chevron-right text-[9px] text-gold-soft" aria-hidden="true"></i>
-              <a id="breadcrumb-type-link" href="index.html" class="hover:text-white transition-colors">Sarees</a>
-              <i class="fa-solid fa-chevron-right text-[9px] text-gold-soft" aria-hidden="true"></i>
-              <span id="breadcrumb-category-name" class="text-gold-soft font-semibold">Category</span>
-            </nav>
-
-            <a
-              href="index.html"
-              class="inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium text-white bg-[#561883] hover:bg-[#651E98] border border-white/25 rounded-lg transition-colors self-start sm:self-auto whitespace-nowrap shrink-0"
-            >
-              <i class="fa-solid fa-arrow-left text-[10px]" aria-hidden="true"></i>
-              <span>Back to All Categories</span>
-            </a>
-          </div>
-
-          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              <p id="category-page-eyebrow" class="text-xs font-semibold uppercase tracking-[0.16em] text-gold-soft mb-1.5">
-                Sarees Collection
-              </p>
-              <h1 id="category-page-title" class="font-display text-3xl sm:text-4xl font-semibold text-white">
-                Loading Category…
-              </h1>
-              <p id="category-page-subtitle" class="mt-2 text-sm text-white/85">
-                Browse pieces crafted under this collection with live per-size availability.
-              </p>
+        <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-5">
+          <div class="flex items-center justify-between gap-2 mb-1.5 sm:mb-2">
+            <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+              <a
+                href="index.html"
+                class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs font-medium text-white bg-[#561883] hover:bg-[#651E98] border border-white/25 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                <i class="fa-solid fa-arrow-left text-[10px]" aria-hidden="true"></i>
+                <span class="sm:hidden">Categories</span><span class="hidden sm:inline">Back to All Categories</span>
+              </a>
+              <nav aria-label="Breadcrumb" class="hidden sm:flex items-center gap-2 text-xs text-white/80 flex-wrap">
+                <a href="index.html" class="hover:text-white transition-colors">Categories Home</a>
+                <i class="fa-solid fa-chevron-right text-[9px] text-gold-soft" aria-hidden="true"></i>
+                <a id="breadcrumb-type-link" href="index.html" class="hover:text-white transition-colors">Sarees</a>
+                <i class="fa-solid fa-chevron-right text-[9px] text-gold-soft" aria-hidden="true"></i>
+                <span id="breadcrumb-category-name" class="text-gold-soft font-semibold">Category</span>
+              </nav>
             </div>
 
-            <p id="category-item-count" class="text-sm font-medium text-gold-soft tabular-nums shrink-0">
+            <p id="category-item-count" class="text-[11px] sm:text-sm font-medium text-gold-soft tabular-nums whitespace-nowrap shrink-0">
               0 pieces
+            </p>
+          </div>
+
+          <div class="min-w-0">
+            <p id="category-page-eyebrow" class="hidden sm:block text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-soft mb-0.5">
+              Sarees Collection
+            </p>
+            <h1 id="category-page-title" class="font-display text-lg sm:text-3xl font-semibold text-white leading-tight truncate">
+              Loading Category…
+            </h1>
+            <p id="category-page-subtitle" class="hidden sm:block mt-1 text-xs sm:text-sm text-white/85">
+              Browse pieces crafted under this collection with live per-size availability.
             </p>
           </div>
         </div>
       </section>
 
       <!-- Category Products Section -->
-      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6">
-        <!-- Quick Sibling Category Switcher -->
-        <div class="bg-sand/60 border border-stonewarm rounded-xl p-4">
-          <div class="flex items-center justify-between gap-2 mb-2.5">
-            <span id="sibling-categories-heading" class="text-xs font-semibold uppercase tracking-[0.14em] text-[#431067]">
-              Switch Category
-            </span>
-            <span class="text-xs text-stone-500">Tap any category to open its products</span>
-          </div>
-          <div id="sibling-categories-list" class="flex flex-wrap items-center gap-2"></div>
-        </div>
+      <section class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-3 pb-10 sm:py-8 space-y-3 sm:space-y-6">
+        <!-- Compact Search & Left Filter Sidebar Trigger Bar -->
+        <div class="bg-white border border-stonewarm rounded-xl p-2 sm:p-3 shadow-sm space-y-2">
+          <div class="flex flex-row items-center gap-2 sm:gap-3">
+            <!-- Left Sidebar Filter Button -->
+            <button
+              id="open-filter-btn"
+              type="button"
+              aria-haspopup="dialog"
+              aria-controls="filter-drawer"
+              aria-expanded="false"
+              class="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2.5 text-xs sm:text-sm font-semibold text-[#431067] bg-sand hover:bg-stonewarm/60 border border-stonewarm rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+            >
+              <i class="fa-solid fa-sliders text-xs" aria-hidden="true"></i>
+              <span>Filters</span>
+              <span
+                id="active-filter-badge"
+                class="hidden inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold rounded-full bg-[#431067] text-white tabular-nums"
+              >0</span>
+            </button>
 
-        <!-- Filter & Search Control Bar -->
-        <div class="bg-white border border-stonewarm rounded-xl p-4 sm:p-5 shadow-sm space-y-4 overflow-hidden">
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
             <!-- Search Bar -->
-            <div class="relative flex-1 min-w-0 lg:max-w-md">
+            <div class="relative flex-1 min-w-0">
               <label for="search-input" class="sr-only">Search within this category by title, fabric, or SKU</label>
               <i
-                class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-sm pointer-events-none"
+                class="fa-solid fa-magnifying-glass absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-xs sm:text-sm pointer-events-none"
                 aria-hidden="true"
               ></i>
               <input
                 id="search-input"
                 type="search"
-                placeholder="Search title, fabric, or SKU (e.g. NC-SAR-101)…"
-                class="w-full pl-10 pr-9 py-2.5 text-sm bg-ivory/70 border border-stonewarm rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] transition-colors"
+                placeholder="Search title, fabric, or SKU…"
+                class="w-full pl-8 sm:pl-10 pr-8 sm:pr-9 py-1.5 sm:py-2.5 text-xs sm:text-sm bg-ivory/70 border border-stonewarm rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] transition-colors"
               />
               <button
                 id="clear-search-btn"
                 type="button"
                 aria-label="Clear search"
-                class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1"
+                class="hidden absolute right-1.5 sm:right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1"
               >
                 <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
               </button>
             </div>
-
-            <!-- SKU Code Filter -->
-            <div class="flex items-center gap-2 w-full lg:w-auto min-w-0">
-              <label for="sku-filter-select" class="text-xs font-semibold text-[#431067] whitespace-nowrap shrink-0">SKU Code:</label>
-              <select
-                id="sku-filter-select"
-                aria-label="Filter by SKU code"
-                class="flex-1 min-w-0 w-full max-w-full lg:w-64 truncate px-3 py-2 text-sm font-mono bg-ivory/70 border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-              >
-                <option value="ALL">All SKUs</option>
-              </select>
-            </div>
-
-            <!-- Blouse Size Filter Chips + In Stock Toggle -->
-            <div class="flex flex-wrap items-center justify-between sm:justify-start gap-4 min-w-0">
-              <div id="size-filter-group" class="flex items-center gap-1.5 flex-wrap" role="group" aria-label="Filter by blouse size"></div>
-
-              <label
-                for="in-stock-toggle"
-                class="inline-flex items-center gap-2.5 cursor-pointer select-none pl-1 sm:border-l sm:border-stonewarm sm:pl-4"
-              >
-                <input
-                  id="in-stock-toggle"
-                  type="checkbox"
-                  class="w-4 h-4 rounded border-stone-300 text-[#431067] focus:ring-[#431067] accent-[#431067] cursor-pointer"
-                />
-                <span class="text-sm font-medium text-stone-700 whitespace-nowrap">In Stock Only</span>
-              </label>
-            </div>
           </div>
+
+          <!-- Applied Filter Summary Chips -->
+          <div id="active-filters-strip" class="hidden flex-wrap items-center gap-1.5 pt-1 border-t border-stonewarm/60"></div>
         </div>
 
         <!-- Product Grid: 2 cols mobile/tablet, 4 cols desktop -->
@@ -358,17 +331,8 @@
             <span class="font-display text-lg font-semibold text-white">Neydhal Clothing</span>
           </div>
         </div>
-        <div class="flex flex-wrap items-center justify-center gap-5 text-xs text-ivory/85">
-          <a href="index.html" class="hover:text-white transition-colors">Categories</a>
-          <a href="collection.html" class="hover:text-white transition-colors">Collection</a>
-          <a href="collection.html#sizing" class="hover:text-white transition-colors">Size Guide</a>
-          <span id="footer-whatsapp-display" class="tabular-nums">WhatsApp Concierge Active</span>
-          <a
-            href="admin.html"
-            class="text-gold-soft hover:text-white underline underline-offset-4 transition-colors"
-          >
-            Admin Inventory
-          </a>
+        <div class="flex flex-wrap items-center justify-center gap-4 sm:gap-5 text-xs text-ivory/85">
+          <div id="footer-social-links" class="flex items-center gap-2.5" aria-label="Social Media &amp; Contact Handles"></div>
           <button
             type="button"
             aria-label="Scroll back to top"
@@ -451,6 +415,123 @@
       </div>
     </div>
 
+    <!-- Slide-Over Left Filter Sidebar Drawer -->
+    <div
+      id="filter-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="filter-drawer-title"
+      class="hidden fixed inset-0 z-50 justify-start bg-stone-950/55 backdrop-blur-sm"
+    >
+      <div
+        id="filter-drawer-panel"
+        class="w-full max-w-xs sm:max-w-sm h-full bg-ivory border-r border-stonewarm shadow-2xl flex flex-col transform -translate-x-full transition-transform duration-200 ease-out"
+      >
+        <!-- Drawer Header -->
+        <div class="px-5 py-4 bg-[#431067] text-white flex items-center justify-between gap-4 shrink-0">
+          <div>
+            <h2 id="filter-drawer-title" class="font-display text-xl font-semibold">Filter &amp; Category</h2>
+            <p id="filter-drawer-subtitle" class="text-xs text-ivory/80 mt-0.5 tabular-nums">Choose filters and apply</p>
+          </div>
+          <button
+            id="close-filter-btn"
+            type="button"
+            aria-label="Close Filter Sidebar"
+            class="w-9 h-9 rounded-lg flex items-center justify-center text-white/85 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <!-- Drawer Body -->
+        <div class="flex-1 overflow-y-auto p-5 space-y-5">
+          <!-- Collection Type -->
+          <div class="space-y-2.5">
+            <span class="block text-xs font-semibold uppercase tracking-[0.14em] text-[#431067]">Collection Type</span>
+            <div class="grid grid-cols-2 gap-2" role="group" aria-label="Collection type filter">
+              <button
+                type="button"
+                data-drawer-type="saree"
+                class="drawer-type-btn px-3 py-2 text-xs font-semibold rounded-lg border transition-colors bg-[#431067] text-white border-[#431067]"
+              >
+                Sarees
+              </button>
+              <button
+                type="button"
+                data-drawer-type="blouse"
+                class="drawer-type-btn px-3 py-2 text-xs font-medium rounded-lg border transition-colors bg-white text-stone-700 border-stonewarm hover:border-[#431067]/50"
+              >
+                Blouses
+              </button>
+            </div>
+          </div>
+
+          <!-- Switch Category -->
+          <div class="space-y-2.5 pt-4 border-t border-stonewarm/70">
+            <span id="sibling-categories-heading" class="block text-xs font-semibold uppercase tracking-[0.14em] text-[#431067]">
+              Switch Category
+            </span>
+            <div id="sibling-categories-list" class="flex flex-wrap items-center gap-2"></div>
+          </div>
+
+          <!-- SKU Code Filter -->
+          <div class="space-y-2 pt-4 border-t border-stonewarm/70">
+            <label for="sku-filter-select" class="block text-xs font-semibold uppercase tracking-[0.14em] text-[#431067]">
+              SKU Code
+            </label>
+            <select
+              id="sku-filter-select"
+              aria-label="Filter by SKU code"
+              class="w-full px-3 py-2.5 text-sm font-mono bg-white border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] transition-colors"
+            >
+              <option value="ALL">All SKUs</option>
+            </select>
+          </div>
+
+          <!-- Blouse Size Filter Chips (Shown for Blouse collections) -->
+          <div id="size-filter-group" class="space-y-2.5 pt-4 border-t border-stonewarm/70" role="group" aria-label="Filter by blouse size"></div>
+
+          <!-- Availability Toggle -->
+          <div class="pt-4 border-t border-stonewarm/70">
+            <span class="block text-xs font-semibold uppercase tracking-[0.14em] text-[#431067] mb-2.5">Availability</span>
+            <label
+              for="in-stock-toggle"
+              class="flex items-center justify-between gap-3 p-3 bg-white border border-stonewarm rounded-xl cursor-pointer select-none hover:border-[#431067]/40 transition-colors"
+            >
+              <div>
+                <span class="block text-sm font-medium text-stone-900">In Stock Only</span>
+                <span class="block text-xs text-stone-500">Hide sold-out pieces</span>
+              </div>
+              <input
+                id="in-stock-toggle"
+                type="checkbox"
+                class="w-4 h-4 rounded border-stone-300 text-[#431067] focus:ring-[#431067] accent-[#431067] cursor-pointer"
+              />
+            </label>
+          </div>
+        </div>
+
+        <!-- Drawer Footer -->
+        <div class="border-t border-stonewarm bg-white p-4 sm:p-5 flex items-center gap-2.5 shrink-0">
+          <button
+            id="drawer-reset-filters-btn"
+            type="button"
+            class="px-4 py-2.5 text-xs font-semibold text-stone-700 bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap shrink-0"
+          >
+            Reset
+          </button>
+          <button
+            id="apply-filters-btn"
+            type="button"
+            class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white shadow-sm transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2"
+          >
+            <span>Apply Filters</span>
+            <span id="apply-filters-count" class="text-xs font-medium text-gold-soft tabular-nums"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Floating Upward Navigation Button -->
     <button
       id="floating-back-to-top-btn"
@@ -487,6 +568,7 @@
           BAG: 'ananta_couture_bag_v1',
           PENDING_CHECKOUT: 'ananta_couture_pending_checkout_v1',
           WHATSAPP: 'ananta_couture_whatsapp_v1',
+          SOCIAL_LINKS: 'ananta_couture_social_links_v1',
           SB_URL: 'ananta_couture_sb_url_v1',
           SB_KEY: 'ananta_couture_sb_key_v1',
         };
@@ -713,7 +795,22 @@
           skuFilter: 'ALL',
           sizeFilter: 'ALL',
           inStockOnly: false,
+          draftFilters: {
+            type: initialType,
+            subcategory: initialSubcat,
+            skuFilter: 'ALL',
+            sizeFilter: 'ALL',
+            inStockOnly: false,
+          },
+          isFilterDrawerOpen: false,
           whatsappNumber: DEFAULT_WHATSAPP_NUMBER,
+          socialLinks: {
+            facebook: '',
+            instagram: '',
+            youtube: '',
+            gmail: '',
+            whatsapp: DEFAULT_WHATSAPP_NUMBER,
+          },
           supabaseClient: null,
           isSupabaseActive: false,
           hasInitialRender: false,
@@ -731,6 +828,17 @@
           categoryPageTitle: document.getElementById('category-page-title'),
           categoryPageSubtitle: document.getElementById('category-page-subtitle'),
           categoryItemCount: document.getElementById('category-item-count'),
+          openFilterBtn: document.getElementById('open-filter-btn'),
+          activeFilterBadge: document.getElementById('active-filter-badge'),
+          activeFiltersStrip: document.getElementById('active-filters-strip'),
+          filterDrawer: document.getElementById('filter-drawer'),
+          filterDrawerPanel: document.getElementById('filter-drawer-panel'),
+          filterDrawerSubtitle: document.getElementById('filter-drawer-subtitle'),
+          closeFilterBtn: document.getElementById('close-filter-btn'),
+          drawerTypeBtns: document.querySelectorAll('.drawer-type-btn'),
+          drawerResetFiltersBtn: document.getElementById('drawer-reset-filters-btn'),
+          applyFiltersBtn: document.getElementById('apply-filters-btn'),
+          applyFiltersCount: document.getElementById('apply-filters-count'),
           siblingCategoriesHeading: document.getElementById('sibling-categories-heading'),
           siblingCategoriesList: document.getElementById('sibling-categories-list'),
           searchInput: document.getElementById('search-input'),
@@ -743,7 +851,7 @@
           emptyStateTitle: document.getElementById('empty-state-title'),
           emptyStateDesc: document.getElementById('empty-state-desc'),
           resetFiltersBtn: document.getElementById('reset-filters-btn'),
-          footerWhatsappDisplay: document.getElementById('footer-whatsapp-display'),
+          footerSocialLinks: document.getElementById('footer-social-links'),
           openBagBtn: document.getElementById('open-bag-btn'),
           headerBagCount: document.getElementById('header-bag-count'),
           bagDrawer: document.getElementById('bag-drawer'),
@@ -1132,12 +1240,83 @@
           els.noticeMarqueeTrack.appendChild(buildGroup(true));
         }
 
+        function sanitizeStoreSocialUrl(raw) {
+          const trimmed = String(raw || '').trim();
+          if (!trimmed) return '';
+          const candidate = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed) ? trimmed : `https://${trimmed}`;
+          try {
+            const parsed = new URL(candidate);
+            if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+            return parsed.toString();
+          } catch {
+            return '';
+          }
+        }
+
+        function sanitizeStoreGmail(raw) {
+          const cleaned = String(raw || '').trim().replace(/^mailto:/i, '').replace(/[\s<>'"]/g, '');
+          if (!cleaned) return '';
+          return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned) ? cleaned.slice(0, 160) : '';
+        }
+
+        function normalizeStoreSocialLinks(raw, fallbackWa) {
+          const obj = raw && typeof raw === 'object' ? raw : {};
+          const waDigits = String(obj.whatsapp || '').replace(/[^\d]/g, '') || sanitizePhone(fallbackWa || state.whatsappNumber || DEFAULT_WHATSAPP_NUMBER);
+          return {
+            facebook: sanitizeStoreSocialUrl(obj.facebook),
+            instagram: sanitizeStoreSocialUrl(obj.instagram),
+            youtube: sanitizeStoreSocialUrl(obj.youtube),
+            gmail: sanitizeStoreGmail(obj.gmail),
+            whatsapp: waDigits,
+          };
+        }
+
+        function renderFooterSocialLinks() {
+          if (!els.footerSocialLinks) return;
+          const s = normalizeStoreSocialLinks(state.socialLinks, state.whatsappNumber);
+          const items = [
+            { key: 'youtube', label: 'YouTube', icon: 'fa-brands fa-youtube', href: s.youtube, external: true, title: s.youtube ? `YouTube: ${s.youtube}` : 'YouTube (Configure in Admin Settings)' },
+            { key: 'instagram', label: 'Instagram', icon: 'fa-brands fa-instagram', href: s.instagram, external: true, title: s.instagram ? `Instagram: ${s.instagram}` : 'Instagram (Configure in Admin Settings)' },
+            { key: 'facebook', label: 'Facebook', icon: 'fa-brands fa-facebook-f', href: s.facebook, external: true, title: s.facebook ? `Facebook: ${s.facebook}` : 'Facebook (Configure in Admin Settings)' },
+            { key: 'gmail', label: 'Gmail', icon: 'fa-solid fa-envelope', href: s.gmail ? `mailto:${s.gmail}` : '', external: false, title: s.gmail ? `Email: ${s.gmail}` : 'Gmail (Configure in Admin Settings)' },
+            { key: 'whatsapp', label: 'WhatsApp', icon: 'fa-brands fa-whatsapp', href: s.whatsapp ? `https://wa.me/${s.whatsapp}` : '', external: true, title: s.whatsapp ? `WhatsApp: +${s.whatsapp}` : 'WhatsApp (Configure in Admin Settings)' },
+          ];
+          els.footerSocialLinks.innerHTML = '';
+          items.forEach((item) => {
+            if (item.href) {
+              const a = document.createElement('a');
+              a.href = item.href;
+              if (item.external) {
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+              }
+              a.setAttribute('aria-label', item.label);
+              a.title = item.title;
+              a.className = 'w-8 h-8 rounded-full inline-flex items-center justify-center bg-white/15 hover:bg-gold-soft text-white hover:text-[#431067] border border-white/30 hover:border-gold-soft shadow-sm transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft';
+              a.innerHTML = `<i class="${item.icon} text-xs" aria-hidden="true"></i>`;
+              els.footerSocialLinks.appendChild(a);
+            } else {
+              const span = document.createElement('span');
+              span.setAttribute('aria-label', `${item.label} not configured`);
+              span.title = item.title;
+              span.className = 'w-8 h-8 rounded-full inline-flex items-center justify-center bg-white/5 text-white/45 border border-white/15 cursor-default';
+              span.innerHTML = `<i class="${item.icon} text-xs" aria-hidden="true"></i>`;
+              els.footerSocialLinks.appendChild(span);
+            }
+          });
+        }
+
         function refreshWhatsappFromStorage() {
           const savedPhone = localStorage.getItem(STORAGE_KEYS.WHATSAPP);
           state.whatsappNumber = sanitizePhone(savedPhone || DEFAULT_WHATSAPP_NUMBER);
-          if (els.footerWhatsappDisplay) {
-            els.footerWhatsappDisplay.textContent = `WhatsApp: +${state.whatsappNumber}`;
+          try {
+            const rawSocial = localStorage.getItem(STORAGE_KEYS.SOCIAL_LINKS);
+            const parsedSocial = rawSocial ? JSON.parse(rawSocial) : {};
+            state.socialLinks = normalizeStoreSocialLinks(parsedSocial, state.whatsappNumber);
+          } catch {
+            state.socialLinks = normalizeStoreSocialLinks({}, state.whatsappNumber);
           }
+          renderFooterSocialLinks();
         }
 
         function syncDefaultSelectedSizes() {
@@ -1649,77 +1828,144 @@
           return card;
         }
 
-        function renderSizeFilterGroup() {
+        function getFilteredCategoryProducts(filterOverride) {
+          const f = filterOverride || {
+            type: state.activeType,
+            subcategory: state.activeSubcategory,
+            skuFilter: state.skuFilter,
+            sizeFilter: state.sizeFilter,
+            inStockOnly: state.inStockOnly,
+          };
+          const targetType = f.type === 'blouse' ? 'blouse' : 'saree';
+          const typeCats = state.categories[targetType] || [];
+          const targetSubcat = f.subcategory && typeCats.includes(f.subcategory) ? f.subcategory : (typeCats[0] || '');
+          const categoryProducts = state.products.filter(
+            (p) => p.category === targetType && p.subcategory === targetSubcat
+          );
+          const query = state.searchQuery.trim().toLowerCase();
+          const filtered = categoryProducts.filter((product) => {
+            const activeSize =
+              targetType === 'blouse' && f.sizeFilter !== 'ALL'
+                ? f.sizeFilter
+                : state.selectedSizes[product.id] || product.sizes[0];
+            const pricing = getPricingInfo(product, activeSize);
+            const totalOut = Boolean(product.out_of_stock) || product.stock_quantity <= 0 || pricing.finalPrice <= 0;
+
+            if (f.skuFilter !== 'ALL' && product.sku.toUpperCase() !== f.skuFilter.toUpperCase()) {
+              return false;
+            }
+
+            if (targetType === 'blouse' && f.sizeFilter !== 'ALL') {
+              if (!product.sizes.includes(f.sizeFilter)) return false;
+              if (f.inStockOnly && (product.out_of_stock || getSizeStock(product, f.sizeFilter) <= 0)) return false;
+            } else if (f.inStockOnly && totalOut) {
+              return false;
+            }
+
+            if (query) {
+              const hay = `${product.title} ${product.fabric} ${product.sku}`.toLowerCase();
+              if (!hay.includes(query)) return false;
+            }
+            return true;
+          });
+          return { categoryProducts, filtered, targetType, targetSubcat };
+        }
+
+        function updateDrawerTypeUI(selectedType) {
+          const type = selectedType === 'blouse' ? 'blouse' : 'saree';
+          els.drawerTypeBtns.forEach((btn) => {
+            const val = btn.getAttribute('data-drawer-type');
+            const active = val === type;
+            btn.className = active
+              ? 'drawer-type-btn px-3 py-2 text-xs font-semibold rounded-lg border transition-colors bg-[#431067] text-white border-[#431067]'
+              : 'drawer-type-btn px-3 py-2 text-xs font-medium rounded-lg border transition-colors bg-white text-stone-700 border-stonewarm hover:border-[#431067]/50';
+          });
+        }
+
+        function renderSizeFilterGroup(targetType, targetSize) {
           if (!els.sizeFilterGroup) return;
-          if (state.activeType === 'saree') {
-            state.sizeFilter = 'ALL';
+          const activeType = targetType !== undefined ? targetType : state.draftFilters.type;
+          const activeSize = targetSize !== undefined ? targetSize : state.draftFilters.sizeFilter;
+
+          if (activeType === 'saree') {
+            state.draftFilters.sizeFilter = 'ALL';
             els.sizeFilterGroup.innerHTML = '';
             els.sizeFilterGroup.classList.add('hidden');
             return;
           }
           els.sizeFilterGroup.classList.remove('hidden');
           const options = ['ALL', 'S', 'M', 'L', 'XL', 'XXL'];
-
-          if (!options.includes(state.sizeFilter)) {
-            state.sizeFilter = 'ALL';
-          }
+          const cleanSize = options.includes(activeSize) ? activeSize : 'ALL';
+          state.draftFilters.sizeFilter = cleanSize;
 
           els.sizeFilterGroup.innerHTML = '';
           const labelSpan = document.createElement('span');
-          labelSpan.className = 'text-xs font-medium text-stone-500 mr-1';
-          labelSpan.textContent = 'Size:';
+          labelSpan.className = 'block text-xs font-semibold uppercase tracking-[0.14em] text-[#431067]';
+          labelSpan.textContent = 'Blouse Size';
           els.sizeFilterGroup.appendChild(labelSpan);
 
+          const wrap = document.createElement('div');
+          wrap.className = 'flex items-center gap-2 flex-wrap';
+
           options.forEach((opt) => {
-            const active = state.sizeFilter === opt;
+            const active = cleanSize === opt;
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.textContent = opt === 'ALL' ? 'All' : opt;
             btn.className = active
-              ? 'px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 bg-[#431067] text-white border-[#431067]'
-              : 'px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 bg-ivory text-stone-700 border-stonewarm hover:border-[#431067]/50';
+              ? 'px-3.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 bg-[#431067] text-white border-[#431067]'
+              : 'px-3.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 bg-white text-stone-700 border-stonewarm hover:border-[#431067]/50';
             btn.addEventListener('click', () => {
-              state.sizeFilter = opt;
-              if (opt !== 'ALL') {
-                state.products.forEach((p) => {
-                  if (p.sizes.includes(opt)) state.selectedSizes[p.id] = opt;
-                });
-              }
-              renderSizeFilterGroup();
-              renderCategoryPage();
+              state.draftFilters.sizeFilter = opt;
+              renderSizeFilterGroup(state.draftFilters.type, opt);
+              updateDrawerPreview();
             });
-            els.sizeFilterGroup.appendChild(btn);
+            wrap.appendChild(btn);
           });
+          els.sizeFilterGroup.appendChild(wrap);
         }
 
-        function renderSiblingCategories() {
+        function renderSiblingCategories(targetType, targetSubcat) {
           if (!els.siblingCategoriesList || !els.siblingCategoriesHeading) return;
-          const typeCats = state.categories[state.activeType] || [];
-          const typeLabel = state.activeType === 'saree' ? 'Saree' : 'Blouse';
-          els.siblingCategoriesHeading.textContent = `All ${typeLabel} Categories`;
+          const activeType = targetType || state.draftFilters.type || state.activeType;
+          const typeCats = state.categories[activeType] || [];
+          const activeSubcat = targetSubcat && typeCats.includes(targetSubcat) ? targetSubcat : (typeCats[0] || '');
+          const typeLabel = activeType === 'saree' ? 'Saree' : 'Blouse';
+          els.siblingCategoriesHeading.textContent = `${typeLabel} Categories`;
           els.siblingCategoriesList.innerHTML = '';
 
           typeCats.forEach((catName) => {
             const count = state.products.filter(
-              (p) => p.category === state.activeType && p.subcategory === catName
+              (p) => p.category === activeType && p.subcategory === catName
             ).length;
-            const active = catName === state.activeSubcategory;
+            const active = catName === activeSubcat;
 
-            const link = document.createElement('a');
-            link.href = `products.html?type=${encodeURIComponent(state.activeType)}&category=${encodeURIComponent(catName)}`;
-            link.className = active
-              ? 'inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-full bg-[#431067] text-white border border-[#431067] shadow-sm transition-colors whitespace-nowrap'
-              : 'inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-full bg-white text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors whitespace-nowrap';
-            link.innerHTML = `<span>${escapeHtml(catName)}</span><span class="text-[10px] font-bold tabular-nums ${
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = active
+              ? 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-full bg-[#431067] text-white border border-[#431067] shadow-sm transition-colors whitespace-nowrap'
+              : 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full bg-white text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors whitespace-nowrap';
+            btn.innerHTML = `<span>${escapeHtml(catName)}</span><span class="text-[10px] font-bold tabular-nums ${
               active ? 'text-gold-soft' : 'text-[#431067]'
             }">(${count})</span>`;
-            els.siblingCategoriesList.appendChild(link);
+            btn.addEventListener('click', () => {
+              state.draftFilters.type = activeType;
+              state.draftFilters.subcategory = catName;
+              state.draftFilters.skuFilter = 'ALL';
+              renderSiblingCategories(activeType, catName);
+              const draftCatProducts = state.products.filter(
+                (p) => p.category === activeType && p.subcategory === catName
+              );
+              populateSkuDropdown(draftCatProducts, 'ALL');
+              updateDrawerPreview();
+            });
+            els.siblingCategoriesList.appendChild(btn);
           });
         }
 
-        function populateSkuDropdown(categoryProducts) {
+        function populateSkuDropdown(categoryProducts, selectedSku) {
           if (!els.skuFilterSelect) return;
-          const prevSku = state.skuFilter || 'ALL';
+          const prevSku = selectedSku !== undefined ? selectedSku : (state.draftFilters.skuFilter || 'ALL');
           els.skuFilterSelect.innerHTML = '';
           const allOpt = document.createElement('option');
           allOpt.value = 'ALL';
@@ -1740,8 +1986,169 @@
             });
 
           const hasPrev = Array.from(els.skuFilterSelect.options).some((o) => o.value === prevSku);
-          state.skuFilter = hasPrev ? prevSku : 'ALL';
-          els.skuFilterSelect.value = state.skuFilter;
+          const resolvedSku = hasPrev ? prevSku : 'ALL';
+          state.draftFilters.skuFilter = resolvedSku;
+          els.skuFilterSelect.value = resolvedSku;
+        }
+
+        function updateDrawerPreview() {
+          const { filtered } = getFilteredCategoryProducts(state.draftFilters);
+          const matches = filtered.length;
+          if (els.filterDrawerSubtitle) {
+            els.filterDrawerSubtitle.textContent = `${matches} ${matches === 1 ? 'matching piece' : 'matching pieces'}`;
+          }
+          if (els.applyFiltersCount) {
+            els.applyFiltersCount.textContent = `(${matches})`;
+          }
+        }
+
+        function syncDrawerControlsFromState() {
+          state.draftFilters = {
+            type: state.activeType,
+            subcategory: state.activeSubcategory,
+            skuFilter: state.skuFilter,
+            sizeFilter: state.sizeFilter,
+            inStockOnly: state.inStockOnly,
+          };
+          updateDrawerTypeUI(state.draftFilters.type);
+          renderSiblingCategories(state.draftFilters.type, state.draftFilters.subcategory);
+          const catProducts = state.products.filter(
+            (p) => p.category === state.draftFilters.type && p.subcategory === state.draftFilters.subcategory
+          );
+          populateSkuDropdown(catProducts, state.draftFilters.skuFilter);
+          renderSizeFilterGroup(state.draftFilters.type, state.draftFilters.sizeFilter);
+          if (els.inStockToggle) {
+            els.inStockToggle.checked = Boolean(state.draftFilters.inStockOnly);
+          }
+          updateDrawerPreview();
+        }
+
+        function updateActiveFiltersUI() {
+          const count =
+            (state.skuFilter !== 'ALL' ? 1 : 0) +
+            (state.activeType === 'blouse' && state.sizeFilter !== 'ALL' ? 1 : 0) +
+            (state.inStockOnly ? 1 : 0);
+
+          if (els.activeFilterBadge) {
+            if (count > 0) {
+              els.activeFilterBadge.textContent = String(count);
+              els.activeFilterBadge.classList.remove('hidden');
+            } else {
+              els.activeFilterBadge.classList.add('hidden');
+            }
+          }
+
+          if (!els.activeFiltersStrip) return;
+          const chips = [];
+          if (state.skuFilter !== 'ALL') {
+            chips.push({ key: 'sku', label: `SKU: ${state.skuFilter}` });
+          }
+          if (state.activeType === 'blouse' && state.sizeFilter !== 'ALL') {
+            chips.push({ key: 'size', label: `Size: ${state.sizeFilter}` });
+          }
+          if (state.inStockOnly) {
+            chips.push({ key: 'inStock', label: 'In Stock Only' });
+          }
+
+          if (chips.length === 0) {
+            els.activeFiltersStrip.innerHTML = '';
+            els.activeFiltersStrip.classList.add('hidden');
+            els.activeFiltersStrip.classList.remove('flex');
+            return;
+          }
+
+          els.activeFiltersStrip.innerHTML = '';
+          chips.forEach((chip) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className =
+              'inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-[#431067] bg-sand hover:bg-stonewarm/60 border border-stonewarm rounded-full transition-colors';
+            btn.innerHTML = `<span>${escapeHtml(chip.label)}</span><i class="fa-solid fa-xmark text-[10px]" aria-hidden="true"></i>`;
+            btn.addEventListener('click', () => {
+              if (chip.key === 'sku') state.skuFilter = 'ALL';
+              if (chip.key === 'size') state.sizeFilter = 'ALL';
+              if (chip.key === 'inStock') state.inStockOnly = false;
+              renderCategoryPage();
+            });
+            els.activeFiltersStrip.appendChild(btn);
+          });
+
+          const clearBtn = document.createElement('button');
+          clearBtn.type = 'button';
+          clearBtn.className = 'text-[11px] font-semibold text-[#431067] hover:underline underline-offset-4 px-1.5 py-0.5 ml-auto';
+          clearBtn.textContent = 'Clear all';
+          clearBtn.addEventListener('click', () => {
+            if (els.resetFiltersBtn) els.resetFiltersBtn.click();
+          });
+          els.activeFiltersStrip.appendChild(clearBtn);
+
+          els.activeFiltersStrip.classList.remove('hidden');
+          els.activeFiltersStrip.classList.add('flex');
+        }
+
+        let filterCloseTimer = null;
+        function openFilterDrawer() {
+          if (!els.filterDrawer || !els.filterDrawerPanel) return;
+          if (filterCloseTimer) {
+            clearTimeout(filterCloseTimer);
+            filterCloseTimer = null;
+          }
+          syncDrawerControlsFromState();
+          state.isFilterDrawerOpen = true;
+          els.filterDrawer.classList.remove('hidden');
+          els.filterDrawer.classList.add('flex');
+          if (els.openFilterBtn) els.openFilterBtn.setAttribute('aria-expanded', 'true');
+          document.body.style.overflow = 'hidden';
+          requestAnimationFrame(() => {
+            els.filterDrawerPanel.classList.remove('-translate-x-full');
+            els.filterDrawerPanel.classList.add('translate-x-0');
+          });
+          if (els.closeFilterBtn) els.closeFilterBtn.focus();
+        }
+
+        function closeFilterDrawer() {
+          if (!els.filterDrawer || !els.filterDrawerPanel) return;
+          state.isFilterDrawerOpen = false;
+          els.filterDrawerPanel.classList.remove('translate-x-0');
+          els.filterDrawerPanel.classList.add('-translate-x-full');
+          if (els.openFilterBtn) els.openFilterBtn.setAttribute('aria-expanded', 'false');
+          document.body.style.overflow = '';
+          filterCloseTimer = setTimeout(() => {
+            els.filterDrawer.classList.add('hidden');
+            els.filterDrawer.classList.remove('flex');
+          }, 200);
+          if (els.openFilterBtn) els.openFilterBtn.focus();
+        }
+
+        function applyDraftFilters() {
+          const nextType = state.draftFilters.type === 'blouse' ? 'blouse' : 'saree';
+          const typeCats = state.categories[nextType] || [];
+          const nextSubcat =
+            state.draftFilters.subcategory && typeCats.includes(state.draftFilters.subcategory)
+              ? state.draftFilters.subcategory
+              : (typeCats[0] || '');
+
+          state.activeType = nextType;
+          state.activeSubcategory = nextSubcat;
+          state.skuFilter = state.draftFilters.skuFilter || 'ALL';
+          state.sizeFilter = nextType === 'saree' ? 'ALL' : (state.draftFilters.sizeFilter || 'ALL');
+          state.inStockOnly = Boolean(state.draftFilters.inStockOnly);
+
+          if (state.sizeFilter !== 'ALL') {
+            state.products.forEach((p) => {
+              if (p.sizes.includes(state.sizeFilter)) {
+                state.selectedSizes[p.id] = state.sizeFilter;
+              }
+            });
+          }
+
+          try {
+            const nextUrl = `products.html?type=${encodeURIComponent(state.activeType)}&category=${encodeURIComponent(state.activeSubcategory)}`;
+            window.history.replaceState(null, '', nextUrl);
+          } catch (_) {}
+
+          renderCategoryPage();
+          closeFilterDrawer();
         }
 
         function renderCategoryPage() {
@@ -1749,64 +2156,48 @@
           if (!state.activeSubcategory || !typeCats.includes(state.activeSubcategory)) {
             state.activeSubcategory = typeCats[0] || '';
           }
+          if (state.activeType === 'saree') {
+            state.sizeFilter = 'ALL';
+          }
 
           const typeLabel = state.activeType === 'saree' ? 'Sarees' : 'Blouses';
           document.title = `${state.activeSubcategory} · ${typeLabel} — Neydhal Clothing`;
 
-          els.breadcrumbTypeLink.textContent = typeLabel;
-          els.breadcrumbTypeLink.href = `index.html?type=${encodeURIComponent(state.activeType)}`;
-          els.breadcrumbCategoryName.textContent = state.activeSubcategory;
-          els.categoryPageEyebrow.textContent = `${typeLabel} Collection`;
-          els.categoryPageTitle.textContent = state.activeSubcategory;
+          if (els.breadcrumbTypeLink) {
+            els.breadcrumbTypeLink.textContent = typeLabel;
+            els.breadcrumbTypeLink.href = `index.html?type=${encodeURIComponent(state.activeType)}`;
+          }
+          if (els.breadcrumbCategoryName) {
+            els.breadcrumbCategoryName.textContent = state.activeSubcategory;
+          }
+          if (els.categoryPageEyebrow) {
+            els.categoryPageEyebrow.textContent = `${typeLabel} Collection`;
+          }
+          if (els.categoryPageTitle) {
+            els.categoryPageTitle.textContent = state.activeSubcategory;
+          }
 
-          renderSiblingCategories();
-          renderSizeFilterGroup();
-
-          const categoryProducts = state.products.filter(
-            (p) => p.category === state.activeType && p.subcategory === state.activeSubcategory
-          );
-          populateSkuDropdown(categoryProducts);
-
-          const query = state.searchQuery.trim().toLowerCase();
-          const filtered = categoryProducts.filter((product) => {
-            const activeSize =
-              state.sizeFilter !== 'ALL' ? state.sizeFilter : state.selectedSizes[product.id] || product.sizes[0];
-            const pricing = getPricingInfo(product, activeSize);
-            const totalOut = Boolean(product.out_of_stock) || product.stock_quantity <= 0 || pricing.finalPrice <= 0;
-
-            if (state.skuFilter !== 'ALL' && product.sku.toUpperCase() !== state.skuFilter.toUpperCase()) {
-              return false;
-            }
-
-            if (state.sizeFilter !== 'ALL') {
-              if (!product.sizes.includes(state.sizeFilter)) return false;
-              if (state.inStockOnly && (product.out_of_stock || getSizeStock(product, state.sizeFilter) <= 0)) return false;
-            } else if (state.inStockOnly && totalOut) {
-              return false;
-            }
-
-            if (query) {
-              const hay = `${product.title} ${product.fabric} ${product.sku}`.toLowerCase();
-              if (!hay.includes(query)) return false;
-            }
-            return true;
-          });
+          const { categoryProducts, filtered } = getFilteredCategoryProducts();
+          updateActiveFiltersUI();
 
           els.categoryItemCount.textContent = `${filtered.length} of ${categoryProducts.length} ${
             categoryProducts.length === 1 ? 'piece' : 'pieces'
           }`;
-          els.categoryPageSubtitle.textContent =
-            categoryProducts.length > 0
-              ? `Browse ${categoryProducts.length} curated ${
-                  categoryProducts.length === 1 ? 'piece' : 'pieces'
-                } under ${state.activeSubcategory} with live availability.`
-              : `No products have been added under ${state.activeSubcategory} yet.`;
+          if (els.categoryPageSubtitle) {
+            els.categoryPageSubtitle.textContent =
+              categoryProducts.length > 0
+                ? `Browse ${categoryProducts.length} curated ${
+                    categoryProducts.length === 1 ? 'piece' : 'pieces'
+                  } under ${state.activeSubcategory} with live availability.`
+                : `No products have been added under ${state.activeSubcategory} yet.`;
+          }
 
           els.productGrid.innerHTML = '';
 
           if (filtered.length === 0) {
             els.productGrid.classList.add('hidden');
             els.emptyState.classList.remove('hidden');
+            const query = state.searchQuery.trim();
             const hasActiveFilter = query || state.skuFilter !== 'ALL' || state.sizeFilter !== 'ALL' || state.inStockOnly;
             if (hasActiveFilter && categoryProducts.length > 0) {
               els.emptyStateTitle.textContent = `No matching items in ${state.activeSubcategory}`;
@@ -1819,6 +2210,7 @@
                 'Add products to this category from the Admin Panel and they will appear here immediately.';
               els.resetFiltersBtn.classList.add('hidden');
             }
+            window.dispatchEvent(new Event('resize'));
             return;
           }
 
@@ -1828,6 +2220,7 @@
           const fragment = document.createDocumentFragment();
           filtered.forEach((product) => fragment.appendChild(createProductCard(product)));
           els.productGrid.appendChild(fragment);
+          window.dispatchEvent(new Event('resize'));
         }
 
         function renderBagUI() {
@@ -2029,12 +2422,17 @@
                     boot.settings && boot.settings.whatsappNumber
                       ? sanitizePhone(boot.settings.whatsappNumber)
                       : state.whatsappNumber;
+                  const nextSocialLinks = normalizeStoreSocialLinks(
+                    (boot.settings && boot.settings.socialLinks) || state.socialLinks,
+                    nextWhatsapp
+                  );
 
                   const sig = JSON.stringify({
                     products: nextProducts,
                     categories: nextCategories,
                     notices: nextNotices,
                     whatsapp: nextWhatsapp,
+                    socialLinks: nextSocialLinks,
                   });
 
                   if (sig !== state.lastBootstrapSignature || !state.hasInitialRender) {
@@ -2042,18 +2440,18 @@
                     state.products = nextProducts;
                     state.categories = nextCategories;
                     state.whatsappNumber = nextWhatsapp;
+                    state.socialLinks = nextSocialLinks;
 
                     saveLocalProducts(state.products);
                     saveLocalCategories(state.categories);
                     try {
                       localStorage.setItem(STORAGE_KEYS.NOTICES, JSON.stringify(nextNotices));
                       localStorage.setItem(STORAGE_KEYS.WHATSAPP, state.whatsappNumber);
+                      localStorage.setItem(STORAGE_KEYS.SOCIAL_LINKS, JSON.stringify(state.socialLinks));
                     } catch (_) {}
 
                     renderNoticeBoard(nextNotices);
-                    if (els.footerWhatsappDisplay) {
-                      els.footerWhatsappDisplay.textContent = `WhatsApp: +${state.whatsappNumber}`;
-                    }
+                    renderFooterSocialLinks();
                     renderCatalogAndBag();
                   }
                   return;
@@ -2103,6 +2501,7 @@
               els.clearSearchBtn.classList.add('hidden');
             }
             renderCategoryPage();
+            if (state.isFilterDrawerOpen) updateDrawerPreview();
           });
 
           els.clearSearchBtn.addEventListener('click', () => {
@@ -2110,18 +2509,77 @@
             els.searchInput.value = '';
             els.clearSearchBtn.classList.add('hidden');
             renderCategoryPage();
+            if (state.isFilterDrawerOpen) updateDrawerPreview();
             els.searchInput.focus();
           });
 
-          els.skuFilterSelect.addEventListener('change', (e) => {
-            state.skuFilter = e.target.value || 'ALL';
-            renderCategoryPage();
+          if (els.openFilterBtn) {
+            els.openFilterBtn.addEventListener('click', openFilterDrawer);
+          }
+          if (els.closeFilterBtn) {
+            els.closeFilterBtn.addEventListener('click', closeFilterDrawer);
+          }
+          if (els.filterDrawer) {
+            els.filterDrawer.addEventListener('click', (e) => {
+              if (e.target === els.filterDrawer) closeFilterDrawer();
+            });
+          }
+
+          els.drawerTypeBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const nextType = btn.getAttribute('data-drawer-type') === 'blouse' ? 'blouse' : 'saree';
+              const typeCats = state.categories[nextType] || [];
+              const nextSubcat = nextType === state.activeType && typeCats.includes(state.activeSubcategory)
+                ? state.activeSubcategory
+                : (typeCats[0] || '');
+              state.draftFilters.type = nextType;
+              state.draftFilters.subcategory = nextSubcat;
+              state.draftFilters.skuFilter = 'ALL';
+              if (nextType === 'saree') state.draftFilters.sizeFilter = 'ALL';
+
+              updateDrawerTypeUI(nextType);
+              renderSiblingCategories(nextType, nextSubcat);
+              const draftProducts = state.products.filter(
+                (p) => p.category === nextType && p.subcategory === nextSubcat
+              );
+              populateSkuDropdown(draftProducts, 'ALL');
+              renderSizeFilterGroup(nextType, state.draftFilters.sizeFilter);
+              updateDrawerPreview();
+            });
           });
 
-          els.inStockToggle.addEventListener('change', (e) => {
-            state.inStockOnly = Boolean(e.target.checked);
-            renderCategoryPage();
-          });
+          if (els.skuFilterSelect) {
+            els.skuFilterSelect.addEventListener('change', (e) => {
+              state.draftFilters.skuFilter = e.target.value || 'ALL';
+              updateDrawerPreview();
+            });
+          }
+
+          if (els.inStockToggle) {
+            els.inStockToggle.addEventListener('change', (e) => {
+              state.draftFilters.inStockOnly = Boolean(e.target.checked);
+              updateDrawerPreview();
+            });
+          }
+
+          if (els.drawerResetFiltersBtn) {
+            els.drawerResetFiltersBtn.addEventListener('click', () => {
+              state.draftFilters.skuFilter = 'ALL';
+              state.draftFilters.sizeFilter = 'ALL';
+              state.draftFilters.inStockOnly = false;
+              const draftProducts = state.products.filter(
+                (p) => p.category === state.draftFilters.type && p.subcategory === state.draftFilters.subcategory
+              );
+              populateSkuDropdown(draftProducts, 'ALL');
+              renderSizeFilterGroup(state.draftFilters.type, 'ALL');
+              if (els.inStockToggle) els.inStockToggle.checked = false;
+              updateDrawerPreview();
+            });
+          }
+
+          if (els.applyFiltersBtn) {
+            els.applyFiltersBtn.addEventListener('click', applyDraftFilters);
+          }
 
           els.resetFiltersBtn.addEventListener('click', () => {
             state.searchQuery = '';
@@ -2130,7 +2588,7 @@
             state.inStockOnly = false;
             els.searchInput.value = '';
             els.clearSearchBtn.classList.add('hidden');
-            els.inStockToggle.checked = false;
+            if (els.inStockToggle) els.inStockToggle.checked = false;
             renderCategoryPage();
           });
 
@@ -2140,8 +2598,12 @@
             if (e.target === els.bagDrawer) closeBagDrawer();
           });
           document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && !els.bagDrawer.classList.contains('hidden')) {
-              closeBagDrawer();
+            if (e.key === 'Escape') {
+              if (state.isFilterDrawerOpen) {
+                closeFilterDrawer();
+              } else if (!els.bagDrawer.classList.contains('hidden')) {
+                closeBagDrawer();
+              }
             }
           });
           els.clearBagBtn.addEventListener('click', () => {
@@ -2173,6 +2635,7 @@
               e.key === STORAGE_KEYS.PRODUCTS ||
               e.key === STORAGE_KEYS.CATEGORIES ||
               e.key === STORAGE_KEYS.WHATSAPP ||
+              e.key === STORAGE_KEYS.SOCIAL_LINKS ||
               e.key === STORAGE_KEYS.SB_URL ||
               e.key === STORAGE_KEYS.SB_KEY
             ) {
@@ -2213,9 +2676,14 @@
             });
           });
           const floatingTopBtn = document.getElementById('floating-back-to-top-btn');
+          const footerEl = document.querySelector('footer');
           const updateFloatingTopBtn = () => {
             if (!floatingTopBtn) return;
-            if (window.scrollY > 220) {
+            const scrolledEnough = window.scrollY > 220;
+            const footerVisible = footerEl
+              ? footerEl.getBoundingClientRect().top <= window.innerHeight - 16
+              : false;
+            if (scrolledEnough && !footerVisible) {
               floatingTopBtn.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
               floatingTopBtn.classList.add('opacity-100', 'translate-y-0');
             } else {
@@ -2224,6 +2692,7 @@
             }
           };
           window.addEventListener('scroll', updateFloatingTopBtn, { passive: true });
+          window.addEventListener('resize', updateFloatingTopBtn, { passive: true });
           updateFloatingTopBtn();
         }
 

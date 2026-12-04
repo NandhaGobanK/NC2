@@ -114,12 +114,16 @@ create table if not exists public.store_settings (
   upi_details text not null default '',
   delivery_default_price integer not null default 0 check (delivery_default_price >= 0),
   delivery_state_prices jsonb not null default '{}'::jsonb,
+  social_links jsonb not null default '{}'::jsonb,
   order_deletion_locked boolean not null default true,
   reset_passcode_hash text null,
   reset_passcode_salt text null,
   reset_passcode_updated_at timestamptz null,
   updated_at timestamptz not null default now()
 );
+
+alter table public.store_settings
+  add column if not exists social_links jsonb not null default '{}'::jsonb;
 
 -- 7. ADMIN USERS (Server-Verified Scrypt Credentials)
 create table if not exists public.admin_users (
@@ -375,7 +379,7 @@ on conflict (id) do nothing;
 -- Seed Default Store Settings
 insert into public.store_settings (
   id, whatsapp_number, payee_name, upi_id, upi_details,
-  delivery_default_price, delivery_state_prices, order_deletion_locked
+  delivery_default_price, delivery_state_prices, social_links, order_deletion_locked
 ) values (
   'default',
   '919876543210',
@@ -383,6 +387,7 @@ insert into public.store_settings (
   'neydhalclothing@upi',
   '',
   0,
+  '{}'::jsonb,
   '{}'::jsonb,
   true
 )

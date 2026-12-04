@@ -271,8 +271,12 @@
     return data;
   }
 
-  async function handleAdminNavClick(e) {
-    e.preventDefault();
+  let gateOpening = false;
+
+  async function openAdminAuthGate() {
+    if (gateOpening) return;
+    if (modalRoot && !modalRoot.classList.contains('hidden')) return;
+    gateOpening = true;
     try {
       const res = await fetch(AUTH_ENDPOINTS.status, { credentials: 'same-origin' });
       const status = await res.json();
@@ -285,6 +289,96 @@
       root.classList.remove('hidden');
     } catch (_) {
       window.location.href = 'admin.html';
+    } finally {
+      gateOpening = false;
+    }
+  }
+
+  function handleAdminNavClick(e) {
+    e.preventDefault();
+    openAdminAuthGate();
+  }
+
+  function initAdminShortcuts() {
+    // 1. Keyboard shortcuts: Alt+Shift+A, Ctrl+Alt+A, or Ctrl/Cmd+Shift+A
+    document.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      const key = (e.key || '').toLowerCase();
+      if (key !== 'a') return;
+      const isAltShift = e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey;
+      const isCtrlAlt = e.ctrlKey && e.altKey && !e.shiftKey && !e.metaKey;
+      const isModShift = (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey;
+      if (isAltShift || isCtrlAlt || isModShift) {
+        e.preventDefault();
+        openAdminAuthGate();
+      }
+    });
+
+    // 2. Discreet footer brand tap (5 quick clicks/taps) & long-press (1.5s) shortcut for desktop & mobile
+    const footerBrand = document.querySelector('footer > div > div:first-child');
+    if (footerBrand) {
+      let tapCount = 0;
+      let tapResetTimer = null;
+      let holdTimer = null;
+      let startX = 0;
+      let startY = 0;
+      let triggeredByHold = false;
+
+      footerBrand.addEventListener('click', () => {
+        if (triggeredByHold) {
+          triggeredByHold = false;
+          return;
+        }
+        tapCount += 1;
+        clearTimeout(tapResetTimer);
+        if (tapCount >= 5) {
+          tapCount = 0;
+          openAdminAuthGate();
+          return;
+        }
+        tapResetTimer = setTimeout(() => {
+          tapCount = 0;
+        }, 2500);
+      });
+
+      footerBrand.addEventListener('pointerdown', (e) => {
+        if (e.button && e.button !== 0) return;
+        triggeredByHold = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        clearTimeout(holdTimer);
+        holdTimer = setTimeout(() => {
+          triggeredByHold = true;
+          tapCount = 0;
+          openAdminAuthGate();
+        }, 1500);
+      });
+
+      const cancelHold = () => {
+        clearTimeout(holdTimer);
+      };
+
+      footerBrand.addEventListener('pointermove', (e) => {
+        if (!holdTimer) return;
+        if (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10) {
+          cancelHold();
+        }
+      });
+      footerBrand.addEventListener('pointerup', cancelHold);
+      footerBrand.addEventListener('pointerleave', cancelHold);
+      footerBrand.addEventListener('pointercancel', cancelHold);
+    }
+
+    // 3. URL shortcut: ?admin=1 / ?admin=login or #admin-login / #admin
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const adminParam = (params.get('admin') || '').toLowerCase();
+      const hash = (window.location.hash || '').toLowerCase();
+      if (adminParam === '1' || adminParam === 'true' || adminParam === 'login' || hash === '#admin-login' || hash === '#admin') {
+        openAdminAuthGate();
+      }
+    } catch (_) {
+      // Ignore malformed URLs
     }
   }
 
@@ -292,6 +386,7 @@
     document.querySelectorAll('a[href="admin.html"]').forEach((link) => {
       link.addEventListener('click', handleAdminNavClick);
     });
+    initAdminShortcuts();
   }
 
   if (document.readyState === 'loading') {

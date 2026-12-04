@@ -147,12 +147,6 @@
           >
             Collection
           </a>
-          <a
-            href="collection.html#sizing"
-            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
-          >
-            Size Guide
-          </a>
         </nav>
 
         <!-- Zone 3: Shopping Bag -->
@@ -261,6 +255,74 @@
           </div>
         </div>
 
+        <!-- Blouse Size Guide Section (Blouses Only) -->
+        <section id="sizing" class="hidden pt-8 border-t border-stonewarm">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start bg-sand/40 border border-stonewarm rounded-2xl p-5 sm:p-8">
+            <div class="lg:col-span-4 space-y-3">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#431067] mb-1.5">Measurement Reference</p>
+                <h2 class="font-display text-2xl font-semibold text-stone-900">Blouse Size Guide</h2>
+                <p class="mt-2.5 text-sm text-stone-600 leading-relaxed">
+                  For blouses, measure snugly around the fullest part of your bust. Every piece carries 2 inches of releasable side seam margin.
+                </p>
+              </div>
+            </div>
+
+            <div class="lg:col-span-8 bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr class="border-b border-stonewarm bg-ivory text-xs uppercase tracking-wider text-stone-600">
+                      <th class="py-3 px-4 font-semibold">Blouse Size</th>
+                      <th class="py-3 px-4 font-semibold">Bust (in)</th>
+                      <th class="py-3 px-4 font-semibold">Underbust Waist (in)</th>
+                      <th class="py-3 px-4 font-semibold">Blouse Length (in)</th>
+                      <th class="py-3 px-4 font-semibold">Sleeve Length (in)</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-stonewarm/70 tabular-nums text-stone-700">
+                    <tr>
+                      <td class="py-3 px-4 font-semibold text-[#431067]">S (34)</td>
+                      <td class="py-3 px-4">34.0"</td>
+                      <td class="py-3 px-4">28.0"</td>
+                      <td class="py-3 px-4">14.0"</td>
+                      <td class="py-3 px-4">9.5"</td>
+                    </tr>
+                    <tr>
+                      <td class="py-3 px-4 font-semibold text-[#431067]">M (36)</td>
+                      <td class="py-3 px-4">36.0"</td>
+                      <td class="py-3 px-4">30.0"</td>
+                      <td class="py-3 px-4">14.5"</td>
+                      <td class="py-3 px-4">10.0"</td>
+                    </tr>
+                    <tr>
+                      <td class="py-3 px-4 font-semibold text-[#431067]">L (38)</td>
+                      <td class="py-3 px-4">38.0"</td>
+                      <td class="py-3 px-4">32.0"</td>
+                      <td class="py-3 px-4">15.0"</td>
+                      <td class="py-3 px-4">10.5"</td>
+                    </tr>
+                    <tr>
+                      <td class="py-3 px-4 font-semibold text-[#431067]">XL (40)</td>
+                      <td class="py-3 px-4">40.0"</td>
+                      <td class="py-3 px-4">34.0"</td>
+                      <td class="py-3 px-4">15.5"</td>
+                      <td class="py-3 px-4">11.0"</td>
+                    </tr>
+                    <tr>
+                      <td class="py-3 px-4 font-semibold text-[#431067]">XXL (42)</td>
+                      <td class="py-3 px-4">42.0"</td>
+                      <td class="py-3 px-4">36.0"</td>
+                      <td class="py-3 px-4">16.0"</td>
+                      <td class="py-3 px-4">11.0"</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- Related Items in Same Collection -->
         <section id="related-products-section" class="hidden space-y-5 pt-6 border-t border-stonewarm">
           <div class="flex items-baseline justify-between gap-4">
@@ -296,17 +358,8 @@
             <span class="font-display text-lg font-semibold text-white">Neydhal Clothing</span>
           </div>
         </div>
-        <div class="flex flex-wrap items-center justify-center gap-5 text-xs text-ivory/85">
-          <a href="index.html" class="hover:text-white transition-colors">Categories</a>
-          <a href="collection.html" class="hover:text-white transition-colors">Collection</a>
-          <a href="collection.html#sizing" class="hover:text-white transition-colors">Size Guide</a>
-          <span id="footer-whatsapp-display" class="tabular-nums">WhatsApp Concierge Active</span>
-          <a
-            href="admin.html"
-            class="text-gold-soft hover:text-white underline underline-offset-4 transition-colors"
-          >
-            Admin Inventory
-          </a>
+        <div class="flex flex-wrap items-center justify-center gap-4 sm:gap-5 text-xs text-ivory/85">
+          <div id="footer-social-links" class="flex items-center gap-2.5" aria-label="Social Media &amp; Contact Handles"></div>
           <button
             type="button"
             aria-label="Scroll back to top"
@@ -424,6 +477,7 @@
           BAG: 'ananta_couture_bag_v1',
           PENDING_CHECKOUT: 'ananta_couture_pending_checkout_v1',
           WHATSAPP: 'ananta_couture_whatsapp_v1',
+          SOCIAL_LINKS: 'ananta_couture_social_links_v1',
           SB_URL: 'ananta_couture_sb_url_v1',
           SB_KEY: 'ananta_couture_sb_key_v1',
         };
@@ -643,6 +697,13 @@
           selectedQty: 1,
           returnUrl: '',
           whatsappNumber: DEFAULT_WHATSAPP_NUMBER,
+          socialLinks: {
+            facebook: '',
+            instagram: '',
+            youtube: '',
+            gmail: '',
+            whatsapp: DEFAULT_WHATSAPP_NUMBER,
+          },
           supabaseClient: null,
           isSupabaseActive: false,
           hasInitialRender: false,
@@ -660,11 +721,12 @@
           backNavigationBtn: document.getElementById('back-navigation-btn'),
           productDetailContainer: document.getElementById('product-detail-container'),
           productNotFound: document.getElementById('product-not-found'),
+          sizeGuideSection: document.getElementById('sizing'),
           relatedProductsSection: document.getElementById('related-products-section'),
           relatedSectionTitle: document.getElementById('related-section-title'),
           relatedViewAllLink: document.getElementById('related-view-all-link'),
           relatedProductsGrid: document.getElementById('related-products-grid'),
-          footerWhatsappDisplay: document.getElementById('footer-whatsapp-display'),
+          footerSocialLinks: document.getElementById('footer-social-links'),
           openBagBtn: document.getElementById('open-bag-btn'),
           headerBagCount: document.getElementById('header-bag-count'),
           bagDrawer: document.getElementById('bag-drawer'),
@@ -1008,12 +1070,83 @@
           els.noticeMarqueeTrack.appendChild(buildGroup(true));
         }
 
+        function sanitizeStoreSocialUrl(raw) {
+          const trimmed = String(raw || '').trim();
+          if (!trimmed) return '';
+          const candidate = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed) ? trimmed : `https://${trimmed}`;
+          try {
+            const parsed = new URL(candidate);
+            if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+            return parsed.toString();
+          } catch {
+            return '';
+          }
+        }
+
+        function sanitizeStoreGmail(raw) {
+          const cleaned = String(raw || '').trim().replace(/^mailto:/i, '').replace(/[\s<>'"]/g, '');
+          if (!cleaned) return '';
+          return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned) ? cleaned.slice(0, 160) : '';
+        }
+
+        function normalizeStoreSocialLinks(raw, fallbackWa) {
+          const obj = raw && typeof raw === 'object' ? raw : {};
+          const waDigits = String(obj.whatsapp || '').replace(/[^\d]/g, '') || sanitizePhone(fallbackWa || state.whatsappNumber || DEFAULT_WHATSAPP_NUMBER);
+          return {
+            facebook: sanitizeStoreSocialUrl(obj.facebook),
+            instagram: sanitizeStoreSocialUrl(obj.instagram),
+            youtube: sanitizeStoreSocialUrl(obj.youtube),
+            gmail: sanitizeStoreGmail(obj.gmail),
+            whatsapp: waDigits,
+          };
+        }
+
+        function renderFooterSocialLinks() {
+          if (!els.footerSocialLinks) return;
+          const s = normalizeStoreSocialLinks(state.socialLinks, state.whatsappNumber);
+          const items = [
+            { key: 'youtube', label: 'YouTube', icon: 'fa-brands fa-youtube', href: s.youtube, external: true, title: s.youtube ? `YouTube: ${s.youtube}` : 'YouTube (Configure in Admin Settings)' },
+            { key: 'instagram', label: 'Instagram', icon: 'fa-brands fa-instagram', href: s.instagram, external: true, title: s.instagram ? `Instagram: ${s.instagram}` : 'Instagram (Configure in Admin Settings)' },
+            { key: 'facebook', label: 'Facebook', icon: 'fa-brands fa-facebook-f', href: s.facebook, external: true, title: s.facebook ? `Facebook: ${s.facebook}` : 'Facebook (Configure in Admin Settings)' },
+            { key: 'gmail', label: 'Gmail', icon: 'fa-solid fa-envelope', href: s.gmail ? `mailto:${s.gmail}` : '', external: false, title: s.gmail ? `Email: ${s.gmail}` : 'Gmail (Configure in Admin Settings)' },
+            { key: 'whatsapp', label: 'WhatsApp', icon: 'fa-brands fa-whatsapp', href: s.whatsapp ? `https://wa.me/${s.whatsapp}` : '', external: true, title: s.whatsapp ? `WhatsApp: +${s.whatsapp}` : 'WhatsApp (Configure in Admin Settings)' },
+          ];
+          els.footerSocialLinks.innerHTML = '';
+          items.forEach((item) => {
+            if (item.href) {
+              const a = document.createElement('a');
+              a.href = item.href;
+              if (item.external) {
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+              }
+              a.setAttribute('aria-label', item.label);
+              a.title = item.title;
+              a.className = 'w-8 h-8 rounded-full inline-flex items-center justify-center bg-white/15 hover:bg-gold-soft text-white hover:text-[#431067] border border-white/30 hover:border-gold-soft shadow-sm transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft';
+              a.innerHTML = `<i class="${item.icon} text-xs" aria-hidden="true"></i>`;
+              els.footerSocialLinks.appendChild(a);
+            } else {
+              const span = document.createElement('span');
+              span.setAttribute('aria-label', `${item.label} not configured`);
+              span.title = item.title;
+              span.className = 'w-8 h-8 rounded-full inline-flex items-center justify-center bg-white/5 text-white/45 border border-white/15 cursor-default';
+              span.innerHTML = `<i class="${item.icon} text-xs" aria-hidden="true"></i>`;
+              els.footerSocialLinks.appendChild(span);
+            }
+          });
+        }
+
         function refreshWhatsappFromStorage() {
           const savedPhone = localStorage.getItem(STORAGE_KEYS.WHATSAPP);
           state.whatsappNumber = sanitizePhone(savedPhone || DEFAULT_WHATSAPP_NUMBER);
-          if (els.footerWhatsappDisplay) {
-            els.footerWhatsappDisplay.textContent = `WhatsApp: +${state.whatsappNumber}`;
+          try {
+            const rawSocial = localStorage.getItem(STORAGE_KEYS.SOCIAL_LINKS);
+            const parsedSocial = rawSocial ? JSON.parse(rawSocial) : {};
+            state.socialLinks = normalizeStoreSocialLinks(parsedSocial, state.whatsappNumber);
+          } catch {
+            state.socialLinks = normalizeStoreSocialLinks({}, state.whatsappNumber);
           }
+          renderFooterSocialLinks();
         }
 
         function loadBagFromStorage() {
@@ -1256,6 +1389,7 @@
           if (!product) {
             els.productDetailContainer.innerHTML = '';
             els.productNotFound.classList.remove('hidden');
+            if (els.sizeGuideSection) els.sizeGuideSection.classList.add('hidden');
             if (els.relatedProductsSection) els.relatedProductsSection.classList.add('hidden');
             document.title = 'Product Not Found — Neydhal Clothing';
             return;
@@ -1263,6 +1397,9 @@
 
           els.productNotFound.classList.add('hidden');
           const isSaree = product.category === 'saree';
+          if (els.sizeGuideSection) {
+            els.sizeGuideSection.classList.toggle('hidden', isSaree);
+          }
           if (isSaree) {
             state.selectedSize = 'Standard';
           } else if (!state.selectedSize || !product.sizes.includes(state.selectedSize)) {
@@ -1403,7 +1540,7 @@
             sizeSection.innerHTML = `
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold uppercase tracking-wider text-stone-700">Select Blouse Size</span>
-                <a href="collection.html#sizing" class="text-xs font-semibold text-[#431067] hover:underline underline-offset-4">
+                <a href="#sizing" class="text-xs font-semibold text-[#431067] hover:underline underline-offset-4">
                   Size Guide
                 </a>
               </div>
@@ -1789,28 +1926,33 @@
                     boot.settings && boot.settings.whatsappNumber
                       ? sanitizePhone(boot.settings.whatsappNumber)
                       : state.whatsappNumber;
+                  const nextSocialLinks = normalizeStoreSocialLinks(
+                    (boot.settings && boot.settings.socialLinks) || state.socialLinks,
+                    nextWhatsapp
+                  );
 
                   const sig = JSON.stringify({
                     products: nextProducts,
                     notices: nextNotices,
                     whatsapp: nextWhatsapp,
+                    socialLinks: nextSocialLinks,
                   });
 
                   if (sig !== state.lastBootstrapSignature || !state.hasInitialRender) {
                     state.lastBootstrapSignature = sig;
                     state.products = nextProducts;
                     state.whatsappNumber = nextWhatsapp;
+                    state.socialLinks = nextSocialLinks;
 
                     saveLocalProducts(state.products);
                     try {
                       localStorage.setItem(STORAGE_KEYS.NOTICES, JSON.stringify(nextNotices));
                       localStorage.setItem(STORAGE_KEYS.WHATSAPP, state.whatsappNumber);
+                      localStorage.setItem(STORAGE_KEYS.SOCIAL_LINKS, JSON.stringify(state.socialLinks));
                     } catch (_) {}
 
                     renderNoticeBoard(nextNotices);
-                    if (els.footerWhatsappDisplay) {
-                      els.footerWhatsappDisplay.textContent = `WhatsApp: +${state.whatsappNumber}`;
-                    }
+                    renderFooterSocialLinks();
                     renderCatalogAndBag();
                   }
                   return;
@@ -1891,6 +2033,7 @@
             } else if (
               e.key === STORAGE_KEYS.PRODUCTS ||
               e.key === STORAGE_KEYS.WHATSAPP ||
+              e.key === STORAGE_KEYS.SOCIAL_LINKS ||
               e.key === STORAGE_KEYS.SB_URL ||
               e.key === STORAGE_KEYS.SB_KEY
             ) {
@@ -1931,9 +2074,14 @@
             });
           });
           const floatingTopBtn = document.getElementById('floating-back-to-top-btn');
+          const footerEl = document.querySelector('footer');
           const updateFloatingTopBtn = () => {
             if (!floatingTopBtn) return;
-            if (window.scrollY > 220) {
+            const scrolledEnough = window.scrollY > 220;
+            const footerVisible = footerEl
+              ? footerEl.getBoundingClientRect().top <= window.innerHeight - 16
+              : false;
+            if (scrolledEnough && !footerVisible) {
               floatingTopBtn.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
               floatingTopBtn.classList.add('opacity-100', 'translate-y-0');
             } else {
@@ -1942,6 +2090,7 @@
             }
           };
           window.addEventListener('scroll', updateFloatingTopBtn, { passive: true });
+          window.addEventListener('resize', updateFloatingTopBtn, { passive: true });
           updateFloatingTopBtn();
         }
 

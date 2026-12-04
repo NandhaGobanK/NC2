@@ -149,12 +149,6 @@
           >
             Collection
           </a>
-          <a
-            href="collection.html#sizing"
-            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
-          >
-            Size Guide
-          </a>
         </nav>
 
         <!-- Zone 3: Primary Storefront Action (Shopping Bag) -->
@@ -211,37 +205,37 @@
       </section>
 
       <!-- Category Home Page Section -->
-      <section id="categories-home" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-8">
+      <section id="categories-home" class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-3 pb-8 sm:py-14 flex flex-col gap-2.5 sm:gap-8">
         <!-- Heading & Type Tabs + Collection Link -->
-        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+        <div class="order-2 sm:order-1 flex flex-col lg:flex-row lg:items-end justify-between gap-2 lg:gap-5">
           <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#431067] mb-1.5">Neydhal Clothing · Category Directory</p>
-            <h1 class="font-display text-3xl sm:text-4xl font-semibold text-stone-900 text-balance">
+            <p class="hidden sm:block text-xs font-semibold uppercase tracking-[0.16em] text-[#431067] mb-1.5">Neydhal Clothing · Category Directory</p>
+            <h1 class="font-display text-lg sm:text-4xl font-semibold text-stone-900 leading-tight text-balance">
               Shop by Category or SKU Code
             </h1>
-            <p class="mt-1.5 text-sm text-stone-600 max-w-2xl">
+            <p class="hidden sm:block mt-1.5 text-sm text-stone-600 max-w-2xl">
               Select a saree or blouse category card to view all pieces inside that collection, or search by category name and SKU code.
             </p>
           </div>
 
-          <div class="flex flex-wrap items-center gap-3">
+          <div class="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-start gap-2 sm:gap-3">
             <!-- Category Type Tabs -->
-            <div class="inline-flex items-center p-1 bg-sand border border-stonewarm rounded-lg" role="tablist" aria-label="Filter categories by type">
+            <div class="inline-flex items-center p-0.5 sm:p-1 bg-sand border border-stonewarm rounded-lg shrink-0" role="tablist" aria-label="Filter categories by type">
               <button
                 type="button"
                 role="tab"
                 data-category-filter="ALL"
                 aria-selected="true"
-                class="category-filter-btn px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 bg-[#431067] text-white shadow-sm"
+                class="category-filter-btn px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 bg-[#431067] text-white shadow-sm"
               >
-                All Categories
+                <span class="sm:hidden">All</span><span class="hidden sm:inline">All Categories</span>
               </button>
               <button
                 type="button"
                 role="tab"
                 data-category-filter="saree"
                 aria-selected="false"
-                class="category-filter-btn px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 text-stone-700 hover:text-[#431067]"
+                class="category-filter-btn px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 text-stone-700 hover:text-[#431067]"
               >
                 Sarees
               </button>
@@ -250,7 +244,7 @@
                 role="tab"
                 data-category-filter="blouse"
                 aria-selected="false"
-                class="category-filter-btn px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 text-stone-700 hover:text-[#431067]"
+                class="category-filter-btn px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 text-stone-700 hover:text-[#431067]"
               >
                 Blouses
               </button>
@@ -258,49 +252,49 @@
 
             <a
               href="collection.html"
-              class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0"
+              class="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0"
             >
-              <span>Browse Full Collection</span>
-              <i class="fa-solid fa-arrow-right text-xs text-gold-soft" aria-hidden="true"></i>
+              <span class="sm:hidden">Collection</span><span class="hidden sm:inline">Browse Full Collection</span>
+              <i class="fa-solid fa-arrow-right text-[10px] sm:text-xs text-gold-soft" aria-hidden="true"></i>
             </a>
           </div>
         </div>
 
         <!-- Category Name & SKU Code Search Bar -->
-        <div class="bg-white border border-stonewarm rounded-xl p-4 sm:p-5 shadow-sm">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="relative flex-1">
+        <div class="order-1 sm:order-2 bg-white border border-stonewarm rounded-xl p-2 sm:p-5 shadow-sm">
+          <div class="flex flex-row items-center justify-between gap-2 sm:gap-4">
+            <div class="relative flex-1 min-w-0">
               <label for="search-input" class="sr-only">Search by category name or SKU code</label>
               <i
-                class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-sm pointer-events-none"
+                class="fa-solid fa-magnifying-glass absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-xs sm:text-sm pointer-events-none"
                 aria-hidden="true"
               ></i>
               <input
                 id="search-input"
                 type="search"
-                placeholder="Search by category name or SKU code (e.g. Kanjivaram, Bridal, NC-SAR-101, NC-BLS-201)…"
-                class="w-full pl-10 pr-10 py-2.5 text-sm bg-ivory/70 border border-stonewarm rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] transition-colors"
+                placeholder="Search category or SKU (e.g. Kanjivaram, NC-SAR-101)…"
+                class="w-full pl-8 sm:pl-10 pr-8 sm:pr-10 py-1.5 sm:py-2.5 text-xs sm:text-sm bg-ivory/70 border border-stonewarm rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] transition-colors"
               />
               <button
                 id="clear-search-btn"
                 type="button"
                 aria-label="Clear search"
-                class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1"
+                class="hidden absolute right-1.5 sm:right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1"
               >
                 <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
               </button>
             </div>
 
-            <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-              <span id="subcategory-bar-count" class="text-xs sm:text-sm font-medium text-[#431067] tabular-nums">
-                Loading categories…
+            <div class="flex items-center justify-end shrink-0">
+              <span id="subcategory-bar-count" class="text-[11px] sm:text-sm font-medium text-[#431067] tabular-nums whitespace-nowrap">
+                Loading…
               </span>
             </div>
           </div>
         </div>
 
         <!-- Matching SKU Quick Results -->
-        <div id="sku-search-results" class="hidden space-y-4">
+        <div id="sku-search-results" class="hidden order-3 space-y-3 sm:space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-stonewarm">
             <div class="flex items-center gap-2.5">
               <h2 class="font-display text-xl font-semibold text-[#431067]">Matching SKU Pieces</h2>
@@ -318,12 +312,12 @@
         </div>
 
         <!-- Category Cards Grid -->
-        <div id="subcategory-bar" class="space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-            <h2 id="subcategory-bar-title" class="font-display text-xl sm:text-2xl font-semibold text-stone-900">
+        <div id="subcategory-bar" class="order-4 space-y-2.5 sm:space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-1.5">
+            <h2 id="subcategory-bar-title" class="font-display text-base sm:text-2xl font-semibold text-stone-900">
               All Categories
             </h2>
-            <p class="text-xs text-stone-500">
+            <p class="hidden sm:block text-xs text-stone-500">
               Click any category card to open its product page
             </p>
           </div>
@@ -334,7 +328,7 @@
         <!-- Empty Category Search State -->
         <div
           id="empty-state"
-          class="hidden text-center py-14 px-4 bg-white border border-stonewarm rounded-xl"
+          class="hidden order-5 text-center py-14 px-4 bg-white border border-stonewarm rounded-xl"
         >
           <div class="w-12 h-12 rounded-full bg-sand text-[#431067] mx-auto flex items-center justify-center mb-4">
             <i class="fa-solid fa-magnifying-glass text-lg" aria-hidden="true"></i>
@@ -367,17 +361,8 @@
             <span class="font-display text-lg font-semibold text-white">Neydhal Clothing</span>
           </div>
         </div>
-        <div class="flex flex-wrap items-center justify-center gap-5 text-xs text-ivory/85">
-          <a href="index.html" class="hover:text-white transition-colors">Categories</a>
-          <a href="collection.html" class="hover:text-white transition-colors">Collection</a>
-          <a href="collection.html#sizing" class="hover:text-white transition-colors">Size Guide</a>
-          <span id="footer-whatsapp-display" class="tabular-nums">WhatsApp Concierge Active</span>
-          <a
-            href="admin.html"
-            class="text-gold-soft hover:text-white underline underline-offset-4 transition-colors"
-          >
-            Admin Inventory
-          </a>
+        <div class="flex flex-wrap items-center justify-center gap-4 sm:gap-5 text-xs text-ivory/85">
+          <div id="footer-social-links" class="flex items-center gap-2.5" aria-label="Social Media &amp; Contact Handles"></div>
           <button
             type="button"
             aria-label="Scroll back to top"
@@ -505,6 +490,7 @@
           BAG: 'ananta_couture_bag_v1',
           PENDING_CHECKOUT: 'ananta_couture_pending_checkout_v1',
           WHATSAPP: 'ananta_couture_whatsapp_v1',
+          SOCIAL_LINKS: 'ananta_couture_social_links_v1',
           SB_URL: 'ananta_couture_sb_url_v1',
           SB_KEY: 'ananta_couture_sb_key_v1',
         };
@@ -725,6 +711,13 @@
           categoryFilter: 'ALL',
           searchQuery: '',
           whatsappNumber: DEFAULT_WHATSAPP_NUMBER,
+          socialLinks: {
+            facebook: '',
+            instagram: '',
+            youtube: '',
+            gmail: '',
+            whatsapp: DEFAULT_WHATSAPP_NUMBER,
+          },
           supabaseClient: null,
           isSupabaseActive: false,
           hasInitialRender: false,
@@ -750,7 +743,7 @@
           categoryFilterBtns: document.querySelectorAll('.category-filter-btn'),
           navCategoryLinks: document.querySelectorAll('.nav-category-link'),
           resetFiltersBtn: document.getElementById('reset-filters-btn'),
-          footerWhatsappDisplay: document.getElementById('footer-whatsapp-display'),
+          footerSocialLinks: document.getElementById('footer-social-links'),
           openBagBtn: document.getElementById('open-bag-btn'),
           headerBagCount: document.getElementById('header-bag-count'),
           bagDrawer: document.getElementById('bag-drawer'),
@@ -1154,12 +1147,83 @@
           els.noticeMarqueeTrack.appendChild(buildGroup(true));
         }
 
+        function sanitizeStoreSocialUrl(raw) {
+          const trimmed = String(raw || '').trim();
+          if (!trimmed) return '';
+          const candidate = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed) ? trimmed : `https://${trimmed}`;
+          try {
+            const parsed = new URL(candidate);
+            if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+            return parsed.toString();
+          } catch {
+            return '';
+          }
+        }
+
+        function sanitizeStoreGmail(raw) {
+          const cleaned = String(raw || '').trim().replace(/^mailto:/i, '').replace(/[\s<>'"]/g, '');
+          if (!cleaned) return '';
+          return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned) ? cleaned.slice(0, 160) : '';
+        }
+
+        function normalizeStoreSocialLinks(raw, fallbackWa) {
+          const obj = raw && typeof raw === 'object' ? raw : {};
+          const waDigits = String(obj.whatsapp || '').replace(/[^\d]/g, '') || sanitizePhone(fallbackWa || state.whatsappNumber || DEFAULT_WHATSAPP_NUMBER);
+          return {
+            facebook: sanitizeStoreSocialUrl(obj.facebook),
+            instagram: sanitizeStoreSocialUrl(obj.instagram),
+            youtube: sanitizeStoreSocialUrl(obj.youtube),
+            gmail: sanitizeStoreGmail(obj.gmail),
+            whatsapp: waDigits,
+          };
+        }
+
+        function renderFooterSocialLinks() {
+          if (!els.footerSocialLinks) return;
+          const s = normalizeStoreSocialLinks(state.socialLinks, state.whatsappNumber);
+          const items = [
+            { key: 'youtube', label: 'YouTube', icon: 'fa-brands fa-youtube', href: s.youtube, external: true, title: s.youtube ? `YouTube: ${s.youtube}` : 'YouTube (Configure in Admin Settings)' },
+            { key: 'instagram', label: 'Instagram', icon: 'fa-brands fa-instagram', href: s.instagram, external: true, title: s.instagram ? `Instagram: ${s.instagram}` : 'Instagram (Configure in Admin Settings)' },
+            { key: 'facebook', label: 'Facebook', icon: 'fa-brands fa-facebook-f', href: s.facebook, external: true, title: s.facebook ? `Facebook: ${s.facebook}` : 'Facebook (Configure in Admin Settings)' },
+            { key: 'gmail', label: 'Gmail', icon: 'fa-solid fa-envelope', href: s.gmail ? `mailto:${s.gmail}` : '', external: false, title: s.gmail ? `Email: ${s.gmail}` : 'Gmail (Configure in Admin Settings)' },
+            { key: 'whatsapp', label: 'WhatsApp', icon: 'fa-brands fa-whatsapp', href: s.whatsapp ? `https://wa.me/${s.whatsapp}` : '', external: true, title: s.whatsapp ? `WhatsApp: +${s.whatsapp}` : 'WhatsApp (Configure in Admin Settings)' },
+          ];
+          els.footerSocialLinks.innerHTML = '';
+          items.forEach((item) => {
+            if (item.href) {
+              const a = document.createElement('a');
+              a.href = item.href;
+              if (item.external) {
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+              }
+              a.setAttribute('aria-label', item.label);
+              a.title = item.title;
+              a.className = 'w-8 h-8 rounded-full inline-flex items-center justify-center bg-white/15 hover:bg-gold-soft text-white hover:text-[#431067] border border-white/30 hover:border-gold-soft shadow-sm transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft';
+              a.innerHTML = `<i class="${item.icon} text-xs" aria-hidden="true"></i>`;
+              els.footerSocialLinks.appendChild(a);
+            } else {
+              const span = document.createElement('span');
+              span.setAttribute('aria-label', `${item.label} not configured`);
+              span.title = item.title;
+              span.className = 'w-8 h-8 rounded-full inline-flex items-center justify-center bg-white/5 text-white/45 border border-white/15 cursor-default';
+              span.innerHTML = `<i class="${item.icon} text-xs" aria-hidden="true"></i>`;
+              els.footerSocialLinks.appendChild(span);
+            }
+          });
+        }
+
         function refreshWhatsappFromStorage() {
           const savedPhone = localStorage.getItem(STORAGE_KEYS.WHATSAPP);
           state.whatsappNumber = sanitizePhone(savedPhone || DEFAULT_WHATSAPP_NUMBER);
-          if (els.footerWhatsappDisplay) {
-            els.footerWhatsappDisplay.textContent = `WhatsApp: +${state.whatsappNumber}`;
+          try {
+            const rawSocial = localStorage.getItem(STORAGE_KEYS.SOCIAL_LINKS);
+            const parsedSocial = rawSocial ? JSON.parse(rawSocial) : {};
+            state.socialLinks = normalizeStoreSocialLinks(parsedSocial, state.whatsappNumber);
+          } catch {
+            state.socialLinks = normalizeStoreSocialLinks({}, state.whatsappNumber);
           }
+          renderFooterSocialLinks();
         }
 
         function syncDefaultSelectedSizes() {
@@ -1387,6 +1451,10 @@
                     boot.settings && boot.settings.whatsappNumber
                       ? sanitizePhone(boot.settings.whatsappNumber)
                       : state.whatsappNumber;
+                  const nextSocialLinks = normalizeStoreSocialLinks(
+                    (boot.settings && boot.settings.socialLinks) || state.socialLinks,
+                    nextWhatsapp
+                  );
 
                   const sig = JSON.stringify({
                     products: nextProducts,
@@ -1394,6 +1462,7 @@
                     categoryImages: nextCategoryImages,
                     notices: nextNotices,
                     whatsapp: nextWhatsapp,
+                    socialLinks: nextSocialLinks,
                   });
 
                   if (sig !== state.lastBootstrapSignature || !state.hasInitialRender) {
@@ -1402,6 +1471,7 @@
                     state.categories = nextCategories;
                     state.categoryImages = nextCategoryImages;
                     state.whatsappNumber = nextWhatsapp;
+                    state.socialLinks = nextSocialLinks;
 
                     saveLocalProducts(state.products);
                     saveLocalCategories(state.categories);
@@ -1409,12 +1479,11 @@
                       localStorage.setItem(STORAGE_KEYS.CATEGORY_IMAGES, JSON.stringify(state.categoryImages));
                       localStorage.setItem(STORAGE_KEYS.NOTICES, JSON.stringify(nextNotices));
                       localStorage.setItem(STORAGE_KEYS.WHATSAPP, state.whatsappNumber);
+                      localStorage.setItem(STORAGE_KEYS.SOCIAL_LINKS, JSON.stringify(state.socialLinks));
                     } catch (_) {}
 
                     renderNoticeBoard(nextNotices);
-                    if (els.footerWhatsappDisplay) {
-                      els.footerWhatsappDisplay.textContent = `WhatsApp: +${state.whatsappNumber}`;
-                    }
+                    renderFooterSocialLinks();
                     renderCatalogAndBag();
                   }
                   return;
@@ -1986,10 +2055,10 @@
             btn.setAttribute('aria-selected', active ? 'true' : 'false');
             if (active) {
               btn.className =
-                'category-filter-btn px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 bg-[#431067] text-white shadow-sm';
+                'category-filter-btn px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 bg-[#431067] text-white shadow-sm';
             } else {
               btn.className =
-                'category-filter-btn px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 text-stone-700 hover:text-[#431067]';
+                'category-filter-btn px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 text-stone-700 hover:text-[#431067]';
             }
           });
         }
@@ -2082,6 +2151,7 @@
               e.key === STORAGE_KEYS.CATEGORIES ||
               e.key === STORAGE_KEYS.CATEGORY_IMAGES ||
               e.key === STORAGE_KEYS.WHATSAPP ||
+              e.key === STORAGE_KEYS.SOCIAL_LINKS ||
               e.key === STORAGE_KEYS.SB_URL ||
               e.key === STORAGE_KEYS.SB_KEY
             ) {
@@ -2122,9 +2192,14 @@
             });
           });
           const floatingTopBtn = document.getElementById('floating-back-to-top-btn');
+          const footerEl = document.querySelector('footer');
           const updateFloatingTopBtn = () => {
             if (!floatingTopBtn) return;
-            if (window.scrollY > 220) {
+            const scrolledEnough = window.scrollY > 220;
+            const footerVisible = footerEl
+              ? footerEl.getBoundingClientRect().top <= window.innerHeight - 16
+              : false;
+            if (scrolledEnough && !footerVisible) {
               floatingTopBtn.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
               floatingTopBtn.classList.add('opacity-100', 'translate-y-0');
             } else {
@@ -2133,6 +2208,7 @@
             }
           };
           window.addEventListener('scroll', updateFloatingTopBtn, { passive: true });
+          window.addEventListener('resize', updateFloatingTopBtn, { passive: true });
           updateFloatingTopBtn();
         }
 

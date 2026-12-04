@@ -752,6 +752,112 @@ function computeProductUnitPrice(
   return { unitPrice, originalUnitPrice };
 }
 
+interface StoreSocialLinks {
+  facebook: string;
+  instagram: string;
+  youtube: string;
+  gmail: string;
+  whatsapp: string;
+}
+
+const SOCIAL_LINKS_FILE = path.resolve(DATA_DIR, 'social-links.json');
+
+function sanitizeSocialUrl(raw: unknown): string {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  const candidate = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+    return parsed.toString();
+  } catch {
+    return '';
+  }
+}
+
+function sanitizeGmailAddress(raw: unknown): string {
+  const cleaned = String(raw || '')
+    .trim()
+    .replace(/^mailto:/i, '')
+    .replace(/[\s<>'"]/g, '');
+  if (!cleaned) return '';
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned) ? cleaned.slice(0, 160) : '';
+}
+
+function sanitizeSocialLinks(raw: unknown, fallbackWhatsapp = ''): StoreSocialLinks {
+  const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const waDigits = String(obj.whatsapp ?? '').replace(/[^\d]/g, '');
+  const fallbackWaDigits = String(fallbackWhatsapp || '').replace(/[^\d]/g, '');
+  return {
+    facebook: sanitizeSocialUrl(obj.facebook),
+    instagram: sanitizeSocialUrl(obj.instagram),
+    youtube: sanitizeSocialUrl(obj.youtube),
+    gmail: sanitizeGmailAddress(obj.gmail),
+    whatsapp: waDigits || fallbackWaDigits,
+  };
+}
+
+function readSocialLinksFallbackFile(): Partial<StoreSocialLinks> {
+  try {
+    if (!fs.existsSync(SOCIAL_LINKS_FILE)) return {};
+    const parsed = JSON.parse(fs.readFileSync(SOCIAL_LINKS_FILE, 'utf8'));
+    return parsed && typeof parsed === 'object' ? (parsed as Partial<StoreSocialLinks>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeSocialLinksFallbackFile(social: StoreSocialLinks): void {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    const tmp = `${SOCIAL_LINKS_FILE}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(social, null, 2), 'utf8');
+    fs.renameSync(tmp, SOCIAL_LINKS_FILE);
+  } catch {
+    // ignore read-only fs errors (e.g. serverless)
+  }
+}
+
+function extractCleanStatePrices(raw: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  Object.entries(raw as Record<string, unknown>).forEach(([key, val]) => {
+    if (key === '__socialLinks') return;
+    const num = Number(val);
+    if (Number.isFinite(num) && num >= 0) {
+      out[key] = Math.round(num);
+    }
+  });
+  return out;
+}
+
+function extractSocialLinksFromSettingsRow(row: Record<string, unknown>): StoreSocialLinks {
+  const waFallback = String(row.whatsapp_number || '919876543210').replace(/[^\d]/g, '') || '919876543210';
+  const colVal = row.social_links && typeof row.social_links === 'object' ? (row.social_links as Record<string, unknown>) : null;
+  const stateMap =
+    row.delivery_state_prices && typeof row.delivery_state_prices === 'object'
+      ? (row.delivery_state_prices as Record<string, unknown>)
+      : {};
+  const embeddedVal =
+    stateMap.__socialLinks && typeof stateMap.__socialLinks === 'object'
+      ? (stateMap.__socialLinks as Record<string, unknown>)
+      : null;
+
+  const hasColValues =
+    colVal &&
+    ['facebook', 'instagram', 'youtube', 'gmail', 'whatsapp'].some((k) => String(colVal[k] || '').trim() !== '');
+  const hasEmbeddedValues =
+    embeddedVal &&
+    ['facebook', 'instagram', 'youtube', 'gmail', 'whatsapp'].some((k) => String(embeddedVal[k] || '').trim() !== '');
+
+  if (hasColValues) return sanitizeSocialLinks(colVal, waFallback);
+  if (hasEmbeddedValues) return sanitizeSocialLinks(embeddedVal, waFallback);
+  const fileVal = readSocialLinksFallbackFile();
+  return sanitizeSocialLinks(fileVal, waFallback);
+}
+
 async function fetchStoreSettingsRow(client: SupabaseClient) {
   const { data, error } = await client
     .from('store_settings')
@@ -837,6 +943,7 @@ export function createApiApp(): express.Express {
       payeeName: string;
       upiId: string;
       upiDetails: string;
+      socialLinks: StoreSocialLinks;
       deliveryCharges: {
         defaultPrice: number;
         statePrices: Record<string, unknown>;
@@ -1163,12 +1270,10 @@ export function createApiApp(): express.Express {
           payeeName: String(settingsRow.payee_name || 'Neydhal Clothing'),
           upiId: String(settingsRow.upi_id || 'neydhalclothing@upi'),
           upiDetails: String(settingsRow.upi_details || ''),
+          socialLinks: extractSocialLinksFromSettingsRow(settingsRow as Record<string, unknown>),
           deliveryCharges: {
             defaultPrice: Math.max(0, Number(settingsRow.delivery_default_price) || 0),
-            statePrices:
-              settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
-                ? (settingsRow.delivery_state_prices as Record<string, unknown>)
-                : {},
+            statePrices: extractCleanStatePrices(settingsRow.delivery_state_prices),
           },
         },
       };
@@ -1265,13 +1370,11 @@ export function createApiApp(): express.Express {
           payeeName: String(settingsRow.payee_name || 'Neydhal Clothing'),
           upiId: String(settingsRow.upi_id || 'neydhalclothing@upi'),
           upiDetails: String(settingsRow.upi_details || ''),
+          socialLinks: extractSocialLinksFromSettingsRow(settingsRow as Record<string, unknown>),
           orderDeletionLocked: settingsRow.order_deletion_locked !== false,
           deliveryCharges: {
             defaultPrice: Math.max(0, Number(settingsRow.delivery_default_price) || 0),
-            statePrices:
-              settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
-                ? (settingsRow.delivery_state_prices as Record<string, unknown>)
-                : {},
+            statePrices: extractCleanStatePrices(settingsRow.delivery_state_prices),
           },
         },
       };
@@ -2771,9 +2874,10 @@ export function createApiApp(): express.Express {
       return;
     }
     try {
-      await fetchStoreSettingsRow(supabaseAdmin);
+      const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
       const body = req.body || {};
       const dbUpdate: Record<string, unknown> = {};
+      let nextSocialLinks: StoreSocialLinks | null = null;
 
       if (body.whatsappNumber !== undefined) {
         dbUpdate.whatsapp_number = String(body.whatsappNumber || '').replace(/[^\d]/g, '') || '919876543210';
@@ -2784,6 +2888,26 @@ export function createApiApp(): express.Express {
       if (body.orderDeletionLocked !== undefined) {
         dbUpdate.order_deletion_locked = Boolean(body.orderDeletionLocked);
       }
+      if (body.socialLinks && typeof body.socialLinks === 'object') {
+        const currentWa = String(
+          dbUpdate.whatsapp_number || currentSettings.whatsapp_number || '919876543210'
+        );
+        nextSocialLinks = sanitizeSocialLinks(body.socialLinks, currentWa);
+        if (nextSocialLinks.whatsapp) {
+          dbUpdate.whatsapp_number = nextSocialLinks.whatsapp;
+        }
+        dbUpdate.social_links = nextSocialLinks;
+        writeSocialLinksFallbackFile(nextSocialLinks);
+      } else if (body.whatsappNumber !== undefined) {
+        const existingSocial = extractSocialLinksFromSettingsRow(currentSettings);
+        nextSocialLinks = {
+          ...existingSocial,
+          whatsapp: String(dbUpdate.whatsapp_number || existingSocial.whatsapp),
+        };
+        dbUpdate.social_links = nextSocialLinks;
+        writeSocialLinksFallbackFile(nextSocialLinks);
+      }
+
       if (body.deliveryCharges && typeof body.deliveryCharges === 'object') {
         if (body.deliveryCharges.defaultPrice !== undefined) {
           dbUpdate.delivery_default_price = Math.max(
@@ -2795,7 +2919,18 @@ export function createApiApp(): express.Express {
           body.deliveryCharges.statePrices &&
           typeof body.deliveryCharges.statePrices === 'object'
         ) {
-          dbUpdate.delivery_state_prices = body.deliveryCharges.statePrices;
+          const cleanMap = extractCleanStatePrices(body.deliveryCharges.statePrices);
+          const existingMap =
+            currentSettings.delivery_state_prices && typeof currentSettings.delivery_state_prices === 'object'
+              ? (currentSettings.delivery_state_prices as Record<string, unknown>)
+              : {};
+          if (nextSocialLinks) {
+            dbUpdate.delivery_state_prices = { ...cleanMap, __socialLinks: nextSocialLinks };
+          } else if (existingMap.__socialLinks) {
+            dbUpdate.delivery_state_prices = { ...cleanMap, __socialLinks: existingMap.__socialLinks };
+          } else {
+            dbUpdate.delivery_state_prices = cleanMap;
+          }
         }
       }
 
@@ -2804,10 +2939,29 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      const { error } = await supabaseAdmin
+      let { error } = await supabaseAdmin
         .from('store_settings')
         .update(dbUpdate)
         .eq('id', 'default');
+
+      if (error && /social_links/i.test(String(error.message || ''))) {
+        const fallbackUpdate = { ...dbUpdate };
+        delete fallbackUpdate.social_links;
+        if (nextSocialLinks && !fallbackUpdate.delivery_state_prices) {
+          const cleanExisting = extractCleanStatePrices(currentSettings.delivery_state_prices);
+          fallbackUpdate.delivery_state_prices = { ...cleanExisting, __socialLinks: nextSocialLinks };
+        }
+        if (Object.keys(fallbackUpdate).length > 0) {
+          const retry = await supabaseAdmin
+            .from('store_settings')
+            .update(fallbackUpdate)
+            .eq('id', 'default');
+          error = retry.error;
+        } else {
+          error = null;
+        }
+      }
+
       if (error) throw error;
 
       notifyStoreDataChanged('catalog-updated');
@@ -2978,19 +3132,33 @@ export function createApiApp(): express.Express {
         const s = body.settings as Record<string, unknown>;
         await fetchStoreSettingsRow(supabaseAdmin);
         const delivery = (s.deliveryCharges && typeof s.deliveryCharges === 'object' ? s.deliveryCharges : {}) as Record<string, unknown>;
-        const { error } = await supabaseAdmin
+        const waNum = String(s.whatsappNumber || '919876543210').replace(/[^\d]/g, '') || '919876543210';
+        const socialLinks = sanitizeSocialLinks(s.socialLinks, waNum);
+        writeSocialLinksFallbackFile(socialLinks);
+        const cleanStatePrices = extractCleanStatePrices(delivery.statePrices);
+        const updatePayload: Record<string, unknown> = {
+          whatsapp_number: socialLinks.whatsapp || waNum,
+          payee_name: String(s.payeeName || 'Neydhal Clothing'),
+          upi_id: String(s.upiId || 'neydhalclothing@upi'),
+          upi_details: String(s.upiDetails || ''),
+          delivery_default_price: Math.max(0, Math.round(Number(delivery.defaultPrice) || 0)),
+          delivery_state_prices: cleanStatePrices,
+          social_links: socialLinks,
+          order_deletion_locked: s.orderDeletionLocked !== false,
+        };
+        let { error } = await supabaseAdmin
           .from('store_settings')
-          .update({
-            whatsapp_number: String(s.whatsappNumber || '919876543210'),
-            payee_name: String(s.payeeName || 'Neydhal Clothing'),
-            upi_id: String(s.upiId || 'neydhalclothing@upi'),
-            upi_details: String(s.upiDetails || ''),
-            delivery_default_price: Math.max(0, Math.round(Number(delivery.defaultPrice) || 0)),
-            delivery_state_prices:
-              delivery.statePrices && typeof delivery.statePrices === 'object' ? delivery.statePrices : {},
-            order_deletion_locked: s.orderDeletionLocked !== false,
-          })
+          .update(updatePayload)
           .eq('id', 'default');
+        if (error && /social_links/i.test(String(error.message || ''))) {
+          delete updatePayload.social_links;
+          updatePayload.delivery_state_prices = { ...cleanStatePrices, __socialLinks: socialLinks };
+          const retry = await supabaseAdmin
+            .from('store_settings')
+            .update(updatePayload)
+            .eq('id', 'default');
+          error = retry.error;
+        }
         if (error) throw error;
       }
 
