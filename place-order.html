@@ -805,6 +805,14 @@
           whatsappNumber: DEFAULT_WHATSAPP_NUMBER,
           supabaseClient: null,
           isSupabaseActive: false,
+          isServerSupabase: false,
+          serverDeliveryCharges: null,
+          hasInitialRender: false,
+          lastKnownStoreVersion: null,
+          lastBootstrapSignature: '',
+          loadProductsInFlight: null,
+          storeEventSource: null,
+          storeVersionTimer: null,
         };
 
         const els = {
@@ -1669,63 +1677,111 @@
           showToast(`Order ${finalOrderNumber} placed!`);
         }
 
-        async function loadProducts() {
+        function hydrateImmediateFromLocal() {
+          if (state.hasInitialRender) return;
           refreshWhatsappFromStorage();
+          state.products = loadLocalProducts();
+          renderOrderPage();
+          state.hasInitialRender = true;
+        }
 
-          try {
-            const resp = await fetch('/api/store/bootstrap', { cache: 'no-store' });
-            if (resp.ok) {
-              const boot = await resp.json();
-              if (boot && boot.supabaseConfigured) {
-                state.isSupabaseActive = true;
-                state.isServerSupabase = true;
-                if (Array.isArray(boot.products)) {
-                  state.products = boot.products.map(normalizeProduct);
-                }
-                if (Array.isArray(boot.notices) && boot.notices.length > 0) {
-                  renderNoticeBoard(boot.notices);
-                }
-                if (boot.settings) {
-                  if (boot.settings.whatsappNumber) {
-                    state.whatsappNumber = sanitizePhone(boot.settings.whatsappNumber);
+        async function loadProducts() {
+          if (state.loadProductsInFlight) return state.loadProductsInFlight;
+
+          const run = (async () => {
+            refreshWhatsappFromStorage();
+            if (!state.hasInitialRender) {
+              hydrateImmediateFromLocal();
+            }
+
+            try {
+              const resp = await fetch('/api/store/bootstrap', { cache: 'no-cache' });
+              if (resp.ok) {
+                const boot = await resp.json();
+                if (boot && boot.supabaseConfigured) {
+                  state.isSupabaseActive = true;
+                  state.isServerSupabase = true;
+                  if (boot.version !== undefined) {
+                    state.lastKnownStoreVersion = boot.version;
+                  }
+                  const nextProducts = Array.isArray(boot.products) ? boot.products.map(normalizeProduct) : [];
+                  const nextNotices =
+                    Array.isArray(boot.notices) && boot.notices.length > 0 ? boot.notices : loadLocalNotices();
+                  const nextWhatsapp =
+                    boot.settings && boot.settings.whatsappNumber
+                      ? sanitizePhone(boot.settings.whatsappNumber)
+                      : state.whatsappNumber;
+                  const nextDeliveryCharges =
+                    boot.settings && boot.settings.deliveryCharges
+                      ? boot.settings.deliveryCharges
+                      : state.serverDeliveryCharges;
+
+                  const sig = JSON.stringify({
+                    products: nextProducts,
+                    notices: nextNotices,
+                    whatsapp: nextWhatsapp,
+                    deliveryCharges: nextDeliveryCharges,
+                  });
+
+                  if (sig !== state.lastBootstrapSignature || !state.hasInitialRender) {
+                    state.lastBootstrapSignature = sig;
+                    state.products = nextProducts;
+                    state.whatsappNumber = nextWhatsapp;
+                    state.serverDeliveryCharges = nextDeliveryCharges;
+
+                    saveLocalProducts(state.products);
+                    try {
+                      localStorage.setItem(STORAGE_KEYS.NOTICES, JSON.stringify(nextNotices));
+                      localStorage.setItem(STORAGE_KEYS.WHATSAPP, state.whatsappNumber);
+                      if (nextDeliveryCharges) {
+                        localStorage.setItem(STORAGE_KEYS.DELIVERY_CHARGES, JSON.stringify(nextDeliveryCharges));
+                      }
+                    } catch (_) {}
+
+                    renderNoticeBoard(nextNotices);
                     if (els.footerWhatsappDisplay) {
                       els.footerWhatsappDisplay.textContent = `WhatsApp: +${state.whatsappNumber}`;
                     }
+                    renderOrderPage();
+                    state.hasInitialRender = true;
                   }
-                  if (boot.settings.deliveryCharges) {
-                    state.serverDeliveryCharges = boot.settings.deliveryCharges;
-                  }
+                  return;
                 }
-                renderOrderPage();
-                return;
-              }
-            }
-          } catch (err) {
-            console.warn('Storefront bootstrap fetch error, using local fallback:', err);
-          }
-
-          initSupabaseClient();
-
-          if (state.isSupabaseActive && state.supabaseClient) {
-            try {
-              const { data, error } = await state.supabaseClient
-                .from('products')
-                .select('*')
-                .order('id', { ascending: true });
-              if (error) throw error;
-              if (Array.isArray(data)) {
-                state.products = data.map(normalizeProduct);
-                renderOrderPage();
-                return;
               }
             } catch (err) {
-              console.warn('Supabase fetch error, using local catalog:', err);
-              state.isSupabaseActive = false;
+              console.warn('Storefront bootstrap fetch error, using local fallback:', err);
             }
-          }
 
-          state.products = loadLocalProducts();
-          renderOrderPage();
+            initSupabaseClient();
+
+            if (state.isSupabaseActive && state.supabaseClient) {
+              try {
+                const { data, error } = await state.supabaseClient
+                  .from('products')
+                  .select('*')
+                  .order('id', { ascending: true });
+                if (error) throw error;
+                if (Array.isArray(data)) {
+                  state.products = data.map(normalizeProduct);
+                  renderOrderPage();
+                  state.hasInitialRender = true;
+                  return;
+                }
+              } catch (err) {
+                console.warn('Supabase fetch error, using local catalog:', err);
+                state.isSupabaseActive = false;
+              }
+            }
+
+            state.products = loadLocalProducts();
+            renderOrderPage();
+            state.hasInitialRender = true;
+          })().finally(() => {
+            state.loadProductsInFlight = null;
+          });
+
+          state.loadProductsInFlight = run;
+          return run;
         }
 
         function bindEvents() {
@@ -1769,6 +1825,17 @@
             });
           }
 
+          window.addEventListener('focus', () => {
+            renderNoticeBoard();
+            loadProducts();
+          });
+          document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+              renderNoticeBoard();
+              loadProducts();
+            }
+          });
+
           document.querySelectorAll('.back-to-top-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
               window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1789,9 +1856,66 @@
           updateFloatingTopBtn();
         }
 
+        function connectStoreLiveSync() {
+          if (typeof EventSource !== 'undefined' && !state.storeEventSource) {
+            try {
+              const es = new EventSource('/api/store/events');
+              state.storeEventSource = es;
+              es.onmessage = (event) => {
+                if (!event || !event.data) return;
+                try {
+                  const payload = JSON.parse(event.data);
+                  if (!payload || typeof payload !== 'object') return;
+                  if (payload.type === 'connected') {
+                    if (
+                      state.lastKnownStoreVersion !== null &&
+                      payload.storeVersion !== undefined &&
+                      payload.storeVersion !== state.lastKnownStoreVersion
+                    ) {
+                      loadProducts();
+                    }
+                    if (payload.storeVersion !== undefined) {
+                      state.lastKnownStoreVersion = payload.storeVersion;
+                    }
+                    return;
+                  }
+                  if (payload.storeVersion !== undefined && payload.storeVersion === state.lastKnownStoreVersion) {
+                    return;
+                  }
+                  if (payload.storeVersion !== undefined) {
+                    state.lastKnownStoreVersion = payload.storeVersion;
+                  }
+                  loadProducts();
+                } catch (_) {}
+              };
+            } catch (_) {}
+          }
+
+          if (!state.storeVersionTimer) {
+            state.storeVersionTimer = setInterval(async () => {
+              if (document.hidden || !state.isSupabaseActive) return;
+              try {
+                const resp = await fetch('/api/store/version', { cache: 'no-store' });
+                if (resp.ok) {
+                  const info = await resp.json();
+                  if (
+                    info &&
+                    (info.version !== state.lastKnownStoreVersion ||
+                      Boolean(info.supabaseConfigured) !== Boolean(state.isSupabaseActive))
+                  ) {
+                    loadProducts();
+                  }
+                }
+              } catch (_) {}
+            }, 5000);
+          }
+        }
+
         function init() {
           renderNoticeBoard();
+          hydrateImmediateFromLocal();
           bindEvents();
+          connectStoreLiveSync();
           loadProducts();
         }
 

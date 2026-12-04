@@ -71,8 +71,24 @@ const SUPABASE_SERVICE_ROLE_KEY = stripWrappingQuotes(
 let supabaseAdmin: SupabaseClient | null = null;
 let supabaseInitIssue = '';
 
+function hasNonAsciiHeaderChars(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code < 0x21 || code > 0x7e) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function detectWrongSupabaseKey(key: string): string {
   if (!key) return '';
+  if (key.includes('\u2022') || /^[•*]+$/.test(key)) {
+    return 'SUPABASE_SERVICE_ROLE_KEY appears to be masked with placeholder bullets ("•"). Replace it with your unmasked secret service_role key from Supabase Project Settings -> API Keys.';
+  }
+  if (hasNonAsciiHeaderChars(key)) {
+    return 'SUPABASE_SERVICE_ROLE_KEY contains invalid or non-ASCII characters. Replace it with your exact secret service_role key from Supabase Project Settings -> API Keys.';
+  }
   if (key.startsWith('sb_publishable_')) {
     return 'SUPABASE_SERVICE_ROLE_KEY is set to a Supabase publishable (anon) key. Replace it with your secret service_role key from Supabase Project Settings -> API Keys.';
   }
@@ -94,6 +110,9 @@ function detectWrongSupabaseKey(key: string): string {
 if (SUPABASE_URL || SUPABASE_SERVICE_ROLE_KEY) {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     supabaseInitIssue = 'Both SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set.';
+  } else if (SUPABASE_URL.includes('\u2022') || hasNonAsciiHeaderChars(SUPABASE_URL)) {
+    supabaseInitIssue =
+      'SUPABASE_URL contains masked or invalid characters. Set it to your Project API URL (https://<project-ref>.supabase.co).';
   } else {
     const keyIssue = detectWrongSupabaseKey(SUPABASE_SERVICE_ROLE_KEY);
     if (keyIssue) {
@@ -602,6 +621,17 @@ function normalizeServerProduct(raw: Record<string, unknown>) {
 }
 
 function mapOrderRowToClient(row: Record<string, unknown>) {
+  const activityLog = Array.isArray(row.activity_log) ? row.activity_log : [];
+  const hasPaidStockLog = activityLog.some((entry) => {
+    if (!entry || typeof entry !== 'object') return false;
+    const rec = entry as Record<string, unknown>;
+    const action = String(rec.action || '');
+    const details = String(rec.details || '');
+    return action === 'Order Marked as Paid' || details.includes('Stock reduced (');
+  });
+  const paidAt = row.paid_at ? String(row.paid_at) : null;
+  const stockDeducted = Boolean(paidAt) || hasPaidStockLog;
+
   return {
     id: String(row.id),
     orderNumber: String(row.order_number || ''),
@@ -630,14 +660,16 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
     paymentSendCount: Number(row.payment_send_count) || 0,
     paymentRequestCount: Number(row.payment_send_count) || 0,
     lastPaymentRequestedAt: row.last_payment_requested_at ? String(row.last_payment_requested_at) : null,
-    paidAt: row.paid_at ? String(row.paid_at) : null,
+    paidAt,
+    stockDeducted,
+    stockDeductedAt: paidAt,
     dispatchDetails: row.dispatch_details || null,
     dispatchedAt: row.dispatched_at ? String(row.dispatched_at) : null,
     cancellationReason: String(row.cancellation_reason || ''),
     cancelledAt: row.cancelled_at ? String(row.cancelled_at) : null,
     refundDetails: row.refund_details || null,
     refundedAt: row.refunded_at ? String(row.refunded_at) : null,
-    activityLog: Array.isArray(row.activity_log) ? row.activity_log : [],
+    activityLog,
   };
 }
 
@@ -754,15 +786,112 @@ export function createApiApp(): express.Express {
     next();
   });
 
+  let storeVersion = 1;
+  let adminVersion = 1;
+  const BOOTSTRAP_CACHE_TTL_MS = 15000;
+  let storeBootstrapCache: { version: number; expiresAt: number; payloadJson: string; etag: string } | null = null;
+  let adminBootstrapCache: { version: number; expiresAt: number; payloadJson: string; etag: string } | null = null;
+  const storeSseClients = new Set<express.Response>();
+  const adminSseClients = new Set<express.Response>();
+
+  function broadcastSse(clients: Set<express.Response>, payload: Record<string, unknown>): void {
+    if (clients.size === 0) return;
+    const frame = `data: ${JSON.stringify(payload)}\n\n`;
+    for (const clientRes of Array.from(clients)) {
+      try {
+        if (clientRes.writableEnded || clientRes.destroyed) {
+          clients.delete(clientRes);
+          continue;
+        }
+        clientRes.write(frame);
+      } catch {
+        clients.delete(clientRes);
+      }
+    }
+  }
+
+  function notifyStoreDataChanged(eventType = 'catalog-updated'): void {
+    storeVersion += 1;
+    adminVersion += 1;
+    storeBootstrapCache = null;
+    adminBootstrapCache = null;
+    broadcastSse(storeSseClients, { type: eventType, storeVersion, adminVersion });
+    broadcastSse(adminSseClients, { type: eventType, storeVersion, adminVersion });
+  }
+
+  function notifyAdminDataChanged(eventType = 'orders-updated'): void {
+    adminVersion += 1;
+    adminBootstrapCache = null;
+    broadcastSse(adminSseClients, { type: eventType, storeVersion, adminVersion });
+  }
+
+  function sendCachedJsonWithEtag(
+    req: express.Request,
+    res: express.Response,
+    etag: string,
+    payloadJson: string
+  ): void {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('ETag', etag);
+    const ifNoneMatch = req.get('if-none-match');
+    if (ifNoneMatch && ifNoneMatch === etag) {
+      res.status(304).end();
+      return;
+    }
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.send(payloadJson);
+  }
+
   // =========================================================================
   // PUBLIC STOREFRONT API ROUTES
   // =========================================================================
-  app.get('/api/store/bootstrap', async (_req, res) => {
+  app.get('/api/store/version', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      version: storeVersion,
+      supabaseConfigured: isSupabaseEnabled(),
+    });
+  });
+
+  app.get('/api/store/events', (req, res) => {
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+    res.write(`data: ${JSON.stringify({ type: 'connected', storeVersion })}\n\n`);
+    storeSseClients.add(res);
+    const heartbeat = setInterval(() => {
+      try {
+        if (!res.writableEnded && !res.destroyed) res.write(': ping\n\n');
+      } catch {
+        clearInterval(heartbeat);
+        storeSseClients.delete(res);
+      }
+    }, 25000);
+    req.on('close', () => {
+      clearInterval(heartbeat);
+      storeSseClients.delete(res);
+    });
+  });
+
+  app.get('/api/store/bootstrap', async (req, res) => {
     if (!supabaseAdmin) {
       res.json({
         supabaseConfigured: false,
+        version: storeVersion,
         ...(supabaseInitIssue ? { supabaseWarning: supabaseInitIssue } : {}),
       });
+      return;
+    }
+
+    const now = Date.now();
+    if (
+      storeBootstrapCache &&
+      storeBootstrapCache.version === storeVersion &&
+      storeBootstrapCache.expiresAt > now
+    ) {
+      sendCachedJsonWithEtag(req, res, storeBootstrapCache.etag, storeBootstrapCache.payloadJson);
       return;
     }
 
@@ -788,8 +917,9 @@ export function createApiApp(): express.Express {
         .map((n) => String(n.message || '').trim())
         .filter(Boolean);
 
-      res.json({
+      const payload = {
         supabaseConfigured: true,
+        version: storeVersion,
         products,
         categories: catData.categories,
         categoryImages: catData.categoryImages,
@@ -807,7 +937,17 @@ export function createApiApp(): express.Express {
                 : {},
           },
         },
-      });
+      };
+
+      const payloadJson = JSON.stringify(payload);
+      const etag = `W/"store-${storeVersion}"`;
+      storeBootstrapCache = {
+        version: storeVersion,
+        expiresAt: Date.now() + BOOTSTRAP_CACHE_TTL_MS,
+        payloadJson,
+        etag,
+      };
+      sendCachedJsonWithEtag(req, res, etag, payloadJson);
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
       console.warn(`[Storefront Bootstrap] Falling back to local catalog: ${diag.friendlyMessage}`);
@@ -986,6 +1126,8 @@ export function createApiApp(): express.Express {
           created_at: nowIso,
         },
       ]);
+
+      notifyAdminDataChanged('orders-updated');
 
       res.status(201).json({
         ok: true,
@@ -1423,12 +1565,54 @@ export function createApiApp(): express.Express {
     res.send(fs.readFileSync(resolvedSchema, 'utf8'));
   });
 
-  app.get('/api/admin/bootstrap', requireAdmin, async (_req, res) => {
+  app.get('/api/admin/version', requireAdmin, (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      version: adminVersion,
+      storeVersion,
+      supabaseConfigured: isSupabaseEnabled(),
+    });
+  });
+
+  app.get('/api/admin/events', requireAdmin, (req, res) => {
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+    res.write(`data: ${JSON.stringify({ type: 'connected', adminVersion, storeVersion })}\n\n`);
+    adminSseClients.add(res);
+    const heartbeat = setInterval(() => {
+      try {
+        if (!res.writableEnded && !res.destroyed) res.write(': ping\n\n');
+      } catch {
+        clearInterval(heartbeat);
+        adminSseClients.delete(res);
+      }
+    }, 25000);
+    req.on('close', () => {
+      clearInterval(heartbeat);
+      adminSseClients.delete(res);
+    });
+  });
+
+  app.get('/api/admin/bootstrap', requireAdmin, async (req, res) => {
     if (!supabaseAdmin) {
       res.json({
         supabaseConfigured: false,
+        version: adminVersion,
         ...(supabaseInitIssue ? { supabaseWarning: supabaseInitIssue } : {}),
       });
+      return;
+    }
+
+    const now = Date.now();
+    if (
+      adminBootstrapCache &&
+      adminBootstrapCache.version === adminVersion &&
+      adminBootstrapCache.expiresAt > now
+    ) {
+      sendCachedJsonWithEtag(req, res, adminBootstrapCache.etag, adminBootstrapCache.payloadJson);
       return;
     }
 
@@ -1454,8 +1638,9 @@ export function createApiApp(): express.Express {
       if (couriersRes.error) throw couriersRes.error;
       if (notifsRes.error) throw notifsRes.error;
 
-      res.json({
+      const payload = {
         supabaseConfigured: true,
+        version: adminVersion,
         products: (productsRes.data || []).map((row) =>
           normalizeServerProduct(row as Record<string, unknown>)
         ),
@@ -1494,7 +1679,17 @@ export function createApiApp(): express.Express {
                 : {},
           },
         },
-      });
+      };
+
+      const payloadJson = JSON.stringify(payload);
+      const etag = `W/"admin-${adminVersion}"`;
+      adminBootstrapCache = {
+        version: adminVersion,
+        expiresAt: Date.now() + BOOTSTRAP_CACHE_TTL_MS,
+        payloadJson,
+        etag,
+      };
+      sendCachedJsonWithEtag(req, res, etag, payloadJson);
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
       console.warn(`[Admin Bootstrap] Falling back to local store: ${diag.friendlyMessage}`);
@@ -1529,6 +1724,7 @@ export function createApiApp(): express.Express {
         .select()
         .single();
       if (error) throw error;
+      notifyStoreDataChanged('catalog-updated');
       res.status(201).json({ ok: true, product: normalizeServerProduct(data as Record<string, unknown>) });
     } catch (err) {
       console.error('Create product failed:', err);
@@ -1584,6 +1780,7 @@ export function createApiApp(): express.Express {
         .single();
       if (error) throw error;
 
+      notifyStoreDataChanged('catalog-updated');
       res.json({ ok: true, product: normalizeServerProduct(data as Record<string, unknown>) });
     } catch (err) {
       console.error('Update product failed:', err);
@@ -1600,6 +1797,7 @@ export function createApiApp(): express.Express {
       const productId = String(req.params.id || '').trim();
       const { error } = await supabaseAdmin.from('products').delete().eq('id', productId);
       if (error) throw error;
+      notifyStoreDataChanged('catalog-updated');
       res.json({ ok: true });
     } catch (err) {
       console.error('Delete product failed:', err);
@@ -1619,6 +1817,7 @@ export function createApiApp(): express.Express {
         const { error } = await supabaseAdmin.from('products').upsert(normalized, { onConflict: 'id' });
         if (error) throw error;
       }
+      notifyStoreDataChanged('catalog-updated');
       res.json({ ok: true, count: normalized.length });
     } catch (err) {
       console.error('Restore defaults failed:', err);
@@ -1650,6 +1849,7 @@ export function createApiApp(): express.Express {
         { onConflict: 'type,name' }
       );
       if (error) throw error;
+      notifyStoreDataChanged('catalog-updated');
       res.status(201).json({ ok: true });
     } catch (err) {
       console.error('Create category failed:', err);
@@ -1685,6 +1885,7 @@ export function createApiApp(): express.Express {
         .eq('subcategory', oldName);
       if (prodErr) throw prodErr;
 
+      notifyStoreDataChanged('catalog-updated');
       res.json({ ok: true });
     } catch (err) {
       console.error('Rename category failed:', err);
@@ -1720,6 +1921,7 @@ export function createApiApp(): express.Express {
         .eq('type', type)
         .eq('name', name);
       if (error) throw error;
+      notifyStoreDataChanged('catalog-updated');
       res.json({ ok: true });
     } catch (err) {
       console.error('Delete category failed:', err);
@@ -1751,6 +1953,7 @@ export function createApiApp(): express.Express {
         { onConflict: 'type,name' }
       );
       if (error) throw error;
+      notifyStoreDataChanged('catalog-updated');
       res.json({ ok: true });
     } catch (err) {
       console.error('Update category image failed:', err);
@@ -1781,6 +1984,7 @@ export function createApiApp(): express.Express {
         const { error: insErr } = await supabaseAdmin.from('notices').insert(rows);
         if (insErr) throw insErr;
       }
+      notifyStoreDataChanged('catalog-updated');
       res.json({ ok: true, notices: list });
     } catch (err) {
       console.error('Update notices failed:', err);
@@ -1820,7 +2024,9 @@ export function createApiApp(): express.Express {
       if (patch.lastPaymentRequestedAt !== undefined) {
         dbUpdate.last_payment_requested_at = patch.lastPaymentRequestedAt || null;
       }
-      if (patch.paidAt !== undefined) dbUpdate.paid_at = patch.paidAt || null;
+      if (patch.paidAt !== undefined) {
+        dbUpdate.paid_at = existing.paid_at || patch.paidAt || null;
+      }
       if (patch.dispatchDetails !== undefined) dbUpdate.dispatch_details = patch.dispatchDetails || null;
       if (patch.dispatchedAt !== undefined) dbUpdate.dispatched_at = patch.dispatchedAt || null;
       if (patch.cancellationReason !== undefined) {
@@ -1829,7 +2035,19 @@ export function createApiApp(): express.Express {
       if (patch.cancelledAt !== undefined) dbUpdate.cancelled_at = patch.cancelledAt || null;
       if (patch.refundDetails !== undefined) dbUpdate.refund_details = patch.refundDetails || null;
       if (patch.refundedAt !== undefined) dbUpdate.refunded_at = patch.refundedAt || null;
-      if (Array.isArray(patch.activityLog)) dbUpdate.activity_log = patch.activityLog;
+      if (Array.isArray(patch.activityLog)) {
+        // Ensure at most one "Order Marked as Paid" log entry per order to avoid duplicate audit entries
+        let seenPaidAction = false;
+        dbUpdate.activity_log = patch.activityLog.filter((entry: unknown) => {
+          if (!entry || typeof entry !== 'object') return true;
+          const action = String((entry as Record<string, unknown>).action || '');
+          if (action === 'Order Marked as Paid') {
+            if (seenPaidAction) return false;
+            seenPaidAction = true;
+          }
+          return true;
+        });
+      }
 
       if (Object.keys(dbUpdate).length === 0) {
         res.json({ ok: true, order: mapOrderRowToClient(existing as Record<string, unknown>) });
@@ -1844,6 +2062,7 @@ export function createApiApp(): express.Express {
         .single();
       if (updErr) throw updErr;
 
+      notifyAdminDataChanged('orders-updated');
       res.json({ ok: true, order: mapOrderRowToClient(updated as Record<string, unknown>) });
     } catch (err) {
       console.error('Update order failed:', err);
@@ -1865,6 +2084,7 @@ export function createApiApp(): express.Express {
       const orderId = String(req.params.id || '').trim();
       const { error } = await supabaseAdmin.from('orders').delete().eq('id', orderId);
       if (error) throw error;
+      notifyAdminDataChanged('orders-updated');
       res.json({ ok: true });
     } catch (err) {
       console.error('Delete order failed:', err);
@@ -1900,6 +2120,7 @@ export function createApiApp(): express.Express {
         .select()
         .single();
       if (error) throw error;
+      notifyAdminDataChanged('orders-updated');
       res.status(201).json({ ok: true, courier: mapCourierRowToClient(data as Record<string, unknown>) });
     } catch (err) {
       console.error('Save courier failed:', err);
@@ -1916,6 +2137,7 @@ export function createApiApp(): express.Express {
       const id = String(req.params.id || '').trim();
       const { error } = await supabaseAdmin.from('couriers').delete().eq('id', id);
       if (error) throw error;
+      notifyAdminDataChanged('orders-updated');
       res.json({ ok: true });
     } catch (err) {
       console.error('Delete courier failed:', err);
@@ -1969,6 +2191,7 @@ export function createApiApp(): express.Express {
         .eq('id', 'default');
       if (error) throw error;
 
+      notifyStoreDataChanged('catalog-updated');
       res.json({ ok: true });
     } catch (err) {
       console.error('Update store settings failed:', err);
@@ -1988,6 +2211,7 @@ export function createApiApp(): express.Express {
         .update({ is_read: true })
         .eq('is_read', false);
       if (error) throw error;
+      notifyAdminDataChanged('orders-updated');
       res.json({ ok: true });
     } catch (err) {
       console.error('Mark notifications read failed:', err);
@@ -2003,6 +2227,7 @@ export function createApiApp(): express.Express {
     try {
       const { error } = await supabaseAdmin.from('admin_notifications').delete().neq('id', '');
       if (error) throw error;
+      notifyAdminDataChanged('orders-updated');
       res.json({ ok: true });
     } catch (err) {
       console.error('Clear notifications failed:', err);
@@ -2150,6 +2375,7 @@ export function createApiApp(): express.Express {
         if (error) throw error;
       }
 
+      notifyStoreDataChanged('catalog-updated');
       res.json({
         ok: true,
         imported: {

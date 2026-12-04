@@ -3939,6 +3939,11 @@
           lastSupabaseSyncAt: 0,
           syncInFlightPromise: null,
           backgroundSyncTimer: null,
+          paidSubmitInFlight: false,
+          deductingOrderIds: new Set(),
+          deductedOrderIds: new Set(),
+          adminEventSource: null,
+          lastKnownAdminVersion: null,
         };
 
         const els = {
@@ -5232,9 +5237,9 @@
               const zeroSizes = (prod.sizes || []).filter((sz) => (prod.size_stock && Number(prod.size_stock[sz]) <= 0));
               const lowSizes = (prod.sizes || []).filter((sz) => {
                 const q = prod.size_stock ? Number(prod.size_stock[sz]) : 0;
-                return q > 0 && q <= 1;
+                return q === 1;
               });
-              if (prod.stock_quantity <= 2 || zeroSizes.length > 0 || lowSizes.length > 0) {
+              if (prod.stock_quantity <= 1 || zeroSizes.length > 0 || lowSizes.length > 0) {
                 const detailsParts = [];
                 if (zeroSizes.length > 0) detailsParts.push(`0 in ${zeroSizes.join(', ')}`);
                 if (lowSizes.length > 0) detailsParts.push(`Low (1 left) in ${lowSizes.join(', ')}`);
@@ -5251,7 +5256,7 @@
                   productId: prod.id,
                 });
               }
-            } else if (prod.stock_quantity <= 2) {
+            } else if (prod.stock_quantity === 1) {
               restockAlerts.push({
                 id: `live-restock-low-${prod.id}`,
                 category: 'restock',
@@ -5469,130 +5474,158 @@
           }
         }
 
+        function hasOrderStockBeenDeducted(order) {
+          if (!order) return false;
+          if (order.stockDeducted || order.stockDeductedAt || order.paidAt) return true;
+          if (order.paymentStatus === 'Paid') return true;
+          if (state.deductedOrderIds && state.deductedOrderIds.has(order.id)) return true;
+          const logs = Array.isArray(order.activityLog) ? order.activityLog : [];
+          return logs.some((entry) => {
+            if (!entry || typeof entry !== 'object') return false;
+            const action = String(entry.action || '');
+            const details = String(entry.details || '');
+            return action === 'Order Marked as Paid' || details.includes('Stock reduced (');
+          });
+        }
+
         async function deductInventoryForPaidOrder(order) {
           if (!order || !Array.isArray(order.items) || order.items.length === 0) {
-            return { deductedSummaries: [], restockAlerts: [] };
+            return { deductedSummaries: [], restockAlerts: [], skipped: true };
           }
-          const deductedSummaries = [];
-          const restockAlerts = [];
-          const touchedIds = new Set();
-
-          order.items.forEach((it) => {
-            const idx = state.products.findIndex(
-              (p) => p.id === it.productId || (it.sku && p.sku && p.sku.toUpperCase() === String(it.sku).toUpperCase())
-            );
-            if (idx === -1) return;
-
-            const prod = state.products[idx];
-            const sizeKey = prod.category === 'saree' ? (prod.sizes[0] || 'Standard') : (it.size || prod.sizes[0] || 'M');
-            const qtyOrdered = Math.max(1, parseInt(it.quantity, 10) || 1);
-            const currentSizeQty =
-              prod.size_stock && Number.isFinite(Number(prod.size_stock[sizeKey]))
-                ? Math.max(0, parseInt(prod.size_stock[sizeKey], 10) || 0)
-                : 0;
-            const nextSizeQty = Math.max(0, currentSizeQty - qtyOrdered);
-            const nextSizeStock = { ...(prod.size_stock || {}), [sizeKey]: nextSizeQty };
-
-            const updated = normalizeProduct({
-              ...prod,
-              size_stock: nextSizeStock,
-              out_of_stock: prod.out_of_stock,
-            });
-            state.products[idx] = updated;
-            touchedIds.add(updated.id);
-
-            deductedSummaries.push(
-              `${updated.sku}${updated.category === 'saree' ? '' : ` (${sizeKey})`}: ${currentSizeQty} → ${nextSizeQty}`
-            );
-
-            if (updated.stock_quantity <= 0) {
-              restockAlerts.push({ product: updated, kind: 'out', sizeKey, nextSizeQty });
-            } else if (updated.stock_quantity <= 2 || nextSizeQty <= 1) {
-              restockAlerts.push({ product: updated, kind: 'low', sizeKey, nextSizeQty });
-            }
-          });
-
-          if (touchedIds.size > 0) {
-            saveLocalProducts(state.products);
-            notifyCustomerStorefront();
-            renderAdminUI();
-
-            if (state.isServerSupabase) {
-              for (const pid of touchedIds) {
-                const merged = state.products.find((p) => p.id === pid);
-                if (!merged) continue;
-                try {
-                  await adminApiRequest(`/api/admin/products/${encodeURIComponent(pid)}`, {
-                    method: 'PATCH',
-                    body: {
-                      stock_quantity: merged.stock_quantity,
-                      size_stock: merged.size_stock,
-                      out_of_stock: merged.out_of_stock,
-                    },
-                  });
-                } catch (err) {
-                  console.warn('Supabase stock deduction sync failed:', err);
-                }
-              }
-            } else if (state.isSupabaseActive && state.supabaseClient) {
-              for (const pid of touchedIds) {
-                const merged = state.products.find((p) => p.id === pid);
-                if (!merged) continue;
-                try {
-                  await state.supabaseClient
-                    .from('products')
-                    .update({
-                      stock_quantity: merged.stock_quantity,
-                      size_stock: merged.size_stock,
-                      out_of_stock: merged.out_of_stock,
-                    })
-                    .eq('id', pid);
-                } catch (err) {
-                  console.warn('Supabase stock deduction sync failed:', err);
-                }
-              }
-            }
+          if (state.deductingOrderIds.has(order.id) || state.deductedOrderIds.has(order.id)) {
+            return { deductedSummaries: [], restockAlerts: [], skipped: true };
           }
+          state.deductingOrderIds.add(order.id);
+          state.deductedOrderIds.add(order.id);
 
-          if (deductedSummaries.length > 0) {
-            pushAdminNotification({
-              dedupeKey: `paid-stock:${order.id}`,
-              category: 'order',
-              severity: 'emerald',
-              title: `Payment Recorded & Stock Updated · ${order.orderNumber || 'NC-ORD'}`,
-              message: `Deducted: ${deductedSummaries.join(' · ')}`,
-              ctaLabel: 'View Order',
-              taskType: 'order_dispatch',
-              orderId: order.id,
-            });
-          }
+          try {
+            const deductedSummaries = [];
+            const restockAlerts = [];
+            const touchedIds = new Set();
 
-          restockAlerts.forEach(({ product, kind, sizeKey, nextSizeQty }) => {
-            if (kind === 'out') {
-              pushAdminNotification({
-                category: 'restock',
-                severity: 'rose',
-                title: `Out of Stock Alert · ${product.sku} ${product.title}`,
-                message: `Stock reached 0 after order ${order.orderNumber || ''}. Automatically marked Out of Stock on storefront & admin.`,
-                ctaLabel: 'Restock Item',
-                taskType: 'product_restock',
-                productId: product.id,
+            order.items.forEach((it) => {
+              const idx = state.products.findIndex(
+                (p) => p.id === it.productId || (it.sku && p.sku && p.sku.toUpperCase() === String(it.sku).toUpperCase())
+              );
+              if (idx === -1) return;
+
+              const prod = state.products[idx];
+              const sizeKey = prod.category === 'saree' ? (prod.sizes[0] || 'Standard') : (it.size || prod.sizes[0] || 'M');
+              const qtyOrdered = Math.max(1, parseInt(it.quantity, 10) || 1);
+              const currentSizeQty =
+                prod.size_stock && Number.isFinite(Number(prod.size_stock[sizeKey]))
+                  ? Math.max(0, parseInt(prod.size_stock[sizeKey], 10) || 0)
+                  : 0;
+              const nextSizeQty = Math.max(0, currentSizeQty - qtyOrdered);
+              const nextSizeStock = { ...(prod.size_stock || {}), [sizeKey]: nextSizeQty };
+
+              const updated = normalizeProduct({
+                ...prod,
+                size_stock: nextSizeStock,
+                out_of_stock: prod.out_of_stock,
               });
-            } else {
+              state.products[idx] = updated;
+              touchedIds.add(updated.id);
+
+              deductedSummaries.push(
+                `${updated.sku}${updated.category === 'saree' ? '' : ` (${sizeKey})`}: ${currentSizeQty} → ${nextSizeQty}`
+              );
+
+              if (updated.stock_quantity <= 0) {
+                restockAlerts.push({ product: updated, kind: 'out', sizeKey, nextSizeQty });
+              } else if (updated.stock_quantity === 1 || nextSizeQty === 1) {
+                restockAlerts.push({ product: updated, kind: 'low', sizeKey, nextSizeQty });
+              }
+            });
+
+            if (touchedIds.size > 0) {
+              saveLocalProducts(state.products);
+              notifyCustomerStorefront();
+              renderAdminUI();
+
+              if (state.isServerSupabase) {
+                await Promise.all(
+                  Array.from(touchedIds).map(async (pid) => {
+                    const merged = state.products.find((p) => p.id === pid);
+                    if (!merged) return;
+                    try {
+                      await adminApiRequest(`/api/admin/products/${encodeURIComponent(pid)}`, {
+                        method: 'PATCH',
+                        body: {
+                          stock_quantity: merged.stock_quantity,
+                          size_stock: merged.size_stock,
+                          out_of_stock: merged.out_of_stock,
+                        },
+                      });
+                    } catch (err) {
+                      console.warn('Supabase stock deduction sync failed:', err);
+                    }
+                  })
+                );
+              } else if (state.isSupabaseActive && state.supabaseClient) {
+                await Promise.all(
+                  Array.from(touchedIds).map(async (pid) => {
+                    const merged = state.products.find((p) => p.id === pid);
+                    if (!merged) return;
+                    try {
+                      await state.supabaseClient
+                        .from('products')
+                        .update({
+                          stock_quantity: merged.stock_quantity,
+                          size_stock: merged.size_stock,
+                          out_of_stock: merged.out_of_stock,
+                        })
+                        .eq('id', pid);
+                    } catch (err) {
+                      console.warn('Supabase stock deduction sync failed:', err);
+                    }
+                  })
+                );
+              }
+            }
+
+            if (deductedSummaries.length > 0) {
               pushAdminNotification({
-                category: 'restock',
-                severity: 'amber',
-                title: `Low Stock Alert · ${product.sku} ${product.title}`,
-                message: `${product.category === 'saree' ? `Only ${product.stock_quantity} left` : `Size ${sizeKey}: ${nextSizeQty} left (Total: ${product.stock_quantity})`} after order ${order.orderNumber || ''}.`,
-                ctaLabel: 'Update Stock',
-                taskType: 'product_restock',
-                productId: product.id,
+                dedupeKey: `paid-stock:${order.id}`,
+                category: 'order',
+                severity: 'emerald',
+                title: `Payment Recorded & Stock Updated · ${order.orderNumber || 'NC-ORD'}`,
+                message: `Deducted: ${deductedSummaries.join(' · ')}`,
+                ctaLabel: 'View Order',
+                taskType: 'order_dispatch',
+                orderId: order.id,
               });
             }
-          });
 
-          renderNotificationsUI();
-          return { deductedSummaries, restockAlerts };
+            restockAlerts.forEach(({ product, kind, sizeKey, nextSizeQty }) => {
+              if (kind === 'out') {
+                pushAdminNotification({
+                  category: 'restock',
+                  severity: 'rose',
+                  title: `Out of Stock Alert · ${product.sku} ${product.title}`,
+                  message: `Stock reached 0 after order ${order.orderNumber || ''}. Automatically marked Out of Stock on storefront & admin.`,
+                  ctaLabel: 'Restock Item',
+                  taskType: 'product_restock',
+                  productId: product.id,
+                });
+              } else {
+                pushAdminNotification({
+                  category: 'restock',
+                  severity: 'amber',
+                  title: `Low Stock Alert · ${product.sku} ${product.title}`,
+                  message: `${product.category === 'saree' ? `Only ${product.stock_quantity} left` : `Size ${sizeKey}: ${nextSizeQty} left (Total: ${product.stock_quantity})`} after order ${order.orderNumber || ''}.`,
+                  ctaLabel: 'Update Stock',
+                  taskType: 'product_restock',
+                  productId: product.id,
+                });
+              }
+            });
+
+            renderNotificationsUI();
+            return { deductedSummaries, restockAlerts, skipped: false };
+          } finally {
+            state.deductingOrderIds.delete(order.id);
+          }
         }
 
         function loadOrders() {
@@ -5970,8 +6003,12 @@
           if (idx === -1) return;
           const existing = state.orders[idx];
           const baseLogs = getOrderActivityLogs(existing);
+          const alreadyHasMarkPaid =
+            logEntry &&
+            logEntry.action === 'Order Marked as Paid' &&
+            baseLogs.some((e) => e && e.action === 'Order Marked as Paid');
           const nextLogs =
-            logEntry && logEntry.action
+            logEntry && logEntry.action && !alreadyHasMarkPaid
               ? [...baseLogs, createOrderLogEntry(logEntry.action, logEntry.details)]
               : baseLogs;
           const updatedOrder = { ...existing, ...patch, activityLog: nextLogs };
@@ -7456,7 +7493,7 @@
           if (state.syncInFlightPromise) {
             return state.syncInFlightPromise;
           }
-          if (silent && !force && Date.now() - state.lastSupabaseSyncAt < 3000) {
+          if (silent && !force && Date.now() - state.lastSupabaseSyncAt < 300) {
             return Promise.resolve({ ok: true, skipped: true, configured: state.isServerSupabase });
           }
 
@@ -7470,6 +7507,9 @@
                 state.isServerSupabase = true;
                 state.isSupabaseActive = true;
                 state.lastSupabaseSyncAt = Date.now();
+                if (boot.version !== undefined) {
+                  state.lastKnownAdminVersion = boot.version;
+                }
                 updateDbModeIndicator(true);
 
                 state.categories =
@@ -7496,6 +7536,11 @@
                       (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
                     )
                   : [];
+                nextOrders.forEach((o) => {
+                  if (hasOrderStockBeenDeducted(o)) {
+                    state.deductedOrderIds.add(o.id);
+                  }
+                });
                 const newlyArrivedOrders = hadSyncedBefore
                   ? nextOrders.filter((o) => o && o.id && !prevOrderIds.has(o.id))
                   : [];
@@ -7526,11 +7571,23 @@
 
                   if (boot.settings.deliveryCharges) {
                     state.deliveryCharges = normalizeDeliveryCharges(boot.settings.deliveryCharges);
+                    try {
+                      localStorage.setItem(STORAGE_KEYS.DELIVERY_CHARGES, JSON.stringify(state.deliveryCharges));
+                    } catch (_) {}
                   }
                   state.orderDeletionLocked = boot.settings.orderDeletionLocked !== false;
                 }
 
                 reconcileCategoriesWithProducts();
+                saveLocalProducts(state.products);
+                saveLocalCategories(state.categories);
+                saveLocalCategoryImages(state.categoryImages);
+                saveLocalOrders(state.orders);
+                saveLocalCouriers(state.couriers);
+                try {
+                  localStorage.setItem(STORAGE_KEYS.NOTICES, JSON.stringify(state.notices));
+                  localStorage.setItem(STORAGE_KEYS.WHATSAPP, state.whatsappNumber);
+                } catch (_) {}
 
                 const editingNotices = isElementFocused(els.newNoticeInput);
                 if (!editingNotices) {
@@ -9600,45 +9657,68 @@
           }
           if (els.paidConfirmSubmitBtn) {
             els.paidConfirmSubmitBtn.addEventListener('click', async () => {
+              if (state.paidSubmitInFlight) return;
               const order = (state.orders || []).find((o) => o.id === state.activePaidModalOrderId);
               if (!order) return closePaidModal();
-              const paymentMode = els.paidModeInput ? els.paidModeInput.value.trim() : '';
-              const paymentUtr = els.paidUtrInput ? els.paidUtrInput.value.trim() : '';
-              const isEdit = order.paymentStatus === 'Paid';
-              const shouldDeduct = !isEdit && !order.stockDeducted;
 
-              let stockSummaryNote = '';
-              if (shouldDeduct) {
-                const { deductedSummaries } = await deductInventoryForPaidOrder(order);
-                if (deductedSummaries.length > 0) {
-                  stockSummaryNote = ` · Stock reduced (${deductedSummaries.join(', ')})`;
+              state.paidSubmitInFlight = true;
+              const submitBtn = els.paidConfirmSubmitBtn;
+              const editBtn = els.paidConfirmEditBtn;
+              const origSubmitHtml = submitBtn.innerHTML;
+              submitBtn.disabled = true;
+              if (editBtn) editBtn.disabled = true;
+              submitBtn.classList.add('opacity-60', 'cursor-not-allowed');
+              submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i><span>Saving...</span>';
+
+              try {
+                const paymentMode = els.paidModeInput ? els.paidModeInput.value.trim() : '';
+                const paymentUtr = els.paidUtrInput ? els.paidUtrInput.value.trim() : '';
+                const alreadyDeducted = hasOrderStockBeenDeducted(order);
+                const isEdit = order.paymentStatus === 'Paid';
+                const shouldDeduct = !isEdit && !alreadyDeducted;
+                const nowIso = new Date().toISOString();
+
+                let stockSummaryNote = '';
+                if (shouldDeduct) {
+                  order.stockDeducted = true;
+                  order.stockDeductedAt = order.stockDeductedAt || nowIso;
+                  const result = await deductInventoryForPaidOrder(order);
+                  if (result && !result.skipped && result.deductedSummaries.length > 0) {
+                    stockSummaryNote = ` · Stock reduced (${result.deductedSummaries.join(', ')})`;
+                  }
                 }
-              }
 
-              const patch = {
-                paymentStatus: 'Paid',
-                orderStatus: order.orderStatus === 'Dispatched' ? 'Dispatched' : 'Paid',
-                paymentMode,
-                paymentUtr,
-                paidAt: order.paidAt || new Date().toISOString(),
-              };
-              if (shouldDeduct) {
-                patch.stockDeducted = true;
-                patch.stockDeductedAt = new Date().toISOString();
-              }
-
-              updateOrderRecord(
-                order.id,
-                patch,
-                shouldDeduct && stockSummaryNote
-                  ? `${order.orderNumber} marked as Paid & stock updated`
-                  : `${order.orderNumber} marked as Paid (${paymentMode})`,
-                {
-                  action: isEdit ? 'Payment Details Edited' : 'Order Marked as Paid',
-                  details: `Mode: ${paymentMode} · UTR/Ref: ${paymentUtr} · Amount: ₹${formatInr(order.subtotal)}${stockSummaryNote}`,
+                const patch = {
+                  paymentStatus: 'Paid',
+                  orderStatus: order.orderStatus === 'Dispatched' ? 'Dispatched' : 'Paid',
+                  paymentMode,
+                  paymentUtr,
+                  paidAt: order.paidAt || nowIso,
+                };
+                if (shouldDeduct || alreadyDeducted) {
+                  patch.stockDeducted = true;
+                  patch.stockDeductedAt = order.stockDeductedAt || nowIso;
                 }
-              );
-              closePaidModal();
+
+                updateOrderRecord(
+                  order.id,
+                  patch,
+                  shouldDeduct && stockSummaryNote
+                    ? `${order.orderNumber} marked as Paid & stock updated`
+                    : `${order.orderNumber} marked as Paid (${paymentMode})`,
+                  {
+                    action: isEdit || alreadyDeducted ? 'Payment Details Edited' : 'Order Marked as Paid',
+                    details: `Mode: ${paymentMode} · UTR/Ref: ${paymentUtr} · Amount: ₹${formatInr(order.subtotal)}${stockSummaryNote}`,
+                  }
+                );
+                closePaidModal();
+              } finally {
+                state.paidSubmitInFlight = false;
+                submitBtn.disabled = false;
+                if (editBtn) editBtn.disabled = false;
+                submitBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+                submitBtn.innerHTML = origSubmitHtml;
+              }
             });
           }
 
@@ -10612,6 +10692,7 @@
             res = await fetch(url, {
               method,
               credentials: 'same-origin',
+              cache: method === 'GET' ? 'no-cache' : 'no-store',
               headers,
               body: opts.body ? JSON.stringify(opts.body) : undefined,
             });
@@ -10814,15 +10895,83 @@
           }
         }
 
+        function disconnectAdminEventStream() {
+          if (state.adminEventSource) {
+            try {
+              state.adminEventSource.close();
+            } catch (_) {}
+            state.adminEventSource = null;
+          }
+        }
+
+        function connectAdminEventStream() {
+          if (typeof EventSource === 'undefined' || !state.isAuthenticated) return;
+          if (state.adminEventSource) return;
+          try {
+            const es = new EventSource('/api/admin/events');
+            state.adminEventSource = es;
+            es.onmessage = (event) => {
+              if (!event || !event.data || !state.isAuthenticated) return;
+              try {
+                const payload = JSON.parse(event.data);
+                if (!payload || typeof payload !== 'object') return;
+                if (payload.type === 'connected') {
+                  if (
+                    state.lastKnownAdminVersion !== null &&
+                    payload.adminVersion !== undefined &&
+                    payload.adminVersion !== state.lastKnownAdminVersion &&
+                    !isAnyEditingModalOpen()
+                  ) {
+                    syncFromSupabase({ silent: true, force: true });
+                  }
+                  if (payload.adminVersion !== undefined) {
+                    state.lastKnownAdminVersion = payload.adminVersion;
+                  }
+                  return;
+                }
+                if (payload.adminVersion !== undefined) {
+                  if (state.lastKnownAdminVersion === payload.adminVersion) return;
+                  state.lastKnownAdminVersion = payload.adminVersion;
+                }
+                if (!isAnyEditingModalOpen()) {
+                  syncFromSupabase({ silent: true, force: true });
+                }
+              } catch (_) {}
+            };
+            es.onerror = () => {
+              // EventSource automatically reconnects; timer polling covers any interim gap
+            };
+          } catch (_) {}
+        }
+
         function startBackgroundSyncTimer() {
           if (state.backgroundSyncTimer) {
             clearInterval(state.backgroundSyncTimer);
           }
-          state.backgroundSyncTimer = setInterval(() => {
-            if (!state.isAuthenticated || !state.isServerSupabase || document.hidden) return;
+          state.backgroundSyncTimer = setInterval(async () => {
+            if (!state.isAuthenticated || document.hidden) return;
             if (isAnyEditingModalOpen()) return;
-            syncFromSupabase({ silent: true, force: false });
-          }, 30000);
+            if (state.isServerSupabase) {
+              try {
+                const resp = await fetch('/api/admin/version', {
+                  credentials: 'same-origin',
+                  cache: 'no-store',
+                });
+                if (resp.ok) {
+                  const info = await resp.json();
+                  if (
+                    info &&
+                    (info.version !== state.lastKnownAdminVersion ||
+                      Boolean(info.supabaseConfigured) !== Boolean(state.isServerSupabase))
+                  ) {
+                    syncFromSupabase({ silent: true, force: true });
+                  }
+                }
+              } catch (_) {}
+            } else {
+              loadOrders();
+            }
+          }, 4000);
         }
 
         function stopBackgroundSyncTimer() {
@@ -10842,6 +10991,7 @@
           if (els.headerAdminUsername) els.headerAdminUsername.textContent = username || 'Admin';
 
           startBackgroundSyncTimer();
+          connectAdminEventStream();
 
           if (!state.consoleInitialized) {
             state.consoleInitialized = true;
@@ -10859,6 +11009,7 @@
         function lockConsoleToGate(mode) {
           state.isAuthenticated = false;
           stopBackgroundSyncTimer();
+          disconnectAdminEventStream();
           if (els.adminHeader) els.adminHeader.classList.add('hidden');
           if (els.adminMain) els.adminMain.classList.add('hidden');
           if (els.adminFooter) els.adminFooter.classList.add('hidden');
@@ -11043,6 +11194,25 @@
           } else {
             switchAdminTab('orders');
           }
+
+          // Render cached local state immediately for zero-delay UI, then refresh live in background
+          state.categories = loadLocalCategories();
+          state.categoryImages = loadLocalCategoryImages();
+          state.notices = loadLocalNotices();
+          state.products = loadLocalProducts();
+          state.orders = loadLocalOrders().sort(
+            (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+          );
+          state.orders.forEach((o) => {
+            if (hasOrderStockBeenDeducted(o)) {
+              state.deductedOrderIds.add(o.id);
+            }
+          });
+          reconcileCategoriesWithProducts();
+          renderNoticeManager();
+          renderOrdersUI();
+          renderNotificationsUI();
+          renderAdminUI();
 
           updateDbModeIndicator(false);
           syncCategoryFormUI();
