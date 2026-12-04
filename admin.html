@@ -8,6 +8,12 @@
       name="description"
       content="Store owner inventory management console for Neydhal Clothing sarees and tailored blouses with SKU codes, per-size stock quantities, discount pricing, and instant customer sync."
     />
+    <meta name="theme-color" content="#431067" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="/admin-manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" />
 
     <!-- Google Fonts: Playfair Display & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -2645,13 +2651,13 @@
             </div>
           </div>
 
-          <!-- Browser Floating Popups & Sound Controls -->
+          <!-- Browser Floating Popups, Web Push & Sound Controls -->
           <div class="bg-ivory border border-stonewarm rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div class="space-y-1 min-w-0">
+            <div class="space-y-1.5 min-w-0">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-xs font-semibold text-stone-900 inline-flex items-center gap-1.5">
-                  <i class="fa-solid fa-desktop text-[#431067]" aria-hidden="true"></i>
-                  <span>Background Desktop &amp; Sound Alerts</span>
+                  <i class="fa-solid fa-bell text-[#431067]" aria-hidden="true"></i>
+                  <span>Background Web Push &amp; Sound Alerts</span>
                 </span>
                 <span
                   id="notif-desktop-status-badge"
@@ -2661,7 +2667,11 @@
                 </span>
               </div>
               <p id="notif-desktop-status-text" class="text-xs text-stone-600">
-                Allow browser notifications so new orders and stock alerts pop up over other apps with a chime even when this window is minimized.
+                Enable Web Push notifications so new orders and stock alerts wake your device even when the browser is minimized, suspended, or closed.
+              </p>
+              <p id="notif-ios-pwa-hint" class="hidden text-[11px] font-medium text-[#431067] bg-sand/70 border border-[#431067]/20 rounded-lg px-2.5 py-1.5">
+                <i class="fa-solid fa-mobile-screen-button mr-1" aria-hidden="true"></i>
+                On iPhone/iPad, tap <strong>Share &rarr; Add to Home Screen</strong> and open Neydhal Admin from your Home Screen icon to enable background Web Push alerts.
               </p>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -2671,7 +2681,15 @@
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#431067] hover:bg-[#561883] rounded-lg shadow-sm transition-colors"
               >
                 <i class="fa-solid fa-bell text-[11px]" aria-hidden="true"></i>
-                <span>Enable Browser Popups</span>
+                <span>Enable Web Push</span>
+              </button>
+              <button
+                id="notif-disable-push-btn"
+                type="button"
+                class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-700 bg-white hover:bg-rose-50 border border-rose-200 rounded-lg transition-colors"
+              >
+                <i class="fa-regular fa-bell-slash text-[11px]" aria-hidden="true"></i>
+                <span>Unsubscribe Device</span>
               </button>
               <button
                 id="notif-sound-toggle-btn"
@@ -2692,11 +2710,11 @@
               <button
                 id="notif-test-delayed-btn"
                 type="button"
-                title="Click and minimize browser to test background floating alert after 5 seconds"
+                title="Click and minimize or close browser to test background Web Push delivery after 5 seconds"
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-stone-700 bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors"
               >
                 <i class="fa-regular fa-clock text-[11px]" aria-hidden="true"></i>
-                <span>Test in 5s</span>
+                <span>Test Push in 5s</span>
               </button>
             </div>
           </div>
@@ -4170,6 +4188,13 @@
           alertedKeys: new Set(),
           prevStockSnapshot: new Map(),
           alertSwReg: null,
+          webPushSupported: false,
+          webPushSubscribed: false,
+          webPushEndpoint: '',
+          webPushDeviceCount: 0,
+          webPushSyncInFlight: false,
+          webPushError: '',
+          handledDeepLink: false,
           alertAudioCtx: null,
           lastAlertSoundAt: 0,
           tabFlashTimer: null,
@@ -4252,7 +4277,9 @@
           notifClearReadBtn: document.getElementById('notif-clear-read-btn'),
           notifDesktopStatusBadge: document.getElementById('notif-desktop-status-badge'),
           notifDesktopStatusText: document.getElementById('notif-desktop-status-text'),
+          notifIosPwaHint: document.getElementById('notif-ios-pwa-hint'),
           notifEnableDesktopBtn: document.getElementById('notif-enable-desktop-btn'),
+          notifDisablePushBtn: document.getElementById('notif-disable-push-btn'),
           notifSoundToggleBtn: document.getElementById('notif-sound-toggle-btn'),
           notifTestAlertBtn: document.getElementById('notif-test-alert-btn'),
           notifTestDelayedBtn: document.getElementById('notif-test-delayed-btn'),
@@ -5504,19 +5531,208 @@
           }
         }
 
+        function urlBase64ToUint8Array(base64String) {
+          const clean = String(base64String || '').trim();
+          const padding = '='.repeat((4 - (clean.length % 4)) % 4);
+          const base64 = (clean + padding).replace(/-/g, '+').replace(/_/g, '/');
+          const rawData = window.atob(base64);
+          const outputArray = new Uint8Array(rawData.length);
+          for (let i = 0; i < rawData.length; i += 1) {
+            outputArray[i] = rawData.charCodeAt(i);
+          }
+          return outputArray;
+        }
+
+        function uint8ArrayToUrlBase64(buf) {
+          if (!buf) return '';
+          const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+          let bin = '';
+          for (let i = 0; i < bytes.length; i += 1) {
+            bin += String.fromCharCode(bytes[i]);
+          }
+          return window.btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        function isIosBrowserNotStandalone() {
+          const ua = navigator.userAgent || '';
+          const isIos =
+            /iPad|iPhone|iPod/i.test(ua) ||
+            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+          if (!isIos) return false;
+          const isStandalone =
+            (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+            window.navigator.standalone === true;
+          return !isStandalone;
+        }
+
+        async function syncWebPushSubscription(options = {}) {
+          const silent = Boolean(options.silent);
+          const supported =
+            'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+          state.webPushSupported = supported;
+          if (!supported || !state.isAuthenticated) {
+            state.webPushSubscribed = false;
+            renderAlertControlStates();
+            return false;
+          }
+          if (Notification.permission !== 'granted') {
+            state.webPushSubscribed = false;
+            renderAlertControlStates();
+            return false;
+          }
+          if (state.webPushSyncInFlight) return state.webPushSubscribed;
+
+          state.webPushSyncInFlight = true;
+          state.webPushError = '';
+          renderAlertControlStates();
+
+          try {
+            const reg =
+              state.alertSwReg ||
+              (await navigator.serviceWorker.register('/admin-alert-sw.js')) ||
+              (await navigator.serviceWorker.ready);
+            state.alertSwReg = reg;
+            const readyReg = (await navigator.serviceWorker.ready) || reg;
+            state.alertSwReg = readyReg;
+
+            if (!readyReg || !readyReg.pushManager || typeof readyReg.pushManager.subscribe !== 'function') {
+              state.webPushSupported = false;
+              state.webPushSubscribed = false;
+              return false;
+            }
+
+            const cfg = await adminApiRequest('/api/admin/push/config');
+            if (!cfg || !cfg.publicKey) {
+              throw new Error('Server push configuration unavailable.');
+            }
+
+            let sub = await readyReg.pushManager.getSubscription();
+            if (sub && sub.options && sub.options.applicationServerKey) {
+              const currentKey = uint8ArrayToUrlBase64(sub.options.applicationServerKey);
+              if (currentKey && currentKey !== String(cfg.publicKey).trim()) {
+                await sub.unsubscribe().catch(() => {});
+                sub = null;
+              }
+            }
+            if (!sub) {
+              sub = await readyReg.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: urlBase64ToUint8Array(cfg.publicKey),
+              });
+            }
+
+            const subJson = typeof sub.toJSON === 'function' ? sub.toJSON() : JSON.parse(JSON.stringify(sub));
+            const saved = await adminApiRequest('/api/admin/push/subscribe', {
+              method: 'POST',
+              body: { subscription: subJson },
+            });
+
+            state.webPushSubscribed = true;
+            state.webPushEndpoint = sub.endpoint || '';
+            state.webPushDeviceCount = Number(saved?.subscriptionCount || cfg.subscriptionCount || 1);
+            state.webPushError = '';
+            return true;
+          } catch (err) {
+            state.webPushSubscribed = false;
+            state.webPushError = (err && err.message) || 'Could not enable background Web Push.';
+            if (!silent) {
+              showToast(state.webPushError);
+            }
+            return false;
+          } finally {
+            state.webPushSyncInFlight = false;
+            renderAlertControlStates();
+          }
+        }
+
+        async function disableWebPushSubscription() {
+          try {
+            const reg = state.alertSwReg || ('serviceWorker' in navigator ? await navigator.serviceWorker.ready : null);
+            const sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+            const endpoint = (sub && sub.endpoint) || state.webPushEndpoint;
+            if (sub) {
+              await sub.unsubscribe().catch(() => {});
+            }
+            if (endpoint && state.isAuthenticated) {
+              await adminApiRequest('/api/admin/push/unsubscribe', {
+                method: 'POST',
+                body: { endpoint },
+              }).catch(() => {});
+            }
+            state.webPushSubscribed = false;
+            state.webPushEndpoint = '';
+            state.webPushError = '';
+            renderAlertControlStates();
+            showToast('Background Web Push unsubscribed on this device');
+          } catch (err) {
+            showToast((err && err.message) || 'Could not unsubscribe device push.');
+          }
+        }
+
+        function handleAdminPushDeepLink() {
+          if (state.handledDeepLink) return;
+          const params = new URLSearchParams(window.location.search || '');
+          const orderId = params.get('orderId');
+          const productId = params.get('productId');
+          if (!orderId && !productId) return;
+          state.handledDeepLink = true;
+          try {
+            const cleanUrl = `${window.location.pathname}${window.location.hash || ''}`;
+            window.history.replaceState(null, '', cleanUrl);
+          } catch (_) {}
+          addressNotification({
+            orderId: orderId || null,
+            productId: productId || null,
+            category: productId ? 'restock' : 'order',
+          });
+        }
+
         function registerAlertServiceWorker() {
-          if (!('serviceWorker' in navigator)) return;
+          if (!('serviceWorker' in navigator)) {
+            state.webPushSupported = false;
+            renderAlertControlStates();
+            return;
+          }
+          state.webPushSupported = 'PushManager' in window;
           navigator.serviceWorker
             .register('/admin-alert-sw.js')
-            .then((reg) => {
+            .then(async (reg) => {
               state.alertSwReg = reg;
+              if (reg.pushManager && typeof reg.pushManager.getSubscription === 'function') {
+                try {
+                  const sub = await reg.pushManager.getSubscription();
+                  if (sub) {
+                    state.webPushSubscribed = true;
+                    state.webPushEndpoint = sub.endpoint || '';
+                  }
+                } catch (_) {}
+              }
+              renderAlertControlStates();
+              if (state.isAuthenticated && 'Notification' in window && Notification.permission === 'granted') {
+                syncWebPushSubscription({ silent: true });
+              }
             })
-            .catch(() => {});
+            .catch(() => {
+              renderAlertControlStates();
+            });
 
           if (!state.swAlertMsgBound) {
             state.swAlertMsgBound = true;
             navigator.serviceWorker.addEventListener('message', (event) => {
-              if (!event || !event.data || event.data.type !== 'ADMIN_NOTIFICATION_CLICK') return;
+              if (!event || !event.data) return;
+              if (event.data.type === 'ADMIN_PUSH_RECEIVED') {
+                const payload = event.data.data || {};
+                const dedupeTag = payload.tag || payload.id;
+                if (dedupeTag) state.alertedKeys.add(String(dedupeTag));
+                if (payload.orderId) state.alertedKeys.add(`new-order:${payload.orderId}`);
+                playAdminAlertSound(payload.category === 'restock' ? 'restock' : 'order');
+                pushFloatingAlertCard(payload);
+                if (state.isAuthenticated && state.isServerSupabase && !isAnyEditingModalOpen()) {
+                  syncFromSupabase({ silent: true, force: true, fresh: true });
+                }
+                return;
+              }
+              if (event.data.type !== 'ADMIN_NOTIFICATION_CLICK') return;
               stopTabTitleFlash();
               const payload = event.data.data || {};
               if (payload.orderId || payload.productId) {
@@ -5544,23 +5760,37 @@
               : '<i class="fa-solid fa-volume-xmark text-[11px] text-rose-600" aria-hidden="true"></i><span>Sound: Muted</span>';
           }
 
+          if (els.notifIosPwaHint) {
+            els.notifIosPwaHint.classList.toggle('hidden', !isIosBrowserNotStandalone());
+          }
+
           const supported = 'Notification' in window;
+          const pushCapable = supported && 'serviceWorker' in navigator && 'PushManager' in window;
           const perm = supported ? Notification.permission : 'unsupported';
+          const pushActive = perm === 'granted' && Boolean(state.webPushSubscribed);
 
           if (els.headerDesktopAlertBtn && els.headerDesktopAlertLabel) {
-            if (perm === 'granted') {
-              els.headerDesktopAlertLabel.textContent = 'Alerts Live';
+            if (pushActive) {
+              els.headerDesktopAlertLabel.textContent = 'Push Live';
               els.headerDesktopAlertBtn.className =
                 'inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg bg-emerald-700/80 hover:bg-emerald-700 border border-emerald-300/40 text-[11px] sm:text-xs font-medium text-white transition-colors shrink-0';
+            } else if (perm === 'granted') {
+              els.headerDesktopAlertLabel.textContent = pushCapable ? 'Connect Push' : 'Alerts Live';
+              els.headerDesktopAlertBtn.className =
+                'inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg bg-amber-600/85 hover:bg-amber-600 border border-amber-300/40 text-[11px] sm:text-xs font-medium text-white transition-colors shrink-0';
             } else if (perm === 'denied') {
-              els.headerDesktopAlertLabel.textContent = 'Popups Blocked';
+              els.headerDesktopAlertLabel.textContent = 'Push Blocked';
               els.headerDesktopAlertBtn.className =
                 'inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg bg-rose-800/80 hover:bg-rose-800 border border-rose-300/40 text-[11px] sm:text-xs font-medium text-white transition-colors shrink-0';
             } else {
-              els.headerDesktopAlertLabel.textContent = 'Enable Popups';
+              els.headerDesktopAlertLabel.textContent = 'Enable Push';
               els.headerDesktopAlertBtn.className =
                 'inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg bg-[#561883] hover:bg-[#67219A] border border-gold-soft/60 text-[11px] sm:text-xs font-medium text-gold-soft transition-colors shrink-0';
             }
+          }
+
+          if (els.notifDisablePushBtn) {
+            els.notifDisablePushBtn.classList.toggle('hidden', !pushActive);
           }
 
           if (els.notifDesktopStatusBadge && els.notifDesktopStatusText && els.notifEnableDesktopBtn) {
@@ -5568,29 +5798,58 @@
               els.notifDesktopStatusBadge.textContent = 'Browser Unsupported';
               els.notifDesktopStatusBadge.className =
                 'px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full border bg-stone-100 text-stone-700 border-stone-300';
-              els.notifDesktopStatusText.textContent =
-                'This browser does not support OS desktop popups. In-page floating cards and alert chime remain active.';
+              els.notifDesktopStatusText.textContent = isIosBrowserNotStandalone()
+                ? 'On iPhone/iPad, open this page from Home Screen (Share -> Add to Home Screen) to enable Web Push alerts.'
+                : 'This browser does not support background OS notifications. In-page floating cards and alert chime remain active.';
               els.notifEnableDesktopBtn.classList.add('hidden');
-            } else if (perm === 'granted') {
-              els.notifDesktopStatusBadge.textContent = 'Popups Active';
+            } else if (pushActive) {
+              els.notifDesktopStatusBadge.textContent = 'Web Push Active';
               els.notifDesktopStatusBadge.className =
                 'px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full border bg-emerald-50 text-emerald-800 border-emerald-200';
+              const devLabel =
+                state.webPushDeviceCount > 1
+                  ? `${state.webPushDeviceCount} admin devices subscribed`
+                  : 'This device is subscribed';
               els.notifDesktopStatusText.textContent =
-                'Browser notifications are active. New orders and stock alerts will float over your screen with sound even when the browser is minimized.';
+                `True Web Push is active (${devLabel}). Orders and stock alerts will wake this device even when the browser is minimized, suspended, or closed.`;
               els.notifEnableDesktopBtn.classList.add('hidden');
+            } else if (perm === 'granted') {
+              els.notifDesktopStatusBadge.textContent = state.webPushSyncInFlight
+                ? 'Connecting Push...'
+                : pushCapable
+                  ? 'Push Reconnect Needed'
+                  : 'Popups Active (Tab Only)';
+              els.notifDesktopStatusBadge.className =
+                'px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full border bg-amber-50 text-amber-800 border-amber-200';
+              els.notifDesktopStatusText.textContent = state.webPushError
+                ? `Browser permission is granted, but Web Push registration failed: ${state.webPushError}`
+                : pushCapable
+                  ? 'Browser popup permission is granted. Click "Connect Web Push" to register this device for closed-browser background notifications.'
+                  : 'Browser notifications are active while the tab is open, but PushManager is unavailable in this browser.';
+              if (pushCapable) {
+                els.notifEnableDesktopBtn.innerHTML =
+                  '<i class="fa-solid fa-plug-circle-bolt text-[11px]" aria-hidden="true"></i><span>Connect Web Push</span>';
+                els.notifEnableDesktopBtn.classList.remove('hidden');
+              } else {
+                els.notifEnableDesktopBtn.classList.add('hidden');
+              }
             } else if (perm === 'denied') {
               els.notifDesktopStatusBadge.textContent = 'Blocked in Browser';
               els.notifDesktopStatusBadge.className =
                 'px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full border bg-rose-50 text-rose-800 border-rose-200';
               els.notifDesktopStatusText.textContent =
-                'Browser notifications are currently blocked. Click the lock/site-settings icon in your browser address bar, set Notifications to Allow, and reload.';
+                'Notifications are currently blocked. Open site settings in your browser address bar, set Notifications to Allow, and reload.';
+              els.notifEnableDesktopBtn.innerHTML =
+                '<i class="fa-solid fa-bell text-[11px]" aria-hidden="true"></i><span>Enable Web Push</span>';
               els.notifEnableDesktopBtn.classList.remove('hidden');
             } else {
               els.notifDesktopStatusBadge.textContent = 'Permission Needed';
               els.notifDesktopStatusBadge.className =
                 'px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full border bg-amber-50 text-amber-800 border-amber-200';
               els.notifDesktopStatusText.textContent =
-                'Click "Enable Browser Popups" so new orders and stock alerts pop up outside your browser with sound even when minimized.';
+                'Click "Enable Web Push" so new orders and stock alerts arrive as OS floating notifications even when the browser is minimized or closed.';
+              els.notifEnableDesktopBtn.innerHTML =
+                '<i class="fa-solid fa-bell text-[11px]" aria-hidden="true"></i><span>Enable Web Push</span>';
               els.notifEnableDesktopBtn.classList.remove('hidden');
             }
           }
@@ -5599,7 +5858,11 @@
         async function requestDesktopAlertPermission() {
           unlockAlertAudio();
           if (!('Notification' in window)) {
-            showToast('This browser does not support OS notifications.');
+            showToast(
+              isIosBrowserNotStandalone()
+                ? 'Add this page to your iOS Home Screen first to enable Web Push notifications.'
+                : 'This browser does not support OS notifications.'
+            );
             renderAlertControlStates();
             return 'unsupported';
           }
@@ -5609,17 +5872,22 @@
             return 'denied';
           }
           try {
-            const result = await Notification.requestPermission();
+            const result = Notification.permission === 'granted'
+              ? 'granted'
+              : await Notification.requestPermission();
             renderAlertControlStates();
             if (result === 'granted') {
+              const pushOk = await syncWebPushSubscription({ silent: false });
               triggerLiveAdminAlert(
                 {
                   id: `perm-ok-${Date.now()}`,
                   category: 'order',
                   severity: 'emerald',
-                  badge: 'Alerts Enabled',
-                  title: 'Desktop & Sound Alerts Active',
-                  message: 'New orders and stock alerts will now pop up with sound even when you are outside the browser.',
+                  badge: pushOk ? 'Web Push Active' : 'Alerts Enabled',
+                  title: pushOk ? 'Background Web Push Enabled' : 'Desktop & Sound Alerts Active',
+                  message: pushOk
+                    ? 'New orders will now trigger OS push notifications even when the browser is closed or minimized.'
+                    : 'New orders and stock alerts will pop up with sound while the admin tab is open.',
                   ctaLabel: 'Open Notifications',
                 },
                 { forceTest: true }
@@ -5671,7 +5939,7 @@
             icon: '/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png',
             badge: '/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png',
             tag: String(notif.dedupeKey || notif.id || `nc-alert-${Date.now()}`),
-            renotify: true,
+            renotify: !state.webPushSubscribed,
             requireInteraction: notif.category !== 'restock',
             vibrate: [220, 100, 220],
             data: {
@@ -8670,6 +8938,7 @@
         async function loadProducts() {
           const res = await syncFromSupabase({ silent: false, force: true, fresh: true });
           if (res && (res.configured || res.authError)) {
+            if (res.configured) handleAdminPushDeepLink();
             return;
           }
 
@@ -8711,6 +8980,7 @@
           } else {
             checkProductStockTransitions(state.products);
           }
+          handleAdminPushDeepLink();
         }
 
         async function updateProductFields(productId, patch, toastLabel) {
@@ -10389,8 +10659,8 @@
           }
           if (els.headerDesktopAlertBtn) {
             els.headerDesktopAlertBtn.addEventListener('click', () => {
-              if ('Notification' in window && Notification.permission === 'granted') {
-                unlockAlertAudio();
+              unlockAlertAudio();
+              if ('Notification' in window && Notification.permission === 'granted' && state.webPushSubscribed) {
                 switchAdminTab('notifications');
               } else {
                 requestDesktopAlertPermission();
@@ -10402,8 +10672,13 @@
               requestDesktopAlertPermission();
             });
           }
+          if (els.notifDisablePushBtn) {
+            els.notifDisablePushBtn.addEventListener('click', () => {
+              disableWebPushSubscription();
+            });
+          }
           if (els.notifTestAlertBtn) {
-            els.notifTestAlertBtn.addEventListener('click', () => {
+            els.notifTestAlertBtn.addEventListener('click', async () => {
               unlockAlertAudio();
               triggerLiveAdminAlert(
                 {
@@ -10417,11 +10692,33 @@
                 },
                 { forceTest: true }
               );
+              if (state.webPushSubscribed) {
+                try {
+                  await adminApiRequest('/api/admin/push/test', {
+                    method: 'POST',
+                    body: { delayMs: 0, endpoint: state.webPushEndpoint },
+                  });
+                } catch (err) {
+                  showToast((err && err.message) || 'Background Web Push test failed.');
+                }
+              }
             });
           }
           if (els.notifTestDelayedBtn) {
-            els.notifTestDelayedBtn.addEventListener('click', () => {
+            els.notifTestDelayedBtn.addEventListener('click', async () => {
               unlockAlertAudio();
+              if (state.webPushSubscribed) {
+                showToast('Minimize or close the browser now — true Web Push will arrive in 5 seconds.');
+                try {
+                  await adminApiRequest('/api/admin/push/test', {
+                    method: 'POST',
+                    body: { delayMs: 5000, endpoint: state.webPushEndpoint },
+                  });
+                } catch (err) {
+                  showToast((err && err.message) || 'Could not dispatch delayed Web Push test.');
+                }
+                return;
+              }
               showToast('Minimize or switch tabs now — test alert will fire in 5 seconds.');
               setTimeout(() => {
                 triggerLiveAdminAlert(
@@ -12448,6 +12745,9 @@
             bootAdminConsole();
           } else {
             loadAdminAccounts();
+            if ('Notification' in window && Notification.permission === 'granted') {
+              syncWebPushSubscription({ silent: true });
+            }
             if (state.isServerSupabase) {
               syncFromSupabase({ silent: true, force: true });
             } else {

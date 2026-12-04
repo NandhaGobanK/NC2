@@ -1,0 +1,19 @@
+{
+  "name": "Neydhal Clothing Admin",
+  "short_name": "Neydhal Admin",
+  "description": "Inventory, order desk, and live Web Push alert console for Neydhal Clothing.",
+  "start_url": "/admin.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FAF7FC",
+  "theme_color": "#431067",
+  "icons": [
+    {
+      "src": "/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png",
+      "sizes": "1254x1254",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

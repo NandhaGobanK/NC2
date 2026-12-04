@@ -152,6 +152,20 @@ create table if not exists public.admin_notifications (
 
 create index if not exists idx_admin_notifications_created on public.admin_notifications (created_at desc);
 
+-- 9. ADMIN PUSH SUBSCRIPTIONS (Web Push API)
+create table if not exists public.admin_push_subscriptions (
+  id text primary key,
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null,
+  admin_username text not null default '',
+  user_agent text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_admin_push_subscriptions_updated on public.admin_push_subscriptions (updated_at desc);
+
 -- ============================================================================
 -- UPDATED_AT TRIGGER HELPER
 -- ============================================================================
@@ -190,6 +204,11 @@ create trigger trg_admin_users_updated_at
   before update on public.admin_users
   for each row execute function public.set_updated_at();
 
+drop trigger if exists trg_admin_push_subscriptions_updated_at on public.admin_push_subscriptions;
+create trigger trg_admin_push_subscriptions_updated_at
+  before update on public.admin_push_subscriptions
+  for each row execute function public.set_updated_at();
+
 -- ============================================================================
 -- ROW LEVEL SECURITY (RLS) POLICIES
 -- Note: Server API routes use SUPABASE_SERVICE_ROLE_KEY which safely bypasses
@@ -203,6 +222,7 @@ alter table public.couriers enable row level security;
 alter table public.store_settings enable row level security;
 alter table public.admin_users enable row level security;
 alter table public.admin_notifications enable row level security;
+alter table public.admin_push_subscriptions enable row level security;
 
 -- Public read-only access for catalog & notices (writes blocked for anon/authenticated)
 drop policy if exists "Public read categories" on public.categories;
@@ -238,7 +258,8 @@ grant all on table
   public.couriers,
   public.store_settings,
   public.admin_users,
-  public.admin_notifications
+  public.admin_notifications,
+  public.admin_push_subscriptions
   to service_role;
 grant select on public.categories, public.products, public.notices to anon, authenticated;
 alter default privileges for role postgres in schema public grant all on tables to service_role;

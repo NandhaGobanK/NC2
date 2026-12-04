@@ -5,6 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import * as webpush from 'web-push';
 
 dotenv.config();
 
@@ -890,13 +891,486 @@ function extractCleanStatePrices(raw: unknown): Record<string, number> {
   const out: Record<string, number> = {};
   if (!raw || typeof raw !== 'object') return out;
   Object.entries(raw as Record<string, unknown>).forEach(([key, val]) => {
-    if (key === '__socialLinks' || key === '__visibility') return;
+    if (key.startsWith('__')) return;
     const num = Number(val);
     if (Number.isFinite(num) && num >= 0) {
       out[key] = Math.round(num);
     }
   });
   return out;
+}
+
+function extractInternalStatePriceMeta(raw: unknown): Record<string, unknown> {
+  const meta: Record<string, unknown> = {};
+  if (!raw || typeof raw !== 'object') return meta;
+  Object.entries(raw as Record<string, unknown>).forEach(([key, val]) => {
+    if (key.startsWith('__') && val !== undefined) {
+      meta[key] = val;
+    }
+  });
+  return meta;
+}
+
+interface WebPushVapidConfig {
+  publicKey: string;
+  privateKey: string;
+  subject: string;
+  source: 'env' | 'supabase' | 'local';
+}
+
+interface StoredPushSubscription {
+  id: string;
+  endpoint: string;
+  keys: {
+    p256dh: string;
+    auth: string;
+  };
+  adminUsername: string;
+  userAgent: string;
+  updatedAt: string;
+}
+
+const WEB_PUSH_FILE = path.resolve(DATA_DIR, 'web-push.json');
+let cachedVapidConfig: WebPushVapidConfig | null = null;
+let cachedPushSubsFallback: StoredPushSubscription[] = [];
+
+function normalizeVapidSubject(raw: string): string {
+  const cleaned = stripWrappingQuotes(raw || '');
+  if (!cleaned) return 'mailto:admin@neydhalclothing.com';
+  if (cleaned.startsWith('mailto:') || cleaned.startsWith('https://')) return cleaned;
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) return `mailto:${cleaned}`;
+  return 'mailto:admin@neydhalclothing.com';
+}
+
+function makePushSubscriptionId(endpoint: string): string {
+  return `push-${crypto.createHash('sha256').update(endpoint).digest('hex').slice(0, 24)}`;
+}
+
+function sanitizeStoredPushSubscriptions(raw: unknown): StoredPushSubscription[] {
+  if (!Array.isArray(raw)) return [];
+  const dedup = new Map<string, StoredPushSubscription>();
+  raw.forEach((item) => {
+    if (!item || typeof item !== 'object') return;
+    const rec = item as Record<string, unknown>;
+    const endpoint = String(rec.endpoint || '').trim();
+    const keysObj =
+      rec.keys && typeof rec.keys === 'object' ? (rec.keys as Record<string, unknown>) : {};
+    const p256dh = String(keysObj.p256dh || rec.p256dh || '').trim();
+    const auth = String(keysObj.auth || rec.auth || '').trim();
+    if (!endpoint || !p256dh || !auth) return;
+    dedup.set(endpoint, {
+      id: String(rec.id || makePushSubscriptionId(endpoint)),
+      endpoint,
+      keys: { p256dh, auth },
+      adminUsername: String(rec.adminUsername || rec.admin_username || ''),
+      userAgent: String(rec.userAgent || rec.user_agent || ''),
+      updatedAt: String(rec.updatedAt || rec.updated_at || new Date().toISOString()),
+    });
+  });
+  return Array.from(dedup.values()).slice(0, 50);
+}
+
+function readLocalWebPushFile(): {
+  vapid: { publicKey: string; privateKey: string; subject?: string } | null;
+  subscriptions: StoredPushSubscription[];
+} {
+  try {
+    if (!fs.existsSync(WEB_PUSH_FILE)) {
+      return { vapid: null, subscriptions: cachedPushSubsFallback };
+    }
+    const parsed = JSON.parse(fs.readFileSync(WEB_PUSH_FILE, 'utf8')) as Record<string, unknown>;
+    const vapidRaw =
+      parsed.vapid && typeof parsed.vapid === 'object'
+        ? (parsed.vapid as Record<string, unknown>)
+        : null;
+    const vapid =
+      vapidRaw &&
+      typeof vapidRaw.publicKey === 'string' &&
+      typeof vapidRaw.privateKey === 'string' &&
+      vapidRaw.publicKey.trim() &&
+      vapidRaw.privateKey.trim()
+        ? {
+            publicKey: vapidRaw.publicKey.trim(),
+            privateKey: vapidRaw.privateKey.trim(),
+            subject: typeof vapidRaw.subject === 'string' ? vapidRaw.subject.trim() : undefined,
+          }
+        : null;
+    const subscriptions = sanitizeStoredPushSubscriptions(parsed.subscriptions);
+    cachedPushSubsFallback = subscriptions;
+    return { vapid, subscriptions };
+  } catch {
+    return { vapid: null, subscriptions: cachedPushSubsFallback };
+  }
+}
+
+function writeLocalWebPushFile(data: {
+  vapid?: { publicKey: string; privateKey: string; subject?: string } | null;
+  subscriptions?: StoredPushSubscription[];
+}): void {
+  try {
+    const prev = readLocalWebPushFile();
+    const next = {
+      vapid: data.vapid !== undefined ? data.vapid : prev.vapid,
+      subscriptions: data.subscriptions !== undefined ? data.subscriptions : prev.subscriptions,
+    };
+    if (next.subscriptions) cachedPushSubsFallback = next.subscriptions;
+    ensureDataDir();
+    const tmp = `${WEB_PUSH_FILE}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(next, null, 2), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmp, WEB_PUSH_FILE);
+  } catch {
+    if (data.subscriptions) cachedPushSubsFallback = data.subscriptions;
+  }
+}
+
+function validateIncomingPushSubscription(
+  raw: unknown
+): { endpoint: string; keys: { p256dh: string; auth: string } } | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  const endpoint = typeof obj.endpoint === 'string' ? obj.endpoint.trim() : '';
+  if (!endpoint || endpoint.length > 2048) return null;
+  try {
+    const parsed = new URL(endpoint);
+    if (parsed.protocol !== 'https:') return null;
+  } catch {
+    return null;
+  }
+  const keys = obj.keys && typeof obj.keys === 'object' ? (obj.keys as Record<string, unknown>) : null;
+  if (!keys) return null;
+  const p256dh = typeof keys.p256dh === 'string' ? keys.p256dh.trim() : '';
+  const auth = typeof keys.auth === 'string' ? keys.auth.trim() : '';
+  if (p256dh.length < 16 || p256dh.length > 512) return null;
+  if (auth.length < 8 || auth.length > 256) return null;
+  if (!/^[A-Za-z0-9\-_=+/]+$/.test(p256dh) || !/^[A-Za-z0-9\-_=+/]+$/.test(auth)) return null;
+  return { endpoint, keys: { p256dh, auth } };
+}
+
+async function getOrInitVapidConfig(): Promise<WebPushVapidConfig> {
+  const envPublic = stripWrappingQuotes(process.env.VAPID_PUBLIC_KEY || '');
+  const envPrivate = stripWrappingQuotes(process.env.VAPID_PRIVATE_KEY || '');
+  const subject = normalizeVapidSubject(process.env.VAPID_SUBJECT || '');
+
+  if (envPublic && envPrivate) {
+    const cfg: WebPushVapidConfig = {
+      publicKey: envPublic,
+      privateKey: envPrivate,
+      subject,
+      source: 'env',
+    };
+    cachedVapidConfig = cfg;
+    return cfg;
+  }
+
+  if (cachedVapidConfig) {
+    return cachedVapidConfig;
+  }
+
+  if (supabaseAdmin) {
+    try {
+      const settingsRow = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
+      const existingMap =
+        settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+          ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+          : {};
+      const embedded =
+        existingMap.__webPushVapid && typeof existingMap.__webPushVapid === 'object'
+          ? (existingMap.__webPushVapid as Record<string, unknown>)
+          : null;
+      const pub = embedded && typeof embedded.publicKey === 'string' ? embedded.publicKey.trim() : '';
+      const priv = embedded && typeof embedded.privateKey === 'string' ? embedded.privateKey.trim() : '';
+      if (pub && priv) {
+        const cfg: WebPushVapidConfig = {
+          publicKey: pub,
+          privateKey: priv,
+          subject: normalizeVapidSubject(String(embedded?.subject || subject)),
+          source: 'supabase',
+        };
+        cachedVapidConfig = cfg;
+        writeLocalWebPushFile({ vapid: { publicKey: cfg.publicKey, privateKey: cfg.privateKey, subject: cfg.subject } });
+        return cfg;
+      }
+
+      const localExisting = readLocalWebPushFile().vapid;
+      const generated = localExisting || webpush.generateVAPIDKeys();
+      const cfg: WebPushVapidConfig = {
+        publicKey: generated.publicKey,
+        privateKey: generated.privateKey,
+        subject,
+        source: 'supabase',
+      };
+      const nextMap = {
+        ...existingMap,
+        __webPushVapid: {
+          publicKey: cfg.publicKey,
+          privateKey: cfg.privateKey,
+          subject: cfg.subject,
+        },
+      };
+      await supabaseAdmin
+        .from('store_settings')
+        .update({ delivery_state_prices: nextMap })
+        .eq('id', 'default');
+      cachedVapidConfig = cfg;
+      writeLocalWebPushFile({ vapid: { publicKey: cfg.publicKey, privateKey: cfg.privateKey, subject: cfg.subject } });
+      return cfg;
+    } catch {
+      // Fallback below to local/memory key generation
+    }
+  }
+
+  const localData = readLocalWebPushFile();
+  if (localData.vapid) {
+    const cfg: WebPushVapidConfig = {
+      publicKey: localData.vapid.publicKey,
+      privateKey: localData.vapid.privateKey,
+      subject: normalizeVapidSubject(localData.vapid.subject || subject),
+      source: 'local',
+    };
+    cachedVapidConfig = cfg;
+    return cfg;
+  }
+
+  const generated = webpush.generateVAPIDKeys();
+  const cfg: WebPushVapidConfig = {
+    publicKey: generated.publicKey,
+    privateKey: generated.privateKey,
+    subject,
+    source: 'local',
+  };
+  cachedVapidConfig = cfg;
+  writeLocalWebPushFile({ vapid: { publicKey: cfg.publicKey, privateKey: cfg.privateKey, subject: cfg.subject } });
+  return cfg;
+}
+
+async function readAllPushSubscriptions(): Promise<StoredPushSubscription[]> {
+  if (!supabaseAdmin) {
+    return readLocalWebPushFile().subscriptions;
+  }
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('admin_push_subscriptions')
+      .select('id, endpoint, p256dh, auth, admin_username, user_agent, updated_at')
+      .order('updated_at', { ascending: false })
+      .limit(50);
+    if (!error) {
+      return sanitizeStoredPushSubscriptions(data || []);
+    }
+    const diag = getSupabaseDiagnostic(error);
+    if (!diag.schemaMissing) {
+      console.warn('[WebPush] Could not read admin_push_subscriptions:', diag.friendlyMessage);
+    }
+  } catch {
+    // Fallback to store_settings metadata below
+  }
+
+  try {
+    const settingsRow = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
+    const existingMap =
+      settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+        ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+        : {};
+    return sanitizeStoredPushSubscriptions(existingMap.__pushSubscriptions);
+  } catch {
+    return readLocalWebPushFile().subscriptions;
+  }
+}
+
+async function upsertPushSubscription(
+  sub: { endpoint: string; keys: { p256dh: string; auth: string } },
+  adminUsername: string,
+  userAgent: string
+): Promise<number> {
+  const id = makePushSubscriptionId(sub.endpoint);
+  const nowIso = new Date().toISOString();
+  const cleanUa = String(userAgent || '').slice(0, 240);
+  const cleanUser = String(adminUsername || '').slice(0, 80);
+
+  if (supabaseAdmin) {
+    try {
+      const { error } = await supabaseAdmin.from('admin_push_subscriptions').upsert(
+        {
+          id,
+          endpoint: sub.endpoint,
+          p256dh: sub.keys.p256dh,
+          auth: sub.keys.auth,
+          admin_username: cleanUser,
+          user_agent: cleanUa,
+          updated_at: nowIso,
+        },
+        { onConflict: 'endpoint' }
+      );
+      if (!error) {
+        const all = await readAllPushSubscriptions();
+        return all.length;
+      }
+      const diag = getSupabaseDiagnostic(error);
+      if (!diag.schemaMissing) throw error;
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      if (!diag.schemaMissing) {
+        console.warn('[WebPush] Table upsert fallback to store_settings:', diag.friendlyMessage);
+      }
+    }
+
+    try {
+      const settingsRow = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
+      const existingMap =
+        settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+          ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+          : {};
+      const prevList = sanitizeStoredPushSubscriptions(existingMap.__pushSubscriptions);
+      const nextEntry: StoredPushSubscription = {
+        id,
+        endpoint: sub.endpoint,
+        keys: sub.keys,
+        adminUsername: cleanUser,
+        userAgent: cleanUa,
+        updatedAt: nowIso,
+      };
+      const nextList = [nextEntry, ...prevList.filter((item) => item.endpoint !== sub.endpoint)].slice(0, 50);
+      await supabaseAdmin
+        .from('store_settings')
+        .update({
+          delivery_state_prices: {
+            ...existingMap,
+            __pushSubscriptions: nextList,
+          },
+        })
+        .eq('id', 'default');
+      return nextList.length;
+    } catch {
+      // Fall through to local file
+    }
+  }
+
+  const local = readLocalWebPushFile();
+  const nextEntry: StoredPushSubscription = {
+    id,
+    endpoint: sub.endpoint,
+    keys: sub.keys,
+    adminUsername: cleanUser,
+    userAgent: cleanUa,
+    updatedAt: nowIso,
+  };
+  const nextList = [nextEntry, ...local.subscriptions.filter((item) => item.endpoint !== sub.endpoint)].slice(0, 50);
+  writeLocalWebPushFile({ subscriptions: nextList });
+  return nextList.length;
+}
+
+async function deletePushSubscriptionsByEndpoints(endpoints: string[]): Promise<number> {
+  const cleanSet = new Set(endpoints.map((e) => String(e || '').trim()).filter(Boolean));
+  if (cleanSet.size === 0) {
+    return (await readAllPushSubscriptions()).length;
+  }
+
+  if (supabaseAdmin) {
+    try {
+      const { error } = await supabaseAdmin
+        .from('admin_push_subscriptions')
+        .delete()
+        .in('endpoint', Array.from(cleanSet));
+      if (!error) {
+        const all = await readAllPushSubscriptions();
+        return all.length;
+      }
+      const diag = getSupabaseDiagnostic(error);
+      if (!diag.schemaMissing) throw error;
+    } catch {
+      // Fallback to store_settings metadata below
+    }
+
+    try {
+      const settingsRow = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
+      const existingMap =
+        settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+          ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+          : {};
+      const prevList = sanitizeStoredPushSubscriptions(existingMap.__pushSubscriptions);
+      const nextList = prevList.filter((item) => !cleanSet.has(item.endpoint));
+      await supabaseAdmin
+        .from('store_settings')
+        .update({
+          delivery_state_prices: {
+            ...existingMap,
+            __pushSubscriptions: nextList,
+          },
+        })
+        .eq('id', 'default');
+      return nextList.length;
+    } catch {
+      // Fall through to local file
+    }
+  }
+
+  const local = readLocalWebPushFile();
+  const nextList = local.subscriptions.filter((item) => !cleanSet.has(item.endpoint));
+  writeLocalWebPushFile({ subscriptions: nextList });
+  return nextList.length;
+}
+
+async function sendAdminWebPush(
+  payload: Record<string, unknown>,
+  targetEndpoints?: string[]
+): Promise<{ attempted: number; sent: number; failed: number; pruned: number }> {
+  const subs = await readAllPushSubscriptions();
+  const filtered =
+    Array.isArray(targetEndpoints) && targetEndpoints.length > 0
+      ? subs.filter((s) => targetEndpoints.includes(s.endpoint))
+      : subs;
+  if (filtered.length === 0) {
+    return { attempted: 0, sent: 0, failed: 0, pruned: 0 };
+  }
+
+  const vapid = await getOrInitVapidConfig();
+  const bodyStr = JSON.stringify(payload);
+  const expiredEndpoints: string[] = [];
+  let sent = 0;
+  let failed = 0;
+
+  await Promise.allSettled(
+    filtered.map(async (sub) => {
+      try {
+        await webpush.sendNotification(
+          {
+            endpoint: sub.endpoint,
+            keys: sub.keys,
+          },
+          bodyStr,
+          {
+            TTL: 60 * 60 * 12,
+            urgency: 'high',
+            vapidDetails: {
+              subject: vapid.subject,
+              publicKey: vapid.publicKey,
+              privateKey: vapid.privateKey,
+            },
+          }
+        );
+        sent += 1;
+      } catch (err) {
+        failed += 1;
+        const statusCode =
+          err && typeof err === 'object' && 'statusCode' in err
+            ? Number((err as { statusCode?: unknown }).statusCode)
+            : 0;
+        if (statusCode === 404 || statusCode === 410) {
+          expiredEndpoints.push(sub.endpoint);
+        }
+      }
+    })
+  );
+
+  if (expiredEndpoints.length > 0) {
+    await deletePushSubscriptionsByEndpoints(expiredEndpoints).catch(() => {});
+  }
+
+  return {
+    attempted: filtered.length,
+    sent,
+    failed,
+    pruned: expiredEndpoints.length,
+  };
 }
 
 function extractSocialLinksFromSettingsRow(row: Record<string, unknown>): StoreSocialLinks {
@@ -1945,6 +2419,25 @@ export function createApiApp(): express.Express {
         ...(notifRowClient ? { notification: notifRowClient } : {}),
       });
 
+      const webPushPayload = {
+        id: notifRowClient?.id || notifId,
+        category: 'order',
+        severity: 'primary',
+        badge: 'New Order',
+        title: `New Order ${orderNumber} · ${customerName}`,
+        body: `${totalUnits} item${totalUnits === 1 ? '' : 's'} · ₹${totalPayable.toLocaleString('en-IN')} (${deliveryState})`,
+        tag: `new-order:${orderId}`,
+        orderId,
+        taskType: 'order_review',
+        url: `/admin.html?orderId=${encodeURIComponent(orderId)}#orders`,
+      };
+      await Promise.race([
+        sendAdminWebPush(webPushPayload).catch((pushErr) => {
+          console.warn('Web push order notification failed:', pushErr);
+        }),
+        new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+      ]);
+
       res.status(201).json({
         ok: true,
         order: clientOrder,
@@ -2499,9 +2992,12 @@ export function createApiApp(): express.Express {
         null;
 
       let baseRecord: Record<string, unknown>;
+      let prevStockQty: number | null = null;
       if (hasFullFields) {
+        prevStockQty = cachedExisting ? Number(cachedExisting.stock_quantity || 0) : null;
         baseRecord = { ...(cachedExisting || {}), ...body, id: productId };
       } else if (cachedExisting) {
+        prevStockQty = Number(cachedExisting.stock_quantity || 0);
         baseRecord = { ...cachedExisting, ...body, id: productId };
       } else {
         const { data: existing, error: fetchErr } = await supabaseAdmin
@@ -2514,6 +3010,7 @@ export function createApiApp(): express.Express {
           res.status(404).json({ error: 'Product not found.' });
           return;
         }
+        prevStockQty = Number((existing as Record<string, unknown>).stock_quantity || 0);
         baseRecord = { ...(existing as Record<string, unknown>), ...body, id: productId };
       }
 
@@ -2585,6 +3082,36 @@ export function createApiApp(): express.Express {
         toTsMs((data as Record<string, unknown>).updated_at) ||
         toTsMs((data as Record<string, unknown>).created_at);
       applyProductWriteThrough('upsert', savedProduct, updatedMs);
+
+      if (prevStockQty !== null) {
+        const nextQty = Number(savedProduct.stock_quantity || 0);
+        if (prevStockQty > 0 && nextQty <= 0) {
+          void sendAdminWebPush({
+            category: 'restock',
+            severity: 'rose',
+            badge: 'Out of Stock',
+            title: `Out of Stock Alert · ${savedProduct.sku} ${savedProduct.title}`,
+            body: `${savedProduct.category === 'saree' ? 'Saree' : 'Blouse'} stock reached 0. Tap to restock.`,
+            tag: `oos-transition:${savedProduct.id}:${nextQty}`,
+            productId: savedProduct.id,
+            taskType: 'product_restock',
+            url: `/admin.html?productId=${encodeURIComponent(savedProduct.id)}#inventory`,
+          }).catch(() => {});
+        } else if (prevStockQty > 1 && nextQty === 1) {
+          void sendAdminWebPush({
+            category: 'restock',
+            severity: 'amber',
+            badge: 'Low Stock',
+            title: `Low Stock Alert · ${savedProduct.sku} ${savedProduct.title}`,
+            body: `Only 1 unit remaining. Tap to update inventory.`,
+            tag: `low-transition:${savedProduct.id}:${nextQty}`,
+            productId: savedProduct.id,
+            taskType: 'product_restock',
+            url: `/admin.html?productId=${encodeURIComponent(savedProduct.id)}#inventory`,
+          }).catch(() => {});
+        }
+      }
+
       res.json({ ok: true, product: savedProduct, storeVersion, adminVersion });
     } catch (err) {
       console.error('Update product failed:', err);
@@ -3153,14 +3680,10 @@ export function createApiApp(): express.Express {
           typeof body.deliveryCharges.statePrices === 'object'
         ) {
           const cleanMap = extractCleanStatePrices(body.deliveryCharges.statePrices);
-          const nextMap: Record<string, unknown> = { ...cleanMap };
+          const preservedMeta = extractInternalStatePriceMeta(existingMap);
+          const nextMap: Record<string, unknown> = { ...preservedMeta, ...cleanMap };
           if (nextSocialLinks) {
             nextMap.__socialLinks = nextSocialLinks;
-          } else if (existingMap.__socialLinks) {
-            nextMap.__socialLinks = existingMap.__socialLinks;
-          }
-          if (existingMap.__visibility) {
-            nextMap.__visibility = existingMap.__visibility;
           }
           dbUpdate.delivery_state_prices = nextMap;
         }
@@ -3181,10 +3704,11 @@ export function createApiApp(): express.Express {
         delete fallbackUpdate.social_links;
         if (nextSocialLinks && !fallbackUpdate.delivery_state_prices) {
           const cleanExisting = extractCleanStatePrices(currentSettings.delivery_state_prices);
+          const preservedMeta = extractInternalStatePriceMeta(existingMap);
           fallbackUpdate.delivery_state_prices = {
+            ...preservedMeta,
             ...cleanExisting,
             __socialLinks: nextSocialLinks,
-            ...(existingMap.__visibility ? { __visibility: existingMap.__visibility } : {}),
           };
         }
         if (Object.keys(fallbackUpdate).length > 0) {
@@ -3241,6 +3765,106 @@ export function createApiApp(): express.Express {
     } catch (err) {
       console.error('Clear notifications failed:', err);
       res.status(500).json({ error: 'Could not clear notifications.' });
+    }
+  });
+
+  // Web Push Notifications (Background / Closed-Browser Alerts)
+  app.get('/api/admin/push/config', requireAdmin, async (_req, res) => {
+    try {
+      const [vapid, subs] = await Promise.all([
+        getOrInitVapidConfig(),
+        readAllPushSubscriptions(),
+      ]);
+      res.json({
+        ok: true,
+        supported: true,
+        configured: Boolean(vapid.publicKey && vapid.privateKey),
+        publicKey: vapid.publicKey,
+        subscriptionCount: subs.length,
+        vapidSource: vapid.source,
+      });
+    } catch (err) {
+      console.error('Web Push config fetch failed:', err);
+      res.status(500).json({ error: 'Could not load Web Push configuration.' });
+    }
+  });
+
+  app.post('/api/admin/push/subscribe', requireAdmin, async (req, res) => {
+    try {
+      const adminUser = (req as express.Request & { adminUser?: AdminUserRecord }).adminUser!;
+      const validSub = validateIncomingPushSubscription(req.body?.subscription);
+      if (!validSub) {
+        res.status(400).json({ error: 'Invalid browser push subscription payload.' });
+        return;
+      }
+      const userAgent = String(req.get('user-agent') || '');
+      const subscriptionCount = await upsertPushSubscription(validSub, adminUser.username, userAgent);
+      res.json({ ok: true, subscriptionCount });
+    } catch (err) {
+      console.error('Web Push subscribe failed:', err);
+      res.status(500).json({ error: 'Could not save push subscription.' });
+    }
+  });
+
+  app.post('/api/admin/push/unsubscribe', requireAdmin, async (req, res) => {
+    try {
+      const endpoint = typeof req.body?.endpoint === 'string' ? req.body.endpoint.trim() : '';
+      if (!endpoint) {
+        res.status(400).json({ error: 'Subscription endpoint is required.' });
+        return;
+      }
+      const subscriptionCount = await deletePushSubscriptionsByEndpoints([endpoint]);
+      res.json({ ok: true, subscriptionCount });
+    } catch (err) {
+      console.error('Web Push unsubscribe failed:', err);
+      res.status(500).json({ error: 'Could not remove push subscription.' });
+    }
+  });
+
+  app.post('/api/admin/push/test', requireAdmin, async (req, res) => {
+    try {
+      const rawDelay = Number(req.body?.delayMs || 0);
+      const delayMs = Number.isFinite(rawDelay) ? Math.max(0, Math.min(8000, Math.round(rawDelay))) : 0;
+      const requestedEndpoint =
+        typeof req.body?.endpoint === 'string' && req.body.endpoint.startsWith('https://')
+          ? req.body.endpoint.trim()
+          : '';
+      if (delayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
+      const targetList = requestedEndpoint ? [requestedEndpoint] : undefined;
+      const result = await sendAdminWebPush(
+        {
+          id: `push-test-${Date.now()}`,
+          category: 'order',
+          severity: 'primary',
+          badge: delayMs > 0 ? 'Background Web Push' : 'Test Web Push',
+          title: 'Test Order Push · NC-ORD-TEST',
+          body: 'True Web Push delivered through browser push service. Alerts now work even when minimized or closed.',
+          tag: `nc-push-test-${Date.now()}`,
+          renotify: true,
+          url: '/admin.html#notifications',
+        },
+        targetList
+      );
+      if (result.attempted === 0) {
+        res.status(404).json({
+          error: 'No active push subscription found for this device. Enable Web Push first.',
+          ...result,
+        });
+        return;
+      }
+      if (result.sent === 0) {
+        res.status(502).json({
+          error: 'Push service rejected delivery. Try disabling and re-enabling Web Push on this device.',
+          ...result,
+        });
+        return;
+      }
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      console.error('Web Push test failed:', err);
+      res.status(500).json({ error: 'Could not dispatch test Web Push notification.' });
     }
   });
 
@@ -3376,9 +4000,10 @@ export function createApiApp(): express.Express {
           existingRow.delivery_state_prices && typeof existingRow.delivery_state_prices === 'object'
             ? (existingRow.delivery_state_prices as Record<string, unknown>)
             : {};
+        const preservedMeta = extractInternalStatePriceMeta(existingMap);
         const preservedStateMap: Record<string, unknown> = {
+          ...preservedMeta,
           ...cleanStatePrices,
-          ...(existingMap.__visibility ? { __visibility: existingMap.__visibility } : {}),
         };
         const updatePayload: Record<string, unknown> = {
           whatsapp_number: socialLinks.whatsapp || waNum,
