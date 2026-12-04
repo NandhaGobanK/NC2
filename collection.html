@@ -389,23 +389,25 @@
             <span class="font-display text-lg font-semibold text-white">Neydhal Clothing</span>
           </div>
         </div>
-        <div class="flex flex-wrap items-center justify-center gap-4 sm:gap-5 text-xs text-ivory/85">
+        <div class="flex flex-col items-center sm:items-end gap-3 text-xs text-ivory/85">
           <div id="footer-social-links" class="flex items-center gap-2.5" aria-label="Social Media &amp; Contact Handles"></div>
-          <a
-            href="index.html"
-            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#561883] hover:bg-[#651E98] border border-white/25 rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
-          >
-            <i class="fa-solid fa-house text-[11px]" aria-hidden="true"></i>
-            <span>Back to Home</span>
-          </a>
-          <button
-            type="button"
-            aria-label="Scroll back to top"
-            class="back-to-top-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
-          >
-            <i class="fa-solid fa-arrow-up text-[11px]" aria-hidden="true"></i>
-            <span>Back to Top</span>
-          </button>
+          <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2.5">
+            <a
+              href="index.html"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#561883] hover:bg-[#651E98] border border-white/25 rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+            >
+              <i class="fa-solid fa-house text-[11px]" aria-hidden="true"></i>
+              <span>Back to Home</span>
+            </a>
+            <button
+              type="button"
+              aria-label="Scroll back to top"
+              class="back-to-top-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+            >
+              <i class="fa-solid fa-arrow-up text-[11px]" aria-hidden="true"></i>
+              <span>Back to Top</span>
+            </button>
+          </div>
         </div>
       </div>
     </footer>
@@ -2008,14 +2010,10 @@
                 : `<span class="text-base sm:text-lg font-bold text-stone-900 tabular-nums">₹${formatInr(pricing.finalPrice)}</span>`;
 
           const descriptionNoteHtml = pricing.hasDiscount
-            ? `<p class="mt-1 sm:mt-1.5 text-[11px] sm:text-xs text-stone-600 tabular-nums">
-                 Offer price <span class="font-semibold text-[#431067]">₹${formatInr(pricing.finalPrice)}</span>
-                 · Was <span class="line-through text-stone-400">₹${formatInr(pricing.originalPrice)}</span>
-                 (Save ₹${formatInr(pricing.savings)})
+            ? `<p class="mt-1 sm:mt-1.5 text-[11px] sm:text-xs tabular-nums">
+                 <span class="inline-flex items-center px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold">Save ₹${formatInr(pricing.savings)}</span>
                </p>`
-            : `<p class="mt-1 sm:mt-1.5 text-[11px] sm:text-xs text-stone-500 line-clamp-1">
-                 ${isProductOutOfStock ? 'Currently out of stock' : 'Available for online order'}
-               </p>`;
+            : '';
 
           const categoryText = isSaree ? 'Saree' : 'Blouse';
 

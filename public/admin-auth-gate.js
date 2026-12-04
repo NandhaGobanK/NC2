@@ -314,7 +314,7 @@
       }
     });
 
-    // 2. Discreet footer brand tap (5 quick clicks/taps) & long-press (1.5s) shortcut for desktop & mobile
+    // 2. Discreet footer brand tap (3 quick clicks/taps) & long-press (1.5s) shortcut for desktop & mobile
     const footerBrand = document.querySelector('footer > div > div:first-child');
     if (footerBrand) {
       let tapCount = 0;
@@ -331,7 +331,7 @@
         }
         tapCount += 1;
         clearTimeout(tapResetTimer);
-        if (tapCount >= 5) {
+        if (tapCount >= 3) {
           tapCount = 0;
           openAdminAuthGate();
           return;
