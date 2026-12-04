@@ -9,6 +9,14 @@
   },
   "rewrites": [
     {
+      "source": "/robots.txt",
+      "destination": "/api/index?__vercel_path=robots.txt"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/index?__vercel_path=sitemap.xml"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/index?__vercel_path=$1"
     }

@@ -27,6 +27,50 @@ export default defineConfig(() => {
           }
         },
       },
+      {
+        name: 'resolve-absolute-social-metadata',
+        apply: 'build',
+        transformIndexHtml: {
+          order: 'post',
+          handler(html: string): string {
+            const rawOrigin =
+              process.env.APP_URL ||
+              (process.env.VERCEL_PROJECT_PRODUCTION_URL
+                ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+                : '') ||
+              (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '');
+            const siteOrigin = String(rawOrigin || '')
+              .trim()
+              .replace(/\/+$/, '');
+            if (!siteOrigin || !/^https?:\/\//i.test(siteOrigin)) {
+              return html;
+            }
+            const rewritten = html
+              .replace(
+                /(<meta\s+property="og:(?:url|image|image:secure_url)"\s+content=")(\/[^"]*)(")/gi,
+                (_m, p1, p2, p3) => `${p1}${siteOrigin}${p2}${p3}`
+              )
+              .replace(
+                /(<meta\s+name="twitter:image"\s+content=")(\/[^"]*)(")/gi,
+                (_m, p1, p2, p3) => `${p1}${siteOrigin}${p2}${p3}`
+              )
+              .replace(
+                /("(?:logo|image)":\s*")(\/assets\/[^"]*)(")/g,
+                (_m, p1, p2, p3) => `${p1}${siteOrigin}${p2}${p3}`
+              );
+            if (!/<link\s+rel="canonical"/i.test(rewritten)) {
+              const ogUrlMatch = rewritten.match(/<meta\s+property="og:url"\s+content="([^"]+)"/i);
+              if (ogUrlMatch && ogUrlMatch[1]) {
+                return rewritten.replace(
+                  /<meta\s+property="og:site_name"/i,
+                  `<link rel="canonical" href="${ogUrlMatch[1]}" />\n    <meta property="og:site_name"`
+                );
+              }
+            }
+            return rewritten;
+          },
+        },
+      },
     ],
     build: {
       rollupOptions: {

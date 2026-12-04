@@ -4048,14 +4048,186 @@ export function createApiApp(): express.Express {
     }
   });
 
+  // =========================================================================
+  // SEARCH ENGINE ROBOTS & SITEMAP ROUTES
+  // =========================================================================
+  app.get(['/robots.txt', '/api/robots.txt'], (req, res) => {
+    const origin = resolveOriginFromRequest(req);
+    const sitemapLine = origin ? `\nSitemap: ${origin}/sitemap.xml\n` : '\nSitemap: /sitemap.xml\n';
+    res
+      .status(200)
+      .set('Cache-Control', 'public, max-age=3600')
+      .type('text/plain; charset=utf-8')
+      .send(
+        [
+          'User-agent: *',
+          'Allow: /',
+          'Disallow: /admin.html',
+          'Disallow: /api/',
+          sitemapLine.trimEnd(),
+        ].join('\n') + '\n'
+      );
+  });
+
+  app.get(['/sitemap.xml', '/api/sitemap.xml'], async (req, res) => {
+    const origin = resolveOriginFromRequest(req) || 'https://www.neydhalclothing.in';
+    const xmlEscape = (str: string) =>
+      str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+
+    const entries: Array<{ loc: string; changefreq: string; priority: string }> = [
+      { loc: `${origin}/`, changefreq: 'daily', priority: '1.0' },
+      { loc: `${origin}/collection.html`, changefreq: 'daily', priority: '0.9' },
+      { loc: `${origin}/products.html`, changefreq: 'daily', priority: '0.8' },
+      { loc: `${origin}/place-order.html`, changefreq: 'weekly', priority: '0.5' },
+    ];
+
+    if (supabaseAdmin) {
+      try {
+        const entry = await Promise.race([
+          fetchAndBuildStoreBootstrap(false),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+        ]);
+        if (entry) {
+          const hiddenCats = new Set(entry.data.hiddenCategories || []);
+          const seenLocs = new Set(entries.map((e) => e.loc));
+          (['saree', 'blouse'] as const).forEach((type) => {
+            (entry.data.categories[type] || []).forEach((cat) => {
+              if (hiddenCats.has(`${type}::${cat}`)) return;
+              const loc = `${origin}/products.html?type=${encodeURIComponent(type)}&category=${encodeURIComponent(cat)}`;
+              if (!seenLocs.has(loc)) {
+                seenLocs.add(loc);
+                entries.push({ loc, changefreq: 'daily', priority: '0.8' });
+              }
+            });
+          });
+          (entry.data.products || []).slice(0, 250).forEach((prod) => {
+            if (prod.hidden) return;
+            const catKey = `${prod.category === 'saree' ? 'saree' : 'blouse'}::${prod.subcategory || ''}`;
+            if (hiddenCats.has(catKey)) return;
+            const loc = `${origin}/product.html?id=${encodeURIComponent(prod.id)}`;
+            if (!seenLocs.has(loc)) {
+              seenLocs.add(loc);
+              entries.push({ loc, changefreq: 'weekly', priority: '0.7' });
+            }
+          });
+        }
+      } catch {
+        // Return core page sitemap entries cleanly if Supabase is busy
+      }
+    }
+
+    const xml =
+      '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+      entries
+        .map(
+          (item) =>
+            `  <url>\n    <loc>${xmlEscape(item.loc)}</loc>\n    <changefreq>${item.changefreq}</changefreq>\n    <priority>${item.priority}</priority>\n  </url>`
+        )
+        .join('\n') +
+      '\n</urlset>\n';
+
+    res
+      .status(200)
+      .set('Cache-Control', 'public, max-age=1800')
+      .type('application/xml; charset=utf-8')
+      .send(xml);
+  });
+
   return app;
+}
+
+const HTML_PAGE_FILE_BY_PATH: Record<string, string> = {
+  '/': 'index.html',
+  '/index.html': 'index.html',
+  '/collection.html': 'collection.html',
+  '/products.html': 'products.html',
+  '/product.html': 'product.html',
+  '/place-order.html': 'place-order.html',
+  '/admin.html': 'admin.html',
+};
+
+function resolveOriginFromRequest(req: express.Request): string {
+  const forwardedHost = String(req.get('x-forwarded-host') || '')
+    .split(',')[0]
+    .trim();
+  const host = forwardedHost || String(req.get('host') || '').trim();
+  if (host) {
+    const forwardedProto = String(req.get('x-forwarded-proto') || '')
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+    const proto = forwardedProto || (req.protocol ? req.protocol.toLowerCase() : 'https');
+    return `${proto === 'http' || proto === 'https' ? proto : 'https'}://${host}`;
+  }
+  const fallbackAppUrl = String(process.env.APP_URL || '').trim().replace(/\/+$/, '');
+  return /^https?:\/\//i.test(fallbackAppUrl) ? fallbackAppUrl : '';
+}
+
+function rewriteHtmlSocialUrls(html: string, origin: string): string {
+  const siteOrigin = origin.replace(/\/+$/, '');
+  if (!siteOrigin || !/^https?:\/\//i.test(siteOrigin)) {
+    return html;
+  }
+  const rewritten = html
+    .replace(
+      /(<link\s+rel="canonical"\s+href=")(\/[^"]*)(")/gi,
+      (_m, p1, p2, p3) => `${p1}${siteOrigin}${p2}${p3}`
+    )
+    .replace(
+      /(<meta\s+property="og:(?:url|image|image:secure_url)"\s+content=")(\/[^"]*)(")/gi,
+      (_m, p1, p2, p3) => `${p1}${siteOrigin}${p2}${p3}`
+    )
+    .replace(
+      /(<meta\s+name="twitter:image"\s+content=")(\/[^"]*)(")/gi,
+      (_m, p1, p2, p3) => `${p1}${siteOrigin}${p2}${p3}`
+    )
+    .replace(
+      /("(?:logo|image)":\s*")(\/assets\/[^"]*)(")/g,
+      (_m, p1, p2, p3) => `${p1}${siteOrigin}${p2}${p3}`
+    );
+  if (!/<link\s+rel="canonical"/i.test(rewritten)) {
+    const ogUrlMatch = rewritten.match(/<meta\s+property="og:url"\s+content="([^"]+)"/i);
+    if (ogUrlMatch && ogUrlMatch[1]) {
+      return rewritten.replace(
+        /<meta\s+property="og:site_name"/i,
+        `<link rel="canonical" href="${ogUrlMatch[1]}" />\n    <meta property="og:site_name"`
+      );
+    }
+  }
+  return rewritten;
 }
 
 async function startServer(): Promise<void> {
   const app = createApiApp();
+  const htmlRoutePaths = Object.keys(HTML_PAGE_FILE_BY_PATH);
 
   if (isProduction) {
     const distDir = path.resolve(__dirname, 'dist');
+    app.get(htmlRoutePaths, (req, res, next) => {
+      const fileName = HTML_PAGE_FILE_BY_PATH[req.path];
+      if (!fileName) {
+        next();
+        return;
+      }
+      const filePath = path.join(distDir, fileName);
+      if (!fs.existsSync(filePath)) {
+        next();
+        return;
+      }
+      try {
+        const rawHtml = fs.readFileSync(filePath, 'utf8');
+        const finalHtml = rewriteHtmlSocialUrls(rawHtml, resolveOriginFromRequest(req));
+        res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(finalHtml);
+      } catch {
+        next();
+      }
+    });
     app.use(express.static(distDir));
   } else {
     const viteModuleName = 'vite';
@@ -4065,6 +4237,31 @@ async function startServer(): Promise<void> {
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'mpa',
+    });
+    app.get(htmlRoutePaths, async (req, res, next) => {
+      if (Object.prototype.hasOwnProperty.call(req.query, 'html-proxy')) {
+        next();
+        return;
+      }
+      const fileName = HTML_PAGE_FILE_BY_PATH[req.path];
+      if (!fileName) {
+        next();
+        return;
+      }
+      const filePath = path.join(__dirname, fileName);
+      if (!fs.existsSync(filePath)) {
+        next();
+        return;
+      }
+      try {
+        const rawHtml = fs.readFileSync(filePath, 'utf8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
+        const finalHtml = rewriteHtmlSocialUrls(transformed, resolveOriginFromRequest(req));
+        res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(finalHtml);
+      } catch (err) {
+        vite.ssrFixStacktrace(err as Error);
+        next(err);
+      }
     });
     app.use(vite.middlewares);
   }
