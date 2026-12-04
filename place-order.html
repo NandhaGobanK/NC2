@@ -431,8 +431,9 @@
                   Cancel &amp; Go Back
                 </a>
                 <button
+                  id="place-order-submit-btn"
                   type="submit"
-                  class="inline-flex items-center justify-center gap-2 px-7 py-3 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2"
+                  class="inline-flex items-center justify-center gap-2 px-7 py-3 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] disabled:opacity-60 disabled:cursor-wait rounded-lg shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2"
                 >
                   <i class="fa-solid fa-check text-xs text-gold-soft" aria-hidden="true"></i>
                   <span>Confirm &amp; Place Order</span>
@@ -807,6 +808,8 @@
           isSupabaseActive: false,
           isServerSupabase: false,
           serverDeliveryCharges: null,
+          serverSupabaseDisabled: false,
+          isSubmittingOrder: false,
           hasInitialRender: false,
           lastKnownStoreVersion: null,
           lastBootstrapSignature: '',
@@ -823,6 +826,7 @@
           orderFormView: document.getElementById('order-form-view'),
           orderSuccessView: document.getElementById('order-success-view'),
           placeOrderForm: document.getElementById('place-order-form'),
+          orderSubmitBtn: document.getElementById('place-order-submit-btn'),
           orderSummaryUnitCount: document.getElementById('order-summary-unit-count'),
           orderSummaryItems: document.getElementById('order-summary-items'),
           orderSummarySavingsRow: document.getElementById('order-summary-savings-row'),
@@ -1505,9 +1509,18 @@
           updateOrderCheckoutSummaryTotals();
         }
 
+        function setOrderSubmitLoading(loading) {
+          const btn = els.orderSubmitBtn;
+          if (!btn) return;
+          btn.disabled = Boolean(loading);
+          btn.innerHTML = loading
+            ? '<i class="fa-solid fa-spinner fa-spin text-xs text-gold-soft" aria-hidden="true"></i><span>Placing Order…</span>'
+            : '<i class="fa-solid fa-check text-xs text-gold-soft" aria-hidden="true"></i><span>Confirm &amp; Place Order</span>';
+        }
+
         async function submitCustomerOrder(e) {
           e.preventDefault();
-          if (!state.pendingCheckout) return;
+          if (!state.pendingCheckout || state.isSubmittingOrder) return;
 
           const name = els.orderCustomerName ? els.orderCustomerName.value.trim() : '';
           const rawPhone = els.orderCustomerPhone ? els.orderCustomerPhone.value.trim() : '';
@@ -1572,109 +1585,125 @@
           let finalTotalPayable = totalPayable;
           let finalDeliveryCharge = deliveryCharge;
           let finalItemsSubtotal = itemsSubtotal;
+          let useLocalFallback = Boolean(state.serverSupabaseDisabled);
 
-          if (state.isServerSupabase) {
-            try {
-              const orderResp = await fetch('/api/store/orders', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  customerName: name,
-                  customerPhone: rawPhone,
-                  doorNumber,
-                  streetName,
-                  townVillage,
-                  cityName,
-                  deliveryState,
-                  pincode,
-                  deliveryNotes: notes,
-                  items: state.pendingCheckout.items,
-                }),
-              });
-              const orderPayload = await orderResp.json().catch(() => ({}));
-              if (!orderResp.ok || !orderPayload.order) {
-                showToast(orderPayload.error || 'Could not place order. Please try again.');
+          state.isSubmittingOrder = true;
+          setOrderSubmitLoading(true);
+          try {
+            if (!useLocalFallback) {
+              try {
+                const orderResp = await fetch('/api/store/orders', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    customerName: name,
+                    customerPhone: rawPhone,
+                    doorNumber,
+                    streetName,
+                    townVillage,
+                    cityName,
+                    deliveryState,
+                    pincode,
+                    deliveryNotes: notes,
+                    items: state.pendingCheckout.items,
+                  }),
+                });
+                const orderPayload = await orderResp.json().catch(() => ({}));
+                if (orderResp.status === 503 && orderPayload.fallbackLocal) {
+                  state.serverSupabaseDisabled = true;
+                  useLocalFallback = true;
+                } else if (!orderResp.ok || !orderPayload.order) {
+                  showToast(orderPayload.error || 'Could not place order. Please try again.');
+                  return;
+                } else {
+                  state.isServerSupabase = true;
+                  state.isSupabaseActive = true;
+                  orderRecord = orderPayload.order;
+                  finalOrderNumber = orderRecord.orderNumber;
+                  finalTotalPayable = orderRecord.subtotal;
+                  finalDeliveryCharge = orderRecord.deliveryCharge;
+                  finalItemsSubtotal = orderRecord.itemsSubtotal;
+                }
+              } catch (err) {
+                showToast('Network error while placing order. Please try again.');
                 return;
               }
-              orderRecord = orderPayload.order;
-              finalOrderNumber = orderRecord.orderNumber;
-              finalTotalPayable = orderRecord.subtotal;
-              finalDeliveryCharge = orderRecord.deliveryCharge;
-              finalItemsSubtotal = orderRecord.itemsSubtotal;
-            } catch (err) {
-              showToast('Network error while placing order. Please try again.');
-              return;
             }
-          } else {
-            const existingOrders = loadLocalOrders();
-            const orderNumber = generateNextOrderNumber(existingOrders);
-            const placedAtIso = new Date().toISOString();
-            orderRecord = {
-              id: `ord-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-              orderNumber,
-              createdAt: placedAtIso,
-              customerName: name,
-              customerPhone: rawPhone,
-              customerPhoneWa,
-              doorNumber,
-              streetName,
-              townVillage,
-              cityName,
-              deliveryState,
-              pincode,
-              deliveryNotes: notes,
-              deliveryAddress: notes ? `${formattedAddress} | Notes: ${notes}` : formattedAddress,
-              items: state.pendingCheckout.items,
-              totalUnits: state.pendingCheckout.totalUnits,
-              itemsSubtotal,
-              deliveryCharge,
-              subtotal: totalPayable,
-              totalSavings: state.pendingCheckout.totalSavings,
-              orderStatus: 'New',
-              paymentStatus: 'Pending',
-              activityLog: [
-                {
-                  id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                  timestamp: placedAtIso,
-                  action: 'Order Placed',
-                  details: `Placed by ${name} (${state.pendingCheckout.totalUnits} pcs · Items ₹${itemsSubtotal.toLocaleString('en-IN')} + Delivery ${deliveryCharge > 0 ? `₹${deliveryCharge.toLocaleString('en-IN')}` : 'Free'} · Total ₹${totalPayable.toLocaleString('en-IN')}, ${formattedAddress})`,
-                },
-              ],
-            };
-            existingOrders.unshift(orderRecord);
-            saveLocalOrders(existingOrders);
-            finalOrderNumber = orderNumber;
-          }
 
-          if (state.pendingCheckout.source === 'bag') {
-            saveBagToStorage([]);
-          }
-          try {
-            localStorage.removeItem(STORAGE_KEYS.PENDING_CHECKOUT);
-          } catch (_) {}
+            if (useLocalFallback) {
+              const existingOrders = loadLocalOrders();
+              const orderNumber = generateNextOrderNumber(existingOrders);
+              const placedAtIso = new Date().toISOString();
+              orderRecord = {
+                id: `ord-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                orderNumber,
+                createdAt: placedAtIso,
+                customerName: name,
+                customerPhone: rawPhone,
+                customerPhoneWa,
+                doorNumber,
+                streetName,
+                townVillage,
+                cityName,
+                deliveryState,
+                pincode,
+                deliveryNotes: notes,
+                deliveryAddress: notes ? `${formattedAddress} | Notes: ${notes}` : formattedAddress,
+                items: state.pendingCheckout.items,
+                totalUnits: state.pendingCheckout.totalUnits,
+                itemsSubtotal,
+                deliveryCharge,
+                subtotal: totalPayable,
+                totalSavings: state.pendingCheckout.totalSavings,
+                orderStatus: 'New',
+                paymentStatus: 'Pending',
+                activityLog: [
+                  {
+                    id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                    timestamp: placedAtIso,
+                    action: 'Order Placed',
+                    details: `Placed by ${name} (${state.pendingCheckout.totalUnits} pcs · Items ₹${itemsSubtotal.toLocaleString('en-IN')} + Delivery ${deliveryCharge > 0 ? `₹${deliveryCharge.toLocaleString('en-IN')}` : 'Free'} · Total ₹${totalPayable.toLocaleString('en-IN')}, ${formattedAddress})`,
+                  },
+                ],
+              };
+              existingOrders.unshift(orderRecord);
+              saveLocalOrders(existingOrders);
+              finalOrderNumber = orderNumber;
+            }
 
-          if (syncChannel) {
-            syncChannel.postMessage({ type: 'ORDERS_UPDATED', timestamp: Date.now() });
-          }
+            if (state.pendingCheckout.source === 'bag') {
+              saveBagToStorage([]);
+            }
+            try {
+              localStorage.removeItem(STORAGE_KEYS.PENDING_CHECKOUT);
+            } catch (_) {}
 
-          state.orderPlaced = true;
-          if (els.orderConfirmedNumber) els.orderConfirmedNumber.textContent = finalOrderNumber;
-          if (els.orderConfirmedTotal) els.orderConfirmedTotal.textContent = `₹${formatInr(finalTotalPayable)}`;
-          if (els.orderConfirmedPhone) els.orderConfirmedPhone.textContent = `+${customerPhoneWa}`;
-          if (els.orderConfirmedSummary) {
-            els.orderConfirmedSummary.innerHTML = `
-              <p><span class="font-semibold text-stone-900">Deliver To:</span> ${escapeHtml(name)} (${escapeHtml(rawPhone)})</p>
-              <p><span class="font-semibold text-stone-900">Address:</span> ${escapeHtml(formattedAddress)}</p>
-              ${notes ? `<p><span class="font-semibold text-stone-900">Notes:</span> ${escapeHtml(notes)}</p>` : ''}
-              <p><span class="font-semibold text-stone-900">Breakdown:</span> Items ₹${formatInr(finalItemsSubtotal)} + Delivery (${escapeHtml(deliveryState)}) ${finalDeliveryCharge > 0 ? `₹${formatInr(finalDeliveryCharge)}` : 'Free (₹0)'}</p>
-            `;
+            if (syncChannel) {
+              syncChannel.postMessage({ type: 'ORDERS_UPDATED', timestamp: Date.now() });
+            }
+
+            state.orderPlaced = true;
+            if (els.orderConfirmedNumber) els.orderConfirmedNumber.textContent = finalOrderNumber;
+            if (els.orderConfirmedTotal) els.orderConfirmedTotal.textContent = `₹${formatInr(finalTotalPayable)}`;
+            if (els.orderConfirmedPhone) els.orderConfirmedPhone.textContent = `+${customerPhoneWa}`;
+            if (els.orderConfirmedSummary) {
+              els.orderConfirmedSummary.innerHTML = `
+                <p><span class="font-semibold text-stone-900">Deliver To:</span> ${escapeHtml(name)} (${escapeHtml(rawPhone)})</p>
+                <p><span class="font-semibold text-stone-900">Address:</span> ${escapeHtml(formattedAddress)}</p>
+                ${notes ? `<p><span class="font-semibold text-stone-900">Notes:</span> ${escapeHtml(notes)}</p>` : ''}
+                <p><span class="font-semibold text-stone-900">Breakdown:</span> Items ₹${formatInr(finalItemsSubtotal)} + Delivery (${escapeHtml(deliveryState)}) ${finalDeliveryCharge > 0 ? `₹${formatInr(finalDeliveryCharge)}` : 'Free (₹0)'}</p>
+              `;
+            }
+            if (els.orderFormView) els.orderFormView.classList.add('hidden');
+            if (els.orderSuccessView) els.orderSuccessView.classList.remove('hidden');
+            if (els.placeOrderForm) els.placeOrderForm.reset();
+            state.pendingCheckout = null;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast(`Order ${finalOrderNumber} placed!`);
+          } finally {
+            state.isSubmittingOrder = false;
+            setOrderSubmitLoading(false);
           }
-          if (els.orderFormView) els.orderFormView.classList.add('hidden');
-          if (els.orderSuccessView) els.orderSuccessView.classList.remove('hidden');
-          if (els.placeOrderForm) els.placeOrderForm.reset();
-          state.pendingCheckout = null;
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          showToast(`Order ${finalOrderNumber} placed!`);
         }
 
         function hydrateImmediateFromLocal() {
@@ -1685,8 +1714,8 @@
           state.hasInitialRender = true;
         }
 
-        async function loadProducts() {
-          if (state.loadProductsInFlight) return state.loadProductsInFlight;
+        async function loadProducts(forceFresh = false) {
+          if (state.loadProductsInFlight && !forceFresh) return state.loadProductsInFlight;
 
           const run = (async () => {
             refreshWhatsappFromStorage();
@@ -1695,12 +1724,14 @@
             }
 
             try {
-              const resp = await fetch('/api/store/bootstrap', { cache: 'no-cache' });
+              const bootUrl = forceFresh ? '/api/store/bootstrap?fresh=1' : '/api/store/bootstrap';
+              const resp = await fetch(bootUrl, { cache: 'no-cache' });
               if (resp.ok) {
                 const boot = await resp.json();
                 if (boot && boot.supabaseConfigured) {
                   state.isSupabaseActive = true;
                   state.isServerSupabase = true;
+                  state.serverSupabaseDisabled = false;
                   if (boot.version !== undefined) {
                     state.lastKnownStoreVersion = boot.version;
                   }
@@ -1746,6 +1777,9 @@
                     state.hasInitialRender = true;
                   }
                   return;
+                }
+                if (boot && boot.supabaseConfigured === false && !boot.supabaseWarning) {
+                  state.serverSupabaseDisabled = true;
                 }
               }
             } catch (err) {
@@ -1856,6 +1890,31 @@
           updateFloatingTopBtn();
         }
 
+        function applyStoreDeltaProduct(action, productOrId) {
+          if (action === 'upsert' && productOrId && productOrId.id) {
+            const norm = normalizeProduct(productOrId);
+            const idx = (state.products || []).findIndex((p) => p && p.id === norm.id);
+            if (idx === -1) {
+              state.products.unshift(norm);
+            } else {
+              state.products[idx] = norm;
+            }
+            saveLocalProducts(state.products);
+            state.lastBootstrapSignature = '';
+            if (!state.orderPlaced) renderOrderPage();
+            return true;
+          }
+          if (action === 'delete' && productOrId) {
+            const idStr = String(productOrId);
+            state.products = (state.products || []).filter((p) => p && p.id !== idStr);
+            saveLocalProducts(state.products);
+            state.lastBootstrapSignature = '';
+            if (!state.orderPlaced) renderOrderPage();
+            return true;
+          }
+          return false;
+        }
+
         function connectStoreLiveSync() {
           if (typeof EventSource !== 'undefined' && !state.storeEventSource) {
             try {
@@ -1872,20 +1931,31 @@
                       payload.storeVersion !== undefined &&
                       payload.storeVersion !== state.lastKnownStoreVersion
                     ) {
-                      loadProducts();
+                      loadProducts(true);
                     }
                     if (payload.storeVersion !== undefined) {
                       state.lastKnownStoreVersion = payload.storeVersion;
                     }
                     return;
                   }
-                  if (payload.storeVersion !== undefined && payload.storeVersion === state.lastKnownStoreVersion) {
-                    return;
-                  }
                   if (payload.storeVersion !== undefined) {
+                    if (
+                      state.lastKnownStoreVersion !== null &&
+                      payload.storeVersion <= state.lastKnownStoreVersion
+                    ) {
+                      return;
+                    }
                     state.lastKnownStoreVersion = payload.storeVersion;
                   }
-                  loadProducts();
+                  if (payload.type === 'product-updated' && payload.product) {
+                    applyStoreDeltaProduct('upsert', payload.product);
+                    return;
+                  }
+                  if (payload.type === 'product-deleted' && payload.productId) {
+                    applyStoreDeltaProduct('delete', payload.productId);
+                    return;
+                  }
+                  loadProducts(true);
                 } catch (_) {}
               };
             } catch (_) {}
@@ -1893,9 +1963,9 @@
 
           if (!state.storeVersionTimer) {
             state.storeVersionTimer = setInterval(async () => {
-              if (document.hidden || !state.isSupabaseActive) return;
+              if (document.hidden || state.serverSupabaseDisabled) return;
               try {
-                const resp = await fetch('/api/store/version', { cache: 'no-store' });
+                const resp = await fetch('/api/store/version?probe=1', { cache: 'no-store' });
                 if (resp.ok) {
                   const info = await resp.json();
                   if (
@@ -1903,11 +1973,11 @@
                     (info.version !== state.lastKnownStoreVersion ||
                       Boolean(info.supabaseConfigured) !== Boolean(state.isSupabaseActive))
                   ) {
-                    loadProducts();
+                    loadProducts(true);
                   }
                 }
               } catch (_) {}
-            }, 5000);
+            }, 4000);
           }
         }
 

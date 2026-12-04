@@ -251,6 +251,14 @@ interface RateLimitBucket {
 
 const authRateLimits = new Map<string, RateLimitBucket>();
 
+const AUTH_STORE_CACHE_TTL_MS = 45000;
+let authStoreCache: { expiresAt: number; store: AdminAuthStore } | null = null;
+let authStoreFetchInFlight: Promise<AdminAuthStore> | null = null;
+
+function invalidateAuthStoreCache(): void {
+  authStoreCache = null;
+}
+
 function ensureDataDir(): void {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -283,9 +291,10 @@ function writeLocalAuthStore(store: AdminAuthStore): void {
   };
   fs.writeFileSync(tempFile, JSON.stringify(payload, null, 2), { encoding: 'utf8', mode: 0o600 });
   fs.renameSync(tempFile, AUTH_STORE_FILE);
+  invalidateAuthStoreCache();
 }
 
-async function readAuthStore(): Promise<AdminAuthStore> {
+async function readAuthStore(options?: { forceRefresh?: boolean }): Promise<AdminAuthStore> {
   if (!supabaseAdmin) {
     const local = readLocalAuthStore();
     if (supabaseInitIssue) {
@@ -293,50 +302,75 @@ async function readAuthStore(): Promise<AdminAuthStore> {
     }
     return local;
   }
-  try {
-    const [usersRes, settingsRes] = await Promise.all([
-      supabaseAdmin
-        .from('admin_users')
-        .select('id, username, password_hash, salt, created_at, updated_at')
-        .order('created_at', { ascending: true }),
-      supabaseAdmin
-        .from('store_settings')
-        .select('reset_passcode_hash, reset_passcode_salt, reset_passcode_updated_at')
-        .eq('id', 'default')
-        .maybeSingle(),
-    ]);
 
-    if (usersRes.error) throw usersRes.error;
-    if (settingsRes.error) throw settingsRes.error;
-
-    const admins: AdminUserRecord[] = (usersRes.data || []).map((row) => ({
-      id: String(row.id),
-      username: String(row.username),
-      passwordHash: String(row.password_hash),
-      salt: String(row.salt),
-      createdAt: String(row.created_at || new Date().toISOString()),
-      updatedAt: String(row.updated_at || new Date().toISOString()),
-    }));
-
-    const s = settingsRes.data;
-    const resetPasscode: ResetPasscodeRecord | null =
-      s && s.reset_passcode_hash && s.reset_passcode_salt
-        ? {
-            hash: String(s.reset_passcode_hash),
-            salt: String(s.reset_passcode_salt),
-            updatedAt: String(s.reset_passcode_updated_at || new Date().toISOString()),
-          }
-        : null;
-
-    return { admins, resetPasscode, source: 'supabase' };
-  } catch (err) {
-    const diag = getSupabaseDiagnostic(err);
-    console.warn(`[Admin Auth] Supabase fallback to local store: ${diag.friendlyMessage}`);
-    const local = readLocalAuthStore();
-    local.supabaseSchemaMissing = diag.schemaMissing;
-    local.supabaseWarning = diag.friendlyMessage;
-    return local;
+  const forceRefresh = Boolean(options?.forceRefresh);
+  const now = Date.now();
+  if (!forceRefresh && authStoreCache && authStoreCache.expiresAt > now) {
+    return authStoreCache.store;
   }
+
+  if (!forceRefresh && authStoreFetchInFlight) {
+    return authStoreFetchInFlight;
+  }
+
+  const run = (async (): Promise<AdminAuthStore> => {
+    try {
+      const [usersRes, settingsRes] = await Promise.all([
+        supabaseAdmin
+          .from('admin_users')
+          .select('id, username, password_hash, salt, created_at, updated_at')
+          .order('created_at', { ascending: true }),
+        supabaseAdmin
+          .from('store_settings')
+          .select('reset_passcode_hash, reset_passcode_salt, reset_passcode_updated_at')
+          .eq('id', 'default')
+          .maybeSingle(),
+      ]);
+
+      if (usersRes.error) throw usersRes.error;
+      if (settingsRes.error) throw settingsRes.error;
+
+      const admins: AdminUserRecord[] = (usersRes.data || []).map((row) => ({
+        id: String(row.id),
+        username: String(row.username),
+        passwordHash: String(row.password_hash),
+        salt: String(row.salt),
+        createdAt: String(row.created_at || new Date().toISOString()),
+        updatedAt: String(row.updated_at || new Date().toISOString()),
+      }));
+
+      const s = settingsRes.data;
+      const resetPasscode: ResetPasscodeRecord | null =
+        s && s.reset_passcode_hash && s.reset_passcode_salt
+          ? {
+              hash: String(s.reset_passcode_hash),
+              salt: String(s.reset_passcode_salt),
+              updatedAt: String(s.reset_passcode_updated_at || new Date().toISOString()),
+            }
+          : null;
+
+      const store: AdminAuthStore = { admins, resetPasscode, source: 'supabase' };
+      authStoreCache = {
+        expiresAt: Date.now() + AUTH_STORE_CACHE_TTL_MS,
+        store,
+      };
+      return store;
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.warn(`[Admin Auth] Supabase fallback to local store: ${diag.friendlyMessage}`);
+      const local = readLocalAuthStore();
+      local.supabaseSchemaMissing = diag.schemaMissing;
+      local.supabaseWarning = diag.friendlyMessage;
+      return local;
+    } finally {
+      authStoreFetchInFlight = null;
+    }
+  })();
+
+  if (!forceRefresh) {
+    authStoreFetchInFlight = run;
+  }
+  return run;
 }
 
 function hashSecret(secret: string, salt?: string): { hash: string; salt: string } {
@@ -788,11 +822,153 @@ export function createApiApp(): express.Express {
 
   let storeVersion = 1;
   let adminVersion = 1;
-  const BOOTSTRAP_CACHE_TTL_MS = 15000;
-  let storeBootstrapCache: { version: number; expiresAt: number; payloadJson: string; etag: string } | null = null;
-  let adminBootstrapCache: { version: number; expiresAt: number; payloadJson: string; etag: string } | null = null;
+  const BOOTSTRAP_CACHE_TTL_MS = 25000;
+  const ORDER_LOOKUP_CACHE_TTL_MS = 45000;
+
+  interface StoreBootstrapData {
+    supabaseConfigured: true;
+    version: number;
+    products: Array<ReturnType<typeof normalizeServerProduct>>;
+    categories: { saree: string[]; blouse: string[] };
+    categoryImages: Record<string, string>;
+    notices: string[];
+    settings: {
+      whatsappNumber: string;
+      payeeName: string;
+      upiId: string;
+      upiDetails: string;
+      deliveryCharges: {
+        defaultPrice: number;
+        statePrices: Record<string, unknown>;
+      };
+    };
+  }
+
+  interface AdminBootstrapData extends Omit<StoreBootstrapData, 'settings'> {
+    orders: Array<ReturnType<typeof mapOrderRowToClient>>;
+    couriers: Array<ReturnType<typeof mapCourierRowToClient>>;
+    notifications: Array<{
+      id: string;
+      orderId: string | null;
+      category: string;
+      severity: string;
+      badge: string;
+      title: string;
+      message: string;
+      read: boolean;
+      createdAt: string;
+    }>;
+    settings: StoreBootstrapData['settings'] & {
+      orderDeletionLocked: boolean;
+    };
+  }
+
+  interface StoreBootstrapCacheEntry {
+    version: number;
+    expiresAt: number;
+    cachedAt: number;
+    payloadJson: string;
+    etag: string;
+    data: StoreBootstrapData;
+  }
+  interface AdminBootstrapCacheEntry {
+    version: number;
+    expiresAt: number;
+    cachedAt: number;
+    payloadJson: string;
+    etag: string;
+    data: AdminBootstrapData;
+  }
+  interface StoreDbFp {
+    pCount: number;
+    pMs: number;
+    sMs: number;
+    nCount: number;
+  }
+  interface AdminDbFp {
+    oCount: number;
+    oMs: number;
+    pCount: number;
+    pMs: number;
+    sMs: number;
+  }
+
+  let storeBootstrapCache: StoreBootstrapCacheEntry | null = null;
+  let adminBootstrapCache: AdminBootstrapCacheEntry | null = null;
+  let rawSettingsCache: { row: Record<string, unknown>; cachedAt: number } | null = null;
+
+  let storeFetchInFlight: Promise<StoreBootstrapCacheEntry> | null = null;
+  let adminFetchInFlight: Promise<AdminBootstrapCacheEntry> | null = null;
+
+  let lastStoreDbFp: StoreDbFp | null = null;
+  let lastAdminDbFp: AdminDbFp | null = null;
+  let storeFpNeedsReseed = false;
+  let adminFpNeedsReseed = false;
+  let lastStoreProbeAt = 0;
+  let lastAdminProbeAt = 0;
+  let storeProbeInFlight: Promise<void> | null = null;
+  let adminProbeInFlight: Promise<void> | null = null;
+
   const storeSseClients = new Set<express.Response>();
   const adminSseClients = new Set<express.Response>();
+
+  function toTsMs(val: unknown): number {
+    if (!val) return 0;
+    const ms = new Date(String(val)).getTime();
+    return Number.isFinite(ms) ? ms : 0;
+  }
+
+  function maxUpdatedMsFromRows(rows: Array<Record<string, unknown>> | null | undefined): number {
+    if (!Array.isArray(rows) || rows.length === 0) return 0;
+    let maxMs = 0;
+    for (const r of rows) {
+      const ms = toTsMs(r?.updated_at) || toTsMs(r?.created_at);
+      if (ms > maxMs) maxMs = ms;
+    }
+    return maxMs;
+  }
+
+  function storeFpEqual(a: StoreDbFp, b: StoreDbFp): boolean {
+    return a.pCount === b.pCount && a.pMs === b.pMs && a.sMs === b.sMs && a.nCount === b.nCount;
+  }
+
+  function adminFpEqual(a: AdminDbFp, b: AdminDbFp): boolean {
+    return (
+      a.oCount === b.oCount &&
+      a.oMs === b.oMs &&
+      a.pCount === b.pCount &&
+      a.pMs === b.pMs &&
+      a.sMs === b.sMs
+    );
+  }
+
+  function rebuildStoreCacheFromData(data: StoreBootstrapData): void {
+    const nextData: StoreBootstrapData = { ...data, version: storeVersion };
+    const payloadJson = JSON.stringify(nextData);
+    const now = Date.now();
+    storeBootstrapCache = {
+      version: storeVersion,
+      expiresAt: now + BOOTSTRAP_CACHE_TTL_MS,
+      cachedAt: now,
+      payloadJson,
+      etag: `W/"store-${storeVersion}"`,
+      data: nextData,
+    };
+  }
+
+  function rebuildAdminCacheFromData(data: AdminBootstrapData): void {
+    const nextData: AdminBootstrapData = { ...data, version: adminVersion };
+    const payloadJson = JSON.stringify(nextData);
+    const now = Date.now();
+    adminBootstrapCache = {
+      version: adminVersion,
+      expiresAt: now + BOOTSTRAP_CACHE_TTL_MS,
+      cachedAt: now,
+      payloadJson,
+      etag: `W/"admin-${adminVersion}"`,
+      data: nextData,
+    };
+  }
 
   function broadcastSse(clients: Set<express.Response>, payload: Record<string, unknown>): void {
     if (clients.size === 0) return;
@@ -810,19 +986,424 @@ export function createApiApp(): express.Express {
     }
   }
 
-  function notifyStoreDataChanged(eventType = 'catalog-updated'): void {
+  function notifyStoreDataChanged(
+    eventType = 'catalog-updated',
+    extraPayload?: Record<string, unknown>,
+    options?: { keepCaches?: boolean; reseedFp?: boolean }
+  ): void {
     storeVersion += 1;
     adminVersion += 1;
-    storeBootstrapCache = null;
-    adminBootstrapCache = null;
-    broadcastSse(storeSseClients, { type: eventType, storeVersion, adminVersion });
-    broadcastSse(adminSseClients, { type: eventType, storeVersion, adminVersion });
+    if (!options?.keepCaches) {
+      storeBootstrapCache = null;
+      adminBootstrapCache = null;
+      rawSettingsCache = null;
+    }
+    if (options?.reseedFp !== false) {
+      storeFpNeedsReseed = true;
+      adminFpNeedsReseed = true;
+    }
+    const ssePayload = { type: eventType, storeVersion, adminVersion, ...(extraPayload || {}) };
+    broadcastSse(storeSseClients, ssePayload);
+    broadcastSse(adminSseClients, ssePayload);
   }
 
-  function notifyAdminDataChanged(eventType = 'orders-updated'): void {
+  function notifyAdminDataChanged(
+    eventType = 'orders-updated',
+    extraPayload?: Record<string, unknown>,
+    options?: { keepCaches?: boolean; reseedFp?: boolean }
+  ): void {
     adminVersion += 1;
-    adminBootstrapCache = null;
-    broadcastSse(adminSseClients, { type: eventType, storeVersion, adminVersion });
+    if (!options?.keepCaches) {
+      adminBootstrapCache = null;
+    }
+    if (options?.reseedFp !== false) {
+      adminFpNeedsReseed = true;
+    }
+    broadcastSse(adminSseClients, { type: eventType, storeVersion, adminVersion, ...(extraPayload || {}) });
+  }
+
+  function applyProductWriteThrough(
+    action: 'upsert' | 'delete',
+    productOrId: ReturnType<typeof normalizeServerProduct> | string,
+    updatedAtMs?: number
+  ): void {
+    storeVersion += 1;
+    adminVersion += 1;
+
+    const patchList = (list: Array<ReturnType<typeof normalizeServerProduct>>) => {
+      if (action === 'delete') {
+        const targetId = String(productOrId);
+        return list.filter((p) => p.id !== targetId);
+      }
+      const prod = productOrId as ReturnType<typeof normalizeServerProduct>;
+      const idx = list.findIndex((p) => p.id === prod.id);
+      if (idx >= 0) {
+        const next = list.slice();
+        next[idx] = prod;
+        return next;
+      }
+      return [prod, ...list];
+    };
+
+    if (storeBootstrapCache) {
+      const nextProducts = patchList(storeBootstrapCache.data.products);
+      rebuildStoreCacheFromData({
+        ...storeBootstrapCache.data,
+        products: nextProducts,
+      });
+    }
+    if (adminBootstrapCache) {
+      const nextProducts = patchList(adminBootstrapCache.data.products);
+      rebuildAdminCacheFromData({
+        ...adminBootstrapCache.data,
+        products: nextProducts,
+      });
+    }
+
+    if (action === 'upsert' && updatedAtMs && lastStoreDbFp) {
+      const existsInStore = storeBootstrapCache
+        ? storeBootstrapCache.data.products.length
+        : lastStoreDbFp.pCount;
+      lastStoreDbFp = {
+        ...lastStoreDbFp,
+        pCount: existsInStore,
+        pMs: Math.max(lastStoreDbFp.pMs, updatedAtMs),
+      };
+    } else {
+      storeFpNeedsReseed = true;
+    }
+
+    if (action === 'upsert' && updatedAtMs && lastAdminDbFp) {
+      const existsInAdmin = adminBootstrapCache
+        ? adminBootstrapCache.data.products.length
+        : lastAdminDbFp.pCount;
+      lastAdminDbFp = {
+        ...lastAdminDbFp,
+        pCount: existsInAdmin,
+        pMs: Math.max(lastAdminDbFp.pMs, updatedAtMs),
+      };
+    } else {
+      adminFpNeedsReseed = true;
+    }
+
+    const ssePayload: Record<string, unknown> =
+      action === 'upsert'
+        ? {
+            type: 'product-updated',
+            storeVersion,
+            adminVersion,
+            product: productOrId,
+          }
+        : {
+            type: 'product-deleted',
+            storeVersion,
+            adminVersion,
+            productId: String(productOrId),
+          };
+    broadcastSse(storeSseClients, ssePayload);
+    broadcastSse(adminSseClients, ssePayload);
+  }
+
+  async function fetchAndBuildStoreBootstrap(forceFresh = false): Promise<StoreBootstrapCacheEntry> {
+    if (!supabaseAdmin) {
+      throw new Error('Supabase not configured');
+    }
+    const now = Date.now();
+    if (
+      !forceFresh &&
+      storeBootstrapCache &&
+      storeBootstrapCache.version === storeVersion &&
+      storeBootstrapCache.expiresAt > now
+    ) {
+      return storeBootstrapCache;
+    }
+    if (!forceFresh && storeFetchInFlight) {
+      return storeFetchInFlight;
+    }
+
+    const run = (async () => {
+      const [productsRes, catData, noticesRes, settingsRow] = await Promise.all([
+        supabaseAdmin.from('products').select('*').order('created_at', { ascending: false }),
+        fetchCategoriesAndImages(supabaseAdmin),
+        supabaseAdmin
+          .from('notices')
+          .select('id, message, sort_order, is_active')
+          .eq('is_active', true)
+          .order('sort_order', { ascending: true }),
+        fetchStoreSettingsRow(supabaseAdmin),
+      ]);
+
+      if (productsRes.error) throw productsRes.error;
+      if (noticesRes.error) throw noticesRes.error;
+
+      rawSettingsCache = { row: settingsRow as Record<string, unknown>, cachedAt: Date.now() };
+      const prodRows = (productsRes.data || []) as Array<Record<string, unknown>>;
+      const products = prodRows.map((row) => normalizeServerProduct(row));
+      const notices = (noticesRes.data || [])
+        .map((n) => String(n.message || '').trim())
+        .filter(Boolean);
+
+      lastStoreDbFp = {
+        pCount: prodRows.length,
+        pMs: maxUpdatedMsFromRows(prodRows),
+        sMs: toTsMs((settingsRow as Record<string, unknown>)?.updated_at),
+        nCount: (noticesRes.data || []).length,
+      };
+      storeFpNeedsReseed = false;
+
+      const dataObj: StoreBootstrapData = {
+        supabaseConfigured: true,
+        version: storeVersion,
+        products,
+        categories: catData.categories,
+        categoryImages: catData.categoryImages,
+        notices,
+        settings: {
+          whatsappNumber: String(settingsRow.whatsapp_number || '919876543210'),
+          payeeName: String(settingsRow.payee_name || 'Neydhal Clothing'),
+          upiId: String(settingsRow.upi_id || 'neydhalclothing@upi'),
+          upiDetails: String(settingsRow.upi_details || ''),
+          deliveryCharges: {
+            defaultPrice: Math.max(0, Number(settingsRow.delivery_default_price) || 0),
+            statePrices:
+              settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+                ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+                : {},
+          },
+        },
+      };
+
+      rebuildStoreCacheFromData(dataObj);
+      return storeBootstrapCache!;
+    })().finally(() => {
+      storeFetchInFlight = null;
+    });
+
+    storeFetchInFlight = run;
+    return run;
+  }
+
+  async function fetchAndBuildAdminBootstrap(forceFresh = false): Promise<AdminBootstrapCacheEntry> {
+    if (!supabaseAdmin) {
+      throw new Error('Supabase not configured');
+    }
+    const now = Date.now();
+    if (
+      !forceFresh &&
+      adminBootstrapCache &&
+      adminBootstrapCache.version === adminVersion &&
+      adminBootstrapCache.expiresAt > now
+    ) {
+      return adminBootstrapCache;
+    }
+    if (!forceFresh && adminFetchInFlight) {
+      return adminFetchInFlight;
+    }
+
+    const run = (async () => {
+      const [productsRes, catData, noticesRes, ordersRes, couriersRes, notifsRes, settingsRow] =
+        await Promise.all([
+          supabaseAdmin.from('products').select('*').order('created_at', { ascending: false }),
+          fetchCategoriesAndImages(supabaseAdmin),
+          supabaseAdmin.from('notices').select('*').order('sort_order', { ascending: true }),
+          supabaseAdmin.from('orders').select('*').order('created_at', { ascending: false }),
+          supabaseAdmin.from('couriers').select('*').order('name', { ascending: true }),
+          supabaseAdmin
+            .from('admin_notifications')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(80),
+          fetchStoreSettingsRow(supabaseAdmin),
+        ]);
+
+      if (productsRes.error) throw productsRes.error;
+      if (noticesRes.error) throw noticesRes.error;
+      if (ordersRes.error) throw ordersRes.error;
+      if (couriersRes.error) throw couriersRes.error;
+      if (notifsRes.error) throw notifsRes.error;
+
+      rawSettingsCache = { row: settingsRow as Record<string, unknown>, cachedAt: Date.now() };
+      const prodRows = (productsRes.data || []) as Array<Record<string, unknown>>;
+      const orderRows = (ordersRes.data || []) as Array<Record<string, unknown>>;
+
+      lastAdminDbFp = {
+        oCount: orderRows.length,
+        oMs: maxUpdatedMsFromRows(orderRows),
+        pCount: prodRows.length,
+        pMs: maxUpdatedMsFromRows(prodRows),
+        sMs: toTsMs((settingsRow as Record<string, unknown>)?.updated_at),
+      };
+      adminFpNeedsReseed = false;
+
+      const dataObj: AdminBootstrapData = {
+        supabaseConfigured: true,
+        version: adminVersion,
+        products: prodRows.map((row) => normalizeServerProduct(row)),
+        categories: catData.categories,
+        categoryImages: catData.categoryImages,
+        notices: (noticesRes.data || [])
+          .filter((n) => n.is_active !== false)
+          .map((n) => String(n.message || '').trim())
+          .filter(Boolean),
+        orders: orderRows.map((o) => mapOrderRowToClient(o)),
+        couriers: (couriersRes.data || []).map((c) =>
+          mapCourierRowToClient(c as Record<string, unknown>)
+        ),
+        notifications: (notifsRes.data || []).map((n) => ({
+          id: String(n.id),
+          orderId: n.order_id ? String(n.order_id) : null,
+          category: String(n.category || 'order'),
+          severity: String(n.severity || 'primary'),
+          badge: String(n.badge || 'Notification'),
+          title: String(n.title || ''),
+          message: String(n.message || ''),
+          read: Boolean(n.is_read),
+          createdAt: String(n.created_at || ''),
+        })),
+        settings: {
+          whatsappNumber: String(settingsRow.whatsapp_number || '919876543210'),
+          payeeName: String(settingsRow.payee_name || 'Neydhal Clothing'),
+          upiId: String(settingsRow.upi_id || 'neydhalclothing@upi'),
+          upiDetails: String(settingsRow.upi_details || ''),
+          orderDeletionLocked: settingsRow.order_deletion_locked !== false,
+          deliveryCharges: {
+            defaultPrice: Math.max(0, Number(settingsRow.delivery_default_price) || 0),
+            statePrices:
+              settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+                ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+                : {},
+          },
+        },
+      };
+
+      rebuildAdminCacheFromData(dataObj);
+      return adminBootstrapCache!;
+    })().finally(() => {
+      adminFetchInFlight = null;
+    });
+
+    adminFetchInFlight = run;
+    return run;
+  }
+
+  async function probeStoreDbForChanges(): Promise<void> {
+    if (!supabaseAdmin) return;
+    const now = Date.now();
+    if (now - lastStoreProbeAt < 3500) return;
+    if (storeProbeInFlight) return storeProbeInFlight;
+
+    storeProbeInFlight = (async () => {
+      lastStoreProbeAt = Date.now();
+      try {
+        const [pRes, sRes, nRes] = await Promise.all([
+          supabaseAdmin
+            .from('products')
+            .select('updated_at', { count: 'exact' })
+            .order('updated_at', { ascending: false })
+            .limit(1),
+          supabaseAdmin
+            .from('store_settings')
+            .select('updated_at')
+            .eq('id', 'default')
+            .maybeSingle(),
+          supabaseAdmin
+            .from('notices')
+            .select('id', { count: 'exact', head: true })
+            .eq('is_active', true),
+        ]);
+        if (pRes.error || sRes.error || nRes.error) return;
+        const nextFp = {
+          pCount: pRes.count ?? 0,
+          pMs: toTsMs((pRes.data?.[0] as Record<string, unknown> | undefined)?.updated_at),
+          sMs: toTsMs((sRes.data as Record<string, unknown> | null)?.updated_at),
+          nCount: nRes.count ?? 0,
+        };
+        if (storeFpNeedsReseed || !lastStoreDbFp) {
+          lastStoreDbFp = nextFp;
+          storeFpNeedsReseed = false;
+          return;
+        }
+        if (!storeFpEqual(lastStoreDbFp, nextFp)) {
+          lastStoreDbFp = nextFp;
+          notifyStoreDataChanged('catalog-updated', undefined, { keepCaches: false, reseedFp: false });
+        }
+      } catch {
+        // ignore transient probe errors
+      }
+    })().finally(() => {
+      storeProbeInFlight = null;
+    });
+
+    return storeProbeInFlight;
+  }
+
+  async function probeAdminDbForChanges(): Promise<void> {
+    if (!supabaseAdmin) return;
+    const now = Date.now();
+    if (now - lastAdminProbeAt < 2800) return;
+    if (adminProbeInFlight) return adminProbeInFlight;
+
+    adminProbeInFlight = (async () => {
+      lastAdminProbeAt = Date.now();
+      try {
+        const [oRes, pRes, sRes] = await Promise.all([
+          supabaseAdmin
+            .from('orders')
+            .select('updated_at', { count: 'exact' })
+            .order('updated_at', { ascending: false })
+            .limit(1),
+          supabaseAdmin
+            .from('products')
+            .select('updated_at', { count: 'exact' })
+            .order('updated_at', { ascending: false })
+            .limit(1),
+          supabaseAdmin
+            .from('store_settings')
+            .select('updated_at')
+            .eq('id', 'default')
+            .maybeSingle(),
+        ]);
+        if (oRes.error || pRes.error || sRes.error) return;
+        const nextFp = {
+          oCount: oRes.count ?? 0,
+          oMs: toTsMs((oRes.data?.[0] as Record<string, unknown> | undefined)?.updated_at),
+          pCount: pRes.count ?? 0,
+          pMs: toTsMs((pRes.data?.[0] as Record<string, unknown> | undefined)?.updated_at),
+          sMs: toTsMs((sRes.data as Record<string, unknown> | null)?.updated_at),
+        };
+        if (adminFpNeedsReseed || !lastAdminDbFp) {
+          lastAdminDbFp = nextFp;
+          adminFpNeedsReseed = false;
+          return;
+        }
+        if (!adminFpEqual(lastAdminDbFp, nextFp)) {
+          const catalogChanged =
+            lastAdminDbFp.pCount !== nextFp.pCount ||
+            lastAdminDbFp.pMs !== nextFp.pMs ||
+            lastAdminDbFp.sMs !== nextFp.sMs;
+          lastAdminDbFp = nextFp;
+          if (catalogChanged) {
+            notifyStoreDataChanged('catalog-updated', undefined, { keepCaches: false, reseedFp: false });
+          } else {
+            notifyAdminDataChanged('orders-updated', undefined, { keepCaches: false, reseedFp: false });
+          }
+        }
+      } catch {
+        // ignore transient probe errors
+      }
+    })().finally(() => {
+      adminProbeInFlight = null;
+    });
+
+    return adminProbeInFlight;
+  }
+
+  // Non-blocking warm-up so first storefront & checkout hits avoid cold Supabase queries
+  if (supabaseAdmin) {
+    setTimeout(() => {
+      fetchAndBuildStoreBootstrap().catch(() => {});
+      readAuthStore().catch(() => {});
+    }, 50);
   }
 
   function sendCachedJsonWithEtag(
@@ -845,8 +1426,11 @@ export function createApiApp(): express.Express {
   // =========================================================================
   // PUBLIC STOREFRONT API ROUTES
   // =========================================================================
-  app.get('/api/store/version', (_req, res) => {
+  app.get('/api/store/version', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
+    if (req.query.probe === '1' && supabaseAdmin) {
+      await probeStoreDbForChanges();
+    }
     res.json({
       version: storeVersion,
       supabaseConfigured: isSupabaseEnabled(),
@@ -885,69 +1469,10 @@ export function createApiApp(): express.Express {
       return;
     }
 
-    const now = Date.now();
-    if (
-      storeBootstrapCache &&
-      storeBootstrapCache.version === storeVersion &&
-      storeBootstrapCache.expiresAt > now
-    ) {
-      sendCachedJsonWithEtag(req, res, storeBootstrapCache.etag, storeBootstrapCache.payloadJson);
-      return;
-    }
-
     try {
-      const [productsRes, catData, noticesRes, settingsRow] = await Promise.all([
-        supabaseAdmin.from('products').select('*').order('created_at', { ascending: false }),
-        fetchCategoriesAndImages(supabaseAdmin),
-        supabaseAdmin
-          .from('notices')
-          .select('id, message, sort_order, is_active')
-          .eq('is_active', true)
-          .order('sort_order', { ascending: true }),
-        fetchStoreSettingsRow(supabaseAdmin),
-      ]);
-
-      if (productsRes.error) throw productsRes.error;
-      if (noticesRes.error) throw noticesRes.error;
-
-      const products = (productsRes.data || []).map((row) =>
-        normalizeServerProduct(row as Record<string, unknown>)
-      );
-      const notices = (noticesRes.data || [])
-        .map((n) => String(n.message || '').trim())
-        .filter(Boolean);
-
-      const payload = {
-        supabaseConfigured: true,
-        version: storeVersion,
-        products,
-        categories: catData.categories,
-        categoryImages: catData.categoryImages,
-        notices,
-        settings: {
-          whatsappNumber: String(settingsRow.whatsapp_number || '919876543210'),
-          payeeName: String(settingsRow.payee_name || 'Neydhal Clothing'),
-          upiId: String(settingsRow.upi_id || 'neydhalclothing@upi'),
-          upiDetails: String(settingsRow.upi_details || ''),
-          deliveryCharges: {
-            defaultPrice: Math.max(0, Number(settingsRow.delivery_default_price) || 0),
-            statePrices:
-              settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
-                ? settingsRow.delivery_state_prices
-                : {},
-          },
-        },
-      };
-
-      const payloadJson = JSON.stringify(payload);
-      const etag = `W/"store-${storeVersion}"`;
-      storeBootstrapCache = {
-        version: storeVersion,
-        expiresAt: Date.now() + BOOTSTRAP_CACHE_TTL_MS,
-        payloadJson,
-        etag,
-      };
-      sendCachedJsonWithEtag(req, res, etag, payloadJson);
+      const forceFresh = req.query.fresh === '1';
+      const entry = await fetchAndBuildStoreBootstrap(forceFresh);
+      sendCachedJsonWithEtag(req, res, entry.etag, entry.payloadJson);
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
       console.warn(`[Storefront Bootstrap] Falling back to local catalog: ${diag.friendlyMessage}`);
@@ -994,17 +1519,41 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      const [productsRes, settingsRow, existingOrdersRes] = await Promise.all([
-        supabaseAdmin.from('products').select('*'),
-        fetchStoreSettingsRow(supabaseAdmin),
-        supabaseAdmin.from('orders').select('order_number'),
+      const now = Date.now();
+      const warmProducts =
+        storeBootstrapCache && now - storeBootstrapCache.cachedAt < ORDER_LOOKUP_CACHE_TTL_MS
+          ? storeBootstrapCache.data.products
+          : adminBootstrapCache && now - adminBootstrapCache.cachedAt < ORDER_LOOKUP_CACHE_TTL_MS
+            ? adminBootstrapCache.data.products
+            : null;
+      const warmSettings =
+        rawSettingsCache && now - rawSettingsCache.cachedAt < ORDER_LOOKUP_CACHE_TTL_MS
+          ? rawSettingsCache.row
+          : null;
+
+      const [productsRes, fetchedSettings, existingOrdersRes] = await Promise.all([
+        warmProducts ? Promise.resolve(null) : supabaseAdmin.from('products').select('*'),
+        warmSettings ? Promise.resolve(warmSettings) : fetchStoreSettingsRow(supabaseAdmin),
+        supabaseAdmin
+          .from('orders')
+          .select('order_number')
+          .order('created_at', { ascending: false })
+          .limit(20),
       ]);
-      if (productsRes.error) throw productsRes.error;
+      if (productsRes && productsRes.error) throw productsRes.error;
       if (existingOrdersRes.error) throw existingOrdersRes.error;
 
+      const settingsRow = fetchedSettings as Record<string, unknown>;
+      if (!warmSettings) {
+        rawSettingsCache = { row: settingsRow, cachedAt: Date.now() };
+      }
+
+      const productList = warmProducts
+        ? warmProducts
+        : (productsRes?.data || []).map((row) => normalizeServerProduct(row as Record<string, unknown>));
+
       const productMap = new Map<string, ReturnType<typeof normalizeServerProduct>>();
-      (productsRes.data || []).forEach((row) => {
-        const p = normalizeServerProduct(row as Record<string, unknown>);
+      productList.forEach((p) => {
         productMap.set(p.id, p);
       });
 
@@ -1057,65 +1606,69 @@ export function createApiApp(): express.Express {
       const totalPayable = itemsSubtotal + deliveryCharge;
 
       let maxNum = 1000;
-      (existingOrdersRes.data || []).forEach((row) => {
-        const match = String(row.order_number || '').match(/(\d+)$/);
+      const trackOrderNumber = (numStr: unknown) => {
+        const match = String(numStr || '').match(/(\d+)$/);
         if (match) {
           const parsed = parseInt(match[1], 10);
           if (Number.isFinite(parsed) && parsed > maxNum) maxNum = parsed;
         }
-      });
-      const orderNumber = `NC-ORD-${maxNum + 1}`;
+      };
+      (existingOrdersRes.data || []).forEach((row) => trackOrderNumber(row.order_number));
+      if (adminBootstrapCache) {
+        adminBootstrapCache.data.orders.forEach((o) => trackOrderNumber(o.orderNumber));
+      }
+
       const customerPhoneWa = digits.length === 10 ? `91${digits}` : digits;
       const formattedAddress = `Door/Flat: ${doorNumber}, ${streetName}, ${townVillage}, ${cityName}, ${deliveryState} - ${pincode}`;
       const fullAddress = deliveryNotes ? `${formattedAddress} | Notes: ${deliveryNotes}` : formattedAddress;
       const nowIso = new Date().toISOString();
       const orderId = `ord-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+      const notifId = `notif-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`;
 
-      const activityLog = [
-        {
-          id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
-          timestamp: nowIso,
-          action: 'Order Placed',
-          details: `Placed by ${customerName} (${totalUnits} pcs · Items ₹${itemsSubtotal.toLocaleString('en-IN')} + Delivery ${deliveryCharge > 0 ? `₹${deliveryCharge.toLocaleString('en-IN')}` : 'Free'} · Total ₹${totalPayable.toLocaleString('en-IN')}, ${formattedAddress})`,
-        },
-      ];
+      let attemptNum = maxNum + 1;
+      let insertedOrder: Record<string, unknown> | null = null;
+      let orderNumber = `NC-ORD-${attemptNum}`;
+      let notifRowClient: AdminBootstrapData['notifications'][number] | null = null;
 
-      const rowToInsert = {
-        id: orderId,
-        order_number: orderNumber,
-        customer_name: customerName,
-        customer_phone: customerPhone,
-        customer_phone_wa: customerPhoneWa,
-        door_number: doorNumber,
-        street_name: streetName,
-        town_village: townVillage,
-        city_name: cityName,
-        delivery_state: deliveryState,
-        pincode,
-        delivery_notes: deliveryNotes,
-        delivery_address: fullAddress,
-        items: validatedItems,
-        total_units: totalUnits,
-        items_subtotal: itemsSubtotal,
-        delivery_charge: deliveryCharge,
-        subtotal: totalPayable,
-        total_savings: totalSavings,
-        order_status: 'New',
-        payment_status: 'Pending',
-        activity_log: activityLog,
-        created_at: nowIso,
-      };
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        orderNumber = `NC-ORD-${attemptNum}`;
+        const activityLog = [
+          {
+            id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+            timestamp: nowIso,
+            action: 'Order Placed',
+            details: `Placed by ${customerName} (${totalUnits} pcs · Items ₹${itemsSubtotal.toLocaleString('en-IN')} + Delivery ${deliveryCharge > 0 ? `₹${deliveryCharge.toLocaleString('en-IN')}` : 'Free'} · Total ₹${totalPayable.toLocaleString('en-IN')}, ${formattedAddress})`,
+          },
+        ];
 
-      const { data: insertedOrder, error: insertErr } = await supabaseAdmin
-        .from('orders')
-        .insert([rowToInsert])
-        .select()
-        .single();
-      if (insertErr) throw insertErr;
+        const rowToInsert = {
+          id: orderId,
+          order_number: orderNumber,
+          customer_name: customerName,
+          customer_phone: customerPhone,
+          customer_phone_wa: customerPhoneWa,
+          door_number: doorNumber,
+          street_name: streetName,
+          town_village: townVillage,
+          city_name: cityName,
+          delivery_state: deliveryState,
+          pincode,
+          delivery_notes: deliveryNotes,
+          delivery_address: fullAddress,
+          items: validatedItems,
+          total_units: totalUnits,
+          items_subtotal: itemsSubtotal,
+          delivery_charge: deliveryCharge,
+          subtotal: totalPayable,
+          total_savings: totalSavings,
+          order_status: 'New',
+          payment_status: 'Pending',
+          activity_log: activityLog,
+          created_at: nowIso,
+        };
 
-      await supabaseAdmin.from('admin_notifications').insert([
-        {
-          id: `notif-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+        const notifRow = {
+          id: notifId,
           order_id: orderId,
           category: 'order',
           severity: 'primary',
@@ -1124,14 +1677,87 @@ export function createApiApp(): express.Express {
           message: `${totalUnits} item${totalUnits === 1 ? '' : 's'} · ₹${totalPayable.toLocaleString('en-IN')} (${deliveryState})`,
           is_read: false,
           created_at: nowIso,
-        },
-      ]);
+        };
 
-      notifyAdminDataChanged('orders-updated');
+        const [orderInsertRes, notifInsertRes] = await Promise.all([
+          supabaseAdmin.from('orders').insert([rowToInsert]).select().single(),
+          supabaseAdmin.from('admin_notifications').upsert([notifRow], { onConflict: 'id' }),
+        ]);
+
+        if (!orderInsertRes.error && orderInsertRes.data) {
+          insertedOrder = orderInsertRes.data as Record<string, unknown>;
+          if (!notifInsertRes.error) {
+            notifRowClient = {
+              id: notifRow.id,
+              orderId,
+              category: notifRow.category,
+              severity: notifRow.severity,
+              badge: notifRow.badge,
+              title: notifRow.title,
+              message: notifRow.message,
+              read: false,
+              createdAt: nowIso,
+            };
+          }
+          break;
+        }
+
+        const errCode = (orderInsertRes.error as { code?: string } | null)?.code;
+        if (errCode === '23505' && attempt < 2) {
+          attemptNum += 1;
+          continue;
+        }
+        throw orderInsertRes.error;
+      }
+
+      if (!insertedOrder) {
+        throw new Error('Could not assign a unique order number.');
+      }
+
+      const clientOrder = mapOrderRowToClient(insertedOrder);
+      adminVersion += 1;
+
+      if (adminBootstrapCache) {
+        const nextOrders = [
+          clientOrder,
+          ...adminBootstrapCache.data.orders.filter((o) => o.id !== clientOrder.id),
+        ];
+        const nextNotifs = notifRowClient
+          ? [
+              notifRowClient,
+              ...adminBootstrapCache.data.notifications.filter((n) => n.id !== notifRowClient!.id),
+            ].slice(0, 80)
+          : adminBootstrapCache.data.notifications;
+        rebuildAdminCacheFromData({
+          ...adminBootstrapCache.data,
+          orders: nextOrders,
+          notifications: nextNotifs,
+        });
+      }
+
+      const updatedMs = toTsMs(insertedOrder.updated_at) || toTsMs(insertedOrder.created_at);
+      if (lastAdminDbFp && updatedMs) {
+        lastAdminDbFp = {
+          ...lastAdminDbFp,
+          oCount: adminBootstrapCache ? adminBootstrapCache.data.orders.length : lastAdminDbFp.oCount + 1,
+          oMs: Math.max(lastAdminDbFp.oMs, updatedMs),
+        };
+      } else {
+        adminFpNeedsReseed = true;
+      }
+
+      broadcastSse(adminSseClients, {
+        type: 'orders-updated',
+        storeVersion,
+        adminVersion,
+        order: clientOrder,
+        ...(notifRowClient ? { notification: notifRowClient } : {}),
+      });
 
       res.status(201).json({
         ok: true,
-        order: mapOrderRowToClient(insertedOrder as Record<string, unknown>),
+        order: clientOrder,
+        adminVersion,
       });
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
@@ -1221,6 +1847,7 @@ export function createApiApp(): express.Express {
           })
           .eq('id', 'default');
         if (setErr) throw setErr;
+        invalidateAuthStoreCache();
       } else {
         const nextStore: AdminAuthStore = {
           admins: [
@@ -1348,6 +1975,7 @@ export function createApiApp(): express.Express {
           })
           .eq('id', store.admins[idx].id);
         if (error) throw error;
+        invalidateAuthStoreCache();
       } else {
         store.admins[idx] = {
           ...store.admins[idx],
@@ -1456,6 +2084,7 @@ export function createApiApp(): express.Express {
           },
         ]);
         if (error) throw error;
+        invalidateAuthStoreCache();
       } else {
         store.admins.push(created);
         writeLocalAuthStore(store);
@@ -1481,7 +2110,7 @@ export function createApiApp(): express.Express {
     try {
       const adminUser = (req as express.Request & { adminUser?: AdminUserRecord }).adminUser!;
       const targetId = String(req.params.id || '');
-      const store = await readAuthStore();
+      const store = await readAuthStore({ forceRefresh: true });
       if (store.admins.length <= 1) {
         res.status(400).json({ error: 'At least one admin account must remain.' });
         return;
@@ -1499,6 +2128,7 @@ export function createApiApp(): express.Express {
       if (supabaseAdmin && store.source === 'supabase') {
         const { error } = await supabaseAdmin.from('admin_users').delete().eq('id', targetId);
         if (error) throw error;
+        invalidateAuthStoreCache();
       } else {
         store.admins = store.admins.filter((a) => a.id !== targetId);
         writeLocalAuthStore(store);
@@ -1522,7 +2152,7 @@ export function createApiApp(): express.Express {
       }
       const now = new Date().toISOString();
       const hashed = hashSecret(resetPasscode);
-      const store = await readAuthStore();
+      const store = await readAuthStore({ forceRefresh: true });
 
       if (supabaseAdmin && store.source === 'supabase') {
         await fetchStoreSettingsRow(supabaseAdmin);
@@ -1535,6 +2165,7 @@ export function createApiApp(): express.Express {
           })
           .eq('id', 'default');
         if (error) throw error;
+        invalidateAuthStoreCache();
       } else {
         store.resetPasscode = {
           hash: hashed.hash,
@@ -1565,8 +2196,11 @@ export function createApiApp(): express.Express {
     res.send(fs.readFileSync(resolvedSchema, 'utf8'));
   });
 
-  app.get('/api/admin/version', requireAdmin, (_req, res) => {
+  app.get('/api/admin/version', requireAdmin, async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
+    if (req.query.probe === '1' && supabaseAdmin) {
+      await probeAdminDbForChanges();
+    }
     res.json({
       version: adminVersion,
       storeVersion,
@@ -1606,90 +2240,10 @@ export function createApiApp(): express.Express {
       return;
     }
 
-    const now = Date.now();
-    if (
-      adminBootstrapCache &&
-      adminBootstrapCache.version === adminVersion &&
-      adminBootstrapCache.expiresAt > now
-    ) {
-      sendCachedJsonWithEtag(req, res, adminBootstrapCache.etag, adminBootstrapCache.payloadJson);
-      return;
-    }
-
     try {
-      const [productsRes, catData, noticesRes, ordersRes, couriersRes, notifsRes, settingsRow] =
-        await Promise.all([
-          supabaseAdmin.from('products').select('*').order('created_at', { ascending: false }),
-          fetchCategoriesAndImages(supabaseAdmin),
-          supabaseAdmin.from('notices').select('*').order('sort_order', { ascending: true }),
-          supabaseAdmin.from('orders').select('*').order('created_at', { ascending: false }),
-          supabaseAdmin.from('couriers').select('*').order('name', { ascending: true }),
-          supabaseAdmin
-            .from('admin_notifications')
-            .select('*')
-            .order('created_at', { ascending: false })
-            .limit(80),
-          fetchStoreSettingsRow(supabaseAdmin),
-        ]);
-
-      if (productsRes.error) throw productsRes.error;
-      if (noticesRes.error) throw noticesRes.error;
-      if (ordersRes.error) throw ordersRes.error;
-      if (couriersRes.error) throw couriersRes.error;
-      if (notifsRes.error) throw notifsRes.error;
-
-      const payload = {
-        supabaseConfigured: true,
-        version: adminVersion,
-        products: (productsRes.data || []).map((row) =>
-          normalizeServerProduct(row as Record<string, unknown>)
-        ),
-        categories: catData.categories,
-        categoryImages: catData.categoryImages,
-        notices: (noticesRes.data || [])
-          .filter((n) => n.is_active !== false)
-          .map((n) => String(n.message || '').trim())
-          .filter(Boolean),
-        orders: (ordersRes.data || []).map((o) => mapOrderRowToClient(o as Record<string, unknown>)),
-        couriers: (couriersRes.data || []).map((c) =>
-          mapCourierRowToClient(c as Record<string, unknown>)
-        ),
-        notifications: (notifsRes.data || []).map((n) => ({
-          id: String(n.id),
-          orderId: n.order_id ? String(n.order_id) : null,
-          category: String(n.category || 'order'),
-          severity: String(n.severity || 'primary'),
-          badge: String(n.badge || 'Notification'),
-          title: String(n.title || ''),
-          message: String(n.message || ''),
-          read: Boolean(n.is_read),
-          createdAt: String(n.created_at || ''),
-        })),
-        settings: {
-          whatsappNumber: String(settingsRow.whatsapp_number || '919876543210'),
-          payeeName: String(settingsRow.payee_name || 'Neydhal Clothing'),
-          upiId: String(settingsRow.upi_id || 'neydhalclothing@upi'),
-          upiDetails: String(settingsRow.upi_details || ''),
-          orderDeletionLocked: settingsRow.order_deletion_locked !== false,
-          deliveryCharges: {
-            defaultPrice: Math.max(0, Number(settingsRow.delivery_default_price) || 0),
-            statePrices:
-              settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
-                ? settingsRow.delivery_state_prices
-                : {},
-          },
-        },
-      };
-
-      const payloadJson = JSON.stringify(payload);
-      const etag = `W/"admin-${adminVersion}"`;
-      adminBootstrapCache = {
-        version: adminVersion,
-        expiresAt: Date.now() + BOOTSTRAP_CACHE_TTL_MS,
-        payloadJson,
-        etag,
-      };
-      sendCachedJsonWithEtag(req, res, etag, payloadJson);
+      const forceFresh = req.query.fresh === '1';
+      const entry = await fetchAndBuildAdminBootstrap(forceFresh);
+      sendCachedJsonWithEtag(req, res, entry.etag, entry.payloadJson);
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
       console.warn(`[Admin Bootstrap] Falling back to local store: ${diag.friendlyMessage}`);
@@ -1709,23 +2263,24 @@ export function createApiApp(): express.Express {
     }
     try {
       const normalized = normalizeServerProduct((req.body || {}) as Record<string, unknown>);
-      await supabaseAdmin.from('categories').upsert(
-        {
-          id: slugifyId(`cat-${normalized.category}`, normalized.subcategory),
-          type: normalized.category,
-          name: normalized.subcategory,
-        },
-        { onConflict: 'type,name', ignoreDuplicates: true }
-      );
-
-      const { data, error } = await supabaseAdmin
-        .from('products')
-        .insert([normalized])
-        .select()
-        .single();
-      if (error) throw error;
-      notifyStoreDataChanged('catalog-updated');
-      res.status(201).json({ ok: true, product: normalizeServerProduct(data as Record<string, unknown>) });
+      const [, productInsertRes] = await Promise.all([
+        supabaseAdmin.from('categories').upsert(
+          {
+            id: slugifyId(`cat-${normalized.category}`, normalized.subcategory),
+            type: normalized.category,
+            name: normalized.subcategory,
+          },
+          { onConflict: 'type,name', ignoreDuplicates: true }
+        ),
+        supabaseAdmin.from('products').insert([normalized]).select().single(),
+      ]);
+      if (productInsertRes.error) throw productInsertRes.error;
+      const savedProduct = normalizeServerProduct(productInsertRes.data as Record<string, unknown>);
+      const updatedMs =
+        toTsMs((productInsertRes.data as Record<string, unknown>).updated_at) ||
+        toTsMs((productInsertRes.data as Record<string, unknown>).created_at);
+      applyProductWriteThrough('upsert', savedProduct, updatedMs);
+      res.status(201).json({ ok: true, product: savedProduct, storeVersion, adminVersion });
     } catch (err) {
       console.error('Create product failed:', err);
       res.status(500).json({ error: 'Could not create product in Supabase.' });
@@ -1739,22 +2294,39 @@ export function createApiApp(): express.Express {
     }
     try {
       const productId = String(req.params.id || '').trim();
-      const { data: existing, error: fetchErr } = await supabaseAdmin
-        .from('products')
-        .select('*')
-        .eq('id', productId)
-        .maybeSingle();
-      if (fetchErr) throw fetchErr;
-      if (!existing) {
-        res.status(404).json({ error: 'Product not found.' });
-        return;
+      const body = (req.body || {}) as Record<string, unknown>;
+      const hasFullFields =
+        typeof body.title === 'string' &&
+        typeof body.sku === 'string' &&
+        typeof body.category === 'string' &&
+        typeof body.subcategory === 'string' &&
+        body.price !== undefined;
+
+      const cachedExisting =
+        adminBootstrapCache?.data.products.find((p) => p.id === productId) ||
+        storeBootstrapCache?.data.products.find((p) => p.id === productId) ||
+        null;
+
+      let baseRecord: Record<string, unknown>;
+      if (hasFullFields) {
+        baseRecord = { ...(cachedExisting || {}), ...body, id: productId };
+      } else if (cachedExisting) {
+        baseRecord = { ...cachedExisting, ...body, id: productId };
+      } else {
+        const { data: existing, error: fetchErr } = await supabaseAdmin
+          .from('products')
+          .select('*')
+          .eq('id', productId)
+          .maybeSingle();
+        if (fetchErr) throw fetchErr;
+        if (!existing) {
+          res.status(404).json({ error: 'Product not found.' });
+          return;
+        }
+        baseRecord = { ...(existing as Record<string, unknown>), ...body, id: productId };
       }
 
-      const merged = normalizeServerProduct({
-        ...(existing as Record<string, unknown>),
-        ...(req.body || {}),
-        id: productId,
-      });
+      const merged = normalizeServerProduct(baseRecord);
 
       const { data, error } = await supabaseAdmin
         .from('products')
@@ -1777,11 +2349,19 @@ export function createApiApp(): express.Express {
         })
         .eq('id', productId)
         .select()
-        .single();
+        .maybeSingle();
       if (error) throw error;
+      if (!data) {
+        res.status(404).json({ error: 'Product not found.' });
+        return;
+      }
 
-      notifyStoreDataChanged('catalog-updated');
-      res.json({ ok: true, product: normalizeServerProduct(data as Record<string, unknown>) });
+      const savedProduct = normalizeServerProduct(data as Record<string, unknown>);
+      const updatedMs =
+        toTsMs((data as Record<string, unknown>).updated_at) ||
+        toTsMs((data as Record<string, unknown>).created_at);
+      applyProductWriteThrough('upsert', savedProduct, updatedMs);
+      res.json({ ok: true, product: savedProduct, storeVersion, adminVersion });
     } catch (err) {
       console.error('Update product failed:', err);
       res.status(500).json({ error: 'Could not update product in Supabase.' });
@@ -1797,8 +2377,8 @@ export function createApiApp(): express.Express {
       const productId = String(req.params.id || '').trim();
       const { error } = await supabaseAdmin.from('products').delete().eq('id', productId);
       if (error) throw error;
-      notifyStoreDataChanged('catalog-updated');
-      res.json({ ok: true });
+      applyProductWriteThrough('delete', productId);
+      res.json({ ok: true, storeVersion, adminVersion });
     } catch (err) {
       console.error('Delete product failed:', err);
       res.status(500).json({ error: 'Could not delete product from Supabase.' });
@@ -1818,7 +2398,7 @@ export function createApiApp(): express.Express {
         if (error) throw error;
       }
       notifyStoreDataChanged('catalog-updated');
-      res.json({ ok: true, count: normalized.length });
+      res.json({ ok: true, count: normalized.length, storeVersion, adminVersion });
     } catch (err) {
       console.error('Restore defaults failed:', err);
       res.status(500).json({ error: 'Could not restore default products in Supabase.' });
@@ -1850,7 +2430,7 @@ export function createApiApp(): express.Express {
       );
       if (error) throw error;
       notifyStoreDataChanged('catalog-updated');
-      res.status(201).json({ ok: true });
+      res.status(201).json({ ok: true, storeVersion, adminVersion });
     } catch (err) {
       console.error('Create category failed:', err);
       res.status(500).json({ error: 'Could not save category in Supabase.' });
@@ -1886,7 +2466,7 @@ export function createApiApp(): express.Express {
       if (prodErr) throw prodErr;
 
       notifyStoreDataChanged('catalog-updated');
-      res.json({ ok: true });
+      res.json({ ok: true, storeVersion, adminVersion });
     } catch (err) {
       console.error('Rename category failed:', err);
       res.status(500).json({ error: 'Could not rename category in Supabase.' });
@@ -1922,7 +2502,7 @@ export function createApiApp(): express.Express {
         .eq('name', name);
       if (error) throw error;
       notifyStoreDataChanged('catalog-updated');
-      res.json({ ok: true });
+      res.json({ ok: true, storeVersion, adminVersion });
     } catch (err) {
       console.error('Delete category failed:', err);
       res.status(500).json({ error: 'Could not delete category from Supabase.' });
@@ -1954,7 +2534,7 @@ export function createApiApp(): express.Express {
       );
       if (error) throw error;
       notifyStoreDataChanged('catalog-updated');
-      res.json({ ok: true });
+      res.json({ ok: true, storeVersion, adminVersion });
     } catch (err) {
       console.error('Update category image failed:', err);
       res.status(500).json({ error: 'Could not save category image in Supabase.' });
@@ -1985,7 +2565,7 @@ export function createApiApp(): express.Express {
         if (insErr) throw insErr;
       }
       notifyStoreDataChanged('catalog-updated');
-      res.json({ ok: true, notices: list });
+      res.json({ ok: true, notices: list, storeVersion, adminVersion });
     } catch (err) {
       console.error('Update notices failed:', err);
       res.status(500).json({ error: 'Could not save notices in Supabase.' });
@@ -2000,18 +2580,24 @@ export function createApiApp(): express.Express {
     }
     try {
       const orderId = String(req.params.id || '').trim();
-      const { data: existing, error: fetchErr } = await supabaseAdmin
-        .from('orders')
-        .select('*')
-        .eq('id', orderId)
-        .maybeSingle();
-      if (fetchErr) throw fetchErr;
-      if (!existing) {
-        res.status(404).json({ error: 'Order not found.' });
-        return;
+      const cachedOrder = adminBootstrapCache?.data.orders.find((o) => o.id === orderId) || null;
+      const patch = req.body || {};
+
+      let existingPaidAt: unknown = cachedOrder?.paidAt ?? null;
+      if (patch.paidAt !== undefined && !cachedOrder) {
+        const { data: existing, error: fetchErr } = await supabaseAdmin
+          .from('orders')
+          .select('id, paid_at')
+          .eq('id', orderId)
+          .maybeSingle();
+        if (fetchErr) throw fetchErr;
+        if (!existing) {
+          res.status(404).json({ error: 'Order not found.' });
+          return;
+        }
+        existingPaidAt = (existing as Record<string, unknown>).paid_at;
       }
 
-      const patch = req.body || {};
       const dbUpdate: Record<string, unknown> = {};
       if (patch.orderStatus !== undefined) dbUpdate.order_status = String(patch.orderStatus);
       if (patch.paymentStatus !== undefined) dbUpdate.payment_status = String(patch.paymentStatus);
@@ -2025,7 +2611,7 @@ export function createApiApp(): express.Express {
         dbUpdate.last_payment_requested_at = patch.lastPaymentRequestedAt || null;
       }
       if (patch.paidAt !== undefined) {
-        dbUpdate.paid_at = existing.paid_at || patch.paidAt || null;
+        dbUpdate.paid_at = existingPaidAt || patch.paidAt || null;
       }
       if (patch.dispatchDetails !== undefined) dbUpdate.dispatch_details = patch.dispatchDetails || null;
       if (patch.dispatchedAt !== undefined) dbUpdate.dispatched_at = patch.dispatchedAt || null;
@@ -2036,7 +2622,6 @@ export function createApiApp(): express.Express {
       if (patch.refundDetails !== undefined) dbUpdate.refund_details = patch.refundDetails || null;
       if (patch.refundedAt !== undefined) dbUpdate.refunded_at = patch.refundedAt || null;
       if (Array.isArray(patch.activityLog)) {
-        // Ensure at most one "Order Marked as Paid" log entry per order to avoid duplicate audit entries
         let seenPaidAction = false;
         dbUpdate.activity_log = patch.activityLog.filter((entry: unknown) => {
           if (!entry || typeof entry !== 'object') return true;
@@ -2050,7 +2635,7 @@ export function createApiApp(): express.Express {
       }
 
       if (Object.keys(dbUpdate).length === 0) {
-        res.json({ ok: true, order: mapOrderRowToClient(existing as Record<string, unknown>) });
+        res.json({ ok: true, order: cachedOrder, adminVersion });
         return;
       }
 
@@ -2059,11 +2644,38 @@ export function createApiApp(): express.Express {
         .update(dbUpdate)
         .eq('id', orderId)
         .select()
-        .single();
+        .maybeSingle();
       if (updErr) throw updErr;
+      if (!updated) {
+        res.status(404).json({ error: 'Order not found.' });
+        return;
+      }
 
-      notifyAdminDataChanged('orders-updated');
-      res.json({ ok: true, order: mapOrderRowToClient(updated as Record<string, unknown>) });
+      const clientOrder = mapOrderRowToClient(updated as Record<string, unknown>);
+      adminVersion += 1;
+      if (adminBootstrapCache) {
+        const nextOrders = adminBootstrapCache.data.orders.map((o) =>
+          o.id === clientOrder.id ? clientOrder : o
+        );
+        rebuildAdminCacheFromData({ ...adminBootstrapCache.data, orders: nextOrders });
+      }
+      const updatedMs = toTsMs((updated as Record<string, unknown>).updated_at);
+      if (lastAdminDbFp && updatedMs) {
+        lastAdminDbFp = {
+          ...lastAdminDbFp,
+          oMs: Math.max(lastAdminDbFp.oMs, updatedMs),
+        };
+      } else {
+        adminFpNeedsReseed = true;
+      }
+
+      broadcastSse(adminSseClients, {
+        type: 'orders-updated',
+        storeVersion,
+        adminVersion,
+        order: clientOrder,
+      });
+      res.json({ ok: true, order: clientOrder, adminVersion });
     } catch (err) {
       console.error('Update order failed:', err);
       res.status(500).json({ error: 'Could not update order in Supabase.' });
@@ -2076,7 +2688,10 @@ export function createApiApp(): express.Express {
       return;
     }
     try {
-      const settingsRow = await fetchStoreSettingsRow(supabaseAdmin);
+      const settingsRow =
+        rawSettingsCache && Date.now() - rawSettingsCache.cachedAt < ORDER_LOOKUP_CACHE_TTL_MS
+          ? rawSettingsCache.row
+          : await fetchStoreSettingsRow(supabaseAdmin);
       if (settingsRow.order_deletion_locked !== false) {
         res.status(403).json({ error: 'Order deletion is currently locked in Settings.' });
         return;
@@ -2085,7 +2700,7 @@ export function createApiApp(): express.Express {
       const { error } = await supabaseAdmin.from('orders').delete().eq('id', orderId);
       if (error) throw error;
       notifyAdminDataChanged('orders-updated');
-      res.json({ ok: true });
+      res.json({ ok: true, adminVersion });
     } catch (err) {
       console.error('Delete order failed:', err);
       res.status(500).json({ error: 'Could not delete order from Supabase.' });
@@ -2121,7 +2736,11 @@ export function createApiApp(): express.Express {
         .single();
       if (error) throw error;
       notifyAdminDataChanged('orders-updated');
-      res.status(201).json({ ok: true, courier: mapCourierRowToClient(data as Record<string, unknown>) });
+      res.status(201).json({
+        ok: true,
+        courier: mapCourierRowToClient(data as Record<string, unknown>),
+        adminVersion,
+      });
     } catch (err) {
       console.error('Save courier failed:', err);
       res.status(500).json({ error: 'Could not save courier in Supabase.' });
@@ -2138,7 +2757,7 @@ export function createApiApp(): express.Express {
       const { error } = await supabaseAdmin.from('couriers').delete().eq('id', id);
       if (error) throw error;
       notifyAdminDataChanged('orders-updated');
-      res.json({ ok: true });
+      res.json({ ok: true, adminVersion });
     } catch (err) {
       console.error('Delete courier failed:', err);
       res.status(500).json({ error: 'Could not delete courier from Supabase.' });
@@ -2181,7 +2800,7 @@ export function createApiApp(): express.Express {
       }
 
       if (Object.keys(dbUpdate).length === 0) {
-        res.json({ ok: true });
+        res.json({ ok: true, storeVersion, adminVersion });
         return;
       }
 
@@ -2192,7 +2811,7 @@ export function createApiApp(): express.Express {
       if (error) throw error;
 
       notifyStoreDataChanged('catalog-updated');
-      res.json({ ok: true });
+      res.json({ ok: true, storeVersion, adminVersion });
     } catch (err) {
       console.error('Update store settings failed:', err);
       res.status(500).json({ error: 'Could not update store settings in Supabase.' });
@@ -2212,7 +2831,7 @@ export function createApiApp(): express.Express {
         .eq('is_read', false);
       if (error) throw error;
       notifyAdminDataChanged('orders-updated');
-      res.json({ ok: true });
+      res.json({ ok: true, adminVersion });
     } catch (err) {
       console.error('Mark notifications read failed:', err);
       res.status(500).json({ error: 'Could not update notifications.' });
@@ -2228,7 +2847,7 @@ export function createApiApp(): express.Express {
       const { error } = await supabaseAdmin.from('admin_notifications').delete().neq('id', '');
       if (error) throw error;
       notifyAdminDataChanged('orders-updated');
-      res.json({ ok: true });
+      res.json({ ok: true, adminVersion });
     } catch (err) {
       console.error('Clear notifications failed:', err);
       res.status(500).json({ error: 'Could not clear notifications.' });

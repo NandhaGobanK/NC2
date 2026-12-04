@@ -7487,6 +7487,7 @@
         function syncFromSupabase(options = {}) {
           const silent = Boolean(options.silent);
           const force = Boolean(options.force);
+          const fresh = Boolean(options.fresh);
           if (!state.isAuthenticated) {
             return Promise.resolve({ ok: false, configured: false });
           }
@@ -7502,7 +7503,8 @@
             const prevOrderIds = new Set((state.orders || []).map((o) => o.id));
             state.lastSupabaseWarning = '';
             try {
-              const boot = await adminApiRequest('/api/admin/bootstrap');
+              const bootUrl = fresh ? '/api/admin/bootstrap?fresh=1' : '/api/admin/bootstrap';
+              const boot = await adminApiRequest(bootUrl);
               if (boot && boot.supabaseConfigured) {
                 state.isServerSupabase = true;
                 state.isSupabaseActive = true;
@@ -7646,7 +7648,7 @@
         }
 
         async function loadProducts() {
-          const res = await syncFromSupabase({ silent: false, force: true });
+          const res = await syncFromSupabase({ silent: false, force: true, fresh: true });
           if (res && (res.configured || res.authError)) {
             return;
           }
@@ -7694,6 +7696,7 @@
           saveLocalProducts(state.products);
           notifyCustomerStorefront();
           renderAdminUI();
+          showToast(toastLabel || `Updated "${merged.title}"`);
 
           if (state.isServerSupabase) {
             try {
@@ -7718,8 +7721,13 @@
                 },
               });
               if (resp && resp.product) {
-                state.products[idx] = normalizeProduct(resp.product);
-                renderAdminUI();
+                const syncedProd = normalizeProduct(resp.product);
+                const latestIdx = state.products.findIndex((p) => p.id === productId);
+                if (latestIdx !== -1 && JSON.stringify(syncedProd) !== JSON.stringify(merged)) {
+                  state.products[latestIdx] = syncedProd;
+                  saveLocalProducts(state.products);
+                  renderAdminUI();
+                }
               }
             } catch (err) {
               console.warn('Server Supabase product update failed:', err);
@@ -7764,7 +7772,6 @@
               return;
             }
           }
-          showToast(toastLabel || `Updated "${merged.title}"`);
         }
 
         async function updateSizeQuantity(productId, size, nextQty) {
@@ -10625,7 +10632,7 @@
               if (!event || !event.data) return;
               if (event.data.type === 'ORDERS_UPDATED' || event.data.type === 'CATALOG_UPDATED') {
                 if (state.isServerSupabase) {
-                  syncFromSupabase({ silent: true, force: true });
+                  syncFromSupabase({ silent: true, force: true, fresh: true });
                 } else if (event.data.type === 'ORDERS_UPDATED') {
                   loadOrders();
                 } else {
@@ -10638,7 +10645,7 @@
           window.addEventListener('focus', () => {
             if (!state.isAuthenticated) return;
             if (state.isServerSupabase) {
-              syncFromSupabase({ silent: true, force: false });
+              probeAdminVersionAndSync();
             } else {
               loadOrders();
             }
@@ -10646,7 +10653,7 @@
           document.addEventListener('visibilitychange', () => {
             if (!document.hidden && state.isAuthenticated) {
               if (state.isServerSupabase) {
-                syncFromSupabase({ silent: true, force: false });
+                probeAdminVersionAndSync();
               } else {
                 loadOrders();
               }
@@ -10729,6 +10736,13 @@
               setGateMessages('Your admin session expired. Please sign in again.', '');
             }
             throw err;
+          }
+          if (
+            data &&
+            typeof data.adminVersion === 'number' &&
+            (state.lastKnownAdminVersion === null || data.adminVersion > state.lastKnownAdminVersion)
+          ) {
+            state.lastKnownAdminVersion = data.adminVersion;
           }
           return data;
         }
@@ -10904,6 +10918,87 @@
           }
         }
 
+        async function probeAdminVersionAndSync() {
+          if (!state.isAuthenticated || !state.isServerSupabase || isAnyEditingModalOpen()) return;
+          try {
+            const resp = await fetch('/api/admin/version?probe=1', {
+              credentials: 'same-origin',
+              cache: 'no-store',
+            });
+            if (resp.ok) {
+              const info = await resp.json();
+              if (
+                info &&
+                (info.version !== state.lastKnownAdminVersion ||
+                  Boolean(info.supabaseConfigured) !== Boolean(state.isServerSupabase))
+              ) {
+                syncFromSupabase({ silent: true, force: true, fresh: true });
+              }
+            }
+          } catch (_) {}
+        }
+
+        function applyAdminDeltaOrder(incomingOrder, incomingNotification) {
+          if (!incomingOrder || !incomingOrder.id) return false;
+          const prevIdx = (state.orders || []).findIndex((o) => o && o.id === incomingOrder.id);
+          const isNewOrder = prevIdx === -1;
+          const nextOrders = isNewOrder
+            ? [incomingOrder, ...(state.orders || [])]
+            : (state.orders || []).map((o) => (o && o.id === incomingOrder.id ? incomingOrder : o));
+          nextOrders.sort(
+            (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+          );
+          state.orders = nextOrders;
+          if (hasOrderStockBeenDeducted(incomingOrder)) {
+            state.deductedOrderIds.add(incomingOrder.id);
+          }
+          saveLocalOrders(state.orders);
+
+          if (incomingNotification && incomingNotification.id) {
+            const existingNotifs = Array.isArray(state.notifications) ? state.notifications : [];
+            if (!existingNotifs.some((n) => n && n.id === incomingNotification.id)) {
+              state.notifications = [incomingNotification, ...existingNotifs].slice(0, 80);
+              saveNotificationsToStorage();
+            }
+          }
+
+          renderOrdersUI();
+          renderNotificationsUI();
+          if (isNewOrder) {
+            showToast(`New order received: ${incomingOrder.orderNumber || 'NC-ORD'}`);
+          }
+          return true;
+        }
+
+        function applyAdminDeltaProduct(action, productOrId) {
+          if (action === 'upsert' && productOrId && productOrId.id) {
+            const norm = normalizeProduct(productOrId);
+            const idx = (state.products || []).findIndex((p) => p && p.id === norm.id);
+            if (idx === -1) {
+              state.products.unshift(norm);
+            } else {
+              state.products[idx] = norm;
+            }
+            reconcileCategoriesWithProducts();
+            saveLocalProducts(state.products);
+            renderNotificationsUI();
+            if (!state.activeEditProductId || state.activeEditProductId !== norm.id) {
+              renderAdminUI();
+              syncCategoryFormUI();
+            }
+            return true;
+          }
+          if (action === 'delete' && productOrId) {
+            const idStr = String(productOrId);
+            state.products = (state.products || []).filter((p) => p && p.id !== idStr);
+            saveLocalProducts(state.products);
+            renderNotificationsUI();
+            renderAdminUI();
+            return true;
+          }
+          return false;
+        }
+
         function connectAdminEventStream() {
           if (typeof EventSource === 'undefined' || !state.isAuthenticated) return;
           if (state.adminEventSource) return;
@@ -10922,7 +11017,7 @@
                     payload.adminVersion !== state.lastKnownAdminVersion &&
                     !isAnyEditingModalOpen()
                   ) {
-                    syncFromSupabase({ silent: true, force: true });
+                    syncFromSupabase({ silent: true, force: true, fresh: true });
                   }
                   if (payload.adminVersion !== undefined) {
                     state.lastKnownAdminVersion = payload.adminVersion;
@@ -10930,11 +11025,28 @@
                   return;
                 }
                 if (payload.adminVersion !== undefined) {
-                  if (state.lastKnownAdminVersion === payload.adminVersion) return;
+                  if (
+                    state.lastKnownAdminVersion !== null &&
+                    payload.adminVersion <= state.lastKnownAdminVersion
+                  ) {
+                    return;
+                  }
                   state.lastKnownAdminVersion = payload.adminVersion;
                 }
+                if (payload.type === 'orders-updated' && payload.order) {
+                  applyAdminDeltaOrder(payload.order, payload.notification || null);
+                  return;
+                }
+                if (payload.type === 'product-updated' && payload.product) {
+                  applyAdminDeltaProduct('upsert', payload.product);
+                  return;
+                }
+                if (payload.type === 'product-deleted' && payload.productId) {
+                  applyAdminDeltaProduct('delete', payload.productId);
+                  return;
+                }
                 if (!isAnyEditingModalOpen()) {
-                  syncFromSupabase({ silent: true, force: true });
+                  syncFromSupabase({ silent: true, force: true, fresh: true });
                 }
               } catch (_) {}
             };
@@ -10952,22 +11064,7 @@
             if (!state.isAuthenticated || document.hidden) return;
             if (isAnyEditingModalOpen()) return;
             if (state.isServerSupabase) {
-              try {
-                const resp = await fetch('/api/admin/version', {
-                  credentials: 'same-origin',
-                  cache: 'no-store',
-                });
-                if (resp.ok) {
-                  const info = await resp.json();
-                  if (
-                    info &&
-                    (info.version !== state.lastKnownAdminVersion ||
-                      Boolean(info.supabaseConfigured) !== Boolean(state.isServerSupabase))
-                  ) {
-                    syncFromSupabase({ silent: true, force: true });
-                  }
-                }
-              } catch (_) {}
+              await probeAdminVersionAndSync();
             } else {
               loadOrders();
             }

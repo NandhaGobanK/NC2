@@ -1996,8 +1996,8 @@
           renderCatalogAndBag();
         }
 
-        async function loadProducts() {
-          if (state.loadProductsInFlight) return state.loadProductsInFlight;
+        async function loadProducts(forceFresh = false) {
+          if (state.loadProductsInFlight && !forceFresh) return state.loadProductsInFlight;
 
           const run = (async () => {
             refreshWhatsappFromStorage();
@@ -2006,7 +2006,8 @@
             }
 
             try {
-              const resp = await fetch('/api/store/bootstrap', { cache: 'no-cache' });
+              const bootUrl = forceFresh ? '/api/store/bootstrap?fresh=1' : '/api/store/bootstrap';
+              const resp = await fetch(bootUrl, { cache: 'no-cache' });
               if (resp.ok) {
                 const boot = await resp.json();
                 if (boot && boot.supabaseConfigured) {
@@ -2226,6 +2227,31 @@
           updateFloatingTopBtn();
         }
 
+        function applyStoreDeltaProduct(action, productOrId) {
+          if (action === 'upsert' && productOrId && productOrId.id) {
+            const norm = normalizeProduct(productOrId);
+            const idx = (state.products || []).findIndex((p) => p && p.id === norm.id);
+            if (idx === -1) {
+              state.products.unshift(norm);
+            } else {
+              state.products[idx] = norm;
+            }
+            saveLocalProducts(state.products);
+            state.lastBootstrapSignature = '';
+            renderCatalogAndBag();
+            return true;
+          }
+          if (action === 'delete' && productOrId) {
+            const idStr = String(productOrId);
+            state.products = (state.products || []).filter((p) => p && p.id !== idStr);
+            saveLocalProducts(state.products);
+            state.lastBootstrapSignature = '';
+            renderCatalogAndBag();
+            return true;
+          }
+          return false;
+        }
+
         function connectStoreLiveSync() {
           if (typeof EventSource !== 'undefined' && !state.storeEventSource) {
             try {
@@ -2242,20 +2268,31 @@
                       payload.storeVersion !== undefined &&
                       payload.storeVersion !== state.lastKnownStoreVersion
                     ) {
-                      loadProducts();
+                      loadProducts(true);
                     }
                     if (payload.storeVersion !== undefined) {
                       state.lastKnownStoreVersion = payload.storeVersion;
                     }
                     return;
                   }
-                  if (payload.storeVersion !== undefined && payload.storeVersion === state.lastKnownStoreVersion) {
-                    return;
-                  }
                   if (payload.storeVersion !== undefined) {
+                    if (
+                      state.lastKnownStoreVersion !== null &&
+                      payload.storeVersion <= state.lastKnownStoreVersion
+                    ) {
+                      return;
+                    }
                     state.lastKnownStoreVersion = payload.storeVersion;
                   }
-                  loadProducts();
+                  if (payload.type === 'product-updated' && payload.product) {
+                    applyStoreDeltaProduct('upsert', payload.product);
+                    return;
+                  }
+                  if (payload.type === 'product-deleted' && payload.productId) {
+                    applyStoreDeltaProduct('delete', payload.productId);
+                    return;
+                  }
+                  loadProducts(true);
                 } catch (_) {}
               };
             } catch (_) {}
@@ -2265,7 +2302,7 @@
             state.storeVersionTimer = setInterval(async () => {
               if (document.hidden || !state.isSupabaseActive) return;
               try {
-                const resp = await fetch('/api/store/version', { cache: 'no-store' });
+                const resp = await fetch('/api/store/version?probe=1', { cache: 'no-store' });
                 if (resp.ok) {
                   const info = await resp.json();
                   if (
@@ -2273,11 +2310,11 @@
                     (info.version !== state.lastKnownStoreVersion ||
                       Boolean(info.supabaseConfigured) !== Boolean(state.isSupabaseActive))
                   ) {
-                    loadProducts();
+                    loadProducts(true);
                   }
                 }
               } catch (_) {}
-            }, 5000);
+            }, 4000);
           }
         }
 
