@@ -2846,14 +2846,24 @@
         </div>
 
         <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
-          <div class="bg-ivory border border-stonewarm rounded-xl p-3.5 flex items-center justify-between gap-3 text-xs">
-            <div class="min-w-0">
-              <span class="text-stone-500 block">Customer</span>
-              <span id="paid-modal-customer" class="font-semibold text-stone-900 truncate block">Customer</span>
+          <div class="bg-ivory border border-stonewarm rounded-xl p-3.5 space-y-2.5 text-xs">
+            <div class="flex items-center justify-between gap-3 pb-2 border-b border-stonewarm/70">
+              <span class="text-stone-500">Customer</span>
+              <span id="paid-modal-customer" class="font-semibold text-stone-900 truncate text-right">Customer</span>
             </div>
-            <div class="text-right shrink-0">
-              <span class="text-stone-500 block">Amount</span>
-              <span id="paid-modal-amount" class="text-base font-bold text-[#431067] tabular-nums">₹0</span>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-stone-500">Amount</span>
+                <span id="paid-modal-items-amount" class="font-semibold text-stone-900 tabular-nums">₹0</span>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <span id="paid-modal-delivery-label" class="text-stone-500">Delivery Charge</span>
+                <span id="paid-modal-delivery-charge" class="font-semibold text-stone-900 tabular-nums">₹0</span>
+              </div>
+              <div class="flex items-center justify-between gap-3 pt-1.5 border-t border-stonewarm/70">
+                <span class="font-semibold text-stone-800">Total</span>
+                <span id="paid-modal-amount" class="text-base font-bold text-[#431067] tabular-nums">₹0</span>
+              </div>
             </div>
           </div>
 
@@ -2875,12 +2885,16 @@
 
             <div>
               <label for="paid-utr-input" class="block text-xs font-semibold text-stone-800 mb-1">
-                UTR / Reference Number *
+                UTR / Reference Number <span class="font-normal text-stone-500">(Optional · 12 digits only)</span>
               </label>
               <input
                 id="paid-utr-input"
                 type="text"
-                placeholder="Enter UTR or transaction reference number"
+                inputmode="numeric"
+                maxlength="12"
+                pattern="\d{12}"
+                autocomplete="off"
+                placeholder="Enter 12-digit UTR / reference number (optional)"
                 class="w-full px-3.5 py-2 text-sm font-mono bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
               />
             </div>
@@ -3236,9 +3250,12 @@
                 <i class="fa-solid fa-triangle-exclamation text-rose-600" aria-hidden="true"></i>
                 <span>Please confirm order cancellation:</span>
               </div>
-              <div class="bg-white border border-rose-200/80 rounded-lg p-3">
-                <span class="text-stone-500 block mb-0.5">Reason for Cancellation</span>
-                <p id="cancel-confirm-reason" class="font-medium text-stone-900 whitespace-pre-line"></p>
+              <div class="bg-white border border-rose-200/80 rounded-lg p-3 space-y-1.5">
+                <div>
+                  <span class="text-stone-500 block mb-0.5">Reason for Cancellation</span>
+                  <p id="cancel-confirm-reason" class="font-medium text-stone-900 whitespace-pre-line"></p>
+                </div>
+                <p id="cancel-confirm-refund-note" class="text-[11px] font-medium text-stone-600 pt-1.5 border-t border-rose-100"></p>
               </div>
             </div>
 
@@ -3293,15 +3310,23 @@
         </div>
 
         <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
-          <div class="bg-ivory border border-stonewarm rounded-xl p-3.5 space-y-2 text-xs">
-            <div class="flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <span class="text-stone-500 block">Customer</span>
-                <span id="refund-modal-customer" class="font-semibold text-stone-900 truncate block">Customer</span>
+          <div class="bg-ivory border border-stonewarm rounded-xl p-3.5 space-y-2.5 text-xs">
+            <div class="flex items-center justify-between gap-3 pb-2 border-b border-stonewarm/70">
+              <span class="text-stone-500">Customer</span>
+              <span id="refund-modal-customer" class="font-semibold text-stone-900 truncate text-right">Customer</span>
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-stone-500">Amount</span>
+                <span id="refund-modal-items-amount" class="font-semibold text-stone-900 tabular-nums">₹0</span>
               </div>
-              <div class="text-right shrink-0">
-                <span class="text-stone-500 block">Amount to be Refunded</span>
-                <span id="refund-modal-amount-display" class="text-lg font-bold text-[#431067] tabular-nums">₹0</span>
+              <div class="flex items-center justify-between gap-3">
+                <span id="refund-modal-delivery-label" class="text-stone-500">Delivery Charge</span>
+                <span id="refund-modal-delivery-charge" class="font-semibold text-stone-900 tabular-nums">₹0</span>
+              </div>
+              <div class="flex items-center justify-between gap-3 pt-1.5 border-t border-stonewarm/70">
+                <span class="font-semibold text-stone-800">Total</span>
+                <span id="refund-modal-amount-display" class="text-base font-bold text-[#431067] tabular-nums">₹0</span>
               </div>
             </div>
             <div id="refund-modal-reason-wrap" class="hidden pt-2 border-t border-stonewarm/70 text-stone-600">
@@ -3342,12 +3367,16 @@
 
             <div>
               <label for="refund-ref-input" class="block text-xs font-semibold text-stone-800 mb-1">
-                Refund Reference Number *
+                Refund Reference Number <span class="font-normal text-stone-500">(Optional · 12 digits only)</span>
               </label>
               <input
                 id="refund-ref-input"
                 type="text"
-                placeholder="Enter refund UTR or transaction reference number"
+                inputmode="numeric"
+                maxlength="12"
+                pattern="\d{12}"
+                autocomplete="off"
+                placeholder="Enter 12-digit refund UTR / ref number (optional)"
                 class="w-full px-3.5 py-2 text-sm font-mono bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
               />
             </div>
@@ -4300,6 +4329,9 @@
           closePaidModalBtn: document.getElementById('close-paid-modal-btn'),
           paidModalOrderNumber: document.getElementById('paid-modal-order-number'),
           paidModalCustomer: document.getElementById('paid-modal-customer'),
+          paidModalItemsAmount: document.getElementById('paid-modal-items-amount'),
+          paidModalDeliveryLabel: document.getElementById('paid-modal-delivery-label'),
+          paidModalDeliveryCharge: document.getElementById('paid-modal-delivery-charge'),
           paidModalAmount: document.getElementById('paid-modal-amount'),
           paidModalError: document.getElementById('paid-modal-error'),
           paidModalFormStep: document.getElementById('paid-modal-form-step'),
@@ -4348,6 +4380,7 @@
           cancelFormReviewBtn: document.getElementById('cancel-form-review-btn'),
           cancelModalConfirmStep: document.getElementById('cancel-modal-confirm-step'),
           cancelConfirmReason: document.getElementById('cancel-confirm-reason'),
+          cancelConfirmRefundNote: document.getElementById('cancel-confirm-refund-note'),
           cancelConfirmEditBtn: document.getElementById('cancel-confirm-edit-btn'),
           cancelConfirmSubmitBtn: document.getElementById('cancel-confirm-submit-btn'),
           orderRefundModal: document.getElementById('order-refund-modal'),
@@ -4355,6 +4388,9 @@
           closeRefundModalBtn: document.getElementById('close-refund-modal-btn'),
           refundModalOrderNumber: document.getElementById('refund-modal-order-number'),
           refundModalCustomer: document.getElementById('refund-modal-customer'),
+          refundModalItemsAmount: document.getElementById('refund-modal-items-amount'),
+          refundModalDeliveryLabel: document.getElementById('refund-modal-delivery-label'),
+          refundModalDeliveryCharge: document.getElementById('refund-modal-delivery-charge'),
           refundModalAmountDisplay: document.getElementById('refund-modal-amount-display'),
           refundModalReasonWrap: document.getElementById('refund-modal-reason-wrap'),
           refundModalCancelReason: document.getElementById('refund-modal-cancel-reason'),
@@ -6482,7 +6518,7 @@
             lines.push('');
             lines.push('*Cancellation Details:*');
             lines.push(`Reason for Cancellation: ${order.cancellationReason || 'Order cancelled by store'}`);
-            if (status === 'Cancelled') {
+            if (status === 'Cancelled' && isOrderRefundEligible(order)) {
               lines.push(`Refund Status: Refund Initiated (Amount to be Refunded: ₹${formatInr(order.subtotal)})`);
             }
           }
@@ -6501,7 +6537,11 @@
           if (status === 'Refunded' || order.paymentStatus === 'Refunded') {
             lines.push('Your refund has been processed with the reference details above. Please reach out if you need any further assistance.');
           } else if (status === 'Cancelled') {
-            lines.push('Your order has been cancelled and the refund process has been initiated. We will share the refund reference details shortly.');
+            lines.push(
+              isOrderRefundEligible(order)
+                ? 'Your order has been cancelled and the refund process has been initiated. We will share the refund reference details shortly.'
+                : 'Your order has been cancelled. Please reach out if you have any questions or would like to place a new order.'
+            );
           } else if (status === 'Dispatched') {
             lines.push('Your order has been dispatched! You can track your shipment using the AWB number and live tracking link above.');
           } else if (order.paymentStatus === 'Paid') {
@@ -6637,10 +6677,13 @@
             );
           }
           if (order.cancelledAt) {
+            const refundEligible = isOrderRefundEligible(order);
             seeded.push(
               createOrderLogEntry(
-                'Order Cancelled & Refund Initiated',
-                `Reason: ${order.cancellationReason || '-'} · Refund Due: ₹${formatInr(order.subtotal)}`,
+                refundEligible ? 'Order Cancelled & Refund Initiated' : 'Order Cancelled',
+                refundEligible
+                  ? `Reason: ${order.cancellationReason || '-'} · Refund Due: ₹${formatInr(order.subtotal)}`
+                  : `Reason: ${order.cancellationReason || '-'} · No refund required (order not paid)`,
                 order.cancelledAt
               )
             );
@@ -7392,9 +7435,29 @@
 
           if (els.paidModalOrderNumber) els.paidModalOrderNumber.textContent = latestOrder.orderNumber || 'NC-ORD';
           if (els.paidModalCustomer) els.paidModalCustomer.textContent = latestOrder.customerName || 'Customer';
-          if (els.paidModalAmount) els.paidModalAmount.textContent = `₹${formatInr(latestOrder.subtotal)}`;
+          const totalAmount = Math.max(0, Number(latestOrder.subtotal) || 0);
+          const deliveryCharge = Math.max(0, Number(latestOrder.deliveryCharge) || 0);
+          const rawItemsAmount =
+            latestOrder.itemsSubtotal != null ? Math.max(0, Number(latestOrder.itemsSubtotal) || 0) : null;
+          const itemsAmount =
+            rawItemsAmount !== null && (rawItemsAmount > 0 || totalAmount <= deliveryCharge)
+              ? rawItemsAmount
+              : Math.max(0, totalAmount - deliveryCharge);
+          if (els.paidModalItemsAmount) els.paidModalItemsAmount.textContent = `₹${formatInr(itemsAmount)}`;
+          if (els.paidModalDeliveryLabel) {
+            els.paidModalDeliveryLabel.textContent = latestOrder.deliveryState
+              ? `Delivery Charge (${latestOrder.deliveryState})`
+              : 'Delivery Charge';
+          }
+          if (els.paidModalDeliveryCharge) {
+            els.paidModalDeliveryCharge.textContent =
+              deliveryCharge > 0 ? `₹${formatInr(deliveryCharge)}` : 'Free (₹0)';
+          }
+          if (els.paidModalAmount) els.paidModalAmount.textContent = `₹${formatInr(totalAmount)}`;
           if (els.paidModeInput) els.paidModeInput.value = latestOrder.paymentMode || '';
-          if (els.paidUtrInput) els.paidUtrInput.value = latestOrder.paymentUtr || '';
+          if (els.paidUtrInput) {
+            els.paidUtrInput.value = String(latestOrder.paymentUtr || '').replace(/\D/g, '').slice(0, 12);
+          }
           if (els.paidModalError) {
             els.paidModalError.textContent = '';
             els.paidModalError.classList.add('hidden');
@@ -7510,18 +7573,51 @@
           if (els.orderCancelModal) els.orderCancelModal.classList.add('hidden');
         }
 
+        function isOrderRefundEligible(order) {
+          if (!order) return false;
+          return (
+            order.paymentStatus === 'Paid' ||
+            Boolean(order.paidAt) ||
+            order.orderStatus === 'Refunded' ||
+            order.paymentStatus === 'Refunded' ||
+            order.refundStatus === 'Refunded'
+          );
+        }
+
         function openRefundModal(order) {
           if (!els.orderRefundModal || !order) return;
           const latestOrder = (state.orders || []).find((o) => o.id === order.id) || order;
+          if (!isOrderRefundEligible(latestOrder)) {
+            showToast('Refund can only be initiated for orders that were marked as Paid.');
+            return;
+          }
           state.activeRefundModalOrderId = latestOrder.id;
 
           const existing = latestOrder.refundDetails || {};
+          const totalAmount = Math.max(0, Math.round(Number(latestOrder.subtotal) || 0));
+          const deliveryCharge = Math.max(0, Math.round(Number(latestOrder.deliveryCharge) || 0));
+          const rawItemsAmount =
+            latestOrder.itemsSubtotal != null ? Math.max(0, Math.round(Number(latestOrder.itemsSubtotal) || 0)) : null;
+          const itemsAmount =
+            rawItemsAmount !== null && (rawItemsAmount > 0 || totalAmount <= deliveryCharge)
+              ? rawItemsAmount
+              : Math.max(0, totalAmount - deliveryCharge);
           const defaultRefundAmount =
-            existing.amount != null ? Math.round(Number(existing.amount)) : Math.max(0, Math.round(Number(latestOrder.subtotal) || 0));
+            existing.amount != null ? Math.max(0, Math.round(Number(existing.amount) || 0)) : totalAmount;
 
           if (els.refundModalOrderNumber) els.refundModalOrderNumber.textContent = latestOrder.orderNumber || 'NC-ORD';
           if (els.refundModalCustomer) els.refundModalCustomer.textContent = latestOrder.customerName || 'Customer';
-          if (els.refundModalAmountDisplay) els.refundModalAmountDisplay.textContent = `₹${formatInr(defaultRefundAmount)}`;
+          if (els.refundModalItemsAmount) els.refundModalItemsAmount.textContent = `₹${formatInr(itemsAmount)}`;
+          if (els.refundModalDeliveryLabel) {
+            els.refundModalDeliveryLabel.textContent = latestOrder.deliveryState
+              ? `Delivery Charge (${latestOrder.deliveryState})`
+              : 'Delivery Charge';
+          }
+          if (els.refundModalDeliveryCharge) {
+            els.refundModalDeliveryCharge.textContent =
+              deliveryCharge > 0 ? `₹${formatInr(deliveryCharge)}` : 'Free (₹0)';
+          }
+          if (els.refundModalAmountDisplay) els.refundModalAmountDisplay.textContent = `₹${formatInr(totalAmount)}`;
 
           if (els.refundModalReasonWrap && els.refundModalCancelReason) {
             if (latestOrder.cancellationReason) {
@@ -7535,7 +7631,9 @@
 
           if (els.refundAmountInput) els.refundAmountInput.value = String(defaultRefundAmount);
           if (els.refundModeInput) els.refundModeInput.value = existing.mode || '';
-          if (els.refundRefInput) els.refundRefInput.value = existing.refNumber || '';
+          if (els.refundRefInput) {
+            els.refundRefInput.value = String(existing.refNumber || '').replace(/\D/g, '').slice(0, 12);
+          }
 
           if (els.refundModalError) {
             els.refundModalError.textContent = '';
@@ -8001,6 +8099,8 @@
               metaDetailsWrap.appendChild(dispatchBanner);
             }
 
+            const refundEligible = isOrderRefundEligible(order);
+
             if (order.orderStatus === 'Cancelled') {
               const cancelBanner = document.createElement('div');
               cancelBanner.className = 'bg-rose-50/80 border border-rose-200 rounded-lg px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs';
@@ -8010,14 +8110,22 @@
                     <span class="font-semibold inline-flex items-center gap-1.5 mr-2"><i class="fa-solid fa-ban" aria-hidden="true"></i>Cancelled:</span>
                     <span>${escapeHtml(order.cancellationReason || 'Order cancelled')}</span>
                   </div>
-                  <p class="text-[11px] font-medium text-[#431067]">
-                    <i class="fa-solid fa-rotate-left mr-1" aria-hidden="true"></i>Refund Initiated · Amount to Refund: <strong>₹${formatInr(order.subtotal)}</strong>
-                  </p>
+                  ${
+                    refundEligible
+                      ? `<p class="text-[11px] font-medium text-[#431067]">
+                          <i class="fa-solid fa-rotate-left mr-1" aria-hidden="true"></i>Refund Initiated · Amount to Refund: <strong>₹${formatInr(order.subtotal)}</strong>
+                        </p>`
+                      : `<p class="text-[11px] text-stone-600">Order was not marked as Paid — no refund required.</p>`
+                  }
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <button type="button" class="order-open-refund-btn px-3 py-1 text-[11px] font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-md shadow-sm transition-colors">
-                    Process Refund
-                  </button>
+                  ${
+                    refundEligible
+                      ? `<button type="button" class="order-open-refund-btn px-3 py-1 text-[11px] font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-md shadow-sm transition-colors">
+                          Process Refund
+                        </button>`
+                      : ''
+                  }
                   <button type="button" class="order-edit-cancel-btn px-2.5 py-1 text-[11px] font-semibold text-rose-800 bg-white hover:bg-rose-100 border border-rose-300 rounded-md transition-colors">
                     Edit Reason
                   </button>
@@ -8213,7 +8321,7 @@
             leftControls.appendChild(markPaidBtn);
             leftControls.appendChild(dispatchBtn);
             leftControls.appendChild(cancelOrderBtn);
-            if (isCancelled || isRefunded) {
+            if ((isCancelled && refundEligible) || isRefunded) {
               leftControls.appendChild(refundBtn);
             }
             leftControls.appendChild(copyPayBtn);
@@ -8251,6 +8359,10 @@
               }
               if (nextStatus === 'Refunded') {
                 statusSelect.value = prevStatus;
+                if (!isOrderRefundEligible(order)) {
+                  showToast('Refund can only be processed for orders that were marked as Paid.');
+                  return;
+                }
                 openRefundModal(order);
                 return;
               }
@@ -8280,6 +8392,10 @@
               }
               if (nextPay === 'Refunded') {
                 paySelect.value = prevPay;
+                if (!isOrderRefundEligible(order)) {
+                  showToast('Refund can only be processed for orders that were marked as Paid.');
+                  return;
+                }
                 openRefundModal(order);
                 return;
               }
@@ -10774,20 +10890,41 @@
           if (els.closePaidModalBtn) els.closePaidModalBtn.addEventListener('click', closePaidModal);
           if (els.paidModalBackdrop) els.paidModalBackdrop.addEventListener('click', closePaidModal);
           if (els.paidFormCancelBtn) els.paidFormCancelBtn.addEventListener('click', closePaidModal);
+          if (els.paidUtrInput) {
+            els.paidUtrInput.addEventListener('input', () => {
+              const cleaned = els.paidUtrInput.value.replace(/\D/g, '').slice(0, 12);
+              if (els.paidUtrInput.value !== cleaned) {
+                els.paidUtrInput.value = cleaned;
+              }
+            });
+          }
           if (els.paidFormReviewBtn) {
             els.paidFormReviewBtn.addEventListener('click', () => {
               const mode = els.paidModeInput ? els.paidModeInput.value.trim() : '';
-              const utr = els.paidUtrInput ? els.paidUtrInput.value.trim() : '';
-              if (!mode || !utr) {
+              const rawUtr = els.paidUtrInput ? els.paidUtrInput.value.trim() : '';
+              const utr = rawUtr.replace(/\D/g, '');
+              if (els.paidUtrInput && els.paidUtrInput.value !== utr.slice(0, 12)) {
+                els.paidUtrInput.value = utr.slice(0, 12);
+              }
+              if (!mode) {
                 if (els.paidModalError) {
-                  els.paidModalError.textContent = 'Please enter both Mode of Payment and UTR / Reference Number.';
+                  els.paidModalError.textContent = 'Please enter Mode of Payment.';
                   els.paidModalError.classList.remove('hidden');
                 }
+                els.paidModeInput?.focus();
+                return;
+              }
+              if (rawUtr && !/^\d{12}$/.test(rawUtr)) {
+                if (els.paidModalError) {
+                  els.paidModalError.textContent = 'UTR / Reference Number must be strictly 12 numeric digits (or leave it blank).';
+                  els.paidModalError.classList.remove('hidden');
+                }
+                els.paidUtrInput?.focus();
                 return;
               }
               if (els.paidModalError) els.paidModalError.classList.add('hidden');
               if (els.paidConfirmMode) els.paidConfirmMode.textContent = mode;
-              if (els.paidConfirmUtr) els.paidConfirmUtr.textContent = utr;
+              if (els.paidConfirmUtr) els.paidConfirmUtr.textContent = rawUtr || 'Not provided';
               if (els.paidModalFormStep) els.paidModalFormStep.classList.add('hidden');
               if (els.paidModalConfirmStep) els.paidModalConfirmStep.classList.remove('hidden');
             });
@@ -10816,7 +10953,7 @@
 
               try {
                 const paymentMode = els.paidModeInput ? els.paidModeInput.value.trim() : '';
-                const paymentUtr = els.paidUtrInput ? els.paidUtrInput.value.trim() : '';
+                const paymentUtr = els.paidUtrInput ? els.paidUtrInput.value.trim().replace(/\D/g, '').slice(0, 12) : '';
                 const alreadyDeducted = hasOrderStockBeenDeducted(order);
                 const isEdit = order.paymentStatus === 'Paid';
                 const shouldDeduct = !isEdit && !alreadyDeducted;
@@ -10852,7 +10989,7 @@
                     : `${order.orderNumber} marked as Paid (${paymentMode})`,
                   {
                     action: isEdit || alreadyDeducted ? 'Payment Details Edited' : 'Order Marked as Paid',
-                    details: `Mode: ${paymentMode} · UTR/Ref: ${paymentUtr} · Amount: ₹${formatInr(order.subtotal)}${stockSummaryNote}`,
+                    details: `Mode: ${paymentMode} · UTR/Ref: ${paymentUtr || 'Not provided'} · Amount: ₹${formatInr(order.subtotal)}${stockSummaryNote}`,
                   }
                 );
                 closePaidModal();
@@ -10988,8 +11125,18 @@
                 }
                 return;
               }
+              const order = (state.orders || []).find((o) => o.id === state.activeCancelModalOrderId);
+              const refundEligible = isOrderRefundEligible(order);
               if (els.cancelModalError) els.cancelModalError.classList.add('hidden');
               if (els.cancelConfirmReason) els.cancelConfirmReason.textContent = reason;
+              if (els.cancelConfirmRefundNote) {
+                els.cancelConfirmRefundNote.textContent = refundEligible
+                  ? 'Order is marked Paid — refund process will be initiated upon cancellation.'
+                  : 'Order is not marked Paid — order will be cancelled without initiating a refund.';
+                els.cancelConfirmRefundNote.className = refundEligible
+                  ? 'text-[11px] font-semibold text-[#431067] pt-1.5 border-t border-rose-100'
+                  : 'text-[11px] font-medium text-stone-600 pt-1.5 border-t border-rose-100';
+              }
               if (els.cancelModalFormStep) els.cancelModalFormStep.classList.add('hidden');
               if (els.cancelModalConfirmStep) els.cancelModalConfirmStep.classList.remove('hidden');
             });
@@ -11007,18 +11154,27 @@
               if (!order) return closeCancelModal();
               const cancellationReason = els.cancelReasonInput ? els.cancelReasonInput.value.trim() : '';
               const isEdit = order.orderStatus === 'Cancelled';
+              const refundEligible = isOrderRefundEligible(order);
               updateOrderRecord(
                 order.id,
                 {
                   orderStatus: 'Cancelled',
                   cancellationReason,
-                  refundStatus: 'Pending',
+                  refundStatus: refundEligible ? 'Pending' : 'Not Required',
                   cancelledAt: order.cancelledAt || new Date().toISOString(),
                 },
-                `${order.orderNumber} cancelled — refund process initiated`,
+                refundEligible
+                  ? `${order.orderNumber} cancelled — refund process initiated`
+                  : `${order.orderNumber} cancelled (no refund required)`,
                 {
-                  action: isEdit ? 'Cancellation Reason Edited' : 'Order Cancelled & Refund Initiated',
-                  details: `Reason: ${cancellationReason} · Refund Due: ₹${formatInr(order.subtotal)}`,
+                  action: isEdit
+                    ? 'Cancellation Reason Edited'
+                    : refundEligible
+                      ? 'Order Cancelled & Refund Initiated'
+                      : 'Order Cancelled',
+                  details: refundEligible
+                    ? `Reason: ${cancellationReason} · Refund Due: ₹${formatInr(order.subtotal)}`
+                    : `Reason: ${cancellationReason} · No refund required (order not marked Paid)`,
                 }
               );
               closeCancelModal();
@@ -11029,32 +11185,54 @@
           if (els.closeRefundModalBtn) els.closeRefundModalBtn.addEventListener('click', closeRefundModal);
           if (els.refundModalBackdrop) els.refundModalBackdrop.addEventListener('click', closeRefundModal);
           if (els.refundFormCancelBtn) els.refundFormCancelBtn.addEventListener('click', closeRefundModal);
+          if (els.refundRefInput) {
+            els.refundRefInput.addEventListener('input', () => {
+              const cleaned = els.refundRefInput.value.replace(/\D/g, '').slice(0, 12);
+              if (els.refundRefInput.value !== cleaned) {
+                els.refundRefInput.value = cleaned;
+              }
+            });
+          }
           if (els.refundFormReviewBtn) {
             els.refundFormReviewBtn.addEventListener('click', () => {
               const rawAmt = els.refundAmountInput ? els.refundAmountInput.value.trim() : '';
               const refundAmount = Number(rawAmt);
               const refundMode = els.refundModeInput ? els.refundModeInput.value.trim() : '';
-              const refundRef = els.refundRefInput ? els.refundRefInput.value.trim() : '';
+              const rawRef = els.refundRefInput ? els.refundRefInput.value.trim() : '';
+              const cleanedRef = rawRef.replace(/\D/g, '').slice(0, 12);
+              if (els.refundRefInput && els.refundRefInput.value !== cleanedRef) {
+                els.refundRefInput.value = cleanedRef;
+              }
 
               if (rawAmt === '' || !Number.isFinite(refundAmount) || refundAmount < 0) {
                 if (els.refundModalError) {
                   els.refundModalError.textContent = 'Please enter a valid Refund Amount.';
                   els.refundModalError.classList.remove('hidden');
                 }
+                els.refundAmountInput?.focus();
                 return;
               }
-              if (!refundMode || !refundRef) {
+              if (!refundMode) {
                 if (els.refundModalError) {
-                  els.refundModalError.textContent = 'Please enter both Mode of Refund and Refund Reference Number.';
+                  els.refundModalError.textContent = 'Please enter Mode of Refund.';
                   els.refundModalError.classList.remove('hidden');
                 }
+                els.refundModeInput?.focus();
+                return;
+              }
+              if (rawRef && !/^\d{12}$/.test(rawRef)) {
+                if (els.refundModalError) {
+                  els.refundModalError.textContent = 'Refund Reference Number must be strictly 12 numeric digits (or leave it blank).';
+                  els.refundModalError.classList.remove('hidden');
+                }
+                els.refundRefInput?.focus();
                 return;
               }
 
               if (els.refundModalError) els.refundModalError.classList.add('hidden');
               if (els.refundConfirmAmount) els.refundConfirmAmount.textContent = `₹${formatInr(refundAmount)}`;
               if (els.refundConfirmMode) els.refundConfirmMode.textContent = refundMode;
-              if (els.refundConfirmRef) els.refundConfirmRef.textContent = refundRef;
+              if (els.refundConfirmRef) els.refundConfirmRef.textContent = rawRef || 'Not provided';
 
               if (els.refundModalFormStep) els.refundModalFormStep.classList.add('hidden');
               if (els.refundModalConfirmStep) els.refundModalConfirmStep.classList.remove('hidden');
@@ -11073,7 +11251,7 @@
               if (!order) return closeRefundModal();
               const amount = Math.max(0, Math.round(Number(els.refundAmountInput ? els.refundAmountInput.value : 0) || 0));
               const mode = els.refundModeInput ? els.refundModeInput.value.trim() : '';
-              const refNumber = els.refundRefInput ? els.refundRefInput.value.trim() : '';
+              const refNumber = els.refundRefInput ? els.refundRefInput.value.trim().replace(/\D/g, '').slice(0, 12) : '';
               const isEdit = order.orderStatus === 'Refunded' || order.paymentStatus === 'Refunded';
 
               updateOrderRecord(
@@ -11092,7 +11270,7 @@
                 `${order.orderNumber} marked as Refunded (₹${formatInr(amount)} via ${mode})`,
                 {
                   action: isEdit ? 'Refund Details Edited' : 'Order Refunded',
-                  details: `Amount: ₹${formatInr(amount)} · Mode: ${mode} · Ref No: ${refNumber}`,
+                  details: `Amount: ₹${formatInr(amount)} · Mode: ${mode} · Ref No: ${refNumber || 'Not provided'}`,
                 }
               );
               closeRefundModal();

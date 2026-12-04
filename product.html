@@ -697,6 +697,10 @@
           productSku: '',
           selectedSize: '',
           selectedQty: 1,
+          zoomProductId: '',
+          imageZoom: 1,
+          imagePanX: 0,
+          imagePanY: 0,
           returnUrl: '',
           whatsappNumber: DEFAULT_WHATSAPP_NUMBER,
           socialLinks: {
@@ -1372,7 +1376,7 @@
             img.alt = `${product.title} — ${product.fabric}`;
             img.setAttribute('referrerpolicy', 'no-referrer');
             img.loading = 'lazy';
-            img.className = 'w-full h-full object-contain object-center group-hover:scale-[1.02] transition-transform duration-300';
+            img.className = 'w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-300';
             img.addEventListener('error', () => {
               img.remove();
               mediaBox.appendChild(createFallbackCardVisual(product.title, product.fabric, product.category));
@@ -1469,24 +1473,40 @@
           const layout = document.createElement('div');
           layout.className = 'grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start';
 
-          // Left: Sticky Product Media
+          // Left: Sticky Product Media with Interactive Zoom In / Zoom Out (Focused & Unfocused Views)
+          if (state.zoomProductId !== product.id) {
+            state.zoomProductId = product.id;
+            state.imageZoom = 1;
+            state.imagePanX = 0;
+            state.imagePanY = 0;
+          }
+
           const mediaCol = document.createElement('div');
-          mediaCol.className = 'lg:col-span-6 lg:sticky lg:top-24';
+          mediaCol.className = 'lg:col-span-6 lg:sticky lg:top-24 space-y-3';
 
           const mediaFrame = document.createElement('div');
-          mediaFrame.className = 'relative w-full min-h-[260px] max-h-[75vh] flex items-center justify-center rounded-2xl overflow-hidden bg-[#FAF7F2] border border-stonewarm shadow-sm';
+          mediaFrame.className =
+            'relative w-full min-h-[280px] sm:min-h-[340px] max-h-[75vh] flex items-center justify-center rounded-2xl overflow-hidden bg-[#FAF7F2] border border-stonewarm shadow-sm select-none';
+
+          let detailImg = null;
+          let zoomControlsBar = null;
+
           if (product.image_url) {
-            const img = document.createElement('img');
-            img.src = product.image_url;
-            img.alt = `${product.title} — ${product.fabric}`;
-            img.setAttribute('referrerpolicy', 'no-referrer');
-            img.className = 'w-full h-auto max-h-[75vh] object-contain object-center mx-auto';
-            img.addEventListener('error', () => {
-              img.remove();
+            detailImg = document.createElement('img');
+            detailImg.src = product.image_url;
+            detailImg.alt = `${product.title} — ${product.fabric}`;
+            detailImg.setAttribute('referrerpolicy', 'no-referrer');
+            detailImg.draggable = false;
+            detailImg.className =
+              'w-full h-auto max-h-[75vh] object-contain object-center mx-auto transition-transform duration-200 ease-out will-change-transform';
+            detailImg.addEventListener('error', () => {
+              detailImg.remove();
+              detailImg = null;
+              if (zoomControlsBar) zoomControlsBar.classList.add('hidden');
               mediaFrame.classList.add('aspect-[4/3]');
               mediaFrame.appendChild(createFallbackCardVisual(product.title, product.fabric, product.category));
             });
-            mediaFrame.appendChild(img);
+            mediaFrame.appendChild(detailImg);
           } else {
             mediaFrame.classList.add('aspect-[4/3]');
             mediaFrame.appendChild(createFallbackCardVisual(product.title, product.fabric, product.category));
@@ -1495,36 +1515,245 @@
           if (pricing.hasDiscount && !isProductOutOfStock) {
             const discountTag = document.createElement('div');
             discountTag.className =
-              'absolute top-4 left-4 px-3 py-1 bg-[#431067] text-white text-xs font-bold uppercase tracking-wider rounded shadow-md border border-gold-soft/50 tabular-nums';
+              'absolute top-4 left-4 z-10 px-3 py-1 bg-[#431067] text-white text-xs font-bold uppercase tracking-wider rounded shadow-md border border-gold-soft/50 tabular-nums pointer-events-none';
             discountTag.textContent = `${pricing.discountPercent}% OFF`;
             mediaFrame.appendChild(discountTag);
           }
 
           if (isProductOutOfStock) {
             const overlay = document.createElement('div');
-            overlay.className = 'absolute inset-0 bg-stone-900/40 flex items-center justify-center p-4';
+            overlay.className = 'absolute inset-0 z-10 bg-stone-900/40 flex items-center justify-center p-4 pointer-events-none';
             overlay.innerHTML =
               '<span class="px-5 py-2 bg-stone-950/90 text-white text-xs sm:text-sm font-bold uppercase tracking-[0.2em] rounded border border-white/25 shadow-lg">OUT OF STOCK</span>';
             mediaFrame.appendChild(overlay);
           }
 
           mediaCol.appendChild(mediaFrame);
+
+          if (detailImg) {
+            const MIN_ZOOM = 1;
+            const MAX_ZOOM = 3;
+            const ZOOM_STEP = 0.5;
+
+            const statusBadge = document.createElement('span');
+            statusBadge.className =
+              'hidden sm:inline-flex absolute bottom-3 right-3 z-10 px-2.5 py-1 rounded-full bg-white/90 text-[#431067] text-[11px] font-semibold border border-stonewarm shadow-sm items-center gap-1.5 pointer-events-none';
+            mediaFrame.appendChild(statusBadge);
+
+            zoomControlsBar = document.createElement('div');
+            zoomControlsBar.className =
+              'flex flex-wrap items-center justify-between gap-2 bg-white border border-stonewarm rounded-xl px-3.5 py-2.5 shadow-sm';
+            zoomControlsBar.innerHTML = `
+              <div class="flex items-center gap-2 text-xs">
+                <span id="product-zoom-mode-label" class="font-semibold text-[#431067]">Unfocused View (Full)</span>
+                <span class="text-stone-300" aria-hidden="true">·</span>
+                <span id="product-zoom-percent" class="font-mono font-semibold text-stone-600 tabular-nums">100%</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  id="product-zoom-out-btn"
+                  aria-label="Zoom out to unfocused view"
+                  title="Zoom Out"
+                  class="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-stonewarm bg-ivory hover:bg-sand text-[#431067] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  <i class="fa-solid fa-magnifying-glass-minus text-xs" aria-hidden="true"></i>
+                </button>
+                <button
+                  type="button"
+                  id="product-zoom-toggle-btn"
+                  class="px-3 h-8 inline-flex items-center gap-1.5 rounded-lg border border-[#431067]/25 bg-sand hover:bg-stonewarm/70 text-[#431067] text-xs font-semibold transition-colors whitespace-nowrap"
+                >
+                  <i class="fa-solid fa-expand text-[11px]" aria-hidden="true"></i>
+                  <span>Focused View</span>
+                </button>
+                <button
+                  type="button"
+                  id="product-zoom-in-btn"
+                  aria-label="Zoom in to focused view"
+                  title="Zoom In"
+                  class="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-stonewarm bg-ivory hover:bg-sand text-[#431067] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  <i class="fa-solid fa-magnifying-glass-plus text-xs" aria-hidden="true"></i>
+                </button>
+              </div>
+            `;
+            mediaCol.appendChild(zoomControlsBar);
+
+            const modeLabelEl = zoomControlsBar.querySelector('#product-zoom-mode-label');
+            const percentEl = zoomControlsBar.querySelector('#product-zoom-percent');
+            const zoomOutBtn = zoomControlsBar.querySelector('#product-zoom-out-btn');
+            const zoomInBtn = zoomControlsBar.querySelector('#product-zoom-in-btn');
+            const zoomToggleBtn = zoomControlsBar.querySelector('#product-zoom-toggle-btn');
+
+            const clampPan = (zoom, panX, panY) => {
+              if (!detailImg || zoom <= 1) return { x: 0, y: 0 };
+              const frameW = mediaFrame.clientWidth || 1;
+              const frameH = mediaFrame.clientHeight || 1;
+              const imgW = detailImg.clientWidth || frameW;
+              const imgH = detailImg.clientHeight || frameH;
+              const maxX = Math.max(0, (imgW * zoom - frameW) / 2);
+              const maxY = Math.max(0, (imgH * zoom - frameH) / 2);
+              return {
+                x: Math.min(maxX, Math.max(-maxX, panX)),
+                y: Math.min(maxY, Math.max(-maxY, panY)),
+              };
+            };
+
+            const applyZoomState = (skipTransition = false) => {
+              if (!detailImg) return;
+              const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number(state.imageZoom) || 1));
+              state.imageZoom = zoom;
+              const clamped = clampPan(zoom, state.imagePanX, state.imagePanY);
+              state.imagePanX = clamped.x;
+              state.imagePanY = clamped.y;
+
+              detailImg.style.transition = skipTransition ? 'none' : '';
+              detailImg.style.transform =
+                zoom <= 1
+                  ? 'translate3d(0px, 0px, 0px) scale(1)'
+                  : `translate3d(${clamped.x.toFixed(1)}px, ${clamped.y.toFixed(1)}px, 0px) scale(${zoom})`;
+
+              const isFocused = zoom > 1;
+              mediaFrame.style.cursor = isFocused ? 'grab' : 'zoom-in';
+              mediaFrame.style.touchAction = isFocused ? 'none' : 'pan-y';
+
+              if (modeLabelEl) {
+                modeLabelEl.textContent = isFocused ? 'Focused View (Zoomed)' : 'Unfocused View (Full)';
+              }
+              if (percentEl) {
+                percentEl.textContent = `${Math.round(zoom * 100)}%`;
+              }
+              if (zoomOutBtn) zoomOutBtn.disabled = zoom <= MIN_ZOOM;
+              if (zoomInBtn) zoomInBtn.disabled = zoom >= MAX_ZOOM;
+              if (zoomToggleBtn) {
+                zoomToggleBtn.innerHTML = isFocused
+                  ? '<i class="fa-solid fa-compress text-[11px]" aria-hidden="true"></i><span>Unfocused View</span>'
+                  : '<i class="fa-solid fa-expand text-[11px]" aria-hidden="true"></i><span>Focused View</span>';
+              }
+              statusBadge.innerHTML = isFocused
+                ? '<i class="fa-solid fa-arrows-up-down-left-right text-[10px]" aria-hidden="true"></i><span>Drag to pan · Click to reset</span>'
+                : '<i class="fa-solid fa-magnifying-glass-plus text-[10px]" aria-hidden="true"></i><span>Click to focus</span>';
+            };
+
+            const setZoom = (nextZoom, focusClientX, focusClientY) => {
+              const clampedZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(nextZoom * 2) / 2));
+              if (clampedZoom <= 1) {
+                state.imageZoom = 1;
+                state.imagePanX = 0;
+                state.imagePanY = 0;
+              } else {
+                if (typeof focusClientX === 'number' && typeof focusClientY === 'number') {
+                  const rect = mediaFrame.getBoundingClientRect();
+                  const offsetX = focusClientX - (rect.left + rect.width / 2);
+                  const offsetY = focusClientY - (rect.top + rect.height / 2);
+                  state.imagePanX = -offsetX * (clampedZoom - 1);
+                  state.imagePanY = -offsetY * (clampedZoom - 1);
+                } else if (state.imageZoom > 1) {
+                  const ratio = (clampedZoom - 1) / Math.max(0.5, state.imageZoom - 1);
+                  state.imagePanX *= ratio;
+                  state.imagePanY *= ratio;
+                }
+                state.imageZoom = clampedZoom;
+              }
+              applyZoomState(false);
+            };
+
+            zoomInBtn?.addEventListener('click', () => setZoom(state.imageZoom + ZOOM_STEP));
+            zoomOutBtn?.addEventListener('click', () => setZoom(state.imageZoom - ZOOM_STEP));
+            zoomToggleBtn?.addEventListener('click', () => {
+              setZoom(state.imageZoom > 1 ? 1 : 2);
+            });
+
+            let isPointerDown = false;
+            let didDrag = false;
+            let dragStartX = 0;
+            let dragStartY = 0;
+            let panStartX = 0;
+            let panStartY = 0;
+
+            mediaFrame.addEventListener('pointerdown', (e) => {
+              if (!detailImg || e.button > 0) return;
+              isPointerDown = true;
+              didDrag = false;
+              dragStartX = e.clientX;
+              dragStartY = e.clientY;
+              panStartX = state.imagePanX;
+              panStartY = state.imagePanY;
+              if (state.imageZoom > 1) {
+                mediaFrame.style.cursor = 'grabbing';
+                try {
+                  mediaFrame.setPointerCapture(e.pointerId);
+                } catch (_) {}
+              }
+            });
+
+            mediaFrame.addEventListener('pointermove', (e) => {
+              if (!isPointerDown || state.imageZoom <= 1) return;
+              const dx = e.clientX - dragStartX;
+              const dy = e.clientY - dragStartY;
+              if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+                didDrag = true;
+              }
+              if (didDrag) {
+                state.imagePanX = panStartX + dx;
+                state.imagePanY = panStartY + dy;
+                applyZoomState(true);
+              }
+            });
+
+            const finishPointer = (e) => {
+              if (!isPointerDown) return;
+              isPointerDown = false;
+              if (state.imageZoom > 1) {
+                mediaFrame.style.cursor = 'grab';
+              }
+              if (!didDrag && e.type === 'pointerup') {
+                if (state.imageZoom <= 1) {
+                  setZoom(2, e.clientX, e.clientY);
+                } else {
+                  setZoom(1);
+                }
+              }
+            };
+
+            mediaFrame.addEventListener('pointerup', finishPointer);
+            mediaFrame.addEventListener('pointercancel', () => {
+              isPointerDown = false;
+              if (state.imageZoom > 1) mediaFrame.style.cursor = 'grab';
+            });
+
+            detailImg.addEventListener('load', () => applyZoomState(true));
+            requestAnimationFrame(() => applyZoomState(true));
+          }
+
           layout.appendChild(mediaCol);
 
           // Right: Contiguous Purchase Module & Full Specifications
           const infoCol = document.createElement('div');
           infoCol.className = 'lg:col-span-6 space-y-6';
 
+          const inBagQty = getBagQtyFor(product.id, selectedOption);
+          state.selectedQty = isSelectedSizeOut ? 1 : Math.min(selectedSizeQty, Math.max(1, state.selectedQty || 1));
+          const activeQty = !isSelectedSizeOut ? (inBagQty > 0 ? inBagQty : state.selectedQty) : 1;
+          const totalFinalPrice = pricing.finalPrice * activeQty;
+          const totalOriginalPrice = pricing.originalPrice * activeQty;
+          const totalSavings = pricing.savings * activeQty;
+
           const priceBlockHtml =
             pricing.finalPrice <= 0
               ? '<span class="text-lg font-semibold text-stone-500">Price Unavailable</span>'
               : pricing.hasDiscount
                 ? `<div class="flex items-baseline gap-3 flex-wrap">
-                     <span class="text-3xl font-bold text-[#431067] tabular-nums">₹${formatInr(pricing.finalPrice)}</span>
-                     <span class="text-base text-stone-400 line-through tabular-nums">₹${formatInr(pricing.originalPrice)}</span>
-                     <span class="text-xs font-semibold text-emerald-700 tabular-nums">Save ₹${formatInr(pricing.savings)}</span>
+                     <span class="text-3xl font-bold text-[#431067] tabular-nums">₹${formatInr(totalFinalPrice)}</span>
+                     <span class="text-base text-stone-400 line-through tabular-nums">₹${formatInr(totalOriginalPrice)}</span>
+                     <span class="text-xs font-semibold text-emerald-700 tabular-nums">Save ₹${formatInr(totalSavings)}</span>
+                     ${activeQty > 1 ? `<span class="text-xs font-medium text-stone-500 tabular-nums">(₹${formatInr(pricing.finalPrice)} × ${activeQty})</span>` : ''}
                    </div>`
-                : `<span class="text-3xl font-bold text-stone-900 tabular-nums">₹${formatInr(pricing.finalPrice)}</span>`;
+                : `<div class="flex items-baseline gap-2.5 flex-wrap">
+                     <span class="text-3xl font-bold text-stone-900 tabular-nums">₹${formatInr(totalFinalPrice)}</span>
+                     ${activeQty > 1 ? `<span class="text-xs font-medium text-stone-500 tabular-nums">(₹${formatInr(pricing.finalPrice)} × ${activeQty})</span>` : ''}
+                   </div>`;
 
           const availabilityText = isProductOutOfStock
             ? 'Out of Stock'
@@ -1622,10 +1851,6 @@
             disabledBtn.textContent = isProductOutOfStock || isSaree ? 'Out of Stock' : `Out of Stock (${selectedOption})`;
             purchaseBox.appendChild(disabledBtn);
           } else {
-            const inBagQty = getBagQtyFor(product.id, selectedOption);
-            state.selectedQty = Math.min(selectedSizeQty, Math.max(1, state.selectedQty || 1));
-            const activeQty = inBagQty > 0 ? inBagQty : state.selectedQty;
-
             const topActionRow = document.createElement('div');
             topActionRow.className = 'flex flex-wrap items-center gap-3';
 
@@ -1641,6 +1866,7 @@
             decBtn.innerHTML = '<i class="fa-solid fa-minus" aria-hidden="true"></i>';
             decBtn.addEventListener('click', () => {
               if (inBagQty > 0) {
+                if (inBagQty === 1) state.selectedQty = 1;
                 updateBagItemQty(product.id, selectedOption, -1);
               } else if (state.selectedQty > 1) {
                 state.selectedQty -= 1;
@@ -1692,12 +1918,25 @@
             topActionRow.appendChild(bagBtn);
             purchaseBox.appendChild(topActionRow);
 
+            const amountSummaryRow = document.createElement('div');
+            amountSummaryRow.className = 'flex items-center justify-between gap-2 pt-2.5 border-t border-stonewarm/70 text-xs';
+            amountSummaryRow.innerHTML = `
+              <span class="text-stone-600 font-medium">
+                Total (${activeQty} ${activeQty === 1 ? 'item' : 'items'}${activeQty > 1 ? ` · ₹${formatInr(pricing.finalPrice)} each` : ''})
+              </span>
+              <div class="flex items-baseline gap-2 tabular-nums">
+                ${pricing.hasDiscount ? `<span class="text-stone-400 line-through">₹${formatInr(totalOriginalPrice)}</span>` : ''}
+                <span class="text-base font-bold text-[#431067]">₹${formatInr(totalFinalPrice)}</span>
+              </div>
+            `;
+            purchaseBox.appendChild(amountSummaryRow);
+
             const orderBtn = document.createElement('button');
             orderBtn.type = 'button';
             orderBtn.className =
               'w-full h-12 inline-flex items-center justify-center gap-2 px-6 text-sm font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white shadow-sm transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2';
             orderBtn.innerHTML =
-              '<i class="fa-solid fa-bag-shopping text-xs text-gold-soft" aria-hidden="true"></i><span>Place Order</span>';
+              `<i class="fa-solid fa-bag-shopping text-xs text-gold-soft" aria-hidden="true"></i><span>Place Order · ₹${formatInr(totalFinalPrice)}</span>`;
             orderBtn.addEventListener('click', () => {
               navigateToPlaceOrder([{ productId: product.id, size: selectedOption, quantity: activeQty }], 'product');
             });

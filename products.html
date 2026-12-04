@@ -1578,7 +1578,7 @@
             img.setAttribute('referrerpolicy', 'no-referrer');
             img.loading = 'lazy';
             img.className = [
-              'w-full h-full object-contain object-center transition-transform duration-300',
+              'w-full h-full object-cover object-center transition-transform duration-300',
               isProductOutOfStock ? '' : 'group-hover:scale-[1.02]',
             ].join(' ');
             img.addEventListener('error', () => {

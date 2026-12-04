@@ -1616,7 +1616,7 @@
             img.alt = `${product.title} — ${product.fabric}`;
             img.setAttribute('referrerpolicy', 'no-referrer');
             img.loading = 'lazy';
-            img.className = 'w-full h-full object-contain object-center group-hover:scale-[1.02] transition-transform duration-300';
+            img.className = 'w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-300';
             img.addEventListener('error', () => {
               img.remove();
               mediaBox.insertBefore(createFallbackCardVisual(product.title, product.fabric, product.category), mediaBox.firstChild);
@@ -1890,7 +1890,7 @@
             img.setAttribute('referrerpolicy', 'no-referrer');
             img.loading = 'lazy';
             img.className =
-              'w-full h-full object-contain object-center group-hover:scale-[1.02] transition-transform duration-300';
+              'w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-300';
             img.addEventListener('error', () => {
               img.src = createTextileSvgUri('#431067', '#E3C17D', '#F3D8A4', cardInfo.catName.toUpperCase());
             });
