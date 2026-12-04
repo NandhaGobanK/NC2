@@ -564,6 +564,7 @@
         const STORAGE_KEYS = {
           PRODUCTS: 'ananta_couture_products_v3',
           CATEGORIES: 'ananta_couture_categories_v1',
+          HIDDEN_CATEGORIES: 'ananta_couture_hidden_categories_v1',
           NOTICES: 'ananta_couture_notices_v1',
           BAG: 'ananta_couture_bag_v1',
           PENDING_CHECKOUT: 'ananta_couture_pending_checkout_v1',
@@ -786,6 +787,7 @@
         const state = {
           products: [],
           categories: { saree: [...DEFAULT_CATEGORIES.saree], blouse: [...DEFAULT_CATEGORIES.blouse] },
+          hiddenCategories: [],
           activeType: initialType,
           activeSubcategory: initialSubcat,
           bag: [],
@@ -1063,6 +1065,7 @@
             size_prices,
             stock_quantity,
             out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
+            hidden: Boolean(raw.hidden),
             image_url: String(raw.image_url || '').trim(),
             description: String(raw.description || '').trim(),
           };
@@ -1172,6 +1175,33 @@
           };
           saveLocalCategories(initial);
           return initial;
+        }
+
+        function loadLocalHiddenCategories() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.HIDDEN_CATEGORIES);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) {
+                return [...new Set(parsed.map((v) => String(v || '').trim()).filter(Boolean))];
+              }
+            }
+          } catch (_) {}
+          return [];
+        }
+
+        function isCategoryHidden(type, categoryName) {
+          const key = `${type}::${String(categoryName || '').trim()}`;
+          return Array.isArray(state.hiddenCategories) && state.hiddenCategories.includes(key);
+        }
+
+        function getVisibleCategories(type) {
+          return (state.categories[type] || []).filter((catName) => !isCategoryHidden(type, catName));
+        }
+
+        function isProductHiddenOnStorefront(product) {
+          if (!product) return true;
+          return Boolean(product.hidden) || isCategoryHidden(product.category, product.subcategory);
         }
 
         function reconcileCategoriesWithProducts() {
@@ -1406,7 +1436,7 @@
           const merged = [];
           state.bag.forEach((entry) => {
             const prod = state.products.find((p) => p.id === entry.productId);
-            if (!prod || prod.out_of_stock) return;
+            if (!prod || prod.out_of_stock || isProductHiddenOnStorefront(prod)) return;
             const normSize = prod.category === 'saree' ? 'Standard' : entry.size;
             const pricing = getPricingInfo(prod, normSize);
             if (pricing.finalPrice <= 0) return;
@@ -1539,7 +1569,7 @@
           });
 
           const mediaBox = document.createElement('div');
-          mediaBox.className = 'relative aspect-[4/3] w-full bg-sand overflow-hidden border-b border-stonewarm/70';
+          mediaBox.className = 'relative aspect-[4/3] w-full bg-[#FAF7F2] overflow-hidden border-b border-stonewarm/70 flex items-center justify-center';
 
           if (product.image_url) {
             const img = document.createElement('img');
@@ -1548,8 +1578,8 @@
             img.setAttribute('referrerpolicy', 'no-referrer');
             img.loading = 'lazy';
             img.className = [
-              'w-full h-full object-cover object-center transition-transform duration-300',
-              isProductOutOfStock ? '' : 'group-hover:scale-[1.03]',
+              'w-full h-full object-contain object-center transition-transform duration-300',
+              isProductOutOfStock ? '' : 'group-hover:scale-[1.02]',
             ].join(' ');
             img.addEventListener('error', () => {
               img.remove();
@@ -1835,10 +1865,10 @@
             inStockOnly: state.inStockOnly,
           };
           const targetType = f.type === 'blouse' ? 'blouse' : 'saree';
-          const typeCats = state.categories[targetType] || [];
+          const typeCats = getVisibleCategories(targetType);
           const targetSubcat = f.subcategory && typeCats.includes(f.subcategory) ? f.subcategory : (typeCats[0] || '');
           const categoryProducts = state.products.filter(
-            (p) => p.category === targetType && p.subcategory === targetSubcat
+            (p) => p.category === targetType && p.subcategory === targetSubcat && !isProductHiddenOnStorefront(p)
           );
           const query = state.searchQuery.trim().toLowerCase();
           const filtered = categoryProducts.filter((product) => {
@@ -1926,7 +1956,7 @@
         function renderSiblingCategories(targetType, targetSubcat) {
           if (!els.siblingCategoriesList || !els.siblingCategoriesHeading) return;
           const activeType = targetType || state.draftFilters.type || state.activeType;
-          const typeCats = state.categories[activeType] || [];
+          const typeCats = getVisibleCategories(activeType);
           const activeSubcat = targetSubcat && typeCats.includes(targetSubcat) ? targetSubcat : (typeCats[0] || '');
           const typeLabel = activeType === 'saree' ? 'Saree' : 'Blouse';
           els.siblingCategoriesHeading.textContent = `${typeLabel} Categories`;
@@ -1934,7 +1964,7 @@
 
           typeCats.forEach((catName) => {
             const count = state.products.filter(
-              (p) => p.category === activeType && p.subcategory === catName
+              (p) => p.category === activeType && p.subcategory === catName && !isProductHiddenOnStorefront(p)
             ).length;
             const active = catName === activeSubcat;
 
@@ -1952,7 +1982,7 @@
               state.draftFilters.skuFilter = 'ALL';
               renderSiblingCategories(activeType, catName);
               const draftCatProducts = state.products.filter(
-                (p) => p.category === activeType && p.subcategory === catName
+                (p) => p.category === activeType && p.subcategory === catName && !isProductHiddenOnStorefront(p)
               );
               populateSkuDropdown(draftCatProducts, 'ALL');
               updateDrawerPreview();
@@ -2011,7 +2041,7 @@
           updateDrawerTypeUI(state.draftFilters.type);
           renderSiblingCategories(state.draftFilters.type, state.draftFilters.subcategory);
           const catProducts = state.products.filter(
-            (p) => p.category === state.draftFilters.type && p.subcategory === state.draftFilters.subcategory
+            (p) => p.category === state.draftFilters.type && p.subcategory === state.draftFilters.subcategory && !isProductHiddenOnStorefront(p)
           );
           populateSkuDropdown(catProducts, state.draftFilters.skuFilter);
           renderSizeFilterGroup(state.draftFilters.type, state.draftFilters.sizeFilter);
@@ -2120,7 +2150,7 @@
 
         function applyDraftFilters() {
           const nextType = state.draftFilters.type === 'blouse' ? 'blouse' : 'saree';
-          const typeCats = state.categories[nextType] || [];
+          const typeCats = getVisibleCategories(nextType);
           const nextSubcat =
             state.draftFilters.subcategory && typeCats.includes(state.draftFilters.subcategory)
               ? state.draftFilters.subcategory
@@ -2150,7 +2180,7 @@
         }
 
         function renderCategoryPage() {
-          const typeCats = state.categories[state.activeType] || [];
+          const typeCats = getVisibleCategories(state.activeType);
           if (!state.activeSubcategory || !typeCats.includes(state.activeSubcategory)) {
             state.activeSubcategory = typeCats[0] || '';
           }
@@ -2260,7 +2290,7 @@
               const img = document.createElement('img');
               img.src = prod.image_url;
               img.alt = prod.title;
-              img.className = 'w-full h-full object-cover';
+              img.className = 'w-full h-full object-contain object-center';
               img.onerror = () => {
                 img.remove();
                 thumbWrap.innerHTML = `<i class="fa-solid ${prod.category === 'saree' ? 'fa-rug' : 'fa-vest-patches'} text-[#431067]"></i>`;
@@ -2383,6 +2413,7 @@
           if (state.hasInitialRender) return;
           refreshWhatsappFromStorage();
           state.categories = loadLocalCategories();
+          state.hiddenCategories = loadLocalHiddenCategories();
           state.products = loadLocalProducts();
           renderCatalogAndBag();
         }
@@ -2414,6 +2445,11 @@
                           blouse: Array.isArray(boot.categories.blouse) ? boot.categories.blouse : [...DEFAULT_CATEGORIES.blouse],
                         }
                       : loadLocalCategories();
+                  const nextHiddenCategories = Array.isArray(boot.hiddenCategories)
+                    ? boot.hiddenCategories
+                    : boot.settings && Array.isArray(boot.settings.hiddenCategories)
+                      ? boot.settings.hiddenCategories
+                      : [];
                   const nextNotices =
                     Array.isArray(boot.notices) && boot.notices.length > 0 ? boot.notices : loadLocalNotices();
                   const nextWhatsapp =
@@ -2428,6 +2464,7 @@
                   const sig = JSON.stringify({
                     products: nextProducts,
                     categories: nextCategories,
+                    hiddenCategories: nextHiddenCategories,
                     notices: nextNotices,
                     whatsapp: nextWhatsapp,
                     socialLinks: nextSocialLinks,
@@ -2437,12 +2474,14 @@
                     state.lastBootstrapSignature = sig;
                     state.products = nextProducts;
                     state.categories = nextCategories;
+                    state.hiddenCategories = nextHiddenCategories;
                     state.whatsappNumber = nextWhatsapp;
                     state.socialLinks = nextSocialLinks;
 
                     saveLocalProducts(state.products);
                     saveLocalCategories(state.categories);
                     try {
+                      localStorage.setItem(STORAGE_KEYS.HIDDEN_CATEGORIES, JSON.stringify(state.hiddenCategories));
                       localStorage.setItem(STORAGE_KEYS.NOTICES, JSON.stringify(nextNotices));
                       localStorage.setItem(STORAGE_KEYS.WHATSAPP, state.whatsappNumber);
                       localStorage.setItem(STORAGE_KEYS.SOCIAL_LINKS, JSON.stringify(state.socialLinks));
@@ -2480,6 +2519,7 @@
             }
 
             state.categories = loadLocalCategories();
+            state.hiddenCategories = loadLocalHiddenCategories();
             state.products = loadLocalProducts();
             renderCatalogAndBag();
           })().finally(() => {
@@ -2526,7 +2566,7 @@
           els.drawerTypeBtns.forEach((btn) => {
             btn.addEventListener('click', () => {
               const nextType = btn.getAttribute('data-drawer-type') === 'blouse' ? 'blouse' : 'saree';
-              const typeCats = state.categories[nextType] || [];
+              const typeCats = getVisibleCategories(nextType);
               const nextSubcat = nextType === state.activeType && typeCats.includes(state.activeSubcategory)
                 ? state.activeSubcategory
                 : (typeCats[0] || '');
@@ -2538,7 +2578,7 @@
               updateDrawerTypeUI(nextType);
               renderSiblingCategories(nextType, nextSubcat);
               const draftProducts = state.products.filter(
-                (p) => p.category === nextType && p.subcategory === nextSubcat
+                (p) => p.category === nextType && p.subcategory === nextSubcat && !isProductHiddenOnStorefront(p)
               );
               populateSkuDropdown(draftProducts, 'ALL');
               renderSizeFilterGroup(nextType, state.draftFilters.sizeFilter);
@@ -2566,7 +2606,7 @@
               state.draftFilters.sizeFilter = 'ALL';
               state.draftFilters.inStockOnly = false;
               const draftProducts = state.products.filter(
-                (p) => p.category === state.draftFilters.type && p.subcategory === state.draftFilters.subcategory
+                (p) => p.category === state.draftFilters.type && p.subcategory === state.draftFilters.subcategory && !isProductHiddenOnStorefront(p)
               );
               populateSkuDropdown(draftProducts, 'ALL');
               renderSizeFilterGroup(state.draftFilters.type, 'ALL');
@@ -2632,6 +2672,7 @@
             } else if (
               e.key === STORAGE_KEYS.PRODUCTS ||
               e.key === STORAGE_KEYS.CATEGORIES ||
+              e.key === STORAGE_KEYS.HIDDEN_CATEGORIES ||
               e.key === STORAGE_KEYS.WHATSAPP ||
               e.key === STORAGE_KEYS.SOCIAL_LINKS ||
               e.key === STORAGE_KEYS.SB_URL ||

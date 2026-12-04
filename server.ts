@@ -704,6 +704,7 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
     refundDetails: row.refund_details || null,
     refundedAt: row.refunded_at ? String(row.refunded_at) : null,
     activityLog,
+    paymentToken: String(row.payment_token || ''),
   };
 }
 
@@ -820,17 +821,281 @@ function writeSocialLinksFallbackFile(social: StoreSocialLinks): void {
   }
 }
 
+const VISIBILITY_FILE = path.resolve(DATA_DIR, 'visibility.json');
+
+interface StoreVisibilityState {
+  hiddenCategories: string[];
+  hiddenProducts: string[];
+}
+
+function sanitizeVisibilityList(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  raw.forEach((item) => {
+    const clean = String(item || '').trim();
+    if (clean && !seen.has(clean)) {
+      seen.add(clean);
+      out.push(clean);
+    }
+  });
+  return out;
+}
+
+function readVisibilityFallbackFile(): Partial<StoreVisibilityState> {
+  try {
+    if (!fs.existsSync(VISIBILITY_FILE)) return {};
+    const parsed = JSON.parse(fs.readFileSync(VISIBILITY_FILE, 'utf8'));
+    return parsed && typeof parsed === 'object' ? (parsed as Partial<StoreVisibilityState>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeVisibilityFallbackFile(vis: StoreVisibilityState): void {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    const tmp = `${VISIBILITY_FILE}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(vis, null, 2), 'utf8');
+    fs.renameSync(tmp, VISIBILITY_FILE);
+  } catch {
+    // ignore read-only fs errors
+  }
+}
+
+function extractVisibilityFromSettingsRow(row: Record<string, unknown> | null | undefined): StoreVisibilityState {
+  const stateMap =
+    row && row.delivery_state_prices && typeof row.delivery_state_prices === 'object'
+      ? (row.delivery_state_prices as Record<string, unknown>)
+      : {};
+  const embedded =
+    stateMap.__visibility && typeof stateMap.__visibility === 'object'
+      ? (stateMap.__visibility as Record<string, unknown>)
+      : null;
+  if (embedded) {
+    return {
+      hiddenCategories: sanitizeVisibilityList(embedded.hiddenCategories),
+      hiddenProducts: sanitizeVisibilityList(embedded.hiddenProducts),
+    };
+  }
+  const fileVal = readVisibilityFallbackFile();
+  return {
+    hiddenCategories: sanitizeVisibilityList(fileVal.hiddenCategories),
+    hiddenProducts: sanitizeVisibilityList(fileVal.hiddenProducts),
+  };
+}
+
 function extractCleanStatePrices(raw: unknown): Record<string, number> {
   const out: Record<string, number> = {};
   if (!raw || typeof raw !== 'object') return out;
   Object.entries(raw as Record<string, unknown>).forEach(([key, val]) => {
-    if (key === '__socialLinks') return;
+    if (
+      key === '__socialLinks' ||
+      key === '__visibility' ||
+      key === '__paymentAlias' ||
+      key === '__paymentTokens'
+    ) {
+      return;
+    }
     const num = Number(val);
     if (Number.isFinite(num) && num >= 0) {
       out[key] = Math.round(num);
     }
   });
   return out;
+}
+
+const DEFAULT_PAYMENT_LINK_ALIAS = 'pay/neydhalclothing.in';
+const PAYMENT_LINKS_FILE = path.resolve(DATA_DIR, 'payment-links.json');
+const PAYMENT_TOKEN_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+const RESERVED_ALIAS_ROOTS = new Set([
+  'api',
+  'admin',
+  'assets',
+  'src',
+  'public',
+  'supabase',
+  'dist',
+  'node_modules',
+  '@vite',
+  '@fs',
+  'favicon.ico',
+]);
+
+interface LocalPaymentOrderSnapshot {
+  orderId: string;
+  orderNumber: string;
+  amount: number;
+  payeeName: string;
+  upiId: string;
+  paymentStatus: string;
+  orderStatus: string;
+  updatedAt: string;
+}
+
+interface PaymentLinksRegistryFile {
+  alias: string;
+  tokens: Record<string, string>;
+  localOrders: Record<string, LocalPaymentOrderSnapshot>;
+}
+
+function sanitizePaymentLinkAlias(
+  raw: unknown
+): { ok: true; alias: string } | { ok: false; error: string } {
+  const input = String(raw ?? '').trim();
+  if (!input) {
+    return { ok: true, alias: DEFAULT_PAYMENT_LINK_ALIAS };
+  }
+  let cleaned = input
+    .replace(/^https?:\/\/[^/]+/i, '')
+    .replace(/^https?:/i, '')
+    .replace(/\\/g, '/')
+    .split(/[?#]/)[0]
+    .replace(/\/+/g, '/')
+    .replace(/^\/+|\/+$/g, '');
+
+  if (!cleaned) {
+    return { ok: true, alias: DEFAULT_PAYMENT_LINK_ALIAS };
+  }
+  if (cleaned.length > 80) {
+    return { ok: false, error: 'Payment URL alias must be 80 characters or fewer.' };
+  }
+  const segments = cleaned.split('/').filter(Boolean);
+  if (segments.length === 0 || segments.length > 4) {
+    return { ok: false, error: 'Payment URL alias may have 1 to 4 path segments.' };
+  }
+  for (const seg of segments) {
+    if (seg === '.' || seg === '..' || seg.includes('..') || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,60}$/.test(seg)) {
+      return {
+        ok: false,
+        error: 'Alias segments may only use letters, numbers, dots, hyphens, or underscores.',
+      };
+    }
+  }
+  const firstSeg = segments[0].toLowerCase();
+  const lastSeg = segments[segments.length - 1].toLowerCase();
+  if (RESERVED_ALIAS_ROOTS.has(firstSeg) || firstSeg.endsWith('.html') || lastSeg.endsWith('.html')) {
+    return {
+      ok: false,
+      error: 'Payment alias cannot collide with reserved app paths or .html pages.',
+    };
+  }
+  return { ok: true, alias: segments.join('/') };
+}
+
+function readPaymentLinksRegistryFile(): PaymentLinksRegistryFile {
+  try {
+    if (!fs.existsSync(PAYMENT_LINKS_FILE)) {
+      return { alias: DEFAULT_PAYMENT_LINK_ALIAS, tokens: {}, localOrders: {} };
+    }
+    const parsed = JSON.parse(fs.readFileSync(PAYMENT_LINKS_FILE, 'utf8')) as Partial<PaymentLinksRegistryFile>;
+    const aliasCheck = sanitizePaymentLinkAlias(parsed?.alias);
+    const tokens: Record<string, string> = {};
+    if (parsed?.tokens && typeof parsed.tokens === 'object') {
+      Object.entries(parsed.tokens).forEach(([orderId, tok]) => {
+        const cleanTok = String(tok || '').trim().toUpperCase();
+        if (orderId && /^[A-Z0-9]{4,24}$/.test(cleanTok)) {
+          tokens[orderId] = cleanTok;
+        }
+      });
+    }
+    const localOrders: Record<string, LocalPaymentOrderSnapshot> = {};
+    if (parsed?.localOrders && typeof parsed.localOrders === 'object') {
+      Object.entries(parsed.localOrders).forEach(([tok, snap]) => {
+        const cleanTok = String(tok || '').trim().toUpperCase();
+        if (cleanTok && snap && typeof snap === 'object') {
+          localOrders[cleanTok] = {
+            orderId: String(snap.orderId || ''),
+            orderNumber: String(snap.orderNumber || ''),
+            amount: Math.max(0, Math.round(Number(snap.amount) || 0)),
+            payeeName: String(snap.payeeName || 'Neydhal Clothing'),
+            upiId: String(snap.upiId || 'neydhalclothing@upi'),
+            paymentStatus: String(snap.paymentStatus || 'Pending'),
+            orderStatus: String(snap.orderStatus || 'New'),
+            updatedAt: String(snap.updatedAt || ''),
+          };
+        }
+      });
+    }
+    return {
+      alias: aliasCheck.ok ? aliasCheck.alias : DEFAULT_PAYMENT_LINK_ALIAS,
+      tokens,
+      localOrders,
+    };
+  } catch {
+    return { alias: DEFAULT_PAYMENT_LINK_ALIAS, tokens: {}, localOrders: {} };
+  }
+}
+
+function writePaymentLinksRegistryFile(registry: PaymentLinksRegistryFile): void {
+  try {
+    ensureDataDir();
+    const tmp = `${PAYMENT_LINKS_FILE}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(registry, null, 2), 'utf8');
+    fs.renameSync(tmp, PAYMENT_LINKS_FILE);
+  } catch {
+    // ignore read-only fs errors
+  }
+}
+
+function generateShortPaymentToken(usedTokens: Set<string>): string {
+  for (let attempt = 0; attempt < 24; attempt += 1) {
+    const bytes = crypto.randomBytes(8);
+    let token = '';
+    for (let i = 0; i < 8; i += 1) {
+      token += PAYMENT_TOKEN_ALPHABET[bytes[i] % PAYMENT_TOKEN_ALPHABET.length];
+    }
+    if (!usedTokens.has(token)) {
+      usedTokens.add(token);
+      return token;
+    }
+  }
+  return crypto.randomBytes(5).toString('hex').toUpperCase();
+}
+
+function extractPaymentAliasFromSettingsRow(row: Record<string, unknown> | null | undefined): string {
+  const stateMap =
+    row && row.delivery_state_prices && typeof row.delivery_state_prices === 'object'
+      ? (row.delivery_state_prices as Record<string, unknown>)
+      : {};
+  if (typeof stateMap.__paymentAlias === 'string' && stateMap.__paymentAlias.trim()) {
+    const res = sanitizePaymentLinkAlias(stateMap.__paymentAlias);
+    if (res.ok) return res.alias;
+  }
+  return readPaymentLinksRegistryFile().alias || DEFAULT_PAYMENT_LINK_ALIAS;
+}
+
+function extractPaymentTokensFromSettingsRow(row: Record<string, unknown> | null | undefined): Record<string, string> {
+  const fileReg = readPaymentLinksRegistryFile();
+  const out: Record<string, string> = { ...fileReg.tokens };
+  const stateMap =
+    row && row.delivery_state_prices && typeof row.delivery_state_prices === 'object'
+      ? (row.delivery_state_prices as Record<string, unknown>)
+      : {};
+  const embedded =
+    stateMap.__paymentTokens && typeof stateMap.__paymentTokens === 'object'
+      ? (stateMap.__paymentTokens as Record<string, unknown>)
+      : null;
+  if (embedded) {
+    Object.entries(embedded).forEach(([orderId, tok]) => {
+      const cleanTok = String(tok || '').trim().toUpperCase();
+      if (orderId && /^[A-Z0-9]{4,24}$/.test(cleanTok)) {
+        out[orderId] = cleanTok;
+      }
+    });
+  }
+  return out;
+}
+
+function escapeHtmlServer(raw: unknown): string {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 function extractSocialLinksFromSettingsRow(row: Record<string, unknown>): StoreSocialLinks {
@@ -934,16 +1199,19 @@ export function createApiApp(): express.Express {
   interface StoreBootstrapData {
     supabaseConfigured: true;
     version: number;
-    products: Array<ReturnType<typeof normalizeServerProduct>>;
+    products: Array<ReturnType<typeof normalizeServerProduct> & { hidden?: boolean }>;
     categories: { saree: string[]; blouse: string[] };
     categoryImages: Record<string, string>;
+    hiddenCategories: string[];
     notices: string[];
     settings: {
       whatsappNumber: string;
       payeeName: string;
       upiId: string;
       upiDetails: string;
+      paymentLinkAlias: string;
       socialLinks: StoreSocialLinks;
+      hiddenCategories: string[];
       deliveryCharges: {
         defaultPrice: number;
         statePrices: Record<string, unknown>;
@@ -1244,8 +1512,16 @@ export function createApiApp(): express.Express {
       if (noticesRes.error) throw noticesRes.error;
 
       rawSettingsCache = { row: settingsRow as Record<string, unknown>, cachedAt: Date.now() };
+      const visibility = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
+      const hiddenProdSet = new Set(visibility.hiddenProducts);
       const prodRows = (productsRes.data || []) as Array<Record<string, unknown>>;
-      const products = prodRows.map((row) => normalizeServerProduct(row));
+      const products = prodRows.map((row) => {
+        const norm = normalizeServerProduct(row);
+        return {
+          ...norm,
+          hidden: hiddenProdSet.has(norm.id),
+        };
+      });
       const notices = (noticesRes.data || [])
         .map((n) => String(n.message || '').trim())
         .filter(Boolean);
@@ -1258,19 +1534,23 @@ export function createApiApp(): express.Express {
       };
       storeFpNeedsReseed = false;
 
+      const paymentLinkAlias = extractPaymentAliasFromSettingsRow(settingsRow as Record<string, unknown>);
       const dataObj: StoreBootstrapData = {
         supabaseConfigured: true,
         version: storeVersion,
         products,
         categories: catData.categories,
         categoryImages: catData.categoryImages,
+        hiddenCategories: visibility.hiddenCategories,
         notices,
         settings: {
           whatsappNumber: String(settingsRow.whatsapp_number || '919876543210'),
           payeeName: String(settingsRow.payee_name || 'Neydhal Clothing'),
           upiId: String(settingsRow.upi_id || 'neydhalclothing@upi'),
           upiDetails: String(settingsRow.upi_details || ''),
+          paymentLinkAlias,
           socialLinks: extractSocialLinksFromSettingsRow(settingsRow as Record<string, unknown>),
+          hiddenCategories: visibility.hiddenCategories,
           deliveryCharges: {
             defaultPrice: Math.max(0, Number(settingsRow.delivery_default_price) || 0),
             statePrices: extractCleanStatePrices(settingsRow.delivery_state_prices),
@@ -1328,6 +1608,8 @@ export function createApiApp(): express.Express {
       if (notifsRes.error) throw notifsRes.error;
 
       rawSettingsCache = { row: settingsRow as Record<string, unknown>, cachedAt: Date.now() };
+      const visibility = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
+      const hiddenProdSet = new Set(visibility.hiddenProducts);
       const prodRows = (productsRes.data || []) as Array<Record<string, unknown>>;
       const orderRows = (ordersRes.data || []) as Array<Record<string, unknown>>;
 
@@ -1340,17 +1622,69 @@ export function createApiApp(): express.Express {
       };
       adminFpNeedsReseed = false;
 
+      const paymentLinkAlias = extractPaymentAliasFromSettingsRow(settingsRow as Record<string, unknown>);
+      const tokenMap = extractPaymentTokensFromSettingsRow(settingsRow as Record<string, unknown>);
+      const usedTokenSet = new Set(Object.values(tokenMap).map((t) => t.toUpperCase()));
+      let tokensBackfilled = false;
+      const mappedOrders = orderRows.map((o) => {
+        const ord = mapOrderRowToClient(o);
+        let tok = tokenMap[ord.id];
+        if (!tok) {
+          tok = generateShortPaymentToken(usedTokenSet);
+          tokenMap[ord.id] = tok;
+          tokensBackfilled = true;
+        }
+        return {
+          ...ord,
+          paymentToken: tok,
+        };
+      });
+
+      if (tokensBackfilled) {
+        try {
+          const fileReg = readPaymentLinksRegistryFile();
+          writePaymentLinksRegistryFile({
+            ...fileReg,
+            alias: paymentLinkAlias,
+            tokens: { ...fileReg.tokens, ...tokenMap },
+          });
+          const existingMap =
+            settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+              ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+              : {};
+          await supabaseAdmin
+            .from('store_settings')
+            .update({
+              delivery_state_prices: {
+                ...existingMap,
+                __paymentAlias: paymentLinkAlias,
+                __paymentTokens: tokenMap,
+              },
+            })
+            .eq('id', 'default');
+        } catch {
+          // ignore non-fatal token backfill persistence error
+        }
+      }
+
       const dataObj: AdminBootstrapData = {
         supabaseConfigured: true,
         version: adminVersion,
-        products: prodRows.map((row) => normalizeServerProduct(row)),
+        products: prodRows.map((row) => {
+          const norm = normalizeServerProduct(row);
+          return {
+            ...norm,
+            hidden: hiddenProdSet.has(norm.id),
+          };
+        }),
         categories: catData.categories,
         categoryImages: catData.categoryImages,
+        hiddenCategories: visibility.hiddenCategories,
         notices: (noticesRes.data || [])
           .filter((n) => n.is_active !== false)
           .map((n) => String(n.message || '').trim())
           .filter(Boolean),
-        orders: orderRows.map((o) => mapOrderRowToClient(o)),
+        orders: mappedOrders,
         couriers: (couriersRes.data || []).map((c) =>
           mapCourierRowToClient(c as Record<string, unknown>)
         ),
@@ -1370,7 +1704,9 @@ export function createApiApp(): express.Express {
           payeeName: String(settingsRow.payee_name || 'Neydhal Clothing'),
           upiId: String(settingsRow.upi_id || 'neydhalclothing@upi'),
           upiDetails: String(settingsRow.upi_details || ''),
+          paymentLinkAlias,
           socialLinks: extractSocialLinksFromSettingsRow(settingsRow as Record<string, unknown>),
+          hiddenCategories: visibility.hiddenCategories,
           orderDeletionLocked: settingsRow.order_deletion_locked !== false,
           deliveryCharges: {
             defaultPrice: Math.max(0, Number(settingsRow.delivery_default_price) || 0),
@@ -1817,7 +2153,45 @@ export function createApiApp(): express.Express {
         throw new Error('Could not assign a unique order number.');
       }
 
-      const clientOrder = mapOrderRowToClient(insertedOrder);
+      const rawClientOrder = mapOrderRowToClient(insertedOrder);
+      let assignedToken = '';
+      try {
+        const sRow = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
+        const tokenMap = extractPaymentTokensFromSettingsRow(sRow);
+        const usedSet = new Set(Object.values(tokenMap).map((t) => t.toUpperCase()));
+        assignedToken = generateShortPaymentToken(usedSet);
+        tokenMap[rawClientOrder.id] = assignedToken;
+        const activeAlias = extractPaymentAliasFromSettingsRow(sRow);
+        const fileReg = readPaymentLinksRegistryFile();
+        writePaymentLinksRegistryFile({
+          ...fileReg,
+          alias: activeAlias,
+          tokens: { ...fileReg.tokens, [rawClientOrder.id]: assignedToken },
+        });
+        const existingMap =
+          sRow.delivery_state_prices && typeof sRow.delivery_state_prices === 'object'
+            ? (sRow.delivery_state_prices as Record<string, unknown>)
+            : {};
+        await supabaseAdmin
+          .from('store_settings')
+          .update({
+            delivery_state_prices: {
+              ...existingMap,
+              __paymentAlias: activeAlias,
+              __paymentTokens: tokenMap,
+            },
+          })
+          .eq('id', 'default');
+      } catch {
+        const fileReg = readPaymentLinksRegistryFile();
+        const usedSet = new Set(Object.values(fileReg.tokens).map((t) => t.toUpperCase()));
+        assignedToken = generateShortPaymentToken(usedSet);
+        writePaymentLinksRegistryFile({
+          ...fileReg,
+          tokens: { ...fileReg.tokens, [rawClientOrder.id]: assignedToken },
+        });
+      }
+      const clientOrder = { ...rawClientOrder, paymentToken: assignedToken };
       adminVersion += 1;
 
       if (adminBootstrapCache) {
@@ -2459,7 +2833,40 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      const savedProduct = normalizeServerProduct(data as Record<string, unknown>);
+      const savedBase = normalizeServerProduct(data as Record<string, unknown>);
+      let isProductHidden = Boolean((cachedExisting as { hidden?: boolean } | null)?.hidden);
+      if (body.hidden !== undefined) {
+        isProductHidden = Boolean(body.hidden);
+        const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
+        const vis = extractVisibilityFromSettingsRow(currentSettings);
+        const nextHiddenProds = isProductHidden
+          ? sanitizeVisibilityList([...vis.hiddenProducts, productId])
+          : vis.hiddenProducts.filter((id) => id !== productId);
+        const nextVis: StoreVisibilityState = {
+          hiddenCategories: vis.hiddenCategories,
+          hiddenProducts: nextHiddenProds,
+        };
+        writeVisibilityFallbackFile(nextVis);
+        const existingMap =
+          currentSettings.delivery_state_prices && typeof currentSettings.delivery_state_prices === 'object'
+            ? (currentSettings.delivery_state_prices as Record<string, unknown>)
+            : {};
+        await supabaseAdmin
+          .from('store_settings')
+          .update({
+            delivery_state_prices: {
+              ...existingMap,
+              __visibility: nextVis,
+            },
+          })
+          .eq('id', 'default');
+      } else {
+        const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
+        const vis = extractVisibilityFromSettingsRow(currentSettings);
+        isProductHidden = vis.hiddenProducts.includes(productId);
+      }
+
+      const savedProduct = { ...savedBase, hidden: isProductHidden };
       const updatedMs =
         toTsMs((data as Record<string, unknown>).updated_at) ||
         toTsMs((data as Record<string, unknown>).created_at);
@@ -2480,6 +2887,25 @@ export function createApiApp(): express.Express {
       const productId = String(req.params.id || '').trim();
       const { error } = await supabaseAdmin.from('products').delete().eq('id', productId);
       if (error) throw error;
+      try {
+        const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
+        const vis = extractVisibilityFromSettingsRow(currentSettings);
+        if (vis.hiddenProducts.includes(productId)) {
+          const nextVis: StoreVisibilityState = {
+            hiddenCategories: vis.hiddenCategories,
+            hiddenProducts: vis.hiddenProducts.filter((id) => id !== productId),
+          };
+          writeVisibilityFallbackFile(nextVis);
+          const existingMap =
+            currentSettings.delivery_state_prices && typeof currentSettings.delivery_state_prices === 'object'
+              ? (currentSettings.delivery_state_prices as Record<string, unknown>)
+              : {};
+          await supabaseAdmin
+            .from('store_settings')
+            .update({ delivery_state_prices: { ...existingMap, __visibility: nextVis } })
+            .eq('id', 'default');
+        }
+      } catch (_) {}
       applyProductWriteThrough('delete', productId);
       res.json({ ok: true, storeVersion, adminVersion });
     } catch (err) {
@@ -2568,6 +2994,30 @@ export function createApiApp(): express.Express {
         .eq('subcategory', oldName);
       if (prodErr) throw prodErr;
 
+      try {
+        const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
+        const vis = extractVisibilityFromSettingsRow(currentSettings);
+        const oldKey = `${type}::${oldName}`;
+        const newKey = `${type}::${newName}`;
+        if (vis.hiddenCategories.includes(oldKey)) {
+          const nextVis: StoreVisibilityState = {
+            hiddenCategories: sanitizeVisibilityList(
+              vis.hiddenCategories.map((k) => (k === oldKey ? newKey : k))
+            ),
+            hiddenProducts: vis.hiddenProducts,
+          };
+          writeVisibilityFallbackFile(nextVis);
+          const existingMap =
+            currentSettings.delivery_state_prices && typeof currentSettings.delivery_state_prices === 'object'
+              ? (currentSettings.delivery_state_prices as Record<string, unknown>)
+              : {};
+          await supabaseAdmin
+            .from('store_settings')
+            .update({ delivery_state_prices: { ...existingMap, __visibility: nextVis } })
+            .eq('id', 'default');
+        }
+      } catch (_) {}
+
       notifyStoreDataChanged('catalog-updated');
       res.json({ ok: true, storeVersion, adminVersion });
     } catch (err) {
@@ -2604,11 +3054,75 @@ export function createApiApp(): express.Express {
         .eq('type', type)
         .eq('name', name);
       if (error) throw error;
+
+      try {
+        const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
+        const vis = extractVisibilityFromSettingsRow(currentSettings);
+        const catKey = `${type}::${name}`;
+        if (vis.hiddenCategories.includes(catKey)) {
+          const nextVis: StoreVisibilityState = {
+            hiddenCategories: vis.hiddenCategories.filter((k) => k !== catKey),
+            hiddenProducts: vis.hiddenProducts,
+          };
+          writeVisibilityFallbackFile(nextVis);
+          const existingMap =
+            currentSettings.delivery_state_prices && typeof currentSettings.delivery_state_prices === 'object'
+              ? (currentSettings.delivery_state_prices as Record<string, unknown>)
+              : {};
+          await supabaseAdmin
+            .from('store_settings')
+            .update({ delivery_state_prices: { ...existingMap, __visibility: nextVis } })
+            .eq('id', 'default');
+        }
+      } catch (_) {}
+
       notifyStoreDataChanged('catalog-updated');
       res.json({ ok: true, storeVersion, adminVersion });
     } catch (err) {
       console.error('Delete category failed:', err);
       res.status(500).json({ error: 'Could not delete category from Supabase.' });
+    }
+  });
+
+  app.put('/api/admin/categories/visibility', requireAdmin, async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+    try {
+      const type = req.body?.type === 'saree' ? 'saree' : 'blouse';
+      const name = String(req.body?.name || '').trim();
+      const hidden = Boolean(req.body?.hidden);
+      if (!name) {
+        res.status(400).json({ error: 'Category name is required.' });
+        return;
+      }
+      const catKey = `${type}::${name}`;
+      const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
+      const vis = extractVisibilityFromSettingsRow(currentSettings);
+      const nextHiddenCats = hidden
+        ? sanitizeVisibilityList([...vis.hiddenCategories, catKey])
+        : vis.hiddenCategories.filter((k) => k !== catKey);
+      const nextVis: StoreVisibilityState = {
+        hiddenCategories: nextHiddenCats,
+        hiddenProducts: vis.hiddenProducts,
+      };
+      writeVisibilityFallbackFile(nextVis);
+      const existingMap =
+        currentSettings.delivery_state_prices && typeof currentSettings.delivery_state_prices === 'object'
+          ? (currentSettings.delivery_state_prices as Record<string, unknown>)
+          : {};
+      const { error } = await supabaseAdmin
+        .from('store_settings')
+        .update({ delivery_state_prices: { ...existingMap, __visibility: nextVis } })
+        .eq('id', 'default');
+      if (error) throw error;
+
+      notifyStoreDataChanged('catalog-updated');
+      res.json({ ok: true, hiddenCategories: nextVis.hiddenCategories, storeVersion, adminVersion });
+    } catch (err) {
+      console.error('Update category visibility failed:', err);
+      res.status(500).json({ error: 'Could not update category visibility in Supabase.' });
     }
   });
 
@@ -2754,7 +3268,13 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      const clientOrder = mapOrderRowToClient(updated as Record<string, unknown>);
+      const mappedOrder = mapOrderRowToClient(updated as Record<string, unknown>);
+      const existingToken =
+        cachedOrder?.paymentToken ||
+        extractPaymentTokensFromSettingsRow(rawSettingsCache?.row || null)[mappedOrder.id] ||
+        readPaymentLinksRegistryFile().tokens[mappedOrder.id] ||
+        '';
+      const clientOrder = { ...mappedOrder, paymentToken: existingToken };
       adminVersion += 1;
       if (adminBootstrapCache) {
         const nextOrders = adminBootstrapCache.data.orders.map((o) =>
@@ -2869,13 +3389,31 @@ export function createApiApp(): express.Express {
 
   // Store Settings
   app.put('/api/admin/settings', requireAdmin, async (req, res) => {
+    const body = req.body || {};
+    let validatedAlias: string | undefined;
+    if (body.paymentLinkAlias !== undefined) {
+      const aliasCheck = sanitizePaymentLinkAlias(body.paymentLinkAlias);
+      if (!aliasCheck.ok) {
+        res.status(400).json({ error: aliasCheck.error });
+        return;
+      }
+      validatedAlias = aliasCheck.alias;
+      const fileReg = readPaymentLinksRegistryFile();
+      writePaymentLinksRegistryFile({ ...fileReg, alias: validatedAlias });
+    }
+
     if (!supabaseAdmin) {
-      res.status(503).json({ error: 'Supabase not configured on server.' });
+      res.json({
+        ok: true,
+        localOnly: true,
+        ...(validatedAlias !== undefined ? { paymentLinkAlias: validatedAlias } : {}),
+        storeVersion,
+        adminVersion,
+      });
       return;
     }
     try {
       const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
-      const body = req.body || {};
       const dbUpdate: Record<string, unknown> = {};
       let nextSocialLinks: StoreSocialLinks | null = null;
 
@@ -2908,6 +3446,11 @@ export function createApiApp(): express.Express {
         writeSocialLinksFallbackFile(nextSocialLinks);
       }
 
+      const existingMap =
+        currentSettings.delivery_state_prices && typeof currentSettings.delivery_state_prices === 'object'
+          ? (currentSettings.delivery_state_prices as Record<string, unknown>)
+          : {};
+
       if (body.deliveryCharges && typeof body.deliveryCharges === 'object') {
         if (body.deliveryCharges.defaultPrice !== undefined) {
           dbUpdate.delivery_default_price = Math.max(
@@ -2920,18 +3463,32 @@ export function createApiApp(): express.Express {
           typeof body.deliveryCharges.statePrices === 'object'
         ) {
           const cleanMap = extractCleanStatePrices(body.deliveryCharges.statePrices);
-          const existingMap =
-            currentSettings.delivery_state_prices && typeof currentSettings.delivery_state_prices === 'object'
-              ? (currentSettings.delivery_state_prices as Record<string, unknown>)
-              : {};
+          const nextMap: Record<string, unknown> = { ...cleanMap };
           if (nextSocialLinks) {
-            dbUpdate.delivery_state_prices = { ...cleanMap, __socialLinks: nextSocialLinks };
+            nextMap.__socialLinks = nextSocialLinks;
           } else if (existingMap.__socialLinks) {
-            dbUpdate.delivery_state_prices = { ...cleanMap, __socialLinks: existingMap.__socialLinks };
-          } else {
-            dbUpdate.delivery_state_prices = cleanMap;
+            nextMap.__socialLinks = existingMap.__socialLinks;
           }
+          if (existingMap.__visibility) {
+            nextMap.__visibility = existingMap.__visibility;
+          }
+          if (validatedAlias !== undefined) {
+            nextMap.__paymentAlias = validatedAlias;
+          } else if (existingMap.__paymentAlias) {
+            nextMap.__paymentAlias = existingMap.__paymentAlias;
+          }
+          if (existingMap.__paymentTokens) {
+            nextMap.__paymentTokens = existingMap.__paymentTokens;
+          }
+          dbUpdate.delivery_state_prices = nextMap;
         }
+      }
+
+      if (validatedAlias !== undefined && !dbUpdate.delivery_state_prices) {
+        dbUpdate.delivery_state_prices = {
+          ...existingMap,
+          __paymentAlias: validatedAlias,
+        };
       }
 
       if (Object.keys(dbUpdate).length === 0) {
@@ -2949,7 +3506,17 @@ export function createApiApp(): express.Express {
         delete fallbackUpdate.social_links;
         if (nextSocialLinks && !fallbackUpdate.delivery_state_prices) {
           const cleanExisting = extractCleanStatePrices(currentSettings.delivery_state_prices);
-          fallbackUpdate.delivery_state_prices = { ...cleanExisting, __socialLinks: nextSocialLinks };
+          fallbackUpdate.delivery_state_prices = {
+            ...cleanExisting,
+            __socialLinks: nextSocialLinks,
+            ...(existingMap.__visibility ? { __visibility: existingMap.__visibility } : {}),
+            ...(validatedAlias !== undefined
+              ? { __paymentAlias: validatedAlias }
+              : existingMap.__paymentAlias
+                ? { __paymentAlias: existingMap.__paymentAlias }
+                : {}),
+            ...(existingMap.__paymentTokens ? { __paymentTokens: existingMap.__paymentTokens } : {}),
+          };
         }
         if (Object.keys(fallbackUpdate).length > 0) {
           const retry = await supabaseAdmin
@@ -2965,11 +3532,62 @@ export function createApiApp(): express.Express {
       if (error) throw error;
 
       notifyStoreDataChanged('catalog-updated');
-      res.json({ ok: true, storeVersion, adminVersion });
+      res.json({
+        ok: true,
+        ...(validatedAlias !== undefined ? { paymentLinkAlias: validatedAlias } : {}),
+        storeVersion,
+        adminVersion,
+      });
     } catch (err) {
       console.error('Update store settings failed:', err);
       res.status(500).json({ error: 'Could not update store settings in Supabase.' });
     }
+  });
+
+  // Sync Local/Fallback Payment Links & Alias (works in both Supabase & Local-Only modes)
+  app.post('/api/admin/payment-links/sync', requireAdmin, (req, res) => {
+    const body = req.body || {};
+    const fileReg = readPaymentLinksRegistryFile();
+    let nextAlias = fileReg.alias || DEFAULT_PAYMENT_LINK_ALIAS;
+    if (body.paymentLinkAlias !== undefined) {
+      const check = sanitizePaymentLinkAlias(body.paymentLinkAlias);
+      if (!check.ok) {
+        res.status(400).json({ error: check.error });
+        return;
+      }
+      nextAlias = check.alias;
+    }
+    const nextTokens = { ...fileReg.tokens };
+    const nextLocalOrders = { ...fileReg.localOrders };
+    const incomingOrders = Array.isArray(body.orders) ? body.orders : [];
+    const payeeFallback = String(body.payeeName || '').trim() || 'Neydhal Clothing';
+    const upiFallback = String(body.upiId || '').trim() || 'neydhalclothing@upi';
+
+    incomingOrders.forEach((raw: unknown) => {
+      if (!raw || typeof raw !== 'object') return;
+      const o = raw as Record<string, unknown>;
+      const tok = String(o.paymentToken || '').trim().toUpperCase();
+      const orderId = String(o.id || '').trim();
+      if (!tok || !/^[A-Z0-9]{4,24}$/.test(tok)) return;
+      if (orderId) nextTokens[orderId] = tok;
+      nextLocalOrders[tok] = {
+        orderId,
+        orderNumber: String(o.orderNumber || ''),
+        amount: Math.max(0, Math.round(Number(o.subtotal) || 0)),
+        payeeName: String(o.payeeName || payeeFallback),
+        upiId: String(o.upiId || upiFallback),
+        paymentStatus: String(o.paymentStatus || 'Pending'),
+        orderStatus: String(o.orderStatus || 'New'),
+        updatedAt: new Date().toISOString(),
+      };
+    });
+
+    writePaymentLinksRegistryFile({
+      alias: nextAlias,
+      tokens: nextTokens,
+      localOrders: nextLocalOrders,
+    });
+    res.json({ ok: true, paymentLinkAlias: nextAlias });
   });
 
   // Notifications
@@ -3130,19 +3748,31 @@ export function createApiApp(): express.Express {
       // 6. Store Settings
       if (body.settings && typeof body.settings === 'object') {
         const s = body.settings as Record<string, unknown>;
-        await fetchStoreSettingsRow(supabaseAdmin);
+        const existingRow = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
         const delivery = (s.deliveryCharges && typeof s.deliveryCharges === 'object' ? s.deliveryCharges : {}) as Record<string, unknown>;
         const waNum = String(s.whatsappNumber || '919876543210').replace(/[^\d]/g, '') || '919876543210';
         const socialLinks = sanitizeSocialLinks(s.socialLinks, waNum);
         writeSocialLinksFallbackFile(socialLinks);
         const cleanStatePrices = extractCleanStatePrices(delivery.statePrices);
+        const existingMap =
+          existingRow.delivery_state_prices && typeof existingRow.delivery_state_prices === 'object'
+            ? (existingRow.delivery_state_prices as Record<string, unknown>)
+            : {};
+        const aliasCheck = sanitizePaymentLinkAlias(s.paymentLinkAlias);
+        const paymentAlias = aliasCheck.ok ? aliasCheck.alias : extractPaymentAliasFromSettingsRow(existingRow);
+        const preservedStateMap: Record<string, unknown> = {
+          ...cleanStatePrices,
+          ...(existingMap.__visibility ? { __visibility: existingMap.__visibility } : {}),
+          ...(existingMap.__paymentTokens ? { __paymentTokens: existingMap.__paymentTokens } : {}),
+          __paymentAlias: paymentAlias,
+        };
         const updatePayload: Record<string, unknown> = {
           whatsapp_number: socialLinks.whatsapp || waNum,
           payee_name: String(s.payeeName || 'Neydhal Clothing'),
           upi_id: String(s.upiId || 'neydhalclothing@upi'),
           upi_details: String(s.upiDetails || ''),
           delivery_default_price: Math.max(0, Math.round(Number(delivery.defaultPrice) || 0)),
-          delivery_state_prices: cleanStatePrices,
+          delivery_state_prices: preservedStateMap,
           social_links: socialLinks,
           order_deletion_locked: s.orderDeletionLocked !== false,
         };
@@ -3152,7 +3782,7 @@ export function createApiApp(): express.Express {
           .eq('id', 'default');
         if (error && /social_links/i.test(String(error.message || ''))) {
           delete updatePayload.social_links;
-          updatePayload.delivery_state_prices = { ...cleanStatePrices, __socialLinks: socialLinks };
+          updatePayload.delivery_state_prices = { ...preservedStateMap, __socialLinks: socialLinks };
           const retry = await supabaseAdmin
             .from('store_settings')
             .update(updatePayload)
@@ -3176,6 +3806,319 @@ export function createApiApp(): express.Express {
       const diag = getSupabaseDiagnostic(err);
       console.error(`Local-to-Supabase migration failed: ${diag.rawMessage}`);
       res.status(500).json({ error: diag.friendlyMessage || 'Could not push local data into Supabase.' });
+    }
+  });
+
+  // =========================================================================
+  // SHORT BRANDED PAYMENT LINK RESOLVER (Direct UPI Launch + Auto-Close)
+  // =========================================================================
+  app.get('*', async (req, res, next) => {
+    const cleanPath = String(req.path || '')
+      .replace(/\/+/g, '/')
+      .replace(/^\/+|\/+$/g, '');
+    if (!cleanPath) return next();
+
+    const lowerPath = cleanPath.toLowerCase();
+    const firstSeg = lowerPath.split('/')[0] || '';
+    if (
+      RESERVED_ALIAS_ROOTS.has(firstSeg) ||
+      lowerPath.endsWith('.html') ||
+      lowerPath.endsWith('.js') ||
+      lowerPath.endsWith('.css') ||
+      lowerPath.endsWith('.png') ||
+      lowerPath.endsWith('.jpg') ||
+      lowerPath.endsWith('.jpeg') ||
+      lowerPath.endsWith('.webp') ||
+      lowerPath.endsWith('.svg') ||
+      lowerPath.startsWith('.well-known')
+    ) {
+      return next();
+    }
+
+    const fileReg = readPaymentLinksRegistryFile();
+    let settingsRow: Record<string, unknown> | null = rawSettingsCache?.row || null;
+    if (supabaseAdmin && !settingsRow) {
+      try {
+        settingsRow = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
+        rawSettingsCache = { row: settingsRow, cachedAt: Date.now() };
+      } catch {
+        settingsRow = null;
+      }
+    }
+
+    const activeAlias = settingsRow
+      ? extractPaymentAliasFromSettingsRow(settingsRow)
+      : fileReg.alias || DEFAULT_PAYMENT_LINK_ALIAS;
+
+    let token = '';
+    const candidates = [activeAlias.toLowerCase(), DEFAULT_PAYMENT_LINK_ALIAS.toLowerCase(), 'pay'];
+    for (const prefix of candidates) {
+      if (!prefix) continue;
+      if (lowerPath.startsWith(`${prefix}/`)) {
+        const remainder = cleanPath.slice(prefix.length + 1);
+        if (remainder && !remainder.includes('/') && /^[A-Za-z0-9]{4,24}$/.test(remainder)) {
+          token = remainder.toUpperCase();
+          break;
+        }
+      }
+    }
+
+    if (!token) return next();
+
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+
+    try {
+      let freshSettings = settingsRow;
+      if (supabaseAdmin) {
+        try {
+          freshSettings = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
+          rawSettingsCache = { row: freshSettings, cachedAt: Date.now() };
+        } catch {
+          freshSettings = settingsRow;
+        }
+      }
+
+      const tokenMap = freshSettings
+        ? extractPaymentTokensFromSettingsRow(freshSettings)
+        : fileReg.tokens;
+
+      let matchedOrderId = '';
+      for (const [ordId, tok] of Object.entries(tokenMap)) {
+        if (String(tok || '').toUpperCase() === token) {
+          matchedOrderId = ordId;
+          break;
+        }
+      }
+
+      let orderData: {
+        orderNumber: string;
+        amount: number;
+        paymentStatus: string;
+        orderStatus: string;
+        payeeName: string;
+        upiId: string;
+      } | null = null;
+
+      if (supabaseAdmin && matchedOrderId) {
+        const { data: orderRow, error: orderErr } = await supabaseAdmin
+          .from('orders')
+          .select('id, order_number, subtotal, payment_status, order_status')
+          .eq('id', matchedOrderId)
+          .maybeSingle();
+        if (!orderErr && orderRow) {
+          const r = orderRow as Record<string, unknown>;
+          orderData = {
+            orderNumber: String(r.order_number || 'NC-ORD'),
+            amount: Math.max(0, Math.round(Number(r.subtotal) || 0)),
+            paymentStatus: String(r.payment_status || 'Pending'),
+            orderStatus: String(r.order_status || 'New'),
+            payeeName: String(freshSettings?.payee_name || '').trim() || 'Neydhal Clothing',
+            upiId: String(freshSettings?.upi_id || '').trim() || 'neydhalclothing@upi',
+          };
+        }
+      }
+
+      if (!orderData && fileReg.localOrders[token]) {
+        const snap = fileReg.localOrders[token];
+        orderData = {
+          orderNumber: snap.orderNumber || 'NC-ORD',
+          amount: Math.max(0, Math.round(Number(snap.amount) || 0)),
+          paymentStatus: snap.paymentStatus || 'Pending',
+          orderStatus: snap.orderStatus || 'New',
+          payeeName: snap.payeeName || String(freshSettings?.payee_name || '').trim() || 'Neydhal Clothing',
+          upiId: snap.upiId || String(freshSettings?.upi_id || '').trim() || 'neydhalclothing@upi',
+        };
+      }
+
+      const renderPaymentHandoffHtml = (opts: {
+        statusCode?: number;
+        pageTitle: string;
+        badgeLabel: string;
+        badgeTone: 'plum' | 'emerald' | 'rose' | 'stone';
+        heading: string;
+        message: string;
+        orderNumber?: string;
+        amount?: number;
+        payeeName?: string;
+        upiDeepLink?: string;
+      }) => {
+        const badgeStyles =
+          opts.badgeTone === 'emerald'
+            ? 'background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;'
+            : opts.badgeTone === 'rose'
+              ? 'background:#FFF1F2;color:#9F1239;border:1px solid #FECDD3;'
+              : opts.badgeTone === 'stone'
+                ? 'background:#F5F5F4;color:#44403C;border:1px solid #D6D3D1;'
+                : 'background:#F3E8FF;color:#431067;border:1px solid #D8B4FE;';
+        const safeUpiJson = opts.upiDeepLink ? JSON.stringify(opts.upiDeepLink).replace(/</g, '\\u003c') : '';
+        const formattedAmt = opts.amount ? `₹${opts.amount.toLocaleString('en-IN')}` : '';
+
+        return res
+          .status(opts.statusCode || 200)
+          .setHeader('Content-Type', 'text/html; charset=utf-8')
+          .send(`<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>${escapeHtmlServer(opts.pageTitle)} — Neydhal Clothing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: #FAF8F5; color: #1C1917; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; }
+    .card { width: 100%; max-width: 440px; background: #FFFFFF; border: 1px solid #E8E2DA; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 28px -12px rgba(67,16,103,0.16); }
+    .hdr { background: #431067; color: #FFFFFF; padding: 18px 22px; display: flex; align-items: center; gap: 12px; }
+    .hdr img { width: 38px; height: 38px; border-radius: 999px; background: #FFFFFF; padding: 2px; object-fit: contain; flex-shrink: 0; }
+    .hdr-title { font-family: 'Playfair Display', Georgia, serif; font-size: 19px; font-weight: 600; margin: 0; }
+    .hdr-sub { font-size: 11px; color: #E9D5FF; margin: 2px 0 0; letter-spacing: 0.04em; text-transform: uppercase; }
+    .body { padding: 24px 22px; text-align: center; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; ${badgeStyles} }
+    h1 { font-family: 'Playfair Display', Georgia, serif; font-size: 24px; line-height: 1.25; margin: 14px 0 8px; color: #1C1917; }
+    .desc { font-size: 14px; line-height: 1.55; color: #57534E; margin: 0 0 18px; }
+    .summary { background: #FAF8F5; border: 1px solid #E8E2DA; border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; text-align: left; }
+    .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; padding: 4px 0; }
+    .lbl { color: #78716C; font-weight: 500; }
+    .val { color: #1C1917; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .amt { font-size: 20px; font-weight: 700; color: #431067; font-variant-numeric: tabular-nums; }
+    .btn { display: inline-flex; width: 100%; align-items: center; justify-content: center; gap: 8px; padding: 13px 18px; border-radius: 10px; font-size: 14px; font-weight: 600; text-decoration: none; background: #431067; color: #FFFFFF; transition: background 0.15s ease; }
+    .btn:hover { background: #2F094B; }
+    .btn-secondary { display: inline-block; margin-top: 12px; font-size: 13px; font-weight: 600; color: #431067; text-decoration: underline; text-underline-offset: 3px; }
+    .note { margin-top: 14px; font-size: 12px; color: #78716C; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <header class="hdr">
+      <img src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" alt="Neydhal Clothing" />
+      <div>
+        <p class="hdr-title">Neydhal Clothing</p>
+        <p class="hdr-sub">Order Payment Link</p>
+      </div>
+    </header>
+    <section class="body">
+      <span class="badge">${escapeHtmlServer(opts.badgeLabel)}</span>
+      <h1>${escapeHtmlServer(opts.heading)}</h1>
+      <p class="desc">${escapeHtmlServer(opts.message)}</p>
+      ${
+        opts.orderNumber
+          ? `<div class="summary">
+              <div class="row"><span class="lbl">Order Number</span><span class="val">${escapeHtmlServer(opts.orderNumber)}</span></div>
+              ${opts.payeeName ? `<div class="row"><span class="lbl">Payee Name</span><span class="val">${escapeHtmlServer(opts.payeeName)}</span></div>` : ''}
+              ${formattedAmt ? `<div class="row" style="border-top:1px solid #E8E2DA;margin-top:6px;padding-top:8px;"><span class="lbl">Amount Payable</span><span class="amt">${escapeHtmlServer(formattedAmt)}</span></div>` : ''}
+            </div>`
+          : ''
+      }
+      ${
+        opts.upiDeepLink
+          ? `<a id="upi-launch-btn" class="btn" href="${escapeHtmlServer(opts.upiDeepLink)}">Open UPI App Now</a>
+             <p class="note">You are being redirected to your installed UPI app (GPay, PhonePe, Paytm, BHIM). If it didn&rsquo;t open automatically, tap the button above on your mobile phone.</p>
+             <a class="btn-secondary" href="/">Back to Neydhal Clothing Store</a>`
+          : `<a class="btn" href="/">Visit Neydhal Clothing Store</a>`
+      }
+    </section>
+  </main>
+  ${
+    opts.upiDeepLink
+      ? `<script>
+          (function () {
+            var target = ${safeUpiJson};
+            function launch() {
+              try { window.location.href = target; } catch (_) {}
+            }
+            if (document.readyState === 'loading') {
+              document.addEventListener('DOMContentLoaded', function () { setTimeout(launch, 40); });
+            } else {
+              setTimeout(launch, 40);
+            }
+          })();
+        </script>`
+      : ''
+  }
+</body>
+</html>`);
+      };
+
+      if (!orderData) {
+        renderPaymentHandoffHtml({
+          statusCode: 404,
+          pageTitle: 'Payment Link Not Found',
+          badgeLabel: 'Link Unavailable',
+          badgeTone: 'stone',
+          heading: 'Payment Link Not Found',
+          message:
+            'This short payment link could not be found or is no longer valid. Please contact Neydhal Clothing on WhatsApp if you need a fresh link.',
+        });
+        return;
+      }
+
+      const isPaid =
+        orderData.paymentStatus === 'Paid' || orderData.orderStatus === 'Paid';
+      const isCancelledOrRefunded =
+        orderData.orderStatus === 'Cancelled' ||
+        orderData.orderStatus === 'Refunded' ||
+        orderData.paymentStatus === 'Refunded';
+
+      if (isPaid) {
+        renderPaymentHandoffHtml({
+          statusCode: 200,
+          pageTitle: 'Payment Already Completed',
+          badgeLabel: 'Paid · Link Closed',
+          badgeTone: 'emerald',
+          heading: 'Payment Already Received',
+          message:
+            'This payment link is now closed because payment for this order has already been completed.',
+          orderNumber: orderData.orderNumber,
+          amount: orderData.amount,
+          payeeName: orderData.payeeName,
+        });
+        return;
+      }
+
+      if (isCancelledOrRefunded || orderData.amount <= 0) {
+        renderPaymentHandoffHtml({
+          statusCode: 410,
+          pageTitle: 'Payment Link Closed',
+          badgeLabel: 'Closed · Cancelled',
+          badgeTone: 'rose',
+          heading: 'Payment Link Closed',
+          message:
+            'This order has been cancelled or closed, so online payments are no longer accepted on this link.',
+          orderNumber: orderData.orderNumber,
+          payeeName: orderData.payeeName,
+        });
+        return;
+      }
+
+      const upiParams = [
+        `pa=${encodeURIComponent(orderData.upiId)}`,
+        `pn=${encodeURIComponent(orderData.payeeName)}`,
+        `am=${encodeURIComponent(String(orderData.amount))}`,
+        'cu=INR',
+        `tn=${encodeURIComponent(`Neydhal Clothing - Order ${orderData.orderNumber}`)}`,
+      ];
+      const upiDeepLink = `upi://pay?${upiParams.join('&')}`;
+
+      renderPaymentHandoffHtml({
+        statusCode: 200,
+        pageTitle: `Pay ${orderData.orderNumber}`,
+        badgeLabel: 'Opening UPI Payment',
+        badgeTone: 'plum',
+        heading: 'Redirecting to Your UPI App',
+        message: 'Confirm and complete your order payment directly in your preferred UPI app.',
+        orderNumber: orderData.orderNumber,
+        amount: orderData.amount,
+        payeeName: orderData.payeeName,
+        upiDeepLink,
+      });
+    } catch (err) {
+      console.error('Short payment link resolution error:', err);
+      next();
     }
   });
 

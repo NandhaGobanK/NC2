@@ -529,6 +529,7 @@
 
         const STORAGE_KEYS = {
           PRODUCTS: 'ananta_couture_products_v3',
+          HIDDEN_CATEGORIES: 'ananta_couture_hidden_categories_v1',
           NOTICES: 'ananta_couture_notices_v1',
           BAG: 'ananta_couture_bag_v1',
           PENDING_CHECKOUT: 'ananta_couture_pending_checkout_v1',
@@ -786,6 +787,7 @@
 
         const state = {
           products: [],
+          hiddenCategories: [],
           pendingCheckout: null,
           orderPlaced: false,
           returnUrl: 'collection.html',
@@ -1041,6 +1043,7 @@
             size_prices,
             stock_quantity,
             out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
+            hidden: Boolean(raw.hidden),
             image_url: String(raw.image_url || '').trim(),
             description: String(raw.description || '').trim(),
           };
@@ -1412,6 +1415,29 @@
           }
         }
 
+        function loadLocalHiddenCategories() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.HIDDEN_CATEGORIES);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) {
+                return [...new Set(parsed.map((v) => String(v || '').trim()).filter(Boolean))];
+              }
+            }
+          } catch (_) {}
+          return [];
+        }
+
+        function isCategoryHidden(type, categoryName) {
+          const key = `${type}::${String(categoryName || '').trim()}`;
+          return Array.isArray(state.hiddenCategories) && state.hiddenCategories.includes(key);
+        }
+
+        function isProductHiddenOnStorefront(product) {
+          if (!product) return true;
+          return Boolean(product.hidden) || isCategoryHidden(product.category, product.subcategory);
+        }
+
         function resolveCheckoutRequest() {
           const urlParams = new URLSearchParams(window.location.search);
           const urlReturn = (urlParams.get('return') || '').trim();
@@ -1456,7 +1482,7 @@
           const resolvedItems = rawItems
             .map((entry) => {
               const prod = state.products.find((p) => p.id === entry.productId);
-              if (!prod || prod.out_of_stock) return null;
+              if (!prod || prod.out_of_stock || isProductHiddenOnStorefront(prod)) return null;
               const effectiveSize = prod.category === 'saree' ? 'Standard' : entry.size;
               const maxStock = getSizeStock(prod, effectiveSize);
               if (maxStock <= 0) return null;
@@ -1520,12 +1546,12 @@
               left.className = 'flex items-center gap-3 min-w-0';
 
               const thumb = document.createElement('div');
-              thumb.className = 'w-14 h-12 rounded-lg bg-sand border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center';
+              thumb.className = 'w-14 h-12 rounded-lg bg-[#FAF7F2] border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center';
               if (it.image_url) {
                 const img = document.createElement('img');
                 img.src = it.image_url;
                 img.alt = it.title;
-                img.className = 'w-full h-full object-cover';
+                img.className = 'w-full h-full object-contain object-center';
                 img.onerror = () => {
                   img.remove();
                   thumb.innerHTML = `<i class="fa-solid ${it.category === 'saree' ? 'fa-rug' : 'fa-vest-patches'} text-[#431067]"></i>`;
@@ -1698,9 +1724,19 @@
               const existingOrders = loadLocalOrders();
               const orderNumber = generateNextOrderNumber(existingOrders);
               const placedAtIso = new Date().toISOString();
+              const tokAlphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+              const tokBytes = new Uint8Array(8);
+              if (window.crypto && window.crypto.getRandomValues) {
+                window.crypto.getRandomValues(tokBytes);
+              } else {
+                for (let i = 0; i < 8; i += 1) tokBytes[i] = Math.floor(Math.random() * 256);
+              }
+              let paymentToken = '';
+              for (let i = 0; i < 8; i += 1) paymentToken += tokAlphabet[tokBytes[i] % tokAlphabet.length];
               orderRecord = {
                 id: `ord-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
                 orderNumber,
+                paymentToken,
                 createdAt: placedAtIso,
                 customerName: name,
                 customerPhone: rawPhone,
@@ -1773,6 +1809,7 @@
         function hydrateImmediateFromLocal() {
           if (state.hasInitialRender) return;
           refreshWhatsappFromStorage();
+          state.hiddenCategories = loadLocalHiddenCategories();
           state.products = loadLocalProducts();
           renderOrderPage();
           state.hasInitialRender = true;
@@ -1800,6 +1837,11 @@
                     state.lastKnownStoreVersion = boot.version;
                   }
                   const nextProducts = Array.isArray(boot.products) ? boot.products.map(normalizeProduct) : [];
+                  const nextHiddenCategories = Array.isArray(boot.hiddenCategories)
+                    ? boot.hiddenCategories
+                    : boot.settings && Array.isArray(boot.settings.hiddenCategories)
+                      ? boot.settings.hiddenCategories
+                      : [];
                   const nextNotices =
                     Array.isArray(boot.notices) && boot.notices.length > 0 ? boot.notices : loadLocalNotices();
                   const nextWhatsapp =
@@ -1817,6 +1859,7 @@
 
                   const sig = JSON.stringify({
                     products: nextProducts,
+                    hiddenCategories: nextHiddenCategories,
                     notices: nextNotices,
                     whatsapp: nextWhatsapp,
                     socialLinks: nextSocialLinks,
@@ -1826,12 +1869,14 @@
                   if (sig !== state.lastBootstrapSignature || !state.hasInitialRender) {
                     state.lastBootstrapSignature = sig;
                     state.products = nextProducts;
+                    state.hiddenCategories = nextHiddenCategories;
                     state.whatsappNumber = nextWhatsapp;
                     state.socialLinks = nextSocialLinks;
                     state.serverDeliveryCharges = nextDeliveryCharges;
 
                     saveLocalProducts(state.products);
                     try {
+                      localStorage.setItem(STORAGE_KEYS.HIDDEN_CATEGORIES, JSON.stringify(state.hiddenCategories));
                       localStorage.setItem(STORAGE_KEYS.NOTICES, JSON.stringify(nextNotices));
                       localStorage.setItem(STORAGE_KEYS.WHATSAPP, state.whatsappNumber);
                       localStorage.setItem(STORAGE_KEYS.SOCIAL_LINKS, JSON.stringify(state.socialLinks));
@@ -1876,6 +1921,7 @@
               }
             }
 
+            state.hiddenCategories = loadLocalHiddenCategories();
             state.products = loadLocalProducts();
             renderOrderPage();
             state.hasInitialRender = true;
@@ -1908,6 +1954,7 @@
               updateOrderCheckoutSummaryTotals();
             } else if (
               e.key === STORAGE_KEYS.PRODUCTS ||
+              e.key === STORAGE_KEYS.HIDDEN_CATEGORIES ||
               e.key === STORAGE_KEYS.BAG ||
               e.key === STORAGE_KEYS.WHATSAPP ||
               e.key === STORAGE_KEYS.SOCIAL_LINKS ||

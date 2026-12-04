@@ -17,11 +17,17 @@ async function getVercelApp(): Promise<express.Express> {
     if (search) {
       const params = new URLSearchParams(search);
       const rewrittenPath = params.get('__vercel_path');
+      const rewrittenPayPath = params.get('__vercel_pay_path');
       if (rewrittenPath !== null) {
         params.delete('__vercel_path');
         const cleanSubpath = rewrittenPath.replace(/^\/+/, '');
         const remainingQuery = params.toString();
         req.url = `/api/${cleanSubpath}${remainingQuery ? `?${remainingQuery}` : ''}`;
+      } else if (rewrittenPayPath !== null) {
+        params.delete('__vercel_pay_path');
+        const cleanPayPath = rewrittenPayPath.replace(/^\/+/, '');
+        const remainingQuery = params.toString();
+        req.url = `/${cleanPayPath}${remainingQuery ? `?${remainingQuery}` : ''}`;
       }
     } else if (pathname === '/api/index') {
       req.url = '/api';

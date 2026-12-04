@@ -473,6 +473,7 @@
 
         const STORAGE_KEYS = {
           PRODUCTS: 'ananta_couture_products_v3',
+          HIDDEN_CATEGORIES: 'ananta_couture_hidden_categories_v1',
           NOTICES: 'ananta_couture_notices_v1',
           BAG: 'ananta_couture_bag_v1',
           PENDING_CHECKOUT: 'ananta_couture_pending_checkout_v1',
@@ -690,6 +691,7 @@
 
         const state = {
           products: [],
+          hiddenCategories: [],
           bag: [],
           productId: '',
           productSku: '',
@@ -938,6 +940,7 @@
             size_prices,
             stock_quantity,
             out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
+            hidden: Boolean(raw.hidden),
             image_url: String(raw.image_url || '').trim(),
             description: String(raw.description || '').trim(),
           };
@@ -1027,6 +1030,29 @@
           const initial = INITIAL_MOCK_PRODUCTS.map(normalizeProduct);
           saveLocalProducts(initial);
           return initial;
+        }
+
+        function loadLocalHiddenCategories() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.HIDDEN_CATEGORIES);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) {
+                return [...new Set(parsed.map((v) => String(v || '').trim()).filter(Boolean))];
+              }
+            }
+          } catch (_) {}
+          return [];
+        }
+
+        function isCategoryHidden(type, categoryName) {
+          const key = `${type}::${String(categoryName || '').trim()}`;
+          return Array.isArray(state.hiddenCategories) && state.hiddenCategories.includes(key);
+        }
+
+        function isProductHiddenOnStorefront(product) {
+          if (!product) return true;
+          return Boolean(product.hidden) || isCategoryHidden(product.category, product.subcategory);
         }
 
         function loadLocalNotices() {
@@ -1178,7 +1204,7 @@
           const merged = [];
           state.bag.forEach((entry) => {
             const prod = state.products.find((p) => p.id === entry.productId);
-            if (!prod || prod.out_of_stock) return;
+            if (!prod || prod.out_of_stock || isProductHiddenOnStorefront(prod)) return;
             const normSize = prod.category === 'saree' ? 'Standard' : entry.size;
             const pricing = getPricingInfo(prod, normSize);
             if (pricing.finalPrice <= 0) return;
@@ -1313,11 +1339,12 @@
         function findActiveProduct() {
           if (state.productId) {
             const byId = state.products.find((p) => p.id === state.productId);
-            if (byId) return byId;
+            if (byId && !isProductHiddenOnStorefront(byId)) return byId;
+            return null;
           }
           if (state.productSku) {
             const bySku = state.products.find((p) => p.sku.toUpperCase() === state.productSku.toUpperCase());
-            if (bySku) return bySku;
+            if (bySku && !isProductHiddenOnStorefront(bySku)) return bySku;
           }
           return null;
         }
@@ -1338,14 +1365,14 @@
           ].join(' ');
 
           const mediaBox = document.createElement('div');
-          mediaBox.className = 'relative aspect-[4/3] w-full bg-sand overflow-hidden border-b border-stonewarm/70';
+          mediaBox.className = 'relative aspect-[4/3] w-full bg-[#FAF7F2] overflow-hidden border-b border-stonewarm/70 flex items-center justify-center';
           if (product.image_url) {
             const img = document.createElement('img');
             img.src = product.image_url;
             img.alt = `${product.title} — ${product.fabric}`;
             img.setAttribute('referrerpolicy', 'no-referrer');
             img.loading = 'lazy';
-            img.className = 'w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300';
+            img.className = 'w-full h-full object-contain object-center group-hover:scale-[1.02] transition-transform duration-300';
             img.addEventListener('error', () => {
               img.remove();
               mediaBox.appendChild(createFallbackCardVisual(product.title, product.fabric, product.category));
@@ -1447,19 +1474,21 @@
           mediaCol.className = 'lg:col-span-6 lg:sticky lg:top-24';
 
           const mediaFrame = document.createElement('div');
-          mediaFrame.className = 'relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-sand border border-stonewarm shadow-sm';
+          mediaFrame.className = 'relative w-full min-h-[260px] max-h-[75vh] flex items-center justify-center rounded-2xl overflow-hidden bg-[#FAF7F2] border border-stonewarm shadow-sm';
           if (product.image_url) {
             const img = document.createElement('img');
             img.src = product.image_url;
             img.alt = `${product.title} — ${product.fabric}`;
             img.setAttribute('referrerpolicy', 'no-referrer');
-            img.className = 'w-full h-full object-cover object-center';
+            img.className = 'w-full h-auto max-h-[75vh] object-contain object-center mx-auto';
             img.addEventListener('error', () => {
               img.remove();
+              mediaFrame.classList.add('aspect-[4/3]');
               mediaFrame.appendChild(createFallbackCardVisual(product.title, product.fabric, product.category));
             });
             mediaFrame.appendChild(img);
           } else {
+            mediaFrame.classList.add('aspect-[4/3]');
             mediaFrame.appendChild(createFallbackCardVisual(product.title, product.fabric, product.category));
           }
 
@@ -1723,7 +1752,7 @@
           // Render Related Pieces
           if (els.relatedProductsSection && els.relatedProductsGrid) {
             const related = state.products
-              .filter((p) => p.id !== product.id && p.category === product.category && p.subcategory === product.subcategory)
+              .filter((p) => p.id !== product.id && p.category === product.category && p.subcategory === product.subcategory && !isProductHiddenOnStorefront(p))
               .slice(0, 4);
             if (related.length > 0) {
               els.relatedProductsSection.classList.remove('hidden');
@@ -1776,7 +1805,7 @@
               const img = document.createElement('img');
               img.src = prod.image_url;
               img.alt = prod.title;
-              img.className = 'w-full h-full object-cover';
+              img.className = 'w-full h-full object-contain object-center';
               img.onerror = () => {
                 img.remove();
                 thumbWrap.innerHTML = `<i class="fa-solid ${prod.category === 'saree' ? 'fa-rug' : 'fa-vest-patches'} text-[#431067]"></i>`;
@@ -1896,6 +1925,7 @@
         function hydrateImmediateFromLocal() {
           if (state.hasInitialRender) return;
           refreshWhatsappFromStorage();
+          state.hiddenCategories = loadLocalHiddenCategories();
           state.products = loadLocalProducts();
           renderCatalogAndBag();
         }
@@ -1920,6 +1950,11 @@
                     state.lastKnownStoreVersion = boot.version;
                   }
                   const nextProducts = Array.isArray(boot.products) ? boot.products.map(normalizeProduct) : [];
+                  const nextHiddenCategories = Array.isArray(boot.hiddenCategories)
+                    ? boot.hiddenCategories
+                    : boot.settings && Array.isArray(boot.settings.hiddenCategories)
+                      ? boot.settings.hiddenCategories
+                      : [];
                   const nextNotices =
                     Array.isArray(boot.notices) && boot.notices.length > 0 ? boot.notices : loadLocalNotices();
                   const nextWhatsapp =
@@ -1933,6 +1968,7 @@
 
                   const sig = JSON.stringify({
                     products: nextProducts,
+                    hiddenCategories: nextHiddenCategories,
                     notices: nextNotices,
                     whatsapp: nextWhatsapp,
                     socialLinks: nextSocialLinks,
@@ -1941,11 +1977,13 @@
                   if (sig !== state.lastBootstrapSignature || !state.hasInitialRender) {
                     state.lastBootstrapSignature = sig;
                     state.products = nextProducts;
+                    state.hiddenCategories = nextHiddenCategories;
                     state.whatsappNumber = nextWhatsapp;
                     state.socialLinks = nextSocialLinks;
 
                     saveLocalProducts(state.products);
                     try {
+                      localStorage.setItem(STORAGE_KEYS.HIDDEN_CATEGORIES, JSON.stringify(state.hiddenCategories));
                       localStorage.setItem(STORAGE_KEYS.NOTICES, JSON.stringify(nextNotices));
                       localStorage.setItem(STORAGE_KEYS.WHATSAPP, state.whatsappNumber);
                       localStorage.setItem(STORAGE_KEYS.SOCIAL_LINKS, JSON.stringify(state.socialLinks));
@@ -1982,6 +2020,7 @@
               }
             }
 
+            state.hiddenCategories = loadLocalHiddenCategories();
             state.products = loadLocalProducts();
             renderCatalogAndBag();
           })().finally(() => {
@@ -2032,6 +2071,7 @@
               renderNoticeBoard();
             } else if (
               e.key === STORAGE_KEYS.PRODUCTS ||
+              e.key === STORAGE_KEYS.HIDDEN_CATEGORIES ||
               e.key === STORAGE_KEYS.WHATSAPP ||
               e.key === STORAGE_KEYS.SOCIAL_LINKS ||
               e.key === STORAGE_KEYS.SB_URL ||

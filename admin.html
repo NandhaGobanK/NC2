@@ -222,6 +222,34 @@
           </button>
         </div>
       </div>
+      <div class="border-t border-[#5D1B8C]/80 bg-[#360B56]">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-medium text-ivory/80 inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-bell-concierge text-gold-soft text-[11px]" aria-hidden="true"></i>
+            <span>Live Order &amp; Stock Alerts</span>
+          </span>
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              id="header-alert-sound-btn"
+              type="button"
+              title="Toggle order &amp; alert notification sound"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#561883] hover:bg-[#67219A] border border-white/20 text-[11px] sm:text-xs font-medium text-ivory transition-colors shrink-0"
+            >
+              <i id="header-alert-sound-icon" class="fa-solid fa-volume-high text-gold-soft text-[11px]" aria-hidden="true"></i>
+              <span id="header-alert-sound-label">Sound On</span>
+            </button>
+            <button
+              id="header-desktop-alert-btn"
+              type="button"
+              title="Browser floating alert status"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#561883] hover:bg-[#67219A] border border-white/20 text-[11px] sm:text-xs font-medium text-ivory transition-colors shrink-0"
+            >
+              <i class="fa-solid fa-bell text-gold-soft text-[11px]" aria-hidden="true"></i>
+              <span id="header-desktop-alert-label">Enable Popups</span>
+            </button>
+          </div>
+        </div>
+      </div>
     </header>
 
     <main id="admin-main" class="hidden flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8 overflow-x-hidden">
@@ -541,8 +569,8 @@
                 <span>All Categories</span>
               </button>
 
-              <div class="relative w-14 h-14 sm:w-16 sm:h-14 rounded-lg bg-sand border border-stonewarm overflow-hidden shrink-0">
-                <img id="opened-cat-cover-img" src="" alt="Category cover" class="w-full h-full object-cover" />
+              <div class="relative w-14 h-14 sm:w-16 sm:h-14 rounded-lg bg-[#FAF7F2] border border-stonewarm overflow-hidden shrink-0">
+                <img id="opened-cat-cover-img" src="" alt="Category cover" class="w-full h-full object-contain object-center" />
               </div>
 
               <div class="min-w-0 self-center">
@@ -553,6 +581,13 @@
                   >
                     Saree
                   </span>
+                  <span
+                    id="opened-cat-hidden-badge"
+                    class="hidden inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-stone-800 text-white rounded shrink-0 whitespace-nowrap"
+                  >
+                    <i class="fa-solid fa-eye-slash text-[9px]" aria-hidden="true"></i>
+                    <span>Hidden from Customers</span>
+                  </span>
                   <span id="opened-cat-stats" class="text-xs text-stone-600 tabular-nums">0 products · 0 units</span>
                 </div>
                 <h3 id="opened-cat-title" class="font-display text-lg sm:text-2xl font-semibold text-stone-900 mt-0.5 leading-snug break-words sm:truncate">
@@ -562,6 +597,15 @@
             </div>
 
             <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 w-full lg:w-auto shrink-0">
+              <button
+                id="toggle-opened-cat-hidden-btn"
+                type="button"
+                class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-stone-700 bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                <i class="fa-regular fa-eye-slash text-[11px]" aria-hidden="true"></i>
+                <span>Hide Category</span>
+              </button>
+
               <label
                 for="opened-cat-image-file"
                 class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg cursor-pointer transition-colors whitespace-nowrap shrink-0"
@@ -919,10 +963,12 @@
                 id="flat-inv-stock-filter"
                 class="w-full px-3 py-1.5 text-xs bg-white border border-stonewarm rounded-lg text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
               >
-                <option value="ALL">All Stock Status</option>
+                <option value="ALL">All Stock &amp; Visibility</option>
                 <option value="in_stock">In Stock (&gt; 0)</option>
                 <option value="low_stock">Low Stock (1–3)</option>
                 <option value="out_of_stock">Out of Stock</option>
+                <option value="visible">Visible on Storefront</option>
+                <option value="hidden">Hidden from Storefront</option>
               </select>
             </div>
 
@@ -1706,14 +1752,6 @@
             </button>
             <button
               type="button"
-              data-settings-filter="whatsapp-settings"
-              class="settings-section-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors"
-            >
-              <i class="fa-brands fa-whatsapp text-[11px]" aria-hidden="true"></i>
-              <span>WhatsApp Store Number</span>
-            </button>
-            <button
-              type="button"
               data-settings-filter="supabase-settings"
               class="settings-section-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors"
             >
@@ -1779,44 +1817,9 @@
           </div>
         </div>
 
-        <!-- Store Settings: WhatsApp, Payment/UPI, Supabase & Notice Board Announcements -->
+        <!-- Store Settings: Supabase, Social Media, Payment/UPI & Notice Board Announcements -->
         <section id="settings" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div id="whatsapp-settings" data-settings-card="whatsapp-settings" class="scroll-mt-20 bg-white border border-stonewarm rounded-xl p-5 shadow-sm flex flex-col justify-between space-y-4">
-            <div>
-              <div class="flex items-center justify-between mb-1.5">
-                <label for="admin-whatsapp-input" class="text-sm font-semibold text-stone-900">
-                  WhatsApp Store Number
-                </label>
-                <span class="text-xs text-stone-500">Synced with storefront</span>
-              </div>
-              <p class="text-xs text-stone-500 mb-2.5">
-                Include country code without + or spaces (e.g. <span class="font-mono text-stone-700">919876543210</span>).
-              </p>
-              <div class="flex items-center gap-2">
-                <div class="relative flex-1">
-                  <i class="fa-brands fa-whatsapp absolute left-3 top-1/2 -translate-y-1/2 text-emerald-700" aria-hidden="true"></i>
-                  <input
-                    id="admin-whatsapp-input"
-                    type="tel"
-                    placeholder="919876543210"
-                    class="w-full pl-9 pr-3 py-2 text-sm tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                  />
-                </div>
-                <button
-                  id="save-whatsapp-btn"
-                  type="button"
-                  class="px-4 py-2 text-sm font-medium text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors whitespace-nowrap shrink-0"
-                >
-                  Save Number
-                </button>
-              </div>
-            </div>
-            <p class="text-[11px] text-stone-500 pt-2 border-t border-stonewarm/70">
-              Used for storefront contact links and customer order communication.
-            </p>
-          </div>
-
-          <div id="supabase-settings" data-settings-card="supabase-settings" class="scroll-mt-20 bg-white border border-stonewarm rounded-xl p-5 shadow-sm space-y-3">
+          <div id="supabase-settings" data-settings-card="supabase-settings" class="scroll-mt-20 lg:col-span-2 bg-white border border-stonewarm rounded-xl p-5 shadow-sm space-y-3">
             <div class="flex items-center justify-between gap-2">
               <span class="text-sm font-semibold text-stone-900">Supabase Database Sync</span>
               <span id="db-mode-label" class="text-xs font-medium text-stone-600">Checking Server…</span>
@@ -2218,6 +2221,24 @@
                 </div>
 
                 <div>
+                  <label for="admin-pay-alias-input" class="block text-xs font-semibold text-stone-800 mb-1">
+                    Short Payment URL Alias (No Raw UPI Parameters in Link)
+                  </label>
+                  <div class="relative flex items-center">
+                    <span class="px-3 py-2 text-xs font-mono text-stone-500 bg-sand border border-r-0 border-stonewarm rounded-l-lg select-none">/</span>
+                    <input
+                      id="admin-pay-alias-input"
+                      type="text"
+                      placeholder="pay/neydhalclothing.in"
+                      class="w-full px-3 py-2 text-sm font-mono bg-ivory border border-stonewarm rounded-r-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    />
+                  </div>
+                  <p class="mt-1 text-[11px] text-stone-500">
+                    Replaces long <span class="font-mono">upi://pay?pa=…</span> URLs with a short branded path (e.g. <span class="font-mono text-[#431067]">pay/neydhalclothing.in</span>). Opens customer UPI apps directly and auto-closes once Paid or Cancelled.
+                  </p>
+                </div>
+
+                <div>
                   <label for="admin-upi-details-input" class="block text-xs font-semibold text-stone-800 mb-1">
                     UPI &amp; Payment Details (Optional Instructions / Alternate Numbers)
                   </label>
@@ -2244,10 +2265,10 @@
                 </div>
               </div>
 
-              <!-- Live UPI Payment Preview -->
+              <!-- Live Short Payment Link & UPI Preview -->
               <div class="bg-ivory/90 border border-stonewarm rounded-xl p-4 flex flex-col justify-center items-center text-center space-y-3">
                 <span class="block text-xs font-semibold uppercase tracking-wider text-[#431067]">
-                  Active UPI Link Preview
+                  Active Short Payment Link Preview
                 </span>
                 <div class="w-12 h-12 rounded-full bg-white border border-stonewarm shadow-sm flex items-center justify-center p-1.5">
                   <img
@@ -2259,11 +2280,13 @@
                 <div class="text-xs space-y-1 w-full">
                   <p class="text-[11px] text-stone-500">Payee Name</p>
                   <p id="payment-preview-payee" class="font-semibold text-sm text-stone-900 truncate">Neydhal Clothing</p>
-                  <p class="text-[11px] text-stone-500 pt-1">UPI ID (VPA)</p>
+                  <p class="text-[11px] text-stone-500 pt-1">UPI ID (Shown in Message Text)</p>
                   <p id="payment-preview-upi" class="font-mono text-xs font-semibold text-[#431067] bg-white border border-stonewarm rounded-md px-2.5 py-1.5 truncate">neydhalclothing@upi</p>
+                  <p class="text-[11px] text-stone-500 pt-1">Customer Link Format</p>
+                  <p id="payment-preview-short-url" class="font-mono text-[11px] font-semibold text-[#431067] bg-white border border-stonewarm rounded-md px-2.5 py-1.5 break-all">/pay/neydhalclothing.in/7K9M4P2X</p>
                 </div>
                 <p class="text-[11px] text-stone-500 leading-relaxed">
-                  Direct <span class="font-mono text-[#431067]">upi://pay</span> links are shared automatically in WhatsApp payment requests.
+                  Launches the customer&rsquo;s UPI app directly with full order details while keeping UPI parameters hidden from the URL and auto-closing on Paid or Cancelled.
                 </p>
               </div>
             </div>
@@ -2642,6 +2665,62 @@
             </div>
           </div>
 
+          <!-- Browser Floating Popups & Sound Controls -->
+          <div class="bg-ivory border border-stonewarm rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-semibold text-stone-900 inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-desktop text-[#431067]" aria-hidden="true"></i>
+                  <span>Background Desktop &amp; Sound Alerts</span>
+                </span>
+                <span
+                  id="notif-desktop-status-badge"
+                  class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full border bg-amber-50 text-amber-800 border-amber-200"
+                >
+                  Permission Needed
+                </span>
+              </div>
+              <p id="notif-desktop-status-text" class="text-xs text-stone-600">
+                Allow browser notifications so new orders and stock alerts pop up over other apps with a chime even when this window is minimized.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                id="notif-enable-desktop-btn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#431067] hover:bg-[#561883] rounded-lg shadow-sm transition-colors"
+              >
+                <i class="fa-solid fa-bell text-[11px]" aria-hidden="true"></i>
+                <span>Enable Browser Popups</span>
+              </button>
+              <button
+                id="notif-sound-toggle-btn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand border border-[#431067]/25 rounded-lg transition-colors"
+              >
+                <i class="fa-solid fa-volume-high text-[11px]" aria-hidden="true"></i>
+                <span>Sound: On</span>
+              </button>
+              <button
+                id="notif-test-alert-btn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-stone-700 bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors"
+              >
+                <i class="fa-solid fa-play text-[10px]" aria-hidden="true"></i>
+                <span>Test Alert</span>
+              </button>
+              <button
+                id="notif-test-delayed-btn"
+                type="button"
+                title="Click and minimize browser to test background floating alert after 5 seconds"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-stone-700 bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors"
+              >
+                <i class="fa-regular fa-clock text-[11px]" aria-hidden="true"></i>
+                <span>Test in 5s</span>
+              </button>
+            </div>
+          </div>
+
           <!-- Summary Counters -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="bg-ivory border border-stonewarm rounded-xl p-4">
@@ -2727,14 +2806,15 @@
 
     <footer id="admin-footer" class="hidden border-t border-[#5D1B8C] bg-[#431067] text-ivory mt-10">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-        <span class="font-display text-base font-semibold text-white">Neydhal Clothing · Inventory Admin</span>
+        <span class="inline-flex items-center gap-2.5 font-display text-base font-semibold text-white">
+          <img
+            src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
+            alt="Neydhal Clothing logo"
+            class="w-7 h-7 rounded-full bg-white p-0.5 object-contain shrink-0 shadow-sm"
+          />
+          <span>Neydhal Clothing · Inventory Admin</span>
+        </span>
         <div class="flex flex-wrap items-center justify-center gap-4">
-          <a href="index.html" class="text-gold-soft hover:text-white underline underline-offset-4 transition-colors">
-            Category Home
-          </a>
-          <a href="collection.html" class="text-gold-soft hover:text-white underline underline-offset-4 transition-colors">
-            Collection Page
-          </a>
           <button
             type="button"
             aria-label="Scroll back to top"
@@ -3472,10 +3552,16 @@
               </label>
             </div>
 
-            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-stonewarm bg-ivory text-xs font-semibold text-stone-800 cursor-pointer select-none">
-              <input id="edit-product-oos" type="checkbox" class="accent-[#431067] w-4 h-4" />
-              <span>Mark as Out of Stock</span>
-            </label>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-stonewarm bg-ivory text-xs font-semibold text-stone-800 cursor-pointer select-none">
+                <input id="edit-product-oos" type="checkbox" class="accent-[#431067] w-4 h-4" />
+                <span>Mark as Out of Stock</span>
+              </label>
+              <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-stonewarm bg-ivory text-xs font-semibold text-stone-800 cursor-pointer select-none">
+                <input id="edit-product-hidden" type="checkbox" class="accent-[#431067] w-4 h-4" />
+                <span>Hide from Storefront</span>
+              </label>
+            </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -3718,6 +3804,13 @@
       </div>
     </div>
 
+    <!-- Floating Live Admin Alert Cards -->
+    <div
+      id="admin-floating-alerts"
+      aria-live="assertive"
+      class="pointer-events-none fixed top-28 right-3 sm:right-5 z-50 w-[calc(100vw-1.5rem)] sm:w-96 flex flex-col gap-2.5"
+    ></div>
+
     <!-- Toast Notification -->
     <div
       id="toast-banner"
@@ -3741,6 +3834,7 @@
           PRODUCTS: 'ananta_couture_products_v3',
           CATEGORIES: 'ananta_couture_categories_v1',
           CATEGORY_IMAGES: 'ananta_couture_category_images_v1',
+          HIDDEN_CATEGORIES: 'ananta_couture_hidden_categories_v1',
           NOTICES: 'ananta_couture_notices_v1',
           WHATSAPP: 'ananta_couture_whatsapp_v1',
           SOCIAL_LINKS: 'ananta_couture_social_links_v1',
@@ -3748,11 +3842,13 @@
           UPI_ID: 'ananta_couture_upi_v1',
           PAYEE_NAME: 'ananta_couture_payee_v1',
           UPI_DETAILS: 'ananta_couture_upi_details_v1',
+          PAYMENT_LINK_ALIAS: 'ananta_couture_payment_alias_v1',
           COURIERS: 'ananta_couture_couriers_v1',
           DELIVERY_CHARGES: 'ananta_couture_delivery_charges_v1',
           ORDER_DELETE_LOCK: 'ananta_couture_order_delete_lock_v1',
           ADMIN_NOTIFICATIONS: 'ananta_couture_admin_notifications_v1',
           SEEN_ORDERS: 'ananta_couture_seen_orders_v1',
+          ALERT_SOUND: 'ananta_couture_admin_alert_sound_v1',
           SB_URL: 'ananta_couture_sb_url_v1',
           SB_KEY: 'ananta_couture_sb_key_v1',
         };
@@ -3763,6 +3859,7 @@
         const DEFAULT_PAYEE_NAME = 'Neydhal Clothing';
         const DEFAULT_UPI_ID = 'neydhalclothing@upi';
         const DEFAULT_UPI_DETAILS = '';
+        const DEFAULT_PAYMENT_LINK_ALIAS = 'pay/neydhalclothing.in';
         const DEFAULT_DELIVERY_CHARGE = 0;
         const INDIA_STATES_AND_UTS = [
           { name: 'Andhra Pradesh', type: 'State' },
@@ -4016,6 +4113,7 @@
           orderSearch: '',
           categories: { saree: [...DEFAULT_CATEGORIES.saree], blouse: [...DEFAULT_CATEGORIES.blouse] },
           categoryImages: {},
+          hiddenCategories: [],
           openedCategory: null, // { type: 'saree' | 'blouse', name: string }
           isCatAddFormOpen: false,
           notices: [...DEFAULT_NOTICES],
@@ -4036,6 +4134,7 @@
           payeeName: DEFAULT_PAYEE_NAME,
           upiId: DEFAULT_UPI_ID,
           upiDetails: DEFAULT_UPI_DETAILS,
+          paymentLinkAlias: DEFAULT_PAYMENT_LINK_ALIAS,
           couriers: [],
           deliveryCharges: { defaultPrice: DEFAULT_DELIVERY_CHARGE, statePrices: {} },
           deliveryStateFilter: 'ALL',
@@ -4060,6 +4159,16 @@
           editOosManualTouched: false,
           notifications: [],
           notificationFilter: 'ALL',
+          alertsArmed: false,
+          alertSoundEnabled: true,
+          alertedKeys: new Set(),
+          prevStockSnapshot: new Map(),
+          alertSwReg: null,
+          alertAudioCtx: null,
+          lastAlertSoundAt: 0,
+          tabFlashTimer: null,
+          pendingTabAlerts: 0,
+          originalDocTitle: document.title || 'Neydhal Clothing · Admin Inventory',
           supabaseClient: null,
           isSupabaseActive: false,
           isServerSupabase: false,
@@ -4079,6 +4188,11 @@
           adminHeader: document.getElementById('admin-header'),
           adminMain: document.getElementById('admin-main'),
           adminFooter: document.getElementById('admin-footer'),
+          headerAlertSoundBtn: document.getElementById('header-alert-sound-btn'),
+          headerAlertSoundIcon: document.getElementById('header-alert-sound-icon'),
+          headerAlertSoundLabel: document.getElementById('header-alert-sound-label'),
+          headerDesktopAlertBtn: document.getElementById('header-desktop-alert-btn'),
+          headerDesktopAlertLabel: document.getElementById('header-desktop-alert-label'),
           headerAdminUsername: document.getElementById('header-admin-username'),
           adminLogoutBtn: document.getElementById('admin-logout-btn'),
           gateTitle: document.getElementById('gate-auth-title'),
@@ -4130,6 +4244,13 @@
           notifFilterBtns: document.querySelectorAll('.notif-filter-btn'),
           notifMarkAllReadBtn: document.getElementById('notif-mark-all-read-btn'),
           notifClearReadBtn: document.getElementById('notif-clear-read-btn'),
+          notifDesktopStatusBadge: document.getElementById('notif-desktop-status-badge'),
+          notifDesktopStatusText: document.getElementById('notif-desktop-status-text'),
+          notifEnableDesktopBtn: document.getElementById('notif-enable-desktop-btn'),
+          notifSoundToggleBtn: document.getElementById('notif-sound-toggle-btn'),
+          notifTestAlertBtn: document.getElementById('notif-test-alert-btn'),
+          notifTestDelayedBtn: document.getElementById('notif-test-delayed-btn'),
+          adminFloatingAlerts: document.getElementById('admin-floating-alerts'),
           notificationsTasksSection: document.getElementById('notifications-tasks-section'),
           notificationsTasksList: document.getElementById('notifications-tasks-list'),
           notificationsFeedSection: document.getElementById('notifications-feed-section'),
@@ -4152,8 +4273,6 @@
           kpiSplit: document.getElementById('kpi-split'),
           kpiDiscounts: document.getElementById('kpi-discounts'),
           kpiUnits: document.getElementById('kpi-units'),
-          adminWhatsappInput: document.getElementById('admin-whatsapp-input'),
-          saveWhatsappBtn: document.getElementById('save-whatsapp-btn'),
           socialMediaForm: document.getElementById('social-media-form'),
           socialFacebookInput: document.getElementById('social-facebook-input'),
           socialInstagramInput: document.getElementById('social-instagram-input'),
@@ -4163,9 +4282,11 @@
           socialPreviewIcons: document.getElementById('social-preview-icons'),
           adminPayeeInput: document.getElementById('admin-payee-input'),
           adminUpiInput: document.getElementById('admin-upi-input'),
+          adminPayAliasInput: document.getElementById('admin-pay-alias-input'),
           adminUpiDetailsInput: document.getElementById('admin-upi-details-input'),
           paymentPreviewPayee: document.getElementById('payment-preview-payee'),
           paymentPreviewUpi: document.getElementById('payment-preview-upi'),
+          paymentPreviewShortUrl: document.getElementById('payment-preview-short-url'),
           savePaymentBtn: document.getElementById('save-payment-btn'),
           toggleAddCourierBtn: document.getElementById('toggle-add-courier-btn'),
           courierListContainer: document.getElementById('courier-list-container'),
@@ -4307,8 +4428,10 @@
           closeOpenedCategoryBtn: document.getElementById('close-opened-category-btn'),
           openedCatCoverImg: document.getElementById('opened-cat-cover-img'),
           openedCatTypeBadge: document.getElementById('opened-cat-type-badge'),
+          openedCatHiddenBadge: document.getElementById('opened-cat-hidden-badge'),
           openedCatStats: document.getElementById('opened-cat-stats'),
           openedCatTitle: document.getElementById('opened-cat-title'),
+          toggleOpenedCatHiddenBtn: document.getElementById('toggle-opened-cat-hidden-btn'),
           openedCatImageFile: document.getElementById('opened-cat-image-file'),
           toggleCatAddProductBtn: document.getElementById('toggle-cat-add-product-btn'),
           cancelCatAddProductBtn: document.getElementById('cancel-cat-add-product-btn'),
@@ -4384,6 +4507,7 @@
           editProductSkuBadge: document.getElementById('edit-product-sku-badge'),
           editCategoryRadios: document.querySelectorAll('input[name="edit-category"]'),
           editProductOos: document.getElementById('edit-product-oos'),
+          editProductHidden: document.getElementById('edit-product-hidden'),
           editProductTitle: document.getElementById('edit-product-title'),
           editProductSku: document.getElementById('edit-product-sku'),
           editProductSubcategory: document.getElementById('edit-product-subcategory'),
@@ -4580,6 +4704,7 @@
             size_prices,
             stock_quantity,
             out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
+            hidden: Boolean(raw.hidden),
             image_url: String(raw.image_url || '').trim(),
             description: String(raw.description || '').trim(),
           };
@@ -4710,6 +4835,72 @@
           return {};
         }
 
+        function saveLocalHiddenCategories(list) {
+          try {
+            const clean = Array.isArray(list)
+              ? [...new Set(list.map((v) => String(v || '').trim()).filter(Boolean))]
+              : [];
+            localStorage.setItem(STORAGE_KEYS.HIDDEN_CATEGORIES, JSON.stringify(clean));
+          } catch (_) {}
+        }
+
+        function loadLocalHiddenCategories() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.HIDDEN_CATEGORIES);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) {
+                return [...new Set(parsed.map((v) => String(v || '').trim()).filter(Boolean))];
+              }
+            }
+          } catch (_) {}
+          return [];
+        }
+
+        function isCategoryHidden(type, categoryName) {
+          const key = getCategoryImageKey(type, categoryName);
+          return Array.isArray(state.hiddenCategories) && state.hiddenCategories.includes(key);
+        }
+
+        async function toggleCategoryHidden(type, categoryName) {
+          const cleanName = String(categoryName || '').trim();
+          if (!cleanName) return;
+          const key = getCategoryImageKey(type, cleanName);
+          const currentlyHidden = isCategoryHidden(type, cleanName);
+          const nextHidden = !currentlyHidden;
+
+          if (nextHidden) {
+            state.hiddenCategories = [...new Set([...(state.hiddenCategories || []), key])];
+          } else {
+            state.hiddenCategories = (state.hiddenCategories || []).filter((k) => k !== key);
+          }
+          saveLocalHiddenCategories(state.hiddenCategories);
+          notifyCustomerStorefront();
+          renderAdminUI();
+          showToast(
+            nextHidden
+              ? `Hidden "${cleanName}" category card from customer storefront`
+              : `Category "${cleanName}" is now visible on customer storefront`
+          );
+
+          if (state.isServerSupabase) {
+            try {
+              const resp = await adminApiRequest('/api/admin/categories/visibility', {
+                method: 'PUT',
+                body: { type, name: cleanName, hidden: nextHidden },
+              });
+              if (resp && Array.isArray(resp.hiddenCategories)) {
+                state.hiddenCategories = resp.hiddenCategories;
+                saveLocalHiddenCategories(state.hiddenCategories);
+                renderAdminUI();
+              }
+            } catch (err) {
+              console.warn('Category visibility sync failed:', err);
+              showToast(err.message || 'Updated locally (Supabase sync failed)');
+            }
+          }
+        }
+
         function resolveCategoryCoverImage(type, catName) {
           const customImg = state.categoryImages[getCategoryImageKey(type, catName)];
           if (customImg) return customImg;
@@ -4719,7 +4910,7 @@
           return createTextileSvgUri('#431067', '#E3C17D', '#F3D8A4', String(catName || '').toUpperCase());
         }
 
-        function readAndCompressImageFile(file, maxDim = 720, quality = 0.82, options = {}) {
+        function readAndCompressImageFile(file, maxDim = 1200, quality = 0.85, options = {}) {
           const bgColor = options.bgColor || '#FAF7FC';
           const mimeType = options.mimeType || 'image/jpeg';
           return new Promise((resolve, reject) => {
@@ -4759,7 +4950,7 @@
           if (!previewEl) return;
           const clean = String(src || '').trim();
           if (clean) {
-            previewEl.innerHTML = `<img src="${escapeHtml(clean)}" alt="Preview" class="w-full h-full object-cover" />`;
+            previewEl.innerHTML = `<img src="${escapeHtml(clean)}" alt="Preview" class="w-full h-full object-contain object-center" />`;
           } else {
             previewEl.innerHTML = '<i class="fa-regular fa-image text-sm" aria-hidden="true"></i>';
           }
@@ -4860,6 +5051,10 @@
           if (state.categoryImages[imgKey]) {
             delete state.categoryImages[imgKey];
             saveLocalCategoryImages(state.categoryImages);
+          }
+          if (Array.isArray(state.hiddenCategories) && state.hiddenCategories.includes(imgKey)) {
+            state.hiddenCategories = state.hiddenCategories.filter((k) => k !== imgKey);
+            saveLocalHiddenCategories(state.hiddenCategories);
           }
 
           if (
@@ -5031,9 +5226,6 @@
             const cardId = card.getAttribute('data-settings-card');
             const visible = target === 'ALL' || cardId === target;
             card.classList.toggle('hidden', !visible);
-            if (cardId === 'whatsapp-settings' || cardId === 'supabase-settings') {
-              card.classList.toggle('lg:col-span-2', target === cardId);
-            }
           });
 
           if (shouldScroll) {
@@ -5219,12 +5411,492 @@
           } catch (_) {}
         }
 
-        function pushAdminNotification(notif) {
+        function loadAlertSoundPreference() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.ALERT_SOUND);
+            state.alertSoundEnabled = raw !== 'off';
+          } catch (_) {
+            state.alertSoundEnabled = true;
+          }
+          renderAlertControlStates();
+        }
+
+        function setAlertSoundEnabled(enabled) {
+          state.alertSoundEnabled = Boolean(enabled);
+          try {
+            localStorage.setItem(STORAGE_KEYS.ALERT_SOUND, state.alertSoundEnabled ? 'on' : 'off');
+          } catch (_) {}
+          renderAlertControlStates();
+        }
+
+        function unlockAlertAudio() {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          if (!state.alertAudioCtx) {
+            try {
+              state.alertAudioCtx = new AudioCtx();
+            } catch (_) {
+              return null;
+            }
+          }
+          if (state.alertAudioCtx && state.alertAudioCtx.state === 'suspended') {
+            state.alertAudioCtx.resume().catch(() => {});
+          }
+          return state.alertAudioCtx;
+        }
+
+        function playAdminAlertSound(kind) {
+          if (!state.alertSoundEnabled) return;
+          const nowMs = Date.now();
+          if (nowMs - (state.lastAlertSoundAt || 0) < 750) return;
+          state.lastAlertSoundAt = nowMs;
+
+          const ctx = unlockAlertAudio();
+          if (!ctx) return;
+
+          const runChime = () => {
+            try {
+              const t0 = ctx.currentTime + 0.02;
+              const notes =
+                kind === 'restock'
+                  ? [
+                      { freq: 783.99, start: 0, dur: 0.16, peak: 0.22 },
+                      { freq: 659.25, start: 0.17, dur: 0.28, peak: 0.22 },
+                    ]
+                  : [
+                      { freq: 523.25, start: 0, dur: 0.14, peak: 0.22 },
+                      { freq: 659.25, start: 0.12, dur: 0.14, peak: 0.24 },
+                      { freq: 783.99, start: 0.24, dur: 0.16, peak: 0.25 },
+                      { freq: 1046.5, start: 0.38, dur: 0.42, peak: 0.28 },
+                    ];
+
+              notes.forEach((n) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(n.freq, t0 + n.start);
+                gain.gain.setValueAtTime(0.0001, t0 + n.start);
+                gain.gain.exponentialRampToValueAtTime(n.peak, t0 + n.start + 0.018);
+                gain.gain.exponentialRampToValueAtTime(0.0001, t0 + n.start + n.dur);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(t0 + n.start);
+                osc.stop(t0 + n.start + n.dur + 0.02);
+              });
+            } catch (_) {}
+          };
+
+          if (ctx.state === 'suspended') {
+            ctx.resume().then(runChime).catch(() => {});
+          } else {
+            runChime();
+          }
+        }
+
+        function registerAlertServiceWorker() {
+          if (!('serviceWorker' in navigator)) return;
+          navigator.serviceWorker
+            .register('/admin-alert-sw.js')
+            .then((reg) => {
+              state.alertSwReg = reg;
+            })
+            .catch(() => {});
+
+          if (!state.swAlertMsgBound) {
+            state.swAlertMsgBound = true;
+            navigator.serviceWorker.addEventListener('message', (event) => {
+              if (!event || !event.data || event.data.type !== 'ADMIN_NOTIFICATION_CLICK') return;
+              stopTabTitleFlash();
+              const payload = event.data.data || {};
+              if (payload.orderId || payload.productId) {
+                addressNotification(payload);
+              } else {
+                switchAdminTab('notifications');
+              }
+            });
+          }
+        }
+
+        function renderAlertControlStates() {
+          const soundOn = Boolean(state.alertSoundEnabled);
+          if (els.headerAlertSoundIcon) {
+            els.headerAlertSoundIcon.className = soundOn
+              ? 'fa-solid fa-volume-high text-gold-soft text-[11px]'
+              : 'fa-solid fa-volume-xmark text-stone-300 text-[11px]';
+          }
+          if (els.headerAlertSoundLabel) {
+            els.headerAlertSoundLabel.textContent = soundOn ? 'Sound On' : 'Muted';
+          }
+          if (els.notifSoundToggleBtn) {
+            els.notifSoundToggleBtn.innerHTML = soundOn
+              ? '<i class="fa-solid fa-volume-high text-[11px]" aria-hidden="true"></i><span>Sound: On</span>'
+              : '<i class="fa-solid fa-volume-xmark text-[11px] text-rose-600" aria-hidden="true"></i><span>Sound: Muted</span>';
+          }
+
+          const supported = 'Notification' in window;
+          const perm = supported ? Notification.permission : 'unsupported';
+
+          if (els.headerDesktopAlertBtn && els.headerDesktopAlertLabel) {
+            if (perm === 'granted') {
+              els.headerDesktopAlertLabel.textContent = 'Alerts Live';
+              els.headerDesktopAlertBtn.className =
+                'inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg bg-emerald-700/80 hover:bg-emerald-700 border border-emerald-300/40 text-[11px] sm:text-xs font-medium text-white transition-colors shrink-0';
+            } else if (perm === 'denied') {
+              els.headerDesktopAlertLabel.textContent = 'Popups Blocked';
+              els.headerDesktopAlertBtn.className =
+                'inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg bg-rose-800/80 hover:bg-rose-800 border border-rose-300/40 text-[11px] sm:text-xs font-medium text-white transition-colors shrink-0';
+            } else {
+              els.headerDesktopAlertLabel.textContent = 'Enable Popups';
+              els.headerDesktopAlertBtn.className =
+                'inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg bg-[#561883] hover:bg-[#67219A] border border-gold-soft/60 text-[11px] sm:text-xs font-medium text-gold-soft transition-colors shrink-0';
+            }
+          }
+
+          if (els.notifDesktopStatusBadge && els.notifDesktopStatusText && els.notifEnableDesktopBtn) {
+            if (!supported) {
+              els.notifDesktopStatusBadge.textContent = 'Browser Unsupported';
+              els.notifDesktopStatusBadge.className =
+                'px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full border bg-stone-100 text-stone-700 border-stone-300';
+              els.notifDesktopStatusText.textContent =
+                'This browser does not support OS desktop popups. In-page floating cards and alert chime remain active.';
+              els.notifEnableDesktopBtn.classList.add('hidden');
+            } else if (perm === 'granted') {
+              els.notifDesktopStatusBadge.textContent = 'Popups Active';
+              els.notifDesktopStatusBadge.className =
+                'px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full border bg-emerald-50 text-emerald-800 border-emerald-200';
+              els.notifDesktopStatusText.textContent =
+                'Browser notifications are active. New orders and stock alerts will float over your screen with sound even when the browser is minimized.';
+              els.notifEnableDesktopBtn.classList.add('hidden');
+            } else if (perm === 'denied') {
+              els.notifDesktopStatusBadge.textContent = 'Blocked in Browser';
+              els.notifDesktopStatusBadge.className =
+                'px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full border bg-rose-50 text-rose-800 border-rose-200';
+              els.notifDesktopStatusText.textContent =
+                'Browser notifications are currently blocked. Click the lock/site-settings icon in your browser address bar, set Notifications to Allow, and reload.';
+              els.notifEnableDesktopBtn.classList.remove('hidden');
+            } else {
+              els.notifDesktopStatusBadge.textContent = 'Permission Needed';
+              els.notifDesktopStatusBadge.className =
+                'px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full border bg-amber-50 text-amber-800 border-amber-200';
+              els.notifDesktopStatusText.textContent =
+                'Click "Enable Browser Popups" so new orders and stock alerts pop up outside your browser with sound even when minimized.';
+              els.notifEnableDesktopBtn.classList.remove('hidden');
+            }
+          }
+        }
+
+        async function requestDesktopAlertPermission() {
+          unlockAlertAudio();
+          if (!('Notification' in window)) {
+            showToast('This browser does not support OS notifications.');
+            renderAlertControlStates();
+            return 'unsupported';
+          }
+          if (Notification.permission === 'denied') {
+            showToast('Notifications are blocked in your browser site settings. Set Notifications to Allow in the address bar.');
+            renderAlertControlStates();
+            return 'denied';
+          }
+          try {
+            const result = await Notification.requestPermission();
+            renderAlertControlStates();
+            if (result === 'granted') {
+              triggerLiveAdminAlert(
+                {
+                  id: `perm-ok-${Date.now()}`,
+                  category: 'order',
+                  severity: 'emerald',
+                  badge: 'Alerts Enabled',
+                  title: 'Desktop & Sound Alerts Active',
+                  message: 'New orders and stock alerts will now pop up with sound even when you are outside the browser.',
+                  ctaLabel: 'Open Notifications',
+                },
+                { forceTest: true }
+              );
+            } else {
+              showToast('Browser popup permission was not granted.');
+            }
+            return result;
+          } catch (_) {
+            renderAlertControlStates();
+            return 'default';
+          }
+        }
+
+        function stopTabTitleFlash() {
+          if (state.tabFlashTimer) {
+            clearInterval(state.tabFlashTimer);
+            state.tabFlashTimer = null;
+          }
+          state.pendingTabAlerts = 0;
+          if (state.originalDocTitle) {
+            document.title = state.originalDocTitle;
+          }
+        }
+
+        function startTabTitleFlash(shortTitle) {
+          state.pendingTabAlerts = (state.pendingTabAlerts || 0) + 1;
+          const alertLabel = `(${state.pendingTabAlerts}) ${shortTitle || 'New Admin Alert'} — Neydhal`;
+          if (state.tabFlashTimer) {
+            clearInterval(state.tabFlashTimer);
+          }
+          let tick = false;
+          document.title = alertLabel;
+          state.tabFlashTimer = setInterval(() => {
+            if (!document.hidden && document.hasFocus()) {
+              stopTabTitleFlash();
+              return;
+            }
+            tick = !tick;
+            document.title = tick ? state.originalDocTitle : alertLabel;
+          }, 1400);
+        }
+
+        function showDesktopSystemNotification(notif) {
+          if (!('Notification' in window) || Notification.permission !== 'granted') return;
+          const title = String(notif.title || 'Neydhal Clothing · Admin Alert');
+          const options = {
+            body: String(notif.message || 'Open Admin Console to view details.'),
+            icon: '/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png',
+            badge: '/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png',
+            tag: String(notif.dedupeKey || notif.id || `nc-alert-${Date.now()}`),
+            renotify: true,
+            requireInteraction: notif.category !== 'restock',
+            vibrate: [220, 100, 220],
+            data: {
+              id: notif.id || '',
+              category: notif.category || 'order',
+              taskType: notif.taskType || '',
+              orderId: notif.orderId || null,
+              productId: notif.productId || null,
+            },
+          };
+
+          if (state.alertSwReg && typeof state.alertSwReg.showNotification === 'function') {
+            state.alertSwReg.showNotification(title, options).catch(() => {
+              try {
+                const n = new Notification(title, options);
+                n.onclick = () => {
+                  try {
+                    window.focus();
+                  } catch (_) {}
+                  stopTabTitleFlash();
+                  if (notif.orderId || notif.productId) {
+                    addressNotification(notif);
+                  } else {
+                    switchAdminTab('notifications');
+                  }
+                  n.close();
+                };
+              } catch (_) {}
+            });
+            return;
+          }
+
+          try {
+            const n = new Notification(title, options);
+            n.onclick = () => {
+              try {
+                window.focus();
+              } catch (_) {}
+              stopTabTitleFlash();
+              if (notif.orderId || notif.productId) {
+                addressNotification(notif);
+              } else {
+                switchAdminTab('notifications');
+              }
+              n.close();
+            };
+          } catch (_) {}
+        }
+
+        function pushFloatingAlertCard(notif) {
+          if (!els.adminFloatingAlerts || !notif) return;
+          while (els.adminFloatingAlerts.children.length >= 4) {
+            els.adminFloatingAlerts.removeChild(els.adminFloatingAlerts.lastElementChild);
+          }
+
+          const isRestock = notif.category === 'restock';
+          const isEmerald = notif.severity === 'emerald';
+          const accentBorder = isRestock
+            ? 'border-l-4 border-l-amber-500 border-stonewarm'
+            : isEmerald
+              ? 'border-l-4 border-l-emerald-600 border-stonewarm'
+              : 'border-l-4 border-l-[#431067] border-[#431067]/30';
+          const badgeClass = isRestock
+            ? 'bg-amber-100 text-amber-900'
+            : isEmerald
+              ? 'bg-emerald-100 text-emerald-800'
+              : 'bg-[#431067] text-white';
+          const iconClass = isRestock
+            ? 'fa-triangle-exclamation text-amber-700 bg-amber-50'
+            : isEmerald
+              ? 'fa-circle-check text-emerald-700 bg-emerald-50'
+              : 'fa-bell text-[#431067] bg-sand';
+
+          const card = document.createElement('div');
+          card.setAttribute('role', 'alert');
+          card.className = `pointer-events-auto bg-white border ${accentBorder} rounded-xl shadow-xl p-3.5 transition-all duration-200 space-y-2`;
+          card.innerHTML = `
+            <div class="flex items-start gap-2.5">
+              <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${iconClass}">
+                <i class="fa-solid ${iconClass.split(' ')[0]} text-xs" aria-hidden="true"></i>
+              </div>
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full ${badgeClass}">${escapeHtml(
+                    notif.badge || (isRestock ? 'Restock Alert' : 'New Alert')
+                  )}</span>
+                  <button
+                    type="button"
+                    data-dismiss-floating-alert
+                    aria-label="Dismiss alert"
+                    class="w-6 h-6 rounded-md text-stone-400 hover:text-stone-700 hover:bg-sand/70 flex items-center justify-center transition-colors shrink-0"
+                  >
+                    <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
+                  </button>
+                </div>
+                <p class="text-xs font-semibold text-stone-900 leading-snug">${escapeHtml(notif.title || 'Admin Alert')}</p>
+                ${notif.message ? `<p class="text-[11px] text-stone-600 leading-snug line-clamp-2">${escapeHtml(notif.message)}</p>` : ''}
+              </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-1 border-t border-stonewarm/60">
+              <button
+                type="button"
+                data-open-floating-alert
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-[#431067] bg-sand/70 hover:bg-sand rounded-md transition-colors"
+              >
+                <span>${escapeHtml(notif.ctaLabel || (notif.orderId || notif.productId ? 'Open Task' : 'View Alerts'))}</span>
+                <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
+              </button>
+            </div>
+          `;
+
+          const removeCard = () => {
+            card.classList.add('opacity-0', 'translate-x-4');
+            setTimeout(() => {
+              if (card.parentNode) card.parentNode.removeChild(card);
+            }, 180);
+          };
+
+          const dismissBtn = card.querySelector('[data-dismiss-floating-alert]');
+          if (dismissBtn) {
+            dismissBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              removeCard();
+            });
+          }
+
+          const openBtn = card.querySelector('[data-open-floating-alert]');
+          if (openBtn) {
+            openBtn.addEventListener('click', () => {
+              removeCard();
+              if (notif.orderId || notif.productId) {
+                addressNotification(notif);
+              } else {
+                switchAdminTab('notifications');
+              }
+            });
+          }
+
+          let hideTimer = setTimeout(removeCard, 18000);
+          card.addEventListener('mouseenter', () => clearTimeout(hideTimer));
+          card.addEventListener('mouseleave', () => {
+            hideTimer = setTimeout(removeCard, 8000);
+          });
+
+          els.adminFloatingAlerts.prepend(card);
+        }
+
+        function triggerLiveAdminAlert(notif, options = {}) {
           if (!notif || !notif.title) return;
+          const forceTest = Boolean(options.forceTest);
+          const alertKey = notif.dedupeKey || notif.id || `${notif.category || 'order'}:${notif.title}`;
+          if (!forceTest) {
+            if (state.alertedKeys.has(alertKey)) return;
+            state.alertedKeys.add(alertKey);
+            if (state.alertedKeys.size > 400) {
+              const firstKey = state.alertedKeys.values().next().value;
+              if (firstKey) state.alertedKeys.delete(firstKey);
+            }
+          }
+
+          playAdminAlertSound(notif.category === 'restock' ? 'restock' : 'order');
+          pushFloatingAlertCard(notif);
+          showDesktopSystemNotification(notif);
+          if (document.hidden) {
+            startTabTitleFlash(notif.badge || (notif.category === 'restock' ? 'Restock Alert' : 'New Order'));
+          }
+        }
+
+        function captureStockSnapshot(products) {
+          const map = new Map();
+          (products || []).forEach((p) => {
+            if (!p || !p.id) return;
+            const out = Boolean(p.out_of_stock) || Number(p.stock_quantity || 0) <= 0;
+            const low = !out && Number(p.stock_quantity || 0) <= 1;
+            map.set(p.id, { out, low, qty: Number(p.stock_quantity || 0) });
+          });
+          state.prevStockSnapshot = map;
+        }
+
+        function checkProductStockTransitions(products) {
+          if (!state.alertsArmed || !Array.isArray(products)) return;
+          products.forEach((p) => {
+            if (!p || !p.id) return;
+            const out = Boolean(p.out_of_stock) || Number(p.stock_quantity || 0) <= 0;
+            const low = !out && Number(p.stock_quantity || 0) <= 1;
+            const qty = Number(p.stock_quantity || 0);
+            const prev = state.prevStockSnapshot.get(p.id);
+            state.prevStockSnapshot.set(p.id, { out, low, qty });
+            if (!prev) return;
+
+            if (!prev.out && out) {
+              pushAdminNotification({
+                dedupeKey: `oos-transition:${p.id}:${qty}`,
+                category: 'restock',
+                severity: 'rose',
+                badge: 'Out of Stock',
+                title: `Out of Stock Alert · ${p.sku} ${p.title}`,
+                message: `${p.category === 'saree' ? 'Saree' : 'Blouse'} stock reached 0. Click to restock.`,
+                ctaLabel: 'Restock Item',
+                taskType: 'product_restock',
+                productId: p.id,
+              });
+            } else if (!prev.low && !prev.out && low) {
+              pushAdminNotification({
+                dedupeKey: `low-transition:${p.id}:${qty}`,
+                category: 'restock',
+                severity: 'amber',
+                badge: 'Low Stock',
+                title: `Low Stock Alert · ${p.sku} ${p.title}`,
+                message: `Only ${qty} unit remaining. Click to update inventory.`,
+                ctaLabel: 'Update Stock',
+                taskType: 'product_restock',
+                productId: p.id,
+              });
+            }
+          });
+        }
+
+        function armLiveAlerts() {
+          captureStockSnapshot(state.products);
+          (state.orders || []).forEach((o) => {
+            if (o && o.id) state.alertedKeys.add(`new-order:${o.id}`);
+          });
+          (state.notifications || []).forEach((n) => {
+            if (n && n.id) state.alertedKeys.add(n.dedupeKey || n.id);
+          });
+          state.alertsArmed = true;
+        }
+
+        function pushAdminNotification(notif) {
+          if (!notif || !notif.title) return null;
           const entry = {
             id: notif.id || `ntf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             category: notif.category === 'restock' ? 'restock' : 'order',
             severity: notif.severity || 'info',
+            badge: notif.badge || '',
             title: String(notif.title),
             message: String(notif.message || ''),
             ctaLabel: String(notif.ctaLabel || 'Open Task'),
@@ -5236,11 +5908,15 @@
           };
           const list = Array.isArray(state.notifications) ? state.notifications : [];
           if (notif.dedupeKey && list.some((n) => n.dedupeKey === notif.dedupeKey)) {
-            return;
+            return null;
           }
           if (notif.dedupeKey) entry.dedupeKey = notif.dedupeKey;
           state.notifications = [entry, ...list].slice(0, 80);
           saveNotificationsToStorage();
+          if (state.alertsArmed && !notif.suppressLiveAlert && !entry.read) {
+            triggerLiveAdminAlert(entry);
+          }
+          return entry;
         }
 
         function syncIncomingOrderNotifications(orders) {
@@ -5729,6 +6405,7 @@
                 ctaLabel: 'View Order',
                 taskType: 'order_dispatch',
                 orderId: order.id,
+                suppressLiveAlert: true,
               });
             }
 
@@ -5767,9 +6444,19 @@
           if (state.isServerSupabase) {
             return syncFromSupabase({ silent: true, force: false });
           }
-          state.orders = loadLocalOrders().sort((a, b) => {
+          let mutated = false;
+          const rawOrders = loadLocalOrders();
+          rawOrders.forEach((o) => {
+            if (o && !o.paymentToken) {
+              o.paymentToken = generateLocalPaymentToken();
+              mutated = true;
+            }
+          });
+          if (mutated) saveLocalOrders(rawOrders);
+          state.orders = rawOrders.sort((a, b) => {
             return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
           });
+          syncPaymentLinksRegistry(state.orders);
           syncIncomingOrderNotifications(state.orders);
           renderOrdersUI();
         }
@@ -5861,18 +6548,125 @@
           return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`;
         }
 
+        function sanitizePaymentAliasClient(raw) {
+          const input = String(raw || '').trim();
+          if (!input) return { ok: true, alias: DEFAULT_PAYMENT_LINK_ALIAS };
+          const cleaned = input
+            .replace(/^https?:\/\/[^/]+/i, '')
+            .replace(/^https?:/i, '')
+            .replace(/\\/g, '/')
+            .split(/[?#]/)[0]
+            .replace(/\/+/g, '/')
+            .replace(/^\/+|\/+$/g, '');
+          if (!cleaned) return { ok: true, alias: DEFAULT_PAYMENT_LINK_ALIAS };
+          if (cleaned.length > 80) return { ok: false, error: 'Payment URL alias must be 80 characters or fewer.' };
+          const segments = cleaned.split('/').filter(Boolean);
+          if (segments.length === 0 || segments.length > 4) {
+            return { ok: false, error: 'Payment URL alias may have 1 to 4 path segments.' };
+          }
+          const reserved = new Set(['api', 'admin', 'assets', 'src', 'public', 'supabase', 'dist', 'node_modules', '@vite', '@fs', 'favicon.ico']);
+          for (const seg of segments) {
+            if (seg === '.' || seg === '..' || seg.includes('..') || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,60}$/.test(seg)) {
+              return { ok: false, error: 'Alias segments may only contain letters, numbers, dots, hyphens, or underscores.' };
+            }
+          }
+          const firstSeg = segments[0].toLowerCase();
+          const lastSeg = segments[segments.length - 1].toLowerCase();
+          if (reserved.has(firstSeg) || firstSeg.endsWith('.html') || lastSeg.endsWith('.html')) {
+            return { ok: false, error: 'Alias cannot start with reserved paths (api, admin, assets, src) or end in .html.' };
+          }
+          return { ok: true, alias: segments.join('/') };
+        }
+
+        function generateLocalPaymentToken() {
+          const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+          const bytes = new Uint8Array(8);
+          if (window.crypto && window.crypto.getRandomValues) {
+            window.crypto.getRandomValues(bytes);
+          } else {
+            for (let i = 0; i < 8; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+          }
+          let out = '';
+          for (let i = 0; i < 8; i += 1) out += alphabet[bytes[i] % alphabet.length];
+          return out;
+        }
+
+        function ensureOrderPaymentToken(order) {
+          if (!order) return '';
+          if (order.paymentToken && /^[A-Za-z0-9]{4,24}$/.test(String(order.paymentToken).trim())) {
+            return String(order.paymentToken).trim().toUpperCase();
+          }
+          const tok = generateLocalPaymentToken();
+          order.paymentToken = tok;
+          if (!state.isServerSupabase) {
+            const idx = state.orders.findIndex((o) => o.id === order.id);
+            if (idx !== -1) {
+              state.orders[idx] = { ...state.orders[idx], paymentToken: tok };
+              saveLocalOrders(state.orders);
+            }
+            syncPaymentLinksRegistry([order]);
+          }
+          return tok;
+        }
+
+        function getActivePaymentAlias() {
+          const check = sanitizePaymentAliasClient(state.paymentLinkAlias);
+          return check.ok ? check.alias : DEFAULT_PAYMENT_LINK_ALIAS;
+        }
+
+        function buildShortOrderPayUrl(order, aliasOverride) {
+          const aliasCheck = aliasOverride !== undefined ? sanitizePaymentAliasClient(aliasOverride) : null;
+          const alias = aliasCheck && aliasCheck.ok ? aliasCheck.alias : getActivePaymentAlias();
+          const token = order ? ensureOrderPaymentToken(order) : '7K9M4P2X';
+          const origin = (window.location && window.location.origin) ? window.location.origin.replace(/\/+$/, '') : '';
+          return `${origin}/${alias}/${token}`;
+        }
+
+        async function syncPaymentLinksRegistry(ordersList) {
+          try {
+            const payloadOrders = (Array.isArray(ordersList) ? ordersList : state.orders || [])
+              .filter((o) => o && o.id)
+              .map((o) => ({
+                id: o.id,
+                orderNumber: o.orderNumber || '',
+                subtotal: Math.max(0, Math.round(Number(o.subtotal) || 0)),
+                paymentStatus: o.paymentStatus || 'Pending',
+                orderStatus: o.orderStatus || 'New',
+                paymentToken: ensureOrderPaymentToken(o),
+              }));
+            await adminApiRequest('/api/admin/payment-links/sync', {
+              method: 'POST',
+              body: {
+                paymentLinkAlias: getActivePaymentAlias(),
+                payeeName: state.payeeName || DEFAULT_PAYEE_NAME,
+                upiId: state.upiId || DEFAULT_UPI_ID,
+                orders: payloadOrders,
+              },
+            });
+          } catch (_) {}
+        }
+
         function getStorePaymentConfig(order) {
           const storeName = DEFAULT_STORE_NAME;
           const payeeName = (state.payeeName || '').trim() || DEFAULT_PAYEE_NAME;
           const upiId = (state.upiId || (order && order.upiId) || '').trim() || DEFAULT_UPI_ID;
           const upiDetails = (state.upiDetails || '').trim();
-          return { storeName, payeeName, upiId, upiDetails };
+          const paymentLinkAlias = getActivePaymentAlias();
+          return { storeName, payeeName, upiId, upiDetails, paymentLinkAlias };
         }
 
         function renderPaymentSettingsUI() {
-          const { payeeName, upiId } = getStorePaymentConfig();
+          const { payeeName, upiId, paymentLinkAlias } = getStorePaymentConfig();
           if (els.paymentPreviewPayee) els.paymentPreviewPayee.textContent = payeeName;
           if (els.paymentPreviewUpi) els.paymentPreviewUpi.textContent = upiId;
+          if (els.paymentPreviewShortUrl) {
+            const previewAlias = els.adminPayAliasInput
+              ? (sanitizePaymentAliasClient(els.adminPayAliasInput.value).ok
+                  ? sanitizePaymentAliasClient(els.adminPayAliasInput.value).alias
+                  : paymentLinkAlias)
+              : paymentLinkAlias;
+            els.paymentPreviewShortUrl.textContent = buildShortOrderPayUrl(null, previewAlias);
+          }
         }
 
         function buildOrderUpiUri(order) {
@@ -5892,6 +6686,7 @@
         function buildOrderPaymentText(order) {
           const { storeName, payeeName, upiId, upiDetails } = getStorePaymentConfig(order);
           const orderNum = (order && order.orderNumber) || 'NC-ORD';
+          const shortPayUrl = buildShortOrderPayUrl(order);
           const lines = [
             `Store Name: ${storeName}`,
             '',
@@ -5908,7 +6703,7 @@
             lines.push(`UPI / Payment Details: ${upiDetails}`);
           }
           lines.push('');
-          lines.push(`UPI Pay Link: ${buildOrderUpiUri(order)}`);
+          lines.push(`Pay Link: ${shortPayUrl}`);
           return lines.join('\n');
         }
 
@@ -6073,7 +6868,10 @@
           const phone = formatCustomerWaDigits(order.customerPhoneWa || order.customerPhone);
           const { storeName, payeeName, upiId, upiDetails } = getStorePaymentConfig(order);
           const orderNum = (order && order.orderNumber) || 'NC-ORD';
-          const upiPayUri = buildOrderUpiUri(order);
+          const shortPayUrl = buildShortOrderPayUrl(order);
+          if (!state.isServerSupabase) {
+            syncPaymentLinksRegistry([order]);
+          }
           const itemSummary = (order.items || [])
             .map((it, i) => `${i + 1}. [${it.sku}] ${it.title}${it.category === 'saree' ? '' : ` (${it.size})`} × ${it.quantity} — ₹${formatInr(it.lineTotal)}`)
             .join('\n\n');
@@ -6125,7 +6923,7 @@
           msgLines.push('');
           msgLines.push(`*Note / Ref:* ${storeName} - Order ${orderNum}`);
           msgLines.push('');
-          msgLines.push(`Pay directly via UPI App:\n${upiPayUri}`);
+          msgLines.push(`Pay directly via UPI App:\n${shortPayUrl}`);
 
           msgLines.push('');
           msgLines.push('Please share a payment screenshot here on WhatsApp once paid so we can dispatch your order right away.');
@@ -6156,6 +6954,8 @@
               method: 'PATCH',
               body: { ...patch, activityLog: nextLogs },
             }).catch((err) => showToast(err.message || 'Could not sync order update to Supabase'));
+          } else {
+            syncPaymentLinksRegistry([updatedOrder]);
           }
           if (toastText) showToast(toastText);
         }
@@ -7265,7 +8065,7 @@
                 const img = document.createElement('img');
                 img.src = itemImgUrl;
                 img.alt = it.title || it.sku || 'Product image';
-                img.className = 'w-full h-full object-cover';
+                img.className = 'w-full h-full object-contain object-center';
                 img.addEventListener('error', () => {
                   img.remove();
                   thumbWrap.innerHTML = `<i class="fa-solid ${fallbackIconClass} text-[#431067] text-sm" aria-hidden="true"></i>`;
@@ -7477,19 +8277,22 @@
             copyUpiLinkBtn.type = 'button';
             copyUpiLinkBtn.className =
               'inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-sand hover:bg-stonewarm/70 text-[#431067] border border-[#431067]/30 transition-colors';
-            copyUpiLinkBtn.innerHTML = '<i class="fa-solid fa-link text-xs" aria-hidden="true"></i><span>Copy UPI Link</span>';
+            copyUpiLinkBtn.innerHTML = '<i class="fa-solid fa-link text-xs" aria-hidden="true"></i><span>Copy Pay Link</span>';
             copyUpiLinkBtn.addEventListener('click', async () => {
-              const upiUri = buildOrderUpiUri(order);
-              const { upiId } = getStorePaymentConfig(order);
+              const latestOrder = (state.orders || []).find((o) => o.id === order.id) || order;
+              const shortUrl = buildShortOrderPayUrl(latestOrder);
+              if (!state.isServerSupabase) {
+                await syncPaymentLinksRegistry([latestOrder]);
+              }
               try {
                 if (navigator.clipboard && navigator.clipboard.writeText) {
-                  await navigator.clipboard.writeText(upiUri);
+                  await navigator.clipboard.writeText(shortUrl);
                 }
-                showToast(`Copied UPI link for ${order.orderNumber}`);
+                showToast(`Copied short payment link for ${latestOrder.orderNumber}`);
               } catch (_) {
-                showToast(`UPI Link: ${upiUri}`);
+                showToast(`Pay Link: ${shortUrl}`);
               }
-              appendOrderLog(order.id, 'Copied UPI Pay Link', `Amount: ₹${formatInr(order.subtotal)} · UPI: ${upiId}`);
+              appendOrderLog(latestOrder.id, 'Copied Short Pay Link', `Amount: ₹${formatInr(latestOrder.subtotal)} · Link: ${shortUrl}`);
             });
 
             const markPaidBtn = document.createElement('button');
@@ -7710,6 +8513,7 @@
           const run = (async () => {
             const hadSyncedBefore = state.lastSupabaseSyncAt > 0;
             const prevOrderIds = new Set((state.orders || []).map((o) => o.id));
+            const prevNotifIds = new Set((state.notifications || []).map((n) => n && n.id).filter(Boolean));
             state.lastSupabaseWarning = '';
             try {
               const bootUrl = fresh ? '/api/admin/bootstrap?fresh=1' : '/api/admin/bootstrap';
@@ -7736,6 +8540,11 @@
                     : { saree: [...DEFAULT_CATEGORIES.saree], blouse: [...DEFAULT_CATEGORIES.blouse] };
                 state.categoryImages =
                   boot.categoryImages && typeof boot.categoryImages === 'object' ? boot.categoryImages : {};
+                state.hiddenCategories = Array.isArray(boot.hiddenCategories)
+                  ? boot.hiddenCategories
+                  : boot.settings && Array.isArray(boot.settings.hiddenCategories)
+                    ? boot.settings.hiddenCategories
+                    : [];
                 state.notices =
                   Array.isArray(boot.notices) && boot.notices.length > 0
                     ? boot.notices
@@ -7758,14 +8567,15 @@
                 state.orders = nextOrders;
                 state.couriers = Array.isArray(boot.couriers) ? boot.couriers : [];
 
+                const newlyArrivedNotifs =
+                  hadSyncedBefore && Array.isArray(boot.notifications)
+                    ? boot.notifications.filter((n) => n && n.id && !n.read && !prevNotifIds.has(n.id))
+                    : [];
                 if (Array.isArray(boot.notifications)) {
                   state.notifications = boot.notifications;
                 }
                 if (boot.settings) {
                   state.whatsappNumber = sanitizePhone(boot.settings.whatsappNumber || DEFAULT_WHATSAPP_NUMBER);
-                  if (els.adminWhatsappInput && !isElementFocused(els.adminWhatsappInput)) {
-                    els.adminWhatsappInput.value = state.whatsappNumber;
-                  }
 
                   state.socialLinks = normalizeSocialLinks(boot.settings.socialLinks || {}, state.whatsappNumber);
                   const socialSectionEl = document.getElementById('social-media-settings');
@@ -7779,13 +8589,20 @@
                   state.payeeName = boot.settings.payeeName || DEFAULT_PAYEE_NAME;
                   state.upiId = boot.settings.upiId || DEFAULT_UPI_ID;
                   state.upiDetails = boot.settings.upiDetails || '';
+                  const aliasCheck = sanitizePaymentAliasClient(boot.settings.paymentLinkAlias);
+                  state.paymentLinkAlias = aliasCheck.ok ? aliasCheck.alias : DEFAULT_PAYMENT_LINK_ALIAS;
+                  try {
+                    localStorage.setItem(STORAGE_KEYS.PAYMENT_LINK_ALIAS, state.paymentLinkAlias);
+                  } catch (_) {}
                   const editingPayment =
                     isElementFocused(els.adminPayeeInput) ||
                     isElementFocused(els.adminUpiInput) ||
+                    isElementFocused(els.adminPayAliasInput) ||
                     isElementFocused(els.adminUpiDetailsInput);
                   if (!editingPayment) {
                     if (els.adminPayeeInput) els.adminPayeeInput.value = state.payeeName;
                     if (els.adminUpiInput) els.adminUpiInput.value = state.upiId;
+                    if (els.adminPayAliasInput) els.adminPayAliasInput.value = state.paymentLinkAlias;
                     if (els.adminUpiDetailsInput) els.adminUpiDetailsInput.value = state.upiDetails;
                   }
 
@@ -7802,6 +8619,7 @@
                 saveLocalProducts(state.products);
                 saveLocalCategories(state.categories);
                 saveLocalCategoryImages(state.categoryImages);
+                saveLocalHiddenCategories(state.hiddenCategories);
                 saveLocalOrders(state.orders);
                 saveLocalCouriers(state.couriers);
                 try {
@@ -7836,12 +8654,37 @@
                 renderAdminUI();
                 syncCategoryFormUI();
 
-                if (silent && newlyArrivedOrders.length > 0) {
-                  showToast(
-                    newlyArrivedOrders.length === 1
-                      ? `New order received: ${newlyArrivedOrders[0].orderNumber || 'NC-ORD'}`
-                      : `${newlyArrivedOrders.length} new orders received from storefront`
-                  );
+                if (!state.alertsArmed) {
+                  armLiveAlerts();
+                } else {
+                  if (newlyArrivedOrders.length > 0) {
+                    newlyArrivedOrders.forEach((order) => {
+                      const matchedNotif = newlyArrivedNotifs.find((n) => n && n.orderId === order.id);
+                      triggerLiveAdminAlert(
+                        matchedNotif || {
+                          dedupeKey: `new-order:${order.id}`,
+                          category: 'order',
+                          severity: 'primary',
+                          badge: 'New Order',
+                          title: `New Order ${order.orderNumber || 'NC-ORD'} · ${order.customerName || 'Customer'}`,
+                          message: `${Number(order.totalUnits) || 0} item${Number(order.totalUnits) === 1 ? '' : 's'} · ₹${formatInr(order.subtotal)}${order.deliveryState ? ` (${order.deliveryState})` : ''}`,
+                          ctaLabel: 'Review Order',
+                          taskType: 'order_review',
+                          orderId: order.id,
+                          createdAt: order.createdAt || new Date().toISOString(),
+                        }
+                      );
+                    });
+                    showToast(
+                      newlyArrivedOrders.length === 1
+                        ? `New order received: ${newlyArrivedOrders[0].orderNumber || 'NC-ORD'}`
+                        : `${newlyArrivedOrders.length} new orders received from storefront`
+                    );
+                  }
+                  newlyArrivedNotifs.forEach((n) => {
+                    triggerLiveAdminAlert(n);
+                  });
+                  checkProductStockTransitions(state.products);
                 }
                 return { ok: true, configured: true };
               }
@@ -7875,6 +8718,7 @@
           state.isServerSupabase = false;
           state.categories = loadLocalCategories();
           state.categoryImages = loadLocalCategoryImages();
+          state.hiddenCategories = loadLocalHiddenCategories();
           state.notices = loadLocalNotices();
           renderNoticeManager();
           loadOrders();
@@ -7904,6 +8748,11 @@
           reconcileCategoriesWithProducts();
           renderAdminUI();
           syncCategoryFormUI();
+          if (!state.alertsArmed) {
+            armLiveAlerts();
+          } else {
+            checkProductStockTransitions(state.products);
+          }
         }
 
         async function updateProductFields(productId, patch, toastLabel) {
@@ -7937,6 +8786,7 @@
                   size_prices: merged.size_prices,
                   image_url: merged.image_url,
                   out_of_stock: merged.out_of_stock,
+                  hidden: Boolean(merged.hidden),
                 },
               });
               if (resp && resp.product) {
@@ -8033,6 +8883,20 @@
               `Marked "${prod.title}" as Out of Stock`
             );
           }
+        }
+
+        async function toggleProductHidden(productId) {
+          const idx = state.products.findIndex((p) => p.id === productId);
+          if (idx === -1) return;
+          const prod = state.products[idx];
+          const nextHidden = !Boolean(prod.hidden);
+          await updateProductFields(
+            productId,
+            { hidden: nextHidden },
+            nextHidden
+              ? `Hidden "${prod.title}" from customer storefront`
+              : `"${prod.title}" is now visible on customer storefront`
+          );
         }
 
         async function updateSizePrice(productId, size, rawPrice) {
@@ -8169,11 +9033,17 @@
 
         function buildEditableProductRow(product, includeCategorySelector) {
           const isOos = Boolean(product.out_of_stock) || product.stock_quantity <= 0 || product.price <= 0;
+          const isHidden = Boolean(product.hidden);
+          const catHidden = isCategoryHidden(product.category, product.subcategory);
           const discountPct = calcDiscountPercent(product.price, product.discount_price);
 
           const tr = document.createElement('tr');
           tr.setAttribute('data-product-id', product.id);
-          tr.className = isOos ? 'bg-stone-50/80 hover:bg-sand/40 transition-colors' : 'hover:bg-ivory/70 transition-colors';
+          tr.className = isHidden
+            ? 'bg-stone-100/80 opacity-80 hover:bg-stone-100 transition-colors'
+            : isOos
+              ? 'bg-stone-50/80 hover:bg-sand/40 transition-colors'
+              : 'hover:bg-ivory/70 transition-colors';
 
           // 1. Item + SKU + Type (+ optional Sub-Category Selector)
           const tdInfo = document.createElement('td');
@@ -8183,9 +9053,9 @@
           infoWrap.className = 'flex items-start gap-3';
 
           const thumbBox = document.createElement('div');
-          thumbBox.className = 'w-11 h-9 rounded bg-sand border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center mt-0.5';
+          thumbBox.className = 'w-11 h-11 rounded bg-[#FAF7F2] border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center mt-0.5';
           thumbBox.innerHTML = product.image_url
-            ? `<img src="${escapeHtml(product.image_url)}" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'" />`
+            ? `<img src="${escapeHtml(product.image_url)}" alt="" class="w-full h-full object-contain object-center ${isHidden ? 'opacity-60 grayscale-[35%]' : ''}" onerror="this.style.display='none'" />`
             : `<i class="fa-solid ${product.category === 'saree' ? 'fa-rug' : 'fa-vest-patches'} text-[#431067] text-xs"></i>`;
 
           const textCol = document.createElement('div');
@@ -8194,6 +9064,7 @@
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="text-[10px] font-bold uppercase tracking-wider text-[#431067]">${product.category === 'saree' ? 'Saree' : 'Blouse'}</span>
               ${isOos ? '<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-rose-100 text-rose-800 border border-rose-200">Out of Stock</span>' : ''}
+              ${isHidden ? '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-stone-800 text-white"><i class="fa-solid fa-eye-slash text-[8px]" aria-hidden="true"></i><span>Hidden</span></span>' : catHidden ? '<span class="px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider rounded bg-amber-50 text-amber-800 border border-amber-200">Cat. Hidden</span>' : ''}
             </div>
             <div class="font-medium text-stone-900 truncate max-w-[210px]">${escapeHtml(product.title)}</div>
             <div class="text-xs text-stone-500 truncate max-w-[210px]">${escapeHtml(product.fabric)}</div>
@@ -8503,7 +9374,19 @@
           delBtn.innerHTML = '<i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>Delete</span>';
           delBtn.addEventListener('click', () => deleteProduct(product.id));
 
+          const hideToggleBtn = document.createElement('button');
+          hideToggleBtn.type = 'button';
+          hideToggleBtn.ariaLabel = isHidden ? `Show ${product.title} on Storefront` : `Hide ${product.title} from Storefront`;
+          hideToggleBtn.className = isHidden
+            ? 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-white bg-stone-800 hover:bg-stone-900 border border-stone-900 rounded-lg transition-colors'
+            : 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-stone-700 bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors';
+          hideToggleBtn.innerHTML = isHidden
+            ? '<i class="fa-regular fa-eye text-[11px]" aria-hidden="true"></i><span>Show</span>'
+            : '<i class="fa-regular fa-eye-slash text-[11px]" aria-hidden="true"></i><span>Hide</span>';
+          hideToggleBtn.addEventListener('click', () => toggleProductHidden(product.id));
+
           actionBtnsWrap.appendChild(editBtn);
+          actionBtnsWrap.appendChild(hideToggleBtn);
           actionBtnsWrap.appendChild(oosToggleBtn);
           actionBtnsWrap.appendChild(delBtn);
           tdAction.appendChild(actionBtnsWrap);
@@ -8514,6 +9397,8 @@
 
         function buildEditableProductMobileCard(product) {
           const isOos = Boolean(product.out_of_stock) || product.stock_quantity <= 0 || product.price <= 0;
+          const isHidden = Boolean(product.hidden);
+          const catHidden = isCategoryHidden(product.category, product.subcategory);
           const discountPct = calcDiscountPercent(product.price, product.discount_price);
           const hasDisc = discountPct > 0 && product.discount_price && product.discount_price < product.price;
           const displayPrice = hasDisc ? product.discount_price : product.price;
@@ -8524,8 +9409,12 @@
           card.setAttribute('role', 'button');
           card.setAttribute('aria-label', `Edit ${product.title}`);
           card.className = [
-            'w-full min-w-0 flex flex-col gap-2.5 p-3 bg-white border border-stonewarm rounded-xl shadow-sm hover:border-[#431067] hover:shadow-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]',
-            isOos ? 'bg-stone-50/90 opacity-90' : '',
+            'w-full min-w-0 flex flex-col gap-2.5 p-3 border rounded-xl shadow-sm hover:border-[#431067] hover:shadow-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]',
+            isHidden
+              ? 'bg-stone-100/85 border-dashed border-stone-400 opacity-85'
+              : isOos
+                ? 'bg-stone-50/90 border-stonewarm opacity-90'
+                : 'bg-white border-stonewarm',
           ].join(' ');
 
           card.addEventListener('click', (e) => {
@@ -8545,9 +9434,9 @@
           topRow.className = 'flex items-start gap-3 min-w-0';
 
           const media = document.createElement('div');
-          media.className = 'relative w-20 h-20 rounded-lg bg-sand border border-stonewarm/80 overflow-hidden shrink-0 flex items-center justify-center';
+          media.className = 'relative w-20 h-20 rounded-lg bg-[#FAF7F2] border border-stonewarm/80 overflow-hidden shrink-0 flex items-center justify-center';
           media.innerHTML = product.image_url
-            ? `<img src="${escapeHtml(product.image_url)}" alt="${escapeHtml(product.title)}" class="w-full h-full object-cover" onerror="this.style.display='none'" />`
+            ? `<img src="${escapeHtml(product.image_url)}" alt="${escapeHtml(product.title)}" class="w-full h-full object-contain object-center ${isHidden ? 'opacity-60 grayscale-[35%]' : ''}" onerror="this.style.display='none'" />`
             : `<i class="fa-solid ${product.category === 'saree' ? 'fa-rug' : 'fa-vest-patches'} text-[#431067] text-lg" aria-hidden="true"></i>`;
 
           const info = document.createElement('div');
@@ -8559,6 +9448,7 @@
             <div class="flex flex-wrap items-center gap-1.5 min-w-0">
               <span class="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-[#431067] text-white">${product.category === 'saree' ? 'Saree' : 'Blouse'}</span>
               <span class="text-[11px] font-mono font-bold text-[#431067] bg-sand px-1.5 py-0.5 rounded">${escapeHtml(product.sku)}</span>
+              ${isHidden ? '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-stone-800 text-white"><i class="fa-solid fa-eye-slash text-[8px]" aria-hidden="true"></i><span>Hidden</span></span>' : catHidden ? '<span class="px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider rounded bg-amber-50 text-amber-800 border border-amber-200">Cat. Hidden</span>' : ''}
             </div>
             <span class="${
               isOos
@@ -8641,6 +9531,21 @@
             deleteProduct(product.id);
           });
 
+          const hideToggleBtn = document.createElement('button');
+          hideToggleBtn.type = 'button';
+          hideToggleBtn.ariaLabel = isHidden ? `Show ${product.title} on Storefront` : `Hide ${product.title} from Storefront`;
+          hideToggleBtn.className = isHidden
+            ? 'inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-white bg-stone-800 hover:bg-stone-900 border border-stone-900 rounded-md transition-colors'
+            : 'inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-stone-700 bg-ivory hover:bg-sand border border-stonewarm rounded-md transition-colors';
+          hideToggleBtn.innerHTML = isHidden
+            ? '<i class="fa-regular fa-eye text-[10px]" aria-hidden="true"></i><span>Show</span>'
+            : '<i class="fa-regular fa-eye-slash text-[10px]" aria-hidden="true"></i><span>Hide</span>';
+          hideToggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleProductHidden(product.id);
+          });
+
+          rowBtns.appendChild(hideToggleBtn);
           rowBtns.appendChild(oosToggleBtn);
           rowBtns.appendChild(delBtn);
 
@@ -8736,6 +9641,7 @@
           if (catRadio) catRadio.checked = true;
 
           if (els.editProductOos) els.editProductOos.checked = Boolean(prod.out_of_stock) || prod.stock_quantity <= 0;
+          if (els.editProductHidden) els.editProductHidden.checked = Boolean(prod.hidden);
           if (els.editProductTitle) els.editProductTitle.value = prod.title || '';
           if (els.editProductSku) els.editProductSku.value = prod.sku || '';
           if (els.editProductFabric) els.editProductFabric.value = prod.fabric || '';
@@ -8865,12 +9771,28 @@
           const catProducts = state.products.filter((p) => p.category === type && p.subcategory === name);
           const totalUnits = catProducts.reduce((sum, p) => sum + (p.out_of_stock ? 0 : (p.stock_quantity || 0)), 0);
 
+          const catHidden = isCategoryHidden(type, name);
           if (els.openedCatCoverImg) {
             els.openedCatCoverImg.src = resolveCategoryCoverImage(type, name);
             els.openedCatCoverImg.alt = `${name} category cover`;
           }
           if (els.openedCatTypeBadge) {
             els.openedCatTypeBadge.textContent = type === 'saree' ? 'Saree Category' : 'Blouse Category';
+          }
+          if (els.openedCatHiddenBadge) {
+            els.openedCatHiddenBadge.classList.toggle('hidden', !catHidden);
+          }
+          if (els.toggleOpenedCatHiddenBtn) {
+            els.toggleOpenedCatHiddenBtn.className = catHidden
+              ? 'col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-stone-800 hover:bg-stone-900 border border-stone-900 rounded-lg transition-colors whitespace-nowrap shrink-0'
+              : 'col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-stone-700 bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap shrink-0';
+            els.toggleOpenedCatHiddenBtn.innerHTML = catHidden
+              ? '<i class="fa-regular fa-eye text-[11px]" aria-hidden="true"></i><span>Show Category</span>'
+              : '<i class="fa-regular fa-eye-slash text-[11px]" aria-hidden="true"></i><span>Hide Category</span>';
+            els.toggleOpenedCatHiddenBtn.setAttribute(
+              'aria-label',
+              catHidden ? `Show ${name} on customer storefront` : `Hide ${name} from customer storefront`
+            );
           }
           if (els.openedCatTitle) {
             els.openedCatTitle.textContent = name;
@@ -8925,13 +9847,15 @@
               const count = items.length;
               const units = items.reduce((sum, p) => sum + (p.out_of_stock ? 0 : (p.stock_quantity || 0)), 0);
               const coverSrc = resolveCategoryCoverImage(type, catName);
+              const isHidden = isCategoryHidden(type, catName);
 
               const card = document.createElement('div');
               card.setAttribute('role', 'button');
               card.tabIndex = 0;
               card.ariaLabel = `Open ${catName} ${type} category`;
-              card.className =
-                'group w-full min-w-0 bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067] transition-all duration-200 cursor-pointer flex flex-row items-stretch focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]';
+              card.className = isHidden
+                ? 'group w-full min-w-0 bg-stone-50/90 border border-dashed border-stone-400 rounded-xl overflow-hidden shadow-sm opacity-85 hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067] transition-all duration-200 cursor-pointer flex flex-row items-stretch focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]'
+                : 'group w-full min-w-0 bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067] transition-all duration-200 cursor-pointer flex flex-row items-stretch focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]';
 
               card.addEventListener('click', () => openCategoryWorkspace(type, catName));
               card.addEventListener('keydown', (e) => {
@@ -8942,12 +9866,12 @@
               });
 
               const imgWrap = document.createElement('div');
-              imgWrap.className = 'relative w-24 sm:w-28 shrink-0 bg-sand overflow-hidden border-r border-stonewarm/60';
+              imgWrap.className = 'relative w-24 sm:w-28 shrink-0 bg-[#FAF7F2] overflow-hidden border-r border-stonewarm/60';
 
               const img = document.createElement('img');
               img.src = coverSrc;
               img.alt = `${catName} category`;
-              img.className = 'w-full h-full object-cover object-center group-hover:scale-[1.04] transition-transform duration-300';
+              img.className = `w-full h-full object-contain object-center group-hover:scale-[1.03] transition-transform duration-300 ${isHidden ? 'opacity-60 grayscale-[40%]' : ''}`;
               img.addEventListener('error', () => {
                 img.src = createTextileSvgUri('#431067', '#E3C17D', '#F3D8A4', catName.toUpperCase());
               });
@@ -8958,6 +9882,14 @@
                 'absolute top-1.5 left-1.5 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-[#431067]/90 text-white rounded border border-gold-soft/40';
               typeBadge.textContent = type === 'saree' ? 'Saree' : 'Blouse';
               imgWrap.appendChild(typeBadge);
+
+              if (isHidden) {
+                const hiddenBadge = document.createElement('span');
+                hiddenBadge.className =
+                  'absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-stone-900/90 text-white rounded';
+                hiddenBadge.innerHTML = '<i class="fa-solid fa-eye-slash text-[8px]" aria-hidden="true"></i><span>Hidden</span>';
+                imgWrap.appendChild(hiddenBadge);
+              }
 
               const body = document.createElement('div');
               body.className = 'flex-1 min-w-0 p-3 flex flex-col justify-between gap-2';
@@ -8973,6 +9905,25 @@
                 </div>
               `;
 
+              const cardBtns = document.createElement('div');
+              cardBtns.className = 'flex items-center gap-1 shrink-0';
+
+              const hideBtn = document.createElement('button');
+              hideBtn.type = 'button';
+              hideBtn.ariaLabel = isHidden ? `Show category ${catName} on storefront` : `Hide category ${catName} from storefront`;
+              hideBtn.title = isHidden ? `Show "${catName}" to customers` : `Hide "${catName}" from customers`;
+              hideBtn.className = isHidden
+                ? 'h-7 px-2 rounded-lg bg-stone-800 hover:bg-stone-900 text-white border border-stone-900 shrink-0 inline-flex items-center gap-1 text-[10px] font-semibold transition-colors'
+                : 'w-7 h-7 rounded-lg bg-ivory hover:bg-sand text-stone-600 hover:text-[#431067] border border-stonewarm shrink-0 flex items-center justify-center transition-colors';
+              hideBtn.innerHTML = isHidden
+                ? '<i class="fa-regular fa-eye text-[10px]" aria-hidden="true"></i><span>Show</span>'
+                : '<i class="fa-regular fa-eye-slash text-[11px]" aria-hidden="true"></i>';
+              hideBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleCategoryHidden(type, catName);
+              });
+              cardBtns.appendChild(hideBtn);
+
               const delBtn = document.createElement('button');
               delBtn.type = 'button';
               delBtn.ariaLabel = `Remove category ${catName}`;
@@ -8987,12 +9938,13 @@
                 e.stopPropagation();
                 deleteCategory(type, catName);
               });
-              topHeader.appendChild(delBtn);
+              cardBtns.appendChild(delBtn);
+              topHeader.appendChild(cardBtns);
 
               const footer = document.createElement('div');
               footer.className = 'pt-1.5 border-t border-stonewarm/60 flex items-center justify-between text-xs font-semibold text-[#431067]';
               footer.innerHTML = `
-                <span>Open &amp; Manage</span>
+                <span>${isHidden ? 'Hidden on Store · Manage' : 'Open &amp; Manage'}</span>
                 <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-0.5 transition-transform" aria-hidden="true"></i>
               `;
 
@@ -9142,6 +10094,8 @@
             if (stockFilter === 'in_stock' && (oos || units <= 0)) return false;
             if (stockFilter === 'low_stock' && (oos || units <= 0 || units > 3)) return false;
             if (stockFilter === 'out_of_stock' && !oos) return false;
+            if (stockFilter === 'visible' && Boolean(p.hidden)) return false;
+            if (stockFilter === 'hidden' && !Boolean(p.hidden)) return false;
 
             const discPct = calcDiscountPercent(p.price, p.discount_price);
             if (discountFilter === 'discounted' && discPct <= 0) return false;
@@ -9457,6 +10411,84 @@
               showToast('Cleared read updates');
             });
           }
+          if (els.headerAlertSoundBtn) {
+            els.headerAlertSoundBtn.addEventListener('click', () => {
+              unlockAlertAudio();
+              const next = !state.alertSoundEnabled;
+              setAlertSoundEnabled(next);
+              if (next) playAdminAlertSound('order');
+              showToast(next ? 'Alert sounds enabled' : 'Alert sounds muted');
+            });
+          }
+          if (els.notifSoundToggleBtn) {
+            els.notifSoundToggleBtn.addEventListener('click', () => {
+              unlockAlertAudio();
+              const next = !state.alertSoundEnabled;
+              setAlertSoundEnabled(next);
+              if (next) playAdminAlertSound('order');
+              showToast(next ? 'Alert sounds enabled' : 'Alert sounds muted');
+            });
+          }
+          if (els.headerDesktopAlertBtn) {
+            els.headerDesktopAlertBtn.addEventListener('click', () => {
+              if ('Notification' in window && Notification.permission === 'granted') {
+                unlockAlertAudio();
+                switchAdminTab('notifications');
+              } else {
+                requestDesktopAlertPermission();
+              }
+            });
+          }
+          if (els.notifEnableDesktopBtn) {
+            els.notifEnableDesktopBtn.addEventListener('click', () => {
+              requestDesktopAlertPermission();
+            });
+          }
+          if (els.notifTestAlertBtn) {
+            els.notifTestAlertBtn.addEventListener('click', () => {
+              unlockAlertAudio();
+              triggerLiveAdminAlert(
+                {
+                  id: `test-alert-${Date.now()}`,
+                  category: 'order',
+                  severity: 'primary',
+                  badge: 'Test Alert',
+                  title: 'Test Order Notification · NC-ORD-TEST',
+                  message: 'Browser floating message and alert chime are working properly.',
+                  ctaLabel: 'Open Notifications',
+                },
+                { forceTest: true }
+              );
+            });
+          }
+          if (els.notifTestDelayedBtn) {
+            els.notifTestDelayedBtn.addEventListener('click', () => {
+              unlockAlertAudio();
+              showToast('Minimize or switch tabs now — test alert will fire in 5 seconds.');
+              setTimeout(() => {
+                triggerLiveAdminAlert(
+                  {
+                    id: `test-delayed-${Date.now()}`,
+                    category: 'order',
+                    severity: 'primary',
+                    badge: 'Background Test',
+                    title: 'Background Order Alert · NC-ORD-TEST',
+                    message: 'Floating popup and chime triggered while you were away from the browser.',
+                    ctaLabel: 'Open Notifications',
+                  },
+                  { forceTest: true }
+                );
+              }, 5000);
+            });
+          }
+          if (!state.audioUnlockBound) {
+            state.audioUnlockBound = true;
+            const handleFirstGesture = () => {
+              unlockAlertAudio();
+            };
+            document.addEventListener('pointerdown', handleFirstGesture, { once: true, passive: true });
+            document.addEventListener('keydown', handleFirstGesture, { once: true, passive: true });
+          }
 
           els.navLinks.forEach((link) => {
             link.addEventListener('click', () => {
@@ -9544,22 +10576,6 @@
             els.newDiscountPercentInput.addEventListener('input', () => updateDiscountPreview('percent'));
           }
 
-          els.saveWhatsappBtn.addEventListener('click', async () => {
-            const clean = sanitizePhone(els.adminWhatsappInput.value);
-            state.whatsappNumber = clean;
-            state.socialLinks = normalizeSocialLinks({ ...state.socialLinks, whatsapp: clean }, clean);
-            els.adminWhatsappInput.value = clean;
-            if (els.socialWhatsappInput) els.socialWhatsappInput.value = clean;
-            renderSocialMediaPreviewUI();
-            try {
-              localStorage.setItem(STORAGE_KEYS.WHATSAPP, clean);
-              localStorage.setItem(STORAGE_KEYS.SOCIAL_LINKS, JSON.stringify(state.socialLinks));
-            } catch (_) {}
-            await syncAdminSettingsToServer({ whatsappNumber: clean, socialLinks: state.socialLinks });
-            notifyCustomerStorefront();
-            showToast(`WhatsApp number saved (+${clean}) & synced`);
-          });
-
           if (els.socialMediaForm) {
             els.socialMediaForm.addEventListener('submit', async (e) => {
               e.preventDefault();
@@ -9598,7 +10614,6 @@
 
               state.whatsappNumber = whatsapp;
               state.socialLinks = { facebook, instagram, youtube, gmail, whatsapp };
-              if (els.adminWhatsappInput) els.adminWhatsappInput.value = whatsapp;
               syncSocialInputsFromState();
 
               try {
@@ -9619,29 +10634,43 @@
             const cleanPayee = (els.adminPayeeInput ? els.adminPayeeInput.value.trim() : '') || DEFAULT_PAYEE_NAME;
             const cleanUpi = (els.adminUpiInput ? els.adminUpiInput.value.trim() : '') || DEFAULT_UPI_ID;
             const cleanDetails = els.adminUpiDetailsInput ? els.adminUpiDetailsInput.value.trim() : '';
+            const aliasRes = sanitizePaymentAliasClient(
+              els.adminPayAliasInput ? els.adminPayAliasInput.value : state.paymentLinkAlias
+            );
+            if (!aliasRes.ok) {
+              showToast(aliasRes.error);
+              els.adminPayAliasInput?.focus();
+              return;
+            }
+            const cleanAlias = aliasRes.alias;
 
             state.payeeName = cleanPayee;
             state.upiId = cleanUpi;
             state.upiDetails = cleanDetails;
+            state.paymentLinkAlias = cleanAlias;
 
             if (els.adminPayeeInput) els.adminPayeeInput.value = cleanPayee;
             if (els.adminUpiInput) els.adminUpiInput.value = cleanUpi;
+            if (els.adminPayAliasInput) els.adminPayAliasInput.value = cleanAlias;
 
             try {
               localStorage.setItem(STORAGE_KEYS.PAYEE_NAME, cleanPayee);
               localStorage.setItem(STORAGE_KEYS.UPI_ID, cleanUpi);
               localStorage.setItem(STORAGE_KEYS.UPI_DETAILS, cleanDetails);
+              localStorage.setItem(STORAGE_KEYS.PAYMENT_LINK_ALIAS, cleanAlias);
             } catch (_) {}
 
             await syncAdminSettingsToServer({
               payeeName: cleanPayee,
               upiId: cleanUpi,
               upiDetails: cleanDetails,
+              paymentLinkAlias: cleanAlias,
             });
+            await syncPaymentLinksRegistry(state.orders);
 
             renderPaymentSettingsUI();
             renderOrdersUI();
-            showToast(toastMessage || `Saved payment details (${cleanPayee} · ${cleanUpi})`);
+            showToast(toastMessage || `Saved payment details & alias (${cleanAlias})`);
           };
 
           if (els.adminPayeeInput) {
@@ -9658,9 +10687,25 @@
               }
             });
           }
+          if (els.adminPayAliasInput) {
+            els.adminPayAliasInput.addEventListener('input', () => {
+              if (els.paymentPreviewShortUrl) {
+                const check = sanitizePaymentAliasClient(els.adminPayAliasInput.value);
+                if (check.ok) {
+                  els.paymentPreviewShortUrl.textContent = buildShortOrderPayUrl(null, check.alias);
+                  els.paymentPreviewShortUrl.classList.remove('text-rose-700');
+                  els.paymentPreviewShortUrl.classList.add('text-[#431067]');
+                } else {
+                  els.paymentPreviewShortUrl.textContent = check.error;
+                  els.paymentPreviewShortUrl.classList.remove('text-[#431067]');
+                  els.paymentPreviewShortUrl.classList.add('text-rose-700');
+                }
+              }
+            });
+          }
           if (els.savePaymentBtn) {
             els.savePaymentBtn.addEventListener('click', () => {
-              persistPaymentSettings('Payment & UPI details saved for order requests');
+              persistPaymentSettings('Payment details & short link alias saved');
             });
           }
 
@@ -10305,6 +11350,7 @@
                     payeeName: state.payeeName,
                     upiId: state.upiId,
                     upiDetails: state.upiDetails,
+                    paymentLinkAlias: state.paymentLinkAlias,
                     deliveryCharges: state.deliveryCharges,
                     orderDeletionLocked: state.orderDeletionLocked,
                   },
@@ -10420,6 +11466,13 @@
 
           if (els.closeOpenedCategoryBtn) {
             els.closeOpenedCategoryBtn.addEventListener('click', closeCategoryWorkspace);
+          }
+
+          if (els.toggleOpenedCatHiddenBtn) {
+            els.toggleOpenedCatHiddenBtn.addEventListener('click', () => {
+              if (!state.openedCategory) return;
+              toggleCategoryHidden(state.openedCategory.type, state.openedCategory.name);
+            });
           }
 
           if (els.openedCatImageFile) {
@@ -10613,11 +11666,13 @@
             const restored = INITIAL_MOCK_PRODUCTS.map(normalizeProduct);
             state.categories = restoredCats;
             state.categoryImages = {};
+            state.hiddenCategories = [];
             state.openedCategory = null;
             state.isCatAddFormOpen = false;
             state.products = restored;
             saveLocalCategories(restoredCats);
             saveLocalCategoryImages({});
+            saveLocalHiddenCategories([]);
             saveLocalProducts(restored);
             if (state.isServerSupabase) {
               try {
@@ -10848,6 +11903,7 @@
 
               const totalEditedQty = sizes.reduce((sum, sz) => sum + (size_stock[sz] || 0), 0);
               const outOfStock = (Boolean(els.editProductOos && els.editProductOos.checked) && (state.editOosManualTouched || totalEditedQty <= 0)) || totalEditedQty <= 0;
+              const isHidden = Boolean(els.editProductHidden && els.editProductHidden.checked);
 
               if (!state.categories[category].includes(subcategory)) {
                 state.categories[category].push(subcategory);
@@ -10865,6 +11921,7 @@
                   description,
                   image_url: imageUrl,
                   out_of_stock: outOfStock,
+                  hidden: isHidden,
                   price,
                   discount_price: discountPrice,
                   discount_percent: discountPercent,
@@ -10892,7 +11949,8 @@
             } else if (
               e.key === STORAGE_KEYS.PAYEE_NAME ||
               e.key === STORAGE_KEYS.UPI_ID ||
-              e.key === STORAGE_KEYS.UPI_DETAILS
+              e.key === STORAGE_KEYS.UPI_DETAILS ||
+              e.key === STORAGE_KEYS.PAYMENT_LINK_ALIAS
             ) {
               loadPaymentSettingsFromStorage();
               renderOrdersUI();
@@ -10903,6 +11961,7 @@
               e.key === STORAGE_KEYS.PRODUCTS ||
               e.key === STORAGE_KEYS.CATEGORIES ||
               e.key === STORAGE_KEYS.CATEGORY_IMAGES ||
+              e.key === STORAGE_KEYS.HIDDEN_CATEGORIES ||
               e.key === STORAGE_KEYS.NOTICES
             ) {
               loadProducts();
@@ -10924,6 +11983,7 @@
           }
 
           window.addEventListener('focus', () => {
+            stopTabTitleFlash();
             if (!state.isAuthenticated) return;
             if (state.isServerSupabase) {
               probeAdminVersionAndSync();
@@ -10932,11 +11992,14 @@
             }
           });
           document.addEventListener('visibilitychange', () => {
-            if (!document.hidden && state.isAuthenticated) {
-              if (state.isServerSupabase) {
-                probeAdminVersionAndSync();
-              } else {
-                loadOrders();
+            if (!document.hidden) {
+              stopTabTitleFlash();
+              if (state.isAuthenticated) {
+                if (state.isServerSupabase) {
+                  probeAdminVersionAndSync();
+                } else {
+                  loadOrders();
+                }
               }
             }
           });
@@ -10963,6 +12026,11 @@
           const savedDetails = (localStorage.getItem(STORAGE_KEYS.UPI_DETAILS) || '').trim();
           state.upiDetails = savedDetails || DEFAULT_UPI_DETAILS;
           if (els.adminUpiDetailsInput) els.adminUpiDetailsInput.value = state.upiDetails;
+
+          const savedAlias = (localStorage.getItem(STORAGE_KEYS.PAYMENT_LINK_ALIAS) || '').trim();
+          const aliasCheck = sanitizePaymentAliasClient(savedAlias);
+          state.paymentLinkAlias = aliasCheck.ok ? aliasCheck.alias : DEFAULT_PAYMENT_LINK_ALIAS;
+          if (els.adminPayAliasInput) els.adminPayAliasInput.value = state.paymentLinkAlias;
 
           renderPaymentSettingsUI();
         }
@@ -11235,11 +12303,13 @@
           }
           saveLocalOrders(state.orders);
 
+          let insertedIncomingNotif = false;
           if (incomingNotification && incomingNotification.id) {
             const existingNotifs = Array.isArray(state.notifications) ? state.notifications : [];
             if (!existingNotifs.some((n) => n && n.id === incomingNotification.id)) {
               state.notifications = [incomingNotification, ...existingNotifs].slice(0, 80);
               saveNotificationsToStorage();
+              insertedIncomingNotif = true;
             }
           }
 
@@ -11247,6 +12317,24 @@
           renderNotificationsUI();
           if (isNewOrder) {
             showToast(`New order received: ${incomingOrder.orderNumber || 'NC-ORD'}`);
+            if (state.alertsArmed) {
+              triggerLiveAdminAlert(
+                incomingNotification || {
+                  dedupeKey: `new-order:${incomingOrder.id}`,
+                  category: 'order',
+                  severity: 'primary',
+                  badge: 'New Order',
+                  title: `New Order ${incomingOrder.orderNumber || 'NC-ORD'} · ${incomingOrder.customerName || 'Customer'}`,
+                  message: `${Number(incomingOrder.totalUnits) || 0} item${Number(incomingOrder.totalUnits) === 1 ? '' : 's'} · ₹${formatInr(incomingOrder.subtotal)}${incomingOrder.deliveryState ? ` (${incomingOrder.deliveryState})` : ''}`,
+                  ctaLabel: 'Review Order',
+                  taskType: 'order_review',
+                  orderId: incomingOrder.id,
+                  createdAt: incomingOrder.createdAt || new Date().toISOString(),
+                }
+              );
+            }
+          } else if (insertedIncomingNotif && state.alertsArmed && !incomingNotification.read) {
+            triggerLiveAdminAlert(incomingNotification);
           }
           return true;
         }
@@ -11262,6 +12350,7 @@
             }
             reconcileCategoriesWithProducts();
             saveLocalProducts(state.products);
+            checkProductStockTransitions([norm]);
             renderNotificationsUI();
             if (!state.activeEditProductId || state.activeEditProductId !== norm.id) {
               renderAdminUI();
@@ -11342,7 +12431,7 @@
             clearInterval(state.backgroundSyncTimer);
           }
           state.backgroundSyncTimer = setInterval(async () => {
-            if (!state.isAuthenticated || document.hidden) return;
+            if (!state.isAuthenticated) return;
             if (isAnyEditingModalOpen()) return;
             if (state.isServerSupabase) {
               await probeAdminVersionAndSync();
@@ -11539,8 +12628,9 @@
         function bootAdminConsole() {
           const savedPhone = localStorage.getItem(STORAGE_KEYS.WHATSAPP);
           state.whatsappNumber = sanitizePhone(savedPhone || DEFAULT_WHATSAPP_NUMBER);
-          els.adminWhatsappInput.value = state.whatsappNumber;
 
+          loadAlertSoundPreference();
+          registerAlertServiceWorker();
           loadNotificationsFromStorage();
           loadSocialLinksFromStorage();
           loadPaymentSettingsFromStorage();
@@ -11553,7 +12643,6 @@
             switchAdminTab('notifications');
           } else if (
             window.location.hash === '#settings' ||
-            window.location.hash === '#whatsapp-settings' ||
             window.location.hash === '#social-media-settings' ||
             window.location.hash === '#supabase-settings' ||
             window.location.hash === '#payment-settings' ||

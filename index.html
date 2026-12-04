@@ -486,6 +486,7 @@
           PRODUCTS: 'ananta_couture_products_v3',
           CATEGORIES: 'ananta_couture_categories_v1',
           CATEGORY_IMAGES: 'ananta_couture_category_images_v1',
+          HIDDEN_CATEGORIES: 'ananta_couture_hidden_categories_v1',
           NOTICES: 'ananta_couture_notices_v1',
           BAG: 'ananta_couture_bag_v1',
           PENDING_CHECKOUT: 'ananta_couture_pending_checkout_v1',
@@ -705,6 +706,7 @@
           products: [],
           categories: { saree: [...DEFAULT_CATEGORIES.saree], blouse: [...DEFAULT_CATEGORIES.blouse] },
           categoryImages: {},
+          hiddenCategories: [],
           bag: [],
           selectedSizes: {},
           selectedQuantities: {},
@@ -959,6 +961,7 @@
             size_prices,
             stock_quantity,
             out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
+            hidden: Boolean(raw.hidden),
             image_url: String(raw.image_url || '').trim(),
             description: String(raw.description || '').trim(),
           };
@@ -1052,6 +1055,29 @@
             }
           } catch (_) {}
           return {};
+        }
+
+        function loadLocalHiddenCategories() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.HIDDEN_CATEGORIES);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) {
+                return [...new Set(parsed.map((v) => String(v || '').trim()).filter(Boolean))];
+              }
+            }
+          } catch (_) {}
+          return [];
+        }
+
+        function isCategoryHidden(type, categoryName) {
+          const key = `${type}::${String(categoryName || '').trim()}`;
+          return Array.isArray(state.hiddenCategories) && state.hiddenCategories.includes(key);
+        }
+
+        function isProductHiddenOnStorefront(product) {
+          if (!product) return true;
+          return Boolean(product.hidden) || isCategoryHidden(product.category, product.subcategory);
         }
 
         function loadLocalCategories() {
@@ -1313,7 +1339,7 @@
           const merged = [];
           state.bag.forEach((entry) => {
             const prod = state.products.find((p) => p.id === entry.productId);
-            if (!prod || prod.out_of_stock) return;
+            if (!prod || prod.out_of_stock || isProductHiddenOnStorefront(prod)) return;
             const normSize = prod.category === 'saree' ? 'Standard' : entry.size;
             const pricing = getPricingInfo(prod, normSize);
             if (pricing.finalPrice <= 0) return;
@@ -1412,6 +1438,7 @@
           refreshWhatsappFromStorage();
           state.categories = loadLocalCategories();
           state.categoryImages = loadLocalCategoryImages();
+          state.hiddenCategories = loadLocalHiddenCategories();
           state.products = loadLocalProducts();
           renderCatalogAndBag();
         }
@@ -1445,6 +1472,11 @@
                       : loadLocalCategories();
                   const nextCategoryImages =
                     boot.categoryImages && typeof boot.categoryImages === 'object' ? boot.categoryImages : {};
+                  const nextHiddenCategories = Array.isArray(boot.hiddenCategories)
+                    ? boot.hiddenCategories
+                    : boot.settings && Array.isArray(boot.settings.hiddenCategories)
+                      ? boot.settings.hiddenCategories
+                      : [];
                   const nextNotices =
                     Array.isArray(boot.notices) && boot.notices.length > 0 ? boot.notices : loadLocalNotices();
                   const nextWhatsapp =
@@ -1460,6 +1492,7 @@
                     products: nextProducts,
                     categories: nextCategories,
                     categoryImages: nextCategoryImages,
+                    hiddenCategories: nextHiddenCategories,
                     notices: nextNotices,
                     whatsapp: nextWhatsapp,
                     socialLinks: nextSocialLinks,
@@ -1470,6 +1503,7 @@
                     state.products = nextProducts;
                     state.categories = nextCategories;
                     state.categoryImages = nextCategoryImages;
+                    state.hiddenCategories = nextHiddenCategories;
                     state.whatsappNumber = nextWhatsapp;
                     state.socialLinks = nextSocialLinks;
 
@@ -1477,6 +1511,7 @@
                     saveLocalCategories(state.categories);
                     try {
                       localStorage.setItem(STORAGE_KEYS.CATEGORY_IMAGES, JSON.stringify(state.categoryImages));
+                      localStorage.setItem(STORAGE_KEYS.HIDDEN_CATEGORIES, JSON.stringify(state.hiddenCategories));
                       localStorage.setItem(STORAGE_KEYS.NOTICES, JSON.stringify(nextNotices));
                       localStorage.setItem(STORAGE_KEYS.WHATSAPP, state.whatsappNumber);
                       localStorage.setItem(STORAGE_KEYS.SOCIAL_LINKS, JSON.stringify(state.socialLinks));
@@ -1515,6 +1550,7 @@
 
             state.categories = loadLocalCategories();
             state.categoryImages = loadLocalCategoryImages();
+            state.hiddenCategories = loadLocalHiddenCategories();
             state.products = loadLocalProducts();
             renderCatalogAndBag();
           })().finally(() => {
@@ -1572,7 +1608,7 @@
           });
 
           const mediaBox = document.createElement('div');
-          mediaBox.className = 'relative aspect-[4/3] w-full bg-sand overflow-hidden border-b border-stonewarm/70';
+          mediaBox.className = 'relative aspect-[4/3] w-full bg-[#FAF7F2] overflow-hidden border-b border-stonewarm/70 flex items-center justify-center';
 
           if (product.image_url) {
             const img = document.createElement('img');
@@ -1580,7 +1616,7 @@
             img.alt = `${product.title} — ${product.fabric}`;
             img.setAttribute('referrerpolicy', 'no-referrer');
             img.loading = 'lazy';
-            img.className = 'w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300';
+            img.className = 'w-full h-full object-contain object-center group-hover:scale-[1.02] transition-transform duration-300';
             img.addEventListener('error', () => {
               img.remove();
               mediaBox.insertBefore(createFallbackCardVisual(product.title, product.fabric, product.category), mediaBox.firstChild);
@@ -1737,6 +1773,7 @@
 
           const skuMatchedProducts = query
             ? state.products.filter((p) => {
+                if (isProductHiddenOnStorefront(p)) return false;
                 if (state.categoryFilter !== 'ALL' && p.category !== state.categoryFilter) return false;
                 return p.sku.toLowerCase().includes(query);
               })
@@ -1766,7 +1803,7 @@
           typesToShow.forEach((type) => {
             const typeCats = [...(state.categories[type] || [])];
             state.products
-              .filter((p) => p.category === type)
+              .filter((p) => p.category === type && !isProductHiddenOnStorefront(p))
               .forEach((p) => {
                 if (p.subcategory && !typeCats.includes(p.subcategory)) {
                   typeCats.push(p.subcategory);
@@ -1774,8 +1811,9 @@
               });
 
             typeCats.forEach((catName) => {
+              if (isCategoryHidden(type, catName)) return;
               const itemsInCat = state.products.filter(
-                (p) => p.category === type && p.subcategory === catName
+                (p) => p.category === type && p.subcategory === catName && !isProductHiddenOnStorefront(p)
               );
               const matchingSkusInCat = query
                 ? itemsInCat.filter((p) => p.sku.toLowerCase().includes(query)).map((p) => p.sku)
@@ -1844,7 +1882,7 @@
               'group flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]';
 
             const imgWrap = document.createElement('div');
-            imgWrap.className = 'relative aspect-[4/3] w-full bg-sand overflow-hidden border-b border-stonewarm/60';
+            imgWrap.className = 'relative aspect-[4/3] w-full bg-[#FAF7F2] overflow-hidden border-b border-stonewarm/60 flex items-center justify-center';
 
             const img = document.createElement('img');
             img.src = cardInfo.imageUrl;
@@ -1852,7 +1890,7 @@
             img.setAttribute('referrerpolicy', 'no-referrer');
             img.loading = 'lazy';
             img.className =
-              'w-full h-full object-cover object-center group-hover:scale-[1.04] transition-transform duration-300';
+              'w-full h-full object-contain object-center group-hover:scale-[1.02] transition-transform duration-300';
             img.addEventListener('error', () => {
               img.src = createTextileSvgUri('#431067', '#E3C17D', '#F3D8A4', cardInfo.catName.toUpperCase());
             });
@@ -1933,12 +1971,12 @@
             row.className = 'bg-white border border-stonewarm rounded-xl p-3.5 flex gap-3 items-start';
 
             const thumbWrap = document.createElement('div');
-            thumbWrap.className = 'w-16 h-14 rounded-lg bg-sand border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center';
+            thumbWrap.className = 'w-16 h-14 rounded-lg bg-[#FAF7F2] border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center';
             if (prod.image_url) {
               const img = document.createElement('img');
               img.src = prod.image_url;
               img.alt = prod.title;
-              img.className = 'w-full h-full object-cover';
+              img.className = 'w-full h-full object-contain object-center';
               img.onerror = () => {
                 img.remove();
                 thumbWrap.innerHTML = `<i class="fa-solid ${prod.category === 'saree' ? 'fa-rug' : 'fa-vest-patches'} text-[#431067]"></i>`;
@@ -2150,6 +2188,7 @@
               e.key === STORAGE_KEYS.PRODUCTS ||
               e.key === STORAGE_KEYS.CATEGORIES ||
               e.key === STORAGE_KEYS.CATEGORY_IMAGES ||
+              e.key === STORAGE_KEYS.HIDDEN_CATEGORIES ||
               e.key === STORAGE_KEYS.WHATSAPP ||
               e.key === STORAGE_KEYS.SOCIAL_LINKS ||
               e.key === STORAGE_KEYS.SB_URL ||

@@ -11,6 +11,10 @@
     {
       "source": "/api/(.*)",
       "destination": "/api/index?__vercel_path=$1"
+    },
+    {
+      "source": "/pay/(.*)",
+      "destination": "/api/index?__vercel_pay_path=pay/$1"
     }
   ]
 }
