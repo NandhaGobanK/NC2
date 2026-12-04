@@ -1724,19 +1724,9 @@
               const existingOrders = loadLocalOrders();
               const orderNumber = generateNextOrderNumber(existingOrders);
               const placedAtIso = new Date().toISOString();
-              const tokAlphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-              const tokBytes = new Uint8Array(8);
-              if (window.crypto && window.crypto.getRandomValues) {
-                window.crypto.getRandomValues(tokBytes);
-              } else {
-                for (let i = 0; i < 8; i += 1) tokBytes[i] = Math.floor(Math.random() * 256);
-              }
-              let paymentToken = '';
-              for (let i = 0; i < 8; i += 1) paymentToken += tokAlphabet[tokBytes[i] % tokAlphabet.length];
               orderRecord = {
                 id: `ord-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
                 orderNumber,
-                paymentToken,
                 createdAt: placedAtIso,
                 customerName: name,
                 customerPhone: rawPhone,

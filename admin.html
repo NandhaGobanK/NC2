@@ -2221,24 +2221,6 @@
                 </div>
 
                 <div>
-                  <label for="admin-pay-alias-input" class="block text-xs font-semibold text-stone-800 mb-1">
-                    Short Payment URL Alias (No Raw UPI Parameters in Link)
-                  </label>
-                  <div class="relative flex items-center">
-                    <span class="px-3 py-2 text-xs font-mono text-stone-500 bg-sand border border-r-0 border-stonewarm rounded-l-lg select-none">/</span>
-                    <input
-                      id="admin-pay-alias-input"
-                      type="text"
-                      placeholder="pay/neydhalclothing.in"
-                      class="w-full px-3 py-2 text-sm font-mono bg-ivory border border-stonewarm rounded-r-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                    />
-                  </div>
-                  <p class="mt-1 text-[11px] text-stone-500">
-                    Replaces long <span class="font-mono">upi://pay?pa=…</span> URLs with a short branded path (e.g. <span class="font-mono text-[#431067]">pay/neydhalclothing.in</span>). Opens customer UPI apps directly and auto-closes once Paid or Cancelled.
-                  </p>
-                </div>
-
-                <div>
                   <label for="admin-upi-details-input" class="block text-xs font-semibold text-stone-800 mb-1">
                     UPI &amp; Payment Details (Optional Instructions / Alternate Numbers)
                   </label>
@@ -2265,10 +2247,10 @@
                 </div>
               </div>
 
-              <!-- Live Short Payment Link & UPI Preview -->
+              <!-- Live Payment & UPI Preview -->
               <div class="bg-ivory/90 border border-stonewarm rounded-xl p-4 flex flex-col justify-center items-center text-center space-y-3">
                 <span class="block text-xs font-semibold uppercase tracking-wider text-[#431067]">
-                  Active Short Payment Link Preview
+                  Active Store UPI Preview
                 </span>
                 <div class="w-12 h-12 rounded-full bg-white border border-stonewarm shadow-sm flex items-center justify-center p-1.5">
                   <img
@@ -2280,13 +2262,11 @@
                 <div class="text-xs space-y-1 w-full">
                   <p class="text-[11px] text-stone-500">Payee Name</p>
                   <p id="payment-preview-payee" class="font-semibold text-sm text-stone-900 truncate">Neydhal Clothing</p>
-                  <p class="text-[11px] text-stone-500 pt-1">UPI ID (Shown in Message Text)</p>
+                  <p class="text-[11px] text-stone-500 pt-1">UPI ID</p>
                   <p id="payment-preview-upi" class="font-mono text-xs font-semibold text-[#431067] bg-white border border-stonewarm rounded-md px-2.5 py-1.5 truncate">neydhalclothing@upi</p>
-                  <p class="text-[11px] text-stone-500 pt-1">Customer Link Format</p>
-                  <p id="payment-preview-short-url" class="font-mono text-[11px] font-semibold text-[#431067] bg-white border border-stonewarm rounded-md px-2.5 py-1.5 break-all">/pay/neydhalclothing.in/7K9M4P2X</p>
                 </div>
                 <p class="text-[11px] text-stone-500 leading-relaxed">
-                  Launches the customer&rsquo;s UPI app directly with full order details while keeping UPI parameters hidden from the URL and auto-closing on Paid or Cancelled.
+                  Embedded directly into all Customer WhatsApp Payment Requests and UPI Pay Links.
                 </p>
               </div>
             </div>
@@ -3842,7 +3822,6 @@
           UPI_ID: 'ananta_couture_upi_v1',
           PAYEE_NAME: 'ananta_couture_payee_v1',
           UPI_DETAILS: 'ananta_couture_upi_details_v1',
-          PAYMENT_LINK_ALIAS: 'ananta_couture_payment_alias_v1',
           COURIERS: 'ananta_couture_couriers_v1',
           DELIVERY_CHARGES: 'ananta_couture_delivery_charges_v1',
           ORDER_DELETE_LOCK: 'ananta_couture_order_delete_lock_v1',
@@ -3859,7 +3838,6 @@
         const DEFAULT_PAYEE_NAME = 'Neydhal Clothing';
         const DEFAULT_UPI_ID = 'neydhalclothing@upi';
         const DEFAULT_UPI_DETAILS = '';
-        const DEFAULT_PAYMENT_LINK_ALIAS = 'pay/neydhalclothing.in';
         const DEFAULT_DELIVERY_CHARGE = 0;
         const INDIA_STATES_AND_UTS = [
           { name: 'Andhra Pradesh', type: 'State' },
@@ -4134,7 +4112,6 @@
           payeeName: DEFAULT_PAYEE_NAME,
           upiId: DEFAULT_UPI_ID,
           upiDetails: DEFAULT_UPI_DETAILS,
-          paymentLinkAlias: DEFAULT_PAYMENT_LINK_ALIAS,
           couriers: [],
           deliveryCharges: { defaultPrice: DEFAULT_DELIVERY_CHARGE, statePrices: {} },
           deliveryStateFilter: 'ALL',
@@ -4282,11 +4259,9 @@
           socialPreviewIcons: document.getElementById('social-preview-icons'),
           adminPayeeInput: document.getElementById('admin-payee-input'),
           adminUpiInput: document.getElementById('admin-upi-input'),
-          adminPayAliasInput: document.getElementById('admin-pay-alias-input'),
           adminUpiDetailsInput: document.getElementById('admin-upi-details-input'),
           paymentPreviewPayee: document.getElementById('payment-preview-payee'),
           paymentPreviewUpi: document.getElementById('payment-preview-upi'),
-          paymentPreviewShortUrl: document.getElementById('payment-preview-short-url'),
           savePaymentBtn: document.getElementById('save-payment-btn'),
           toggleAddCourierBtn: document.getElementById('toggle-add-courier-btn'),
           courierListContainer: document.getElementById('courier-list-container'),
@@ -6444,19 +6419,9 @@
           if (state.isServerSupabase) {
             return syncFromSupabase({ silent: true, force: false });
           }
-          let mutated = false;
-          const rawOrders = loadLocalOrders();
-          rawOrders.forEach((o) => {
-            if (o && !o.paymentToken) {
-              o.paymentToken = generateLocalPaymentToken();
-              mutated = true;
-            }
-          });
-          if (mutated) saveLocalOrders(rawOrders);
-          state.orders = rawOrders.sort((a, b) => {
+          state.orders = loadLocalOrders().sort((a, b) => {
             return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
           });
-          syncPaymentLinksRegistry(state.orders);
           syncIncomingOrderNotifications(state.orders);
           renderOrdersUI();
         }
@@ -6548,125 +6513,18 @@
           return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`;
         }
 
-        function sanitizePaymentAliasClient(raw) {
-          const input = String(raw || '').trim();
-          if (!input) return { ok: true, alias: DEFAULT_PAYMENT_LINK_ALIAS };
-          const cleaned = input
-            .replace(/^https?:\/\/[^/]+/i, '')
-            .replace(/^https?:/i, '')
-            .replace(/\\/g, '/')
-            .split(/[?#]/)[0]
-            .replace(/\/+/g, '/')
-            .replace(/^\/+|\/+$/g, '');
-          if (!cleaned) return { ok: true, alias: DEFAULT_PAYMENT_LINK_ALIAS };
-          if (cleaned.length > 80) return { ok: false, error: 'Payment URL alias must be 80 characters or fewer.' };
-          const segments = cleaned.split('/').filter(Boolean);
-          if (segments.length === 0 || segments.length > 4) {
-            return { ok: false, error: 'Payment URL alias may have 1 to 4 path segments.' };
-          }
-          const reserved = new Set(['api', 'admin', 'assets', 'src', 'public', 'supabase', 'dist', 'node_modules', '@vite', '@fs', 'favicon.ico']);
-          for (const seg of segments) {
-            if (seg === '.' || seg === '..' || seg.includes('..') || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,60}$/.test(seg)) {
-              return { ok: false, error: 'Alias segments may only contain letters, numbers, dots, hyphens, or underscores.' };
-            }
-          }
-          const firstSeg = segments[0].toLowerCase();
-          const lastSeg = segments[segments.length - 1].toLowerCase();
-          if (reserved.has(firstSeg) || firstSeg.endsWith('.html') || lastSeg.endsWith('.html')) {
-            return { ok: false, error: 'Alias cannot start with reserved paths (api, admin, assets, src) or end in .html.' };
-          }
-          return { ok: true, alias: segments.join('/') };
-        }
-
-        function generateLocalPaymentToken() {
-          const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-          const bytes = new Uint8Array(8);
-          if (window.crypto && window.crypto.getRandomValues) {
-            window.crypto.getRandomValues(bytes);
-          } else {
-            for (let i = 0; i < 8; i += 1) bytes[i] = Math.floor(Math.random() * 256);
-          }
-          let out = '';
-          for (let i = 0; i < 8; i += 1) out += alphabet[bytes[i] % alphabet.length];
-          return out;
-        }
-
-        function ensureOrderPaymentToken(order) {
-          if (!order) return '';
-          if (order.paymentToken && /^[A-Za-z0-9]{4,24}$/.test(String(order.paymentToken).trim())) {
-            return String(order.paymentToken).trim().toUpperCase();
-          }
-          const tok = generateLocalPaymentToken();
-          order.paymentToken = tok;
-          if (!state.isServerSupabase) {
-            const idx = state.orders.findIndex((o) => o.id === order.id);
-            if (idx !== -1) {
-              state.orders[idx] = { ...state.orders[idx], paymentToken: tok };
-              saveLocalOrders(state.orders);
-            }
-            syncPaymentLinksRegistry([order]);
-          }
-          return tok;
-        }
-
-        function getActivePaymentAlias() {
-          const check = sanitizePaymentAliasClient(state.paymentLinkAlias);
-          return check.ok ? check.alias : DEFAULT_PAYMENT_LINK_ALIAS;
-        }
-
-        function buildShortOrderPayUrl(order, aliasOverride) {
-          const aliasCheck = aliasOverride !== undefined ? sanitizePaymentAliasClient(aliasOverride) : null;
-          const alias = aliasCheck && aliasCheck.ok ? aliasCheck.alias : getActivePaymentAlias();
-          const token = order ? ensureOrderPaymentToken(order) : '7K9M4P2X';
-          const origin = (window.location && window.location.origin) ? window.location.origin.replace(/\/+$/, '') : '';
-          return `${origin}/${alias}/${token}`;
-        }
-
-        async function syncPaymentLinksRegistry(ordersList) {
-          try {
-            const payloadOrders = (Array.isArray(ordersList) ? ordersList : state.orders || [])
-              .filter((o) => o && o.id)
-              .map((o) => ({
-                id: o.id,
-                orderNumber: o.orderNumber || '',
-                subtotal: Math.max(0, Math.round(Number(o.subtotal) || 0)),
-                paymentStatus: o.paymentStatus || 'Pending',
-                orderStatus: o.orderStatus || 'New',
-                paymentToken: ensureOrderPaymentToken(o),
-              }));
-            await adminApiRequest('/api/admin/payment-links/sync', {
-              method: 'POST',
-              body: {
-                paymentLinkAlias: getActivePaymentAlias(),
-                payeeName: state.payeeName || DEFAULT_PAYEE_NAME,
-                upiId: state.upiId || DEFAULT_UPI_ID,
-                orders: payloadOrders,
-              },
-            });
-          } catch (_) {}
-        }
-
         function getStorePaymentConfig(order) {
           const storeName = DEFAULT_STORE_NAME;
           const payeeName = (state.payeeName || '').trim() || DEFAULT_PAYEE_NAME;
           const upiId = (state.upiId || (order && order.upiId) || '').trim() || DEFAULT_UPI_ID;
           const upiDetails = (state.upiDetails || '').trim();
-          const paymentLinkAlias = getActivePaymentAlias();
-          return { storeName, payeeName, upiId, upiDetails, paymentLinkAlias };
+          return { storeName, payeeName, upiId, upiDetails };
         }
 
         function renderPaymentSettingsUI() {
-          const { payeeName, upiId, paymentLinkAlias } = getStorePaymentConfig();
+          const { payeeName, upiId } = getStorePaymentConfig();
           if (els.paymentPreviewPayee) els.paymentPreviewPayee.textContent = payeeName;
           if (els.paymentPreviewUpi) els.paymentPreviewUpi.textContent = upiId;
-          if (els.paymentPreviewShortUrl) {
-            const previewAlias = els.adminPayAliasInput
-              ? (sanitizePaymentAliasClient(els.adminPayAliasInput.value).ok
-                  ? sanitizePaymentAliasClient(els.adminPayAliasInput.value).alias
-                  : paymentLinkAlias)
-              : paymentLinkAlias;
-            els.paymentPreviewShortUrl.textContent = buildShortOrderPayUrl(null, previewAlias);
-          }
         }
 
         function buildOrderUpiUri(order) {
@@ -6686,7 +6544,7 @@
         function buildOrderPaymentText(order) {
           const { storeName, payeeName, upiId, upiDetails } = getStorePaymentConfig(order);
           const orderNum = (order && order.orderNumber) || 'NC-ORD';
-          const shortPayUrl = buildShortOrderPayUrl(order);
+          const upiUri = buildOrderUpiUri(order);
           const lines = [
             `Store Name: ${storeName}`,
             '',
@@ -6703,7 +6561,7 @@
             lines.push(`UPI / Payment Details: ${upiDetails}`);
           }
           lines.push('');
-          lines.push(`Pay Link: ${shortPayUrl}`);
+          lines.push(`UPI Pay Link: ${upiUri}`);
           return lines.join('\n');
         }
 
@@ -6868,10 +6726,7 @@
           const phone = formatCustomerWaDigits(order.customerPhoneWa || order.customerPhone);
           const { storeName, payeeName, upiId, upiDetails } = getStorePaymentConfig(order);
           const orderNum = (order && order.orderNumber) || 'NC-ORD';
-          const shortPayUrl = buildShortOrderPayUrl(order);
-          if (!state.isServerSupabase) {
-            syncPaymentLinksRegistry([order]);
-          }
+          const upiUri = buildOrderUpiUri(order);
           const itemSummary = (order.items || [])
             .map((it, i) => `${i + 1}. [${it.sku}] ${it.title}${it.category === 'saree' ? '' : ` (${it.size})`} × ${it.quantity} — ₹${formatInr(it.lineTotal)}`)
             .join('\n\n');
@@ -6923,7 +6778,7 @@
           msgLines.push('');
           msgLines.push(`*Note / Ref:* ${storeName} - Order ${orderNum}`);
           msgLines.push('');
-          msgLines.push(`Pay directly via UPI App:\n${shortPayUrl}`);
+          msgLines.push(`Tap to Pay directly via UPI App (GPay / PhonePe / Paytm):\n${upiUri}`);
 
           msgLines.push('');
           msgLines.push('Please share a payment screenshot here on WhatsApp once paid so we can dispatch your order right away.');
@@ -6944,8 +6799,7 @@
             logEntry && logEntry.action && !alreadyHasMarkPaid
               ? [...baseLogs, createOrderLogEntry(logEntry.action, logEntry.details)]
               : baseLogs;
-          const updatedOrder = { ...existing, ...patch, activityLog: nextLogs };
-          state.orders[idx] = updatedOrder;
+          state.orders[idx] = { ...existing, ...patch, activityLog: nextLogs };
           saveLocalOrders(state.orders);
           notifyOrdersUpdated();
           renderOrdersUI();
@@ -6954,8 +6808,6 @@
               method: 'PATCH',
               body: { ...patch, activityLog: nextLogs },
             }).catch((err) => showToast(err.message || 'Could not sync order update to Supabase'));
-          } else {
-            syncPaymentLinksRegistry([updatedOrder]);
           }
           if (toastText) showToast(toastText);
         }
@@ -8277,22 +8129,19 @@
             copyUpiLinkBtn.type = 'button';
             copyUpiLinkBtn.className =
               'inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-sand hover:bg-stonewarm/70 text-[#431067] border border-[#431067]/30 transition-colors';
-            copyUpiLinkBtn.innerHTML = '<i class="fa-solid fa-link text-xs" aria-hidden="true"></i><span>Copy Pay Link</span>';
+            copyUpiLinkBtn.innerHTML = '<i class="fa-solid fa-link text-xs" aria-hidden="true"></i><span>Copy UPI Link</span>';
             copyUpiLinkBtn.addEventListener('click', async () => {
               const latestOrder = (state.orders || []).find((o) => o.id === order.id) || order;
-              const shortUrl = buildShortOrderPayUrl(latestOrder);
-              if (!state.isServerSupabase) {
-                await syncPaymentLinksRegistry([latestOrder]);
-              }
+              const upiUri = buildOrderUpiUri(latestOrder);
               try {
                 if (navigator.clipboard && navigator.clipboard.writeText) {
-                  await navigator.clipboard.writeText(shortUrl);
+                  await navigator.clipboard.writeText(upiUri);
                 }
-                showToast(`Copied short payment link for ${latestOrder.orderNumber}`);
+                showToast(`Copied UPI Pay Link for ${latestOrder.orderNumber}`);
               } catch (_) {
-                showToast(`Pay Link: ${shortUrl}`);
+                showToast(`UPI Link: ${upiUri}`);
               }
-              appendOrderLog(latestOrder.id, 'Copied Short Pay Link', `Amount: ₹${formatInr(latestOrder.subtotal)} · Link: ${shortUrl}`);
+              appendOrderLog(latestOrder.id, 'Copied UPI Pay Link', `Amount: ₹${formatInr(latestOrder.subtotal)} · UPI: ${getStorePaymentConfig(latestOrder).upiId}`);
             });
 
             const markPaidBtn = document.createElement('button');
@@ -8589,20 +8438,13 @@
                   state.payeeName = boot.settings.payeeName || DEFAULT_PAYEE_NAME;
                   state.upiId = boot.settings.upiId || DEFAULT_UPI_ID;
                   state.upiDetails = boot.settings.upiDetails || '';
-                  const aliasCheck = sanitizePaymentAliasClient(boot.settings.paymentLinkAlias);
-                  state.paymentLinkAlias = aliasCheck.ok ? aliasCheck.alias : DEFAULT_PAYMENT_LINK_ALIAS;
-                  try {
-                    localStorage.setItem(STORAGE_KEYS.PAYMENT_LINK_ALIAS, state.paymentLinkAlias);
-                  } catch (_) {}
                   const editingPayment =
                     isElementFocused(els.adminPayeeInput) ||
                     isElementFocused(els.adminUpiInput) ||
-                    isElementFocused(els.adminPayAliasInput) ||
                     isElementFocused(els.adminUpiDetailsInput);
                   if (!editingPayment) {
                     if (els.adminPayeeInput) els.adminPayeeInput.value = state.payeeName;
                     if (els.adminUpiInput) els.adminUpiInput.value = state.upiId;
-                    if (els.adminPayAliasInput) els.adminPayAliasInput.value = state.paymentLinkAlias;
                     if (els.adminUpiDetailsInput) els.adminUpiDetailsInput.value = state.upiDetails;
                   }
 
@@ -10634,43 +10476,29 @@
             const cleanPayee = (els.adminPayeeInput ? els.adminPayeeInput.value.trim() : '') || DEFAULT_PAYEE_NAME;
             const cleanUpi = (els.adminUpiInput ? els.adminUpiInput.value.trim() : '') || DEFAULT_UPI_ID;
             const cleanDetails = els.adminUpiDetailsInput ? els.adminUpiDetailsInput.value.trim() : '';
-            const aliasRes = sanitizePaymentAliasClient(
-              els.adminPayAliasInput ? els.adminPayAliasInput.value : state.paymentLinkAlias
-            );
-            if (!aliasRes.ok) {
-              showToast(aliasRes.error);
-              els.adminPayAliasInput?.focus();
-              return;
-            }
-            const cleanAlias = aliasRes.alias;
 
             state.payeeName = cleanPayee;
             state.upiId = cleanUpi;
             state.upiDetails = cleanDetails;
-            state.paymentLinkAlias = cleanAlias;
 
             if (els.adminPayeeInput) els.adminPayeeInput.value = cleanPayee;
             if (els.adminUpiInput) els.adminUpiInput.value = cleanUpi;
-            if (els.adminPayAliasInput) els.adminPayAliasInput.value = cleanAlias;
 
             try {
               localStorage.setItem(STORAGE_KEYS.PAYEE_NAME, cleanPayee);
               localStorage.setItem(STORAGE_KEYS.UPI_ID, cleanUpi);
               localStorage.setItem(STORAGE_KEYS.UPI_DETAILS, cleanDetails);
-              localStorage.setItem(STORAGE_KEYS.PAYMENT_LINK_ALIAS, cleanAlias);
             } catch (_) {}
 
             await syncAdminSettingsToServer({
               payeeName: cleanPayee,
               upiId: cleanUpi,
               upiDetails: cleanDetails,
-              paymentLinkAlias: cleanAlias,
             });
-            await syncPaymentLinksRegistry(state.orders);
 
             renderPaymentSettingsUI();
             renderOrdersUI();
-            showToast(toastMessage || `Saved payment details & alias (${cleanAlias})`);
+            showToast(toastMessage || `Saved UPI payment details (${cleanPayee} · ${cleanUpi})`);
           };
 
           if (els.adminPayeeInput) {
@@ -10687,25 +10515,9 @@
               }
             });
           }
-          if (els.adminPayAliasInput) {
-            els.adminPayAliasInput.addEventListener('input', () => {
-              if (els.paymentPreviewShortUrl) {
-                const check = sanitizePaymentAliasClient(els.adminPayAliasInput.value);
-                if (check.ok) {
-                  els.paymentPreviewShortUrl.textContent = buildShortOrderPayUrl(null, check.alias);
-                  els.paymentPreviewShortUrl.classList.remove('text-rose-700');
-                  els.paymentPreviewShortUrl.classList.add('text-[#431067]');
-                } else {
-                  els.paymentPreviewShortUrl.textContent = check.error;
-                  els.paymentPreviewShortUrl.classList.remove('text-[#431067]');
-                  els.paymentPreviewShortUrl.classList.add('text-rose-700');
-                }
-              }
-            });
-          }
           if (els.savePaymentBtn) {
             els.savePaymentBtn.addEventListener('click', () => {
-              persistPaymentSettings('Payment details & short link alias saved');
+              persistPaymentSettings('Payment & UPI details saved');
             });
           }
 
@@ -11350,7 +11162,6 @@
                     payeeName: state.payeeName,
                     upiId: state.upiId,
                     upiDetails: state.upiDetails,
-                    paymentLinkAlias: state.paymentLinkAlias,
                     deliveryCharges: state.deliveryCharges,
                     orderDeletionLocked: state.orderDeletionLocked,
                   },
@@ -11949,8 +11760,7 @@
             } else if (
               e.key === STORAGE_KEYS.PAYEE_NAME ||
               e.key === STORAGE_KEYS.UPI_ID ||
-              e.key === STORAGE_KEYS.UPI_DETAILS ||
-              e.key === STORAGE_KEYS.PAYMENT_LINK_ALIAS
+              e.key === STORAGE_KEYS.UPI_DETAILS
             ) {
               loadPaymentSettingsFromStorage();
               renderOrdersUI();
@@ -12026,11 +11836,6 @@
           const savedDetails = (localStorage.getItem(STORAGE_KEYS.UPI_DETAILS) || '').trim();
           state.upiDetails = savedDetails || DEFAULT_UPI_DETAILS;
           if (els.adminUpiDetailsInput) els.adminUpiDetailsInput.value = state.upiDetails;
-
-          const savedAlias = (localStorage.getItem(STORAGE_KEYS.PAYMENT_LINK_ALIAS) || '').trim();
-          const aliasCheck = sanitizePaymentAliasClient(savedAlias);
-          state.paymentLinkAlias = aliasCheck.ok ? aliasCheck.alias : DEFAULT_PAYMENT_LINK_ALIAS;
-          if (els.adminPayAliasInput) els.adminPayAliasInput.value = state.paymentLinkAlias;
 
           renderPaymentSettingsUI();
         }
