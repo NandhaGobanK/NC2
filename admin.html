@@ -5562,9 +5562,9 @@
           return createTextileSvgUri('#431067', '#E3C17D', '#F3D8A4', String(catName || '').toUpperCase());
         }
 
-        function readAndCompressImageFile(file, maxDim = 1200, quality = 0.85, options = {}) {
+        function readAndCompressImageFile(file, maxDim = 720, quality = 0.72, options = {}) {
           const bgColor = options.bgColor || '#FAF7FC';
-          const mimeType = options.mimeType || 'image/jpeg';
+          const requestedMime = options.mimeType || 'image/webp';
           return new Promise((resolve, reject) => {
             if (!file || !file.type || !file.type.startsWith('image/')) {
               reject(new Error('Please choose a valid image file'));
@@ -5590,7 +5590,16 @@
                 ctx.fillStyle = bgColor;
                 ctx.fillRect(0, 0, w, h);
                 ctx.drawImage(img, 0, 0, w, h);
-                resolve(mimeType === 'image/png' ? canvas.toDataURL('image/png') : canvas.toDataURL(mimeType, quality));
+                if (requestedMime === 'image/png') {
+                  resolve(canvas.toDataURL('image/png'));
+                  return;
+                }
+                const out = canvas.toDataURL(requestedMime, quality);
+                if (requestedMime === 'image/webp' && !out.startsWith('data:image/webp')) {
+                  resolve(canvas.toDataURL('image/jpeg', quality));
+                  return;
+                }
+                resolve(out);
               };
               img.src = String(reader.result || '');
             };

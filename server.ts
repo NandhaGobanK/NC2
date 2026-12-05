@@ -1635,12 +1635,15 @@ export function createApiApp(): express.Express {
 
   let storeVersion = 1;
   let adminVersion = 1;
-  const STORE_BOOTSTRAP_CACHE_TTL_MS = 5 * 60 * 1000;
+  const STORE_BOOTSTRAP_CACHE_TTL_MS = 15 * 60 * 1000;
   const ADMIN_BOOTSTRAP_CACHE_TTL_MS = 60 * 1000;
   const ORDER_LOOKUP_CACHE_TTL_MS = 5 * 60 * 1000;
   const STORE_PROBE_COOLDOWN_MS = 60 * 1000;
   const ADMIN_PROBE_COOLDOWN_MS = 30 * 1000;
-  const PUBLIC_CDN_CACHE_CONTROL = 'public, max-age=60, s-maxage=300, stale-while-revalidate=600';
+  const PUBLIC_CDN_CACHE_CONTROL =
+    'public, max-age=60, s-maxage=1800, stale-while-revalidate=86400, stale-if-error=86400';
+  const PUBLIC_EDGE_ONLY_CACHE_CONTROL =
+    'public, s-maxage=1800, stale-while-revalidate=86400, stale-if-error=86400';
   const PRIVATE_ADMIN_CACHE_CONTROL = 'private, max-age=30';
 
   type StoreListProduct = ReturnType<typeof toStoreListProduct> & { hidden?: boolean };
@@ -1732,6 +1735,7 @@ export function createApiApp(): express.Express {
   }
 
   let storeBootstrapCache: StoreBootstrapCacheEntry | null = null;
+  let lastGoodStoreBootstrapCache: StoreBootstrapCacheEntry | null = null;
   let adminBootstrapCache: AdminBootstrapCacheEntry | null = null;
   let rawSettingsCache: { row: Record<string, unknown>; cachedAt: number } | null = null;
   const storeQueryCache = new Map<string, { expiresAt: number; payloadJson: string; etag: string }>();
@@ -1794,6 +1798,7 @@ export function createApiApp(): express.Express {
       etag: `W/"store-${storeVersion}"`,
       data: nextData,
     };
+    lastGoodStoreBootstrapCache = storeBootstrapCache;
   }
 
   function rebuildAdminCacheFromData(data: AdminBootstrapData): void {
@@ -2328,6 +2333,10 @@ export function createApiApp(): express.Express {
     cacheControl = PUBLIC_CDN_CACHE_CONTROL
   ): void {
     res.setHeader('Cache-Control', cacheControl);
+    if (cacheControl.startsWith('public')) {
+      res.setHeader('CDN-Cache-Control', PUBLIC_EDGE_ONLY_CACHE_CONTROL);
+      res.setHeader('Vercel-CDN-Cache-Control', PUBLIC_EDGE_ONLY_CACHE_CONTROL);
+    }
     res.setHeader('ETag', etag);
     const ifNoneMatch = req.get('if-none-match');
     if (ifNoneMatch && ifNoneMatch === etag) {
@@ -2342,8 +2351,8 @@ export function createApiApp(): express.Express {
   // PUBLIC STOREFRONT API ROUTES
   // =========================================================================
   app.get('/api/store/version', async (req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-    if (req.query.probe === '1' && supabaseAdmin) {
+    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=600');
+    if (req.query.probe === '1' && supabaseAdmin && (await getAuthenticatedAdmin(req))) {
       await probeStoreDbForChanges();
     }
     res.json({
@@ -2385,16 +2394,26 @@ export function createApiApp(): express.Express {
     }
 
     try {
-      const forceFresh = req.query.fresh === '1';
-      const entry = await fetchAndBuildStoreBootstrap(forceFresh);
+      const canForceFresh = req.query.fresh === '1' && Boolean(await getAuthenticatedAdmin(req));
+      const entry = await fetchAndBuildStoreBootstrap(canForceFresh);
       sendCachedJsonWithEtag(
         req,
         res,
         entry.etag,
         entry.payloadJson,
-        forceFresh ? 'no-cache' : PUBLIC_CDN_CACHE_CONTROL
+        canForceFresh ? 'no-cache' : PUBLIC_CDN_CACHE_CONTROL
       );
     } catch (err) {
+      if (lastGoodStoreBootstrapCache) {
+        sendCachedJsonWithEtag(
+          req,
+          res,
+          lastGoodStoreBootstrapCache.etag,
+          lastGoodStoreBootstrapCache.payloadJson,
+          'public, max-age=30, s-maxage=120, stale-while-revalidate=600'
+        );
+        return;
+      }
       const diag = getSupabaseDiagnostic(err);
       console.warn(`[Storefront Bootstrap] Falling back to local catalog: ${diag.friendlyMessage}`);
       res.json({
@@ -2420,7 +2439,7 @@ export function createApiApp(): express.Express {
       const category = rawCat === 'saree' || rawCat === 'blouse' ? rawCat : '';
       const subcategory = String(req.query.subcategory || '').trim().slice(0, 80);
       const search = String(req.query.search || '').trim().replace(/[,%()]/g, ' ').slice(0, 80);
-      const forceFresh = req.query.fresh === '1';
+      const forceFresh = req.query.fresh === '1' && Boolean(await getAuthenticatedAdmin(req));
       const cacheKey = `${storeVersion}|p=${page}|l=${limit}|c=${category}|s=${subcategory}|q=${search.toLowerCase()}`;
       const now = Date.now();
       const cached = !forceFresh ? storeQueryCache.get(cacheKey) : undefined;
@@ -2506,7 +2525,7 @@ export function createApiApp(): express.Express {
         res.status(400).json({ error: 'Product ID or SKU is required.' });
         return;
       }
-      const forceFresh = req.query.fresh === '1';
+      const forceFresh = req.query.fresh === '1' && Boolean(await getAuthenticatedAdmin(req));
       const cacheKey = `${storeVersion}|${idOrSku.toLowerCase()}`;
       const now = Date.now();
       const cached = !forceFresh ? storeProductDetailCache.get(cacheKey) : undefined;
