@@ -5772,11 +5772,16 @@
               if (!event || !event.data) return;
               if (event.data.type === 'ADMIN_PUSH_RECEIVED') {
                 const payload = event.data.data || {};
-                const dedupeTag = payload.tag || payload.id;
-                if (dedupeTag) state.alertedKeys.add(String(dedupeTag));
-                if (payload.orderId) state.alertedKeys.add(`new-order:${payload.orderId}`);
-                playAdminAlertSound(payload.category === 'restock' ? 'restock' : 'order');
-                pushFloatingAlertCard(payload);
+                const pushNotif = {
+                  ...payload,
+                  dedupeKey: payload.tag || payload.dedupeKey || payload.id || '',
+                };
+                const alreadyAlerted = hasAlertedNotification(pushNotif);
+                markNotificationAlerted(pushNotif);
+                if (!alreadyAlerted) {
+                  playAdminAlertSound(payload.category === 'restock' ? 'restock' : 'order');
+                  pushFloatingAlertCard(pushNotif);
+                }
                 if (state.isAuthenticated && state.isServerSupabase && !isAnyEditingModalOpen()) {
                   syncFromSupabase({ silent: true, force: true, fresh: true });
                 }
@@ -5988,8 +5993,8 @@
             body: String(notif.message || 'Open Admin Console to view details.'),
             icon: '/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png',
             badge: '/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png',
-            tag: String(notif.dedupeKey || notif.id || `nc-alert-${Date.now()}`),
-            renotify: !state.webPushSubscribed,
+            tag: getNotificationCanonicalTag(notif),
+            renotify: false,
             requireInteraction: notif.category !== 'restock',
             vibrate: [220, 100, 220],
             data: {
@@ -6137,22 +6142,88 @@
           els.adminFloatingAlerts.prepend(card);
         }
 
+        function isNewOrderAlertObject(notif) {
+          if (!notif || !notif.orderId) return false;
+          const cat = String(notif.category || 'order');
+          const badge = String(notif.badge || '');
+          const title = String(notif.title || '');
+          const task = String(notif.taskType || '');
+          return (
+            cat === 'order' &&
+            (task === 'order_review' ||
+              /new order/i.test(badge) ||
+              /new order/i.test(title) ||
+              String(notif.dedupeKey || notif.tag || '').startsWith('new-order:'))
+          );
+        }
+
+        function getNotificationCanonicalTag(notif) {
+          if (!notif) return `nc-alert-${Date.now()}`;
+          if (notif.tag) return String(notif.tag);
+          if (notif.dedupeKey) return String(notif.dedupeKey);
+          if (isNewOrderAlertObject(notif)) return `new-order:${notif.orderId}`;
+          if (notif.id) return String(notif.id);
+          return `${notif.category || 'order'}:${notif.title || Date.now()}`;
+        }
+
+        function getNotificationCanonicalKeys(notif) {
+          const keys = new Set();
+          if (!notif) return keys;
+          if (notif.dedupeKey) keys.add(String(notif.dedupeKey));
+          if (notif.tag) keys.add(String(notif.tag));
+          if (notif.id) keys.add(String(notif.id));
+          if (isNewOrderAlertObject(notif)) keys.add(`new-order:${notif.orderId}`);
+          if (keys.size === 0 && notif.title) {
+            keys.add(`${notif.category || 'order'}:${notif.title}`);
+          }
+          return keys;
+        }
+
+        function hasAlertedNotification(notif) {
+          const keys = getNotificationCanonicalKeys(notif);
+          for (const key of keys) {
+            if (state.alertedKeys.has(key)) return true;
+          }
+          return false;
+        }
+
+        function markNotificationAlerted(notif) {
+          const keys = getNotificationCanonicalKeys(notif);
+          keys.forEach((key) => {
+            state.alertedKeys.add(key);
+          });
+          while (state.alertedKeys.size > 500) {
+            const firstKey = state.alertedKeys.values().next().value;
+            if (!firstKey) break;
+            state.alertedKeys.delete(firstKey);
+          }
+        }
+
+        function isServerWebPushedEvent(notif) {
+          if (!notif) return false;
+          const tag = getNotificationCanonicalTag(notif);
+          return (
+            isNewOrderAlertObject(notif) ||
+            tag.startsWith('oos-transition:') ||
+            tag.startsWith('low-transition:')
+          );
+        }
+
         function triggerLiveAdminAlert(notif, options = {}) {
           if (!notif || !notif.title) return;
           const forceTest = Boolean(options.forceTest);
-          const alertKey = notif.dedupeKey || notif.id || `${notif.category || 'order'}:${notif.title}`;
           if (!forceTest) {
-            if (state.alertedKeys.has(alertKey)) return;
-            state.alertedKeys.add(alertKey);
-            if (state.alertedKeys.size > 400) {
-              const firstKey = state.alertedKeys.values().next().value;
-              if (firstKey) state.alertedKeys.delete(firstKey);
-            }
+            if (hasAlertedNotification(notif)) return;
+            markNotificationAlerted(notif);
           }
 
           playAdminAlertSound(notif.category === 'restock' ? 'restock' : 'order');
           pushFloatingAlertCard(notif);
-          showDesktopSystemNotification(notif);
+          // When Web Push is active and this event is already sent via server Web Push,
+          // avoid firing a second OS notification from the foreground tab.
+          if (forceTest || !state.webPushSubscribed || !isServerWebPushedEvent(notif)) {
+            showDesktopSystemNotification(notif);
+          }
           if (document.hidden) {
             startTabTitleFlash(notif.badge || (notif.category === 'restock' ? 'Restock Alert' : 'New Order'));
           }
@@ -6214,7 +6285,7 @@
             if (o && o.id) state.alertedKeys.add(`new-order:${o.id}`);
           });
           (state.notifications || []).forEach((n) => {
-            if (n && n.id) state.alertedKeys.add(n.dedupeKey || n.id);
+            if (n) markNotificationAlerted(n);
           });
           state.alertsArmed = true;
         }
@@ -6741,6 +6812,7 @@
             restockAlerts.forEach(({ product, kind, sizeKey, nextSizeQty }) => {
               if (kind === 'out') {
                 pushAdminNotification({
+                  dedupeKey: `oos-transition:${product.id}:${Math.max(0, Number(product.stock_quantity) || 0)}`,
                   category: 'restock',
                   severity: 'rose',
                   title: `Out of Stock Alert · ${product.sku} ${product.title}`,
@@ -6751,6 +6823,7 @@
                 });
               } else {
                 pushAdminNotification({
+                  dedupeKey: `low-transition:${product.id}:${Math.max(0, Number(product.stock_quantity) || 0)}`,
                   category: 'restock',
                   severity: 'amber',
                   title: `Low Stock Alert · ${product.sku} ${product.title}`,
@@ -9074,18 +9147,20 @@
                     newlyArrivedOrders.forEach((order) => {
                       const matchedNotif = newlyArrivedNotifs.find((n) => n && n.orderId === order.id);
                       triggerLiveAdminAlert(
-                        matchedNotif || {
-                          dedupeKey: `new-order:${order.id}`,
-                          category: 'order',
-                          severity: 'primary',
-                          badge: 'New Order',
-                          title: `New Order ${order.orderNumber || 'NC-ORD'} · ${order.customerName || 'Customer'}`,
-                          message: `${Number(order.totalUnits) || 0} item${Number(order.totalUnits) === 1 ? '' : 's'} · ₹${formatInr(order.subtotal)}${order.deliveryState ? ` (${order.deliveryState})` : ''}`,
-                          ctaLabel: 'Review Order',
-                          taskType: 'order_review',
-                          orderId: order.id,
-                          createdAt: order.createdAt || new Date().toISOString(),
-                        }
+                        matchedNotif
+                          ? { ...matchedNotif, dedupeKey: matchedNotif.dedupeKey || `new-order:${order.id}` }
+                          : {
+                              dedupeKey: `new-order:${order.id}`,
+                              category: 'order',
+                              severity: 'primary',
+                              badge: 'New Order',
+                              title: `New Order ${order.orderNumber || 'NC-ORD'} · ${order.customerName || 'Customer'}`,
+                              message: `${Number(order.totalUnits) || 0} item${Number(order.totalUnits) === 1 ? '' : 's'} · ₹${formatInr(order.subtotal)}${order.deliveryState ? ` (${order.deliveryState})` : ''}`,
+                              ctaLabel: 'Review Order',
+                              taskType: 'order_review',
+                              orderId: order.id,
+                              createdAt: order.createdAt || new Date().toISOString(),
+                            }
                       );
                     });
                     showToast(
@@ -10867,9 +10942,22 @@
           if (els.notifTestAlertBtn) {
             els.notifTestAlertBtn.addEventListener('click', async () => {
               unlockAlertAudio();
+              const testTag = `nc-push-test-${Date.now()}`;
+              if (state.webPushSubscribed) {
+                try {
+                  await adminApiRequest('/api/admin/push/test', {
+                    method: 'POST',
+                    body: { delayMs: 0, endpoint: state.webPushEndpoint, tag: testTag },
+                  });
+                  return;
+                } catch (err) {
+                  showToast((err && err.message) || 'Background Web Push test failed — showing local test alert.');
+                }
+              }
               triggerLiveAdminAlert(
                 {
-                  id: `test-alert-${Date.now()}`,
+                  id: testTag,
+                  dedupeKey: testTag,
                   category: 'order',
                   severity: 'primary',
                   badge: 'Test Alert',
@@ -10879,16 +10967,6 @@
                 },
                 { forceTest: true }
               );
-              if (state.webPushSubscribed) {
-                try {
-                  await adminApiRequest('/api/admin/push/test', {
-                    method: 'POST',
-                    body: { delayMs: 0, endpoint: state.webPushEndpoint },
-                  });
-                } catch (err) {
-                  showToast((err && err.message) || 'Background Web Push test failed.');
-                }
-              }
             });
           }
           if (els.notifTestDelayedBtn) {

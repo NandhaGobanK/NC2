@@ -65,7 +65,7 @@ self.addEventListener('push', (event) => {
     icon: DEFAULT_ICON,
     badge: DEFAULT_ICON,
     tag,
-    renotify: payload.renotify !== false,
+    renotify: payload.renotify === true,
     requireInteraction: notifData.category !== 'restock',
     vibrate: [220, 100, 220, 100, 220],
     timestamp: Date.now(),

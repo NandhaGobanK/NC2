@@ -1583,6 +1583,7 @@ export function createApiApp(): express.Express {
     couriers: Array<ReturnType<typeof mapCourierRowToClient>>;
     notifications: Array<{
       id: string;
+      dedupeKey?: string;
       orderId: string | null;
       category: string;
       severity: string;
@@ -2000,17 +2001,28 @@ export function createApiApp(): express.Express {
         couriers: (couriersRes.data || []).map((c) =>
           mapCourierRowToClient(c as Record<string, unknown>)
         ),
-        notifications: (notifsRes.data || []).map((n) => ({
-          id: String(n.id),
-          orderId: n.order_id ? String(n.order_id) : null,
-          category: String(n.category || 'order'),
-          severity: String(n.severity || 'primary'),
-          badge: String(n.badge || 'Notification'),
-          title: String(n.title || ''),
-          message: String(n.message || ''),
-          read: Boolean(n.is_read),
-          createdAt: String(n.created_at || ''),
-        })),
+        notifications: (notifsRes.data || []).map((n) => {
+          const orderIdVal = n.order_id ? String(n.order_id) : null;
+          const catVal = String(n.category || 'order');
+          const badgeVal = String(n.badge || 'Notification');
+          const titleVal = String(n.title || '');
+          const isNewOrderNotif =
+            Boolean(orderIdVal) &&
+            catVal === 'order' &&
+            (/new order/i.test(badgeVal) || /new order/i.test(titleVal));
+          return {
+            id: String(n.id),
+            ...(isNewOrderNotif ? { dedupeKey: `new-order:${orderIdVal}` } : {}),
+            orderId: orderIdVal,
+            category: catVal,
+            severity: String(n.severity || 'primary'),
+            badge: badgeVal,
+            title: titleVal,
+            message: String(n.message || ''),
+            read: Boolean(n.is_read),
+            createdAt: String(n.created_at || ''),
+          };
+        }),
         settings: {
           whatsappNumber: String(settingsRow.whatsapp_number || '919876543210'),
           payeeName: String(settingsRow.payee_name || 'Neydhal Clothing'),
@@ -2439,6 +2451,7 @@ export function createApiApp(): express.Express {
           if (!notifInsertRes.error) {
             notifRowClient = {
               id: notifRow.id,
+              dedupeKey: `new-order:${orderId}`,
               orderId,
               category: notifRow.category,
               severity: notifRow.severity,
@@ -4001,17 +4014,21 @@ export function createApiApp(): express.Express {
       if (delayMs > 0) {
         await new Promise((resolve) => setTimeout(resolve, delayMs));
       }
+      const customTag =
+        typeof req.body?.tag === 'string' && /^[a-z0-9:_-]{3,80}$/i.test(req.body.tag.trim())
+          ? req.body.tag.trim()
+          : `nc-push-test-${Date.now()}`;
       const targetList = requestedEndpoint ? [requestedEndpoint] : undefined;
       const result = await sendAdminWebPush(
         {
-          id: `push-test-${Date.now()}`,
+          id: customTag,
           category: 'order',
           severity: 'primary',
           badge: delayMs > 0 ? 'Background Web Push' : 'Test Web Push',
           title: 'Test Order Push · NC-ORD-TEST',
           body: 'True Web Push delivered through browser push service. Alerts now work even when minimized or closed.',
-          tag: `nc-push-test-${Date.now()}`,
-          renotify: true,
+          tag: customTag,
+          renotify: false,
           url: '/admin.html#notifications',
         },
         targetList
