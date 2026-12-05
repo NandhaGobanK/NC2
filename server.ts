@@ -655,6 +655,57 @@ function normalizeServerProduct(raw: Record<string, unknown>) {
   };
 }
 
+function parseRefundDetailsFromActivityLog(
+  activityLog: unknown[],
+  fallbackSubtotal: number
+): { refundDetails: Record<string, unknown>; refundedAt: string } | null {
+  let latestRefundIdx = -1;
+  let latestCancelIdx = -1;
+  let latestRefundEntry: Record<string, unknown> | null = null;
+
+  activityLog.forEach((entry, idx) => {
+    if (!entry || typeof entry !== 'object') return;
+    const rec = entry as Record<string, unknown>;
+    const action = String(rec.action || '');
+    if (action === 'Order Refunded' || action === 'Refund Details Edited') {
+      latestRefundIdx = idx;
+      latestRefundEntry = rec;
+    } else if (
+      action === 'Order Cancelled' ||
+      action === 'Order Cancelled & Refund Initiated'
+    ) {
+      latestCancelIdx = idx;
+    }
+  });
+
+  if (!latestRefundEntry || latestRefundIdx < latestCancelIdx) {
+    return null;
+  }
+
+  const entryRec = latestRefundEntry as Record<string, unknown>;
+  const detailsStr = String(entryRec.details || '');
+  const timestamp = String(entryRec.timestamp || new Date().toISOString());
+  const amtMatch = detailsStr.match(/Amount:\s*₹\s*([\d,]+)/i);
+  const modeMatch = detailsStr.match(/Mode:\s*([^·]+)/i);
+  const refMatch = detailsStr.match(/Ref(?:\s*No)?:\s*([^\n·]+)/i);
+  const parsedAmount = amtMatch
+    ? Math.max(0, Math.round(Number(amtMatch[1].replace(/,/g, '')) || 0))
+    : fallbackSubtotal;
+  const parsedMode = modeMatch ? modeMatch[1].trim() : '';
+  const rawRef = refMatch ? refMatch[1].trim() : '';
+  const parsedRef = /^not provided$/i.test(rawRef) || rawRef === '-' ? '' : rawRef;
+
+  return {
+    refundedAt: timestamp,
+    refundDetails: {
+      amount: parsedAmount,
+      mode: parsedMode,
+      refNumber: parsedRef,
+      refundedAt: timestamp,
+    },
+  };
+}
+
 function mapOrderRowToClient(row: Record<string, unknown>) {
   const activityLog = Array.isArray(row.activity_log) ? row.activity_log : [];
   const hasPaidStockLog = activityLog.some((entry) => {
@@ -666,6 +717,39 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
   });
   const paidAt = row.paid_at ? String(row.paid_at) : null;
   const stockDeducted = Boolean(paidAt) || hasPaidStockLog;
+
+  const subtotal = Number(row.subtotal) || 0;
+  const rawRefundDetails =
+    row.refund_details && typeof row.refund_details === 'object'
+      ? (row.refund_details as Record<string, unknown>)
+      : null;
+  const logRefundFallback = parseRefundDetailsFromActivityLog(activityLog, subtotal);
+
+  const rawOrderStatus = String(row.order_status || 'New');
+  const rawPaymentStatus = String(row.payment_status || 'Pending');
+  const rawRefundedAt = row.refunded_at
+    ? String(row.refunded_at)
+    : rawRefundDetails?.refundedAt
+      ? String(rawRefundDetails.refundedAt)
+      : null;
+
+  const isRefunded =
+    rawOrderStatus === 'Refunded' ||
+    rawPaymentStatus === 'Refunded' ||
+    Boolean(rawRefundedAt) ||
+    Boolean(logRefundFallback);
+
+  const orderStatus = isRefunded ? 'Refunded' : rawOrderStatus;
+  const paymentStatus = isRefunded ? 'Refunded' : rawPaymentStatus;
+  const refundStatus = isRefunded
+    ? 'Refunded'
+    : orderStatus === 'Cancelled'
+      ? paymentStatus === 'Paid' || Boolean(paidAt)
+        ? 'Pending'
+        : 'Not Required'
+      : '';
+  const refundDetails = rawRefundDetails || logRefundFallback?.refundDetails || null;
+  const refundedAt = rawRefundedAt || (isRefunded ? logRefundFallback?.refundedAt || null : null);
 
   return {
     id: String(row.id),
@@ -686,10 +770,11 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
     totalUnits: Number(row.total_units) || 0,
     itemsSubtotal: Number(row.items_subtotal) || 0,
     deliveryCharge: Number(row.delivery_charge) || 0,
-    subtotal: Number(row.subtotal) || 0,
+    subtotal,
     totalSavings: Number(row.total_savings) || 0,
-    orderStatus: String(row.order_status || 'New'),
-    paymentStatus: String(row.payment_status || 'Pending'),
+    orderStatus,
+    paymentStatus,
+    refundStatus,
     paymentMode: String(row.payment_mode || ''),
     paymentUtr: String(row.payment_utr || ''),
     paymentSendCount: Number(row.payment_send_count) || 0,
@@ -702,8 +787,8 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
     dispatchedAt: row.dispatched_at ? String(row.dispatched_at) : null,
     cancellationReason: String(row.cancellation_reason || ''),
     cancelledAt: row.cancelled_at ? String(row.cancelled_at) : null,
-    refundDetails: row.refund_details || null,
-    refundedAt: row.refunded_at ? String(row.refunded_at) : null,
+    refundDetails,
+    refundedAt,
     activityLog,
   };
 }
@@ -3478,7 +3563,17 @@ export function createApiApp(): express.Express {
       }
       if (patch.cancelledAt !== undefined) dbUpdate.cancelled_at = patch.cancelledAt || null;
       if (patch.refundDetails !== undefined) dbUpdate.refund_details = patch.refundDetails || null;
-      if (patch.refundedAt !== undefined) dbUpdate.refunded_at = patch.refundedAt || null;
+      if (patch.refundedAt !== undefined) {
+        dbUpdate.refunded_at = patch.refundedAt || null;
+      } else if (
+        patch.refundDetails &&
+        typeof patch.refundDetails === 'object' &&
+        (patch.refundDetails as Record<string, unknown>).refundedAt
+      ) {
+        dbUpdate.refunded_at = String((patch.refundDetails as Record<string, unknown>).refundedAt);
+      } else if (patch.orderStatus === 'Refunded' || patch.paymentStatus === 'Refunded') {
+        dbUpdate.refunded_at = new Date().toISOString();
+      }
       if (Array.isArray(patch.activityLog)) {
         let seenPaidAction = false;
         dbUpdate.activity_log = patch.activityLog.filter((entry: unknown) => {
@@ -3497,19 +3592,93 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      const { data: updated, error: updErr } = await supabaseAdmin
-        .from('orders')
-        .update(dbUpdate)
-        .eq('id', orderId)
-        .select()
-        .maybeSingle();
-      if (updErr) throw updErr;
+      const executeOrderUpdateWithSchemaFallback = async (
+        initialPayload: Record<string, unknown>
+      ): Promise<{ data: Record<string, unknown> | null }> => {
+        const candidate: Record<string, unknown> = { ...initialPayload };
+        let lastErr: unknown = null;
+
+        for (let attempt = 0; attempt < 4; attempt += 1) {
+          const { data, error } = await supabaseAdmin!
+            .from('orders')
+            .update(candidate)
+            .eq('id', orderId)
+            .select()
+            .maybeSingle();
+
+          if (!error) {
+            return { data: (data as Record<string, unknown> | null) || null };
+          }
+
+          lastErr = error;
+          const diag = getSupabaseDiagnostic(error);
+          const msgLower = diag.rawMessage.toLowerCase();
+          let adjusted = false;
+
+          if (
+            diag.code === '23514' ||
+            msgLower.includes('check constraint') ||
+            msgLower.includes('orders_order_status_check') ||
+            msgLower.includes('orders_payment_status_check')
+          ) {
+            if (
+              candidate.order_status === 'Refunded' &&
+              (msgLower.includes('order_status') || !msgLower.includes('payment_status'))
+            ) {
+              candidate.order_status = 'Cancelled';
+              adjusted = true;
+            }
+            if (
+              candidate.payment_status === 'Refunded' &&
+              (msgLower.includes('payment_status') || !adjusted)
+            ) {
+              candidate.payment_status = 'Paid';
+              adjusted = true;
+            }
+          }
+
+          if (
+            diag.code === 'PGRST204' ||
+            diag.code === '42703' ||
+            (msgLower.includes('column') && (msgLower.includes('does not exist') || msgLower.includes('schema cache')))
+          ) {
+            for (const col of ['refund_details', 'refunded_at', 'cancelled_at', 'cancellation_reason']) {
+              if (col in candidate && msgLower.includes(col)) {
+                delete candidate[col];
+                adjusted = true;
+              }
+            }
+          }
+
+          if (!adjusted || Object.keys(candidate).length === 0) {
+            throw error;
+          }
+        }
+
+        throw lastErr;
+      };
+
+      const { data: updated } = await executeOrderUpdateWithSchemaFallback(dbUpdate);
       if (!updated) {
         res.status(404).json({ error: 'Order not found.' });
         return;
       }
 
-      const clientOrder = mapOrderRowToClient(updated as Record<string, unknown>);
+      const rawUpdated = updated as Record<string, unknown>;
+      const mergedRow: Record<string, unknown> = {
+        ...rawUpdated,
+        ...(dbUpdate.refund_details !== undefined && !rawUpdated.refund_details
+          ? { refund_details: dbUpdate.refund_details }
+          : {}),
+        ...(dbUpdate.refunded_at !== undefined && !rawUpdated.refunded_at
+          ? { refunded_at: dbUpdate.refunded_at }
+          : {}),
+        ...(patch.orderStatus === 'Refunded' || patch.paymentStatus === 'Refunded'
+          ? { order_status: 'Refunded', payment_status: 'Refunded' }
+          : {}),
+      };
+
+      const clientOrder = mapOrderRowToClient(mergedRow);
       adminVersion += 1;
       if (adminBootstrapCache) {
         const nextOrders = adminBootstrapCache.data.orders.map((o) =>
@@ -3517,7 +3686,7 @@ export function createApiApp(): express.Express {
         );
         rebuildAdminCacheFromData({ ...adminBootstrapCache.data, orders: nextOrders });
       }
-      const updatedMs = toTsMs((updated as Record<string, unknown>).updated_at);
+      const updatedMs = toTsMs(rawUpdated.updated_at);
       if (lastAdminDbFp && updatedMs) {
         lastAdminDbFp = {
           ...lastAdminDbFp,
@@ -3964,11 +4133,33 @@ export function createApiApp(): express.Express {
           cancellation_reason: String(o.cancellationReason || ''),
           cancelled_at: o.cancelledAt || null,
           refund_details: o.refundDetails || null,
-          refunded_at: o.refundedAt || null,
+          refunded_at:
+            o.refundedAt ||
+            (o.refundDetails && typeof o.refundDetails === 'object'
+              ? (o.refundDetails as Record<string, unknown>).refundedAt || null
+              : null),
           activity_log: Array.isArray(o.activityLog) ? o.activityLog : [],
           created_at: o.createdAt || new Date().toISOString(),
         }));
-        const { error } = await supabaseAdmin.from('orders').upsert(orderRows, { onConflict: 'id' });
+        let { error } = await supabaseAdmin.from('orders').upsert(orderRows, { onConflict: 'id' });
+        if (error) {
+          const diag = getSupabaseDiagnostic(error);
+          const msgLower = diag.rawMessage.toLowerCase();
+          if (
+            diag.code === '23514' ||
+            msgLower.includes('check constraint') ||
+            msgLower.includes('orders_order_status_check') ||
+            msgLower.includes('orders_payment_status_check')
+          ) {
+            const fallbackRows = orderRows.map((row: Record<string, unknown>) => ({
+              ...row,
+              order_status: row.order_status === 'Refunded' ? 'Cancelled' : row.order_status,
+              payment_status: row.payment_status === 'Refunded' ? 'Paid' : row.payment_status,
+            }));
+            const retry = await supabaseAdmin.from('orders').upsert(fallbackRows, { onConflict: 'id' });
+            error = retry.error;
+          }
+        }
         if (error) throw error;
         importedOrders = orderRows.length;
       }
@@ -4083,6 +4274,7 @@ export function createApiApp(): express.Express {
       { loc: `${origin}/`, changefreq: 'daily', priority: '1.0' },
       { loc: `${origin}/collection.html`, changefreq: 'daily', priority: '0.9' },
       { loc: `${origin}/products.html`, changefreq: 'daily', priority: '0.8' },
+      { loc: `${origin}/payment-guide.html`, changefreq: 'monthly', priority: '0.6' },
       { loc: `${origin}/place-order.html`, changefreq: 'weekly', priority: '0.5' },
     ];
 
@@ -4149,6 +4341,7 @@ const HTML_PAGE_FILE_BY_PATH: Record<string, string> = {
   '/products.html': 'products.html',
   '/product.html': 'product.html',
   '/place-order.html': 'place-order.html',
+  '/payment-guide.html': 'payment-guide.html',
   '/admin.html': 'admin.html',
 };
 

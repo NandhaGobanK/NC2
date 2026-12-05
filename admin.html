@@ -21,19 +21,19 @@
       property="og:description"
       content="Store owner inventory management console for Neydhal Clothing sarees and tailored blouses."
     />
-    <meta property="og:image" content="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" />
-    <meta property="og:image:secure_url" content="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" />
+    <meta property="og:image" content="/assets/aistudio/neydhal-whatsapp-thumb.png" />
+    <meta property="og:image:secure_url" content="/assets/aistudio/neydhal-whatsapp-thumb.png" />
     <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="1254" />
-    <meta property="og:image:height" content="1254" />
+    <meta property="og:image:width" content="256" />
+    <meta property="og:image:height" content="256" />
     <meta property="og:image:alt" content="Neydhal Clothing Store Logo" />
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Admin Inventory — Neydhal Clothing" />
     <meta
       name="twitter:description"
       content="Store owner inventory management console for Neydhal Clothing sarees and tailored blouses."
     />
-    <meta name="twitter:image" content="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" />
+    <meta name="twitter:image" content="/assets/aistudio/neydhal-whatsapp-thumb.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -1495,7 +1495,10 @@
                 class="order-status-filter-btn group cursor-pointer rounded-xl border-2 border-[#431067] bg-[#431067] text-white p-3 flex flex-col justify-between gap-2.5 shadow-sm transition-all"
               >
                 <div class="flex items-start justify-between gap-2">
-                  <span class="stage-title text-xs font-semibold tracking-wide">All Orders</span>
+                  <div class="min-w-0">
+                    <span class="stage-title block text-xs font-semibold tracking-wide">All Orders</span>
+                    <span data-order-value="ALL" class="stage-value block mt-1 text-xs sm:text-sm font-bold tabular-nums text-white/95">₹0</span>
+                  </div>
                   <span data-order-count="ALL" class="stage-count text-xl font-bold tabular-nums leading-none text-gold-soft">0</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/20 stage-divider">
@@ -1520,7 +1523,10 @@
                 class="order-status-filter-btn group cursor-pointer rounded-xl border border-stonewarm bg-ivory hover:border-[#431067]/50 text-stone-800 p-3 flex flex-col justify-between gap-2.5 transition-all"
               >
                 <div class="flex items-start justify-between gap-2">
-                  <span class="stage-title text-xs font-semibold tracking-wide">New</span>
+                  <div class="min-w-0">
+                    <span class="stage-title block text-xs font-semibold tracking-wide">New</span>
+                    <span data-order-value="New" class="stage-value block mt-1 text-xs sm:text-sm font-bold tabular-nums text-stone-700">₹0</span>
+                  </div>
                   <span data-order-count="New" class="stage-count text-xl font-bold tabular-nums leading-none text-[#431067]">0</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 pt-2 border-t border-stonewarm/70 stage-divider">
@@ -1545,7 +1551,10 @@
                 class="order-status-filter-btn group cursor-pointer rounded-xl border border-stonewarm bg-ivory hover:border-[#431067]/50 text-stone-800 p-3 flex flex-col justify-between gap-2.5 transition-all"
               >
                 <div class="flex items-start justify-between gap-2">
-                  <span class="stage-title text-xs font-semibold tracking-wide">Confirmed</span>
+                  <div class="min-w-0">
+                    <span class="stage-title block text-xs font-semibold tracking-wide">Confirmed</span>
+                    <span data-order-value="Confirmed" class="stage-value block mt-1 text-xs sm:text-sm font-bold tabular-nums text-stone-700">₹0</span>
+                  </div>
                   <span data-order-count="Confirmed" class="stage-count text-xl font-bold tabular-nums leading-none text-[#431067]">0</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 pt-2 border-t border-stonewarm/70 stage-divider">
@@ -1570,7 +1579,10 @@
                 class="order-status-filter-btn group cursor-pointer rounded-xl border border-stonewarm bg-ivory hover:border-[#431067]/50 text-stone-800 p-3 flex flex-col justify-between gap-2.5 transition-all"
               >
                 <div class="flex items-start justify-between gap-2">
-                  <span class="stage-title text-xs font-semibold tracking-wide">Payment Sent</span>
+                  <div class="min-w-0">
+                    <span class="stage-title block text-xs font-semibold tracking-wide">Payment Sent</span>
+                    <span data-order-value="Payment Sent" class="stage-value block mt-1 text-xs sm:text-sm font-bold tabular-nums text-stone-700">₹0</span>
+                  </div>
                   <span data-order-count="Payment Sent" class="stage-count text-xl font-bold tabular-nums leading-none text-[#431067]">0</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 pt-2 border-t border-stonewarm/70 stage-divider">
@@ -1595,7 +1607,10 @@
                 class="order-status-filter-btn group cursor-pointer rounded-xl border border-stonewarm bg-ivory hover:border-[#431067]/50 text-stone-800 p-3 flex flex-col justify-between gap-2.5 transition-all"
               >
                 <div class="flex items-start justify-between gap-2">
-                  <span class="stage-title text-xs font-semibold tracking-wide">Paid</span>
+                  <div class="min-w-0">
+                    <span class="stage-title block text-xs font-semibold tracking-wide">Paid</span>
+                    <span data-order-value="Paid" class="stage-value block mt-1 text-xs sm:text-sm font-bold tabular-nums text-stone-700">₹0</span>
+                  </div>
                   <span data-order-count="Paid" class="stage-count text-xl font-bold tabular-nums leading-none text-[#431067]">0</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 pt-2 border-t border-stonewarm/70 stage-divider">
@@ -1620,7 +1635,10 @@
                 class="order-status-filter-btn group cursor-pointer rounded-xl border border-stonewarm bg-ivory hover:border-[#431067]/50 text-stone-800 p-3 flex flex-col justify-between gap-2.5 transition-all"
               >
                 <div class="flex items-start justify-between gap-2">
-                  <span class="stage-title text-xs font-semibold tracking-wide">Dispatched</span>
+                  <div class="min-w-0">
+                    <span class="stage-title block text-xs font-semibold tracking-wide">Dispatched</span>
+                    <span data-order-value="Dispatched" class="stage-value block mt-1 text-xs sm:text-sm font-bold tabular-nums text-stone-700">₹0</span>
+                  </div>
                   <span data-order-count="Dispatched" class="stage-count text-xl font-bold tabular-nums leading-none text-[#431067]">0</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 pt-2 border-t border-stonewarm/70 stage-divider">
@@ -1645,7 +1663,10 @@
                 class="order-status-filter-btn group cursor-pointer rounded-xl border border-stonewarm bg-ivory hover:border-[#431067]/50 text-stone-800 p-3 flex flex-col justify-between gap-2.5 transition-all"
               >
                 <div class="flex items-start justify-between gap-2">
-                  <span class="stage-title text-xs font-semibold tracking-wide">Cancelled</span>
+                  <div class="min-w-0">
+                    <span class="stage-title block text-xs font-semibold tracking-wide">Cancelled</span>
+                    <span data-order-value="Cancelled" class="stage-value block mt-1 text-xs sm:text-sm font-bold tabular-nums text-stone-700">₹0</span>
+                  </div>
                   <span data-order-count="Cancelled" class="stage-count text-xl font-bold tabular-nums leading-none text-[#431067]">0</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 pt-2 border-t border-stonewarm/70 stage-divider">
@@ -1670,7 +1691,10 @@
                 class="order-status-filter-btn group cursor-pointer rounded-xl border border-stonewarm bg-ivory hover:border-[#431067]/50 text-stone-800 p-3 flex flex-col justify-between gap-2.5 transition-all"
               >
                 <div class="flex items-start justify-between gap-2">
-                  <span class="stage-title text-xs font-semibold tracking-wide">Refunded</span>
+                  <div class="min-w-0">
+                    <span class="stage-title block text-xs font-semibold tracking-wide">Refunded</span>
+                    <span data-order-value="Refunded" class="stage-value block mt-1 text-xs sm:text-sm font-bold tabular-nums text-stone-700">₹0</span>
+                  </div>
                   <span data-order-count="Refunded" class="stage-count text-xl font-bold tabular-nums leading-none text-[#431067]">0</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 pt-2 border-t border-stonewarm/70 stage-divider">
@@ -4197,7 +4221,7 @@
           envPasscodeActive: false,
           confirmRemoveAdminId: null,
           isAuthenticated: false,
-          collapsedOrderIds: new Set(),
+          expandedOrderIds: new Set(),
           activePaidModalOrderId: null,
           activeDispatchModalOrderId: null,
           activeCancelModalOrderId: null,
@@ -4234,6 +4258,8 @@
           paidSubmitInFlight: false,
           deductingOrderIds: new Set(),
           deductedOrderIds: new Set(),
+          pendingOrderPatchIds: new Set(),
+          orderPatchSeq: new Map(),
           adminEventSource: null,
           lastKnownAdminVersion: null,
         };
@@ -6439,7 +6465,7 @@
             state.orderStatusFilter = 'ALL';
             state.orderSearch = '';
             if (els.ordersSearchInput) els.ordersSearchInput.value = '';
-            if (order) state.collapsedOrderIds.delete(order.id);
+            if (order) state.expandedOrderIds.add(order.id);
             switchAdminTab('orders');
 
             if (!order) {
@@ -6794,7 +6820,7 @@
             `Hello ${order.customerName || 'Customer'},`,
             '',
             `*Store Name:* ${storeName}`,
-            ...(storeUrl ? [`*Store Website:* ${storeUrl}`] : []),
+            ...(storeUrl ? [`*Website:* ${storeUrl}`] : []),
             '',
             `*Order Number:* ${orderNum}`,
             '',
@@ -7102,7 +7128,7 @@
             `Hello ${order.customerName || 'Customer'}, your order is confirmed!`,
             '',
             `*Store Name:* ${storeName}`,
-            ...(storeUrl ? [`*Store Website:* ${storeUrl}`] : []),
+            ...(storeUrl ? [`*Website:* ${storeUrl}`] : []),
             '',
             `*Order Number:* ${orderNum}`,
             ...(fullAddressLine ? ['', `*Delivery Address:* ${fullAddressLine}`] : []),
@@ -7139,13 +7165,24 @@
           msgLines.push('');
           msgLines.push('Please share a payment screenshot here on WhatsApp once paid so we can dispatch your order right away.');
 
+          if (storeUrl) {
+            msgLines.push('');
+            msgLines.push(
+              `*Payment Screenshot & ID Guide:* ${storeUrl}/payment-guide.html?order=${encodeURIComponent(orderNum)}`
+            );
+          }
+
           return `https://wa.me/${phone}?text=${encodeURIComponent(msgLines.join('\n'))}`;
         }
 
         function updateOrderRecord(orderId, patch, toastText, logEntry) {
           const idx = state.orders.findIndex((o) => o.id === orderId);
-          if (idx === -1) return;
+          if (idx === -1) return Promise.resolve(null);
           const existing = state.orders[idx];
+          const prevSnapshot = {
+            ...existing,
+            activityLog: Array.isArray(existing.activityLog) ? [...existing.activityLog] : [],
+          };
           const baseLogs = getOrderActivityLogs(existing);
           const alreadyHasMarkPaid =
             logEntry &&
@@ -7155,17 +7192,64 @@
             logEntry && logEntry.action && !alreadyHasMarkPaid
               ? [...baseLogs, createOrderLogEntry(logEntry.action, logEntry.details)]
               : baseLogs;
-          state.orders[idx] = { ...existing, ...patch, activityLog: nextLogs };
+          const optimisticOrder = { ...existing, ...patch, activityLog: nextLogs };
+          state.orders[idx] = optimisticOrder;
           saveLocalOrders(state.orders);
-          notifyOrdersUpdated();
           renderOrdersUI();
-          if (state.isServerSupabase) {
-            adminApiRequest(`/api/admin/orders/${encodeURIComponent(orderId)}`, {
-              method: 'PATCH',
-              body: { ...patch, activityLog: nextLogs },
-            }).catch((err) => showToast(err.message || 'Could not sync order update to Supabase'));
+
+          if (!state.isServerSupabase) {
+            notifyOrdersUpdated();
+            if (toastText) showToast(toastText);
+            return Promise.resolve(optimisticOrder);
           }
+
+          const seq = (state.orderPatchSeq.get(orderId) || 0) + 1;
+          state.orderPatchSeq.set(orderId, seq);
+          state.pendingOrderPatchIds.add(orderId);
+
           if (toastText) showToast(toastText);
+
+          return adminApiRequest(`/api/admin/orders/${encodeURIComponent(orderId)}`, {
+            method: 'PATCH',
+            body: { ...patch, activityLog: nextLogs },
+          })
+            .then((data) => {
+              if (state.orderPatchSeq.get(orderId) === seq) {
+                state.pendingOrderPatchIds.delete(orderId);
+                if (data && data.order && data.order.id) {
+                  const curIdx = state.orders.findIndex((o) => o.id === orderId);
+                  if (curIdx !== -1) {
+                    const merged = {
+                      ...state.orders[curIdx],
+                      ...data.order,
+                    };
+                    if (isOrderRefunded(merged)) {
+                      merged.orderStatus = 'Refunded';
+                      merged.paymentStatus = 'Refunded';
+                      merged.refundStatus = 'Refunded';
+                    }
+                    state.orders[curIdx] = merged;
+                    saveLocalOrders(state.orders);
+                    renderOrdersUI();
+                  }
+                }
+                notifyOrdersUpdated();
+              }
+              return (data && data.order) || optimisticOrder;
+            })
+            .catch((err) => {
+              if (state.orderPatchSeq.get(orderId) === seq) {
+                state.pendingOrderPatchIds.delete(orderId);
+                const curIdx = state.orders.findIndex((o) => o.id === orderId);
+                if (curIdx !== -1) {
+                  state.orders[curIdx] = prevSnapshot;
+                  saveLocalOrders(state.orders);
+                  renderOrdersUI();
+                }
+              }
+              showToast((err && err.message) || 'Could not sync order update to Supabase — reverted');
+              return null;
+            });
         }
 
         function renderOrderDeleteLockSettingsUI() {
@@ -7264,7 +7348,7 @@
           }
           const target = state.orders.find((o) => o.id === orderId);
           state.orders = state.orders.filter((o) => o.id !== orderId);
-          state.collapsedOrderIds.delete(orderId);
+          state.expandedOrderIds.delete(orderId);
           saveLocalOrders(state.orders);
           notifyOrdersUpdated();
           renderOrdersUI();
@@ -7964,16 +8048,55 @@
           if (els.orderRefundModal) els.orderRefundModal.classList.add('hidden');
         }
 
+        function isOrderRefunded(order) {
+          if (!order) return false;
+          return (
+            order.orderStatus === 'Refunded' ||
+            order.paymentStatus === 'Refunded' ||
+            order.refundStatus === 'Refunded' ||
+            Boolean(order.refundedAt) ||
+            Boolean(order.refundDetails && order.refundDetails.refundedAt)
+          );
+        }
+
+        function getOrderRefundDeduction(order) {
+          if (!isOrderRefunded(order)) return 0;
+          const subtotal = Math.max(0, Number(order && order.subtotal) || 0);
+          const rawRefundAmt =
+            order && order.refundDetails && order.refundDetails.amount != null
+              ? Number(order.refundDetails.amount)
+              : NaN;
+          if (Number.isFinite(rawRefundAmt) && rawRefundAmt > 0) {
+            return Math.min(subtotal, rawRefundAmt);
+          }
+          return subtotal;
+        }
+
+        function computeActiveOrdersTotalValue(orders) {
+          return (Array.isArray(orders) ? orders : []).reduce((sum, o) => {
+            if (!o) return sum;
+            if (o.orderStatus === 'Cancelled' && !isOrderRefunded(o)) {
+              return sum;
+            }
+            const subtotal = Math.max(0, Number(o.subtotal) || 0);
+            if (isOrderRefunded(o)) {
+              const deduction = getOrderRefundDeduction(o);
+              return sum + Math.max(0, subtotal - deduction);
+            }
+            return sum + subtotal;
+          }, 0);
+        }
+
         function getOrdersForStage(orders, stage) {
           const list = Array.isArray(orders) ? orders : [];
           if (!stage || stage === 'ALL') return list;
           if (stage === 'Refunded') {
-            return list.filter((o) => o.orderStatus === 'Refunded' || o.paymentStatus === 'Refunded');
+            return list.filter((o) => isOrderRefunded(o));
           }
           if (stage === 'New') {
-            return list.filter((o) => (o.orderStatus || 'New') === 'New');
+            return list.filter((o) => (o.orderStatus || 'New') === 'New' && !isOrderRefunded(o));
           }
-          return list.filter((o) => o.orderStatus === stage);
+          return list.filter((o) => o.orderStatus === stage && !isOrderRefunded(o));
         }
 
         function escapeCsvCell(value) {
@@ -8099,7 +8222,14 @@
           els.orderStatusFilterBtns.forEach((box) => {
             const stage = box.getAttribute('data-order-filter') || 'ALL';
             const active = stage === state.orderStatusFilter;
-            const stageCount = getOrdersForStage(orders, stage).length;
+            const stageOrders = getOrdersForStage(orders, stage);
+            const stageCount = stageOrders.length;
+            const stageValue =
+              stage === 'ALL'
+                ? computeActiveOrdersTotalValue(orders)
+                : stage === 'Refunded'
+                  ? stageOrders.reduce((sum, o) => sum + getOrderRefundDeduction(o), 0)
+                  : stageOrders.reduce((sum, o) => sum + (Number(o && o.subtotal) || 0), 0);
 
             const countEl = box.querySelector('[data-order-count]');
             if (countEl) {
@@ -8107,6 +8237,14 @@
               countEl.className = active
                 ? 'stage-count text-xl font-bold tabular-nums leading-none text-gold-soft'
                 : 'stage-count text-xl font-bold tabular-nums leading-none text-[#431067]';
+            }
+
+            const valueEl = box.querySelector('[data-order-value]');
+            if (valueEl) {
+              valueEl.textContent = `₹${formatInr(stageValue)}`;
+              valueEl.className = active
+                ? 'stage-value block mt-1 text-xs sm:text-sm font-bold tabular-nums text-white/95'
+                : 'stage-value block mt-1 text-xs sm:text-sm font-bold tabular-nums text-stone-700';
             }
 
             box.setAttribute('aria-pressed', active ? 'true' : 'false');
@@ -8140,9 +8278,7 @@
 
         function renderOrdersUI() {
           const orders = state.orders || [];
-          const totalValue = orders
-            .filter((o) => o.orderStatus !== 'Cancelled' && o.orderStatus !== 'Refunded')
-            .reduce((sum, o) => sum + (Number(o.subtotal) || 0), 0);
+          const totalValue = computeActiveOrdersTotalValue(orders);
 
           if (els.ordersTabBadge) {
             els.ordersTabBadge.classList.add('hidden');
@@ -8183,7 +8319,7 @@
           els.ordersEmptyState.classList.add('hidden');
 
           filtered.forEach((order) => {
-            const isCollapsed = state.collapsedOrderIds.has(order.id);
+            const isCollapsed = !state.expandedOrderIds.has(order.id);
             const card = document.createElement('article');
             card.setAttribute('data-order-id', order.id);
             card.className = 'bg-white border border-stonewarm rounded-xl p-5 shadow-sm space-y-4 transition-shadow';
@@ -8241,16 +8377,16 @@
             const collapseBtn = headerRow.querySelector('.order-collapse-toggle-btn');
             if (collapseBtn) {
               collapseBtn.addEventListener('click', () => {
-                const currentlyCollapsed = state.collapsedOrderIds.has(order.id);
+                const currentlyCollapsed = !state.expandedOrderIds.has(order.id);
                 if (currentlyCollapsed) {
-                  state.collapsedOrderIds.delete(order.id);
+                  state.expandedOrderIds.add(order.id);
                   cardBody.classList.remove('hidden');
                   headerRow.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stonewarm/70';
                   collapseBtn.setAttribute('aria-expanded', 'true');
                   collapseBtn.setAttribute('aria-label', `Collapse order ${order.orderNumber || ''}`);
                   collapseBtn.innerHTML = '<span>Collapse</span><i class="fa-solid fa-chevron-up text-[10px]" aria-hidden="true"></i>';
                 } else {
-                  state.collapsedOrderIds.add(order.id);
+                  state.expandedOrderIds.delete(order.id);
                   cardBody.classList.add('hidden');
                   headerRow.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-3';
                   collapseBtn.setAttribute('aria-expanded', 'false');
@@ -8761,11 +8897,11 @@
         function isAnyEditingModalOpen() {
           const modals = [
             els.editProductModal,
-            els.paidModal,
-            els.dispatchModal,
-            els.cancelOrderModal,
-            els.refundModal,
-            els.deleteOrderModal,
+            els.orderPaidModal,
+            els.orderDispatchModal,
+            els.orderCancelModal,
+            els.orderRefundModal,
+            els.orderDeleteModal,
           ];
           return modals.some((m) => m && !m.classList.contains('hidden')) || state.inlineEditingDeliveryState !== null;
         }
@@ -8829,11 +8965,17 @@
                     : [...DEFAULT_NOTICES];
                 state.products = Array.isArray(boot.products) ? boot.products.map(normalizeProduct) : [];
 
-                const nextOrders = Array.isArray(boot.orders)
+                const rawNextOrders = Array.isArray(boot.orders)
                   ? boot.orders.sort(
                       (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
                     )
                   : [];
+                const pendingIds = state.pendingOrderPatchIds;
+                const localById = new Map((state.orders || []).map((o) => [o.id, o]));
+                const nextOrders =
+                  pendingIds && pendingIds.size > 0
+                    ? rawNextOrders.map((o) => (pendingIds.has(o.id) && localById.has(o.id) ? localById.get(o.id) : o))
+                    : rawNextOrders;
                 nextOrders.forEach((o) => {
                   if (hasOrderStockBeenDeducted(o)) {
                     state.deductedOrderIds.add(o.id);
@@ -11017,13 +11159,14 @@
           if (els.ordersCollapseAllBtn) {
             els.ordersCollapseAllBtn.addEventListener('click', () => {
               const visible = getOrdersForStage(state.orders || [], state.orderStatusFilter);
-              visible.forEach((o) => state.collapsedOrderIds.add(o.id));
+              visible.forEach((o) => state.expandedOrderIds.delete(o.id));
               renderOrdersUI();
             });
           }
           if (els.ordersExpandAllBtn) {
             els.ordersExpandAllBtn.addEventListener('click', () => {
-              state.collapsedOrderIds.clear();
+              const visible = getOrdersForStage(state.orders || [], state.orderStatusFilter);
+              visible.forEach((o) => state.expandedOrderIds.add(o.id));
               renderOrdersUI();
             });
           }
@@ -11495,19 +11638,30 @@
               const order = (state.orders || []).find((o) => o.id === state.activeCancelModalOrderId);
               if (!order) return closeCancelModal();
               const cancellationReason = els.cancelReasonInput ? els.cancelReasonInput.value.trim() : '';
-              const isEdit = order.orderStatus === 'Cancelled';
+              const alreadyRefunded = isOrderRefunded(order);
+              const isEdit = order.orderStatus === 'Cancelled' || alreadyRefunded;
               const refundEligible = isOrderRefundEligible(order);
               updateOrderRecord(
                 order.id,
-                {
-                  orderStatus: 'Cancelled',
-                  cancellationReason,
-                  refundStatus: refundEligible ? 'Pending' : 'Not Required',
-                  cancelledAt: order.cancelledAt || new Date().toISOString(),
-                },
-                refundEligible
-                  ? `${order.orderNumber} cancelled — refund process initiated`
-                  : `${order.orderNumber} cancelled (no refund required)`,
+                alreadyRefunded
+                  ? {
+                      orderStatus: 'Refunded',
+                      paymentStatus: 'Refunded',
+                      refundStatus: 'Refunded',
+                      cancellationReason,
+                      cancelledAt: order.cancelledAt || new Date().toISOString(),
+                    }
+                  : {
+                      orderStatus: 'Cancelled',
+                      cancellationReason,
+                      refundStatus: refundEligible ? 'Pending' : 'Not Required',
+                      cancelledAt: order.cancelledAt || new Date().toISOString(),
+                    },
+                alreadyRefunded
+                  ? `${order.orderNumber} cancellation reason updated (kept Refunded)`
+                  : refundEligible
+                    ? `${order.orderNumber} cancelled — refund process initiated`
+                    : `${order.orderNumber} cancelled (no refund required)`,
                 {
                   action: isEdit
                     ? 'Cancellation Reason Edited'
@@ -11594,7 +11748,11 @@
               const amount = Math.max(0, Math.round(Number(els.refundAmountInput ? els.refundAmountInput.value : 0) || 0));
               const mode = els.refundModeInput ? els.refundModeInput.value.trim() : '';
               const refNumber = els.refundRefInput ? els.refundRefInput.value.trim().replace(/\D/g, '').slice(0, 12) : '';
-              const isEdit = order.orderStatus === 'Refunded' || order.paymentStatus === 'Refunded';
+              const isEdit = isOrderRefunded(order);
+              const refundedAtIso =
+                (order.refundDetails && order.refundDetails.refundedAt) ||
+                order.refundedAt ||
+                new Date().toISOString();
 
               updateOrderRecord(
                 order.id,
@@ -11602,11 +11760,12 @@
                   orderStatus: 'Refunded',
                   paymentStatus: 'Refunded',
                   refundStatus: 'Refunded',
+                  refundedAt: refundedAtIso,
                   refundDetails: {
                     amount,
                     mode,
                     refNumber,
-                    refundedAt: (order.refundDetails && order.refundDetails.refundedAt) || new Date().toISOString(),
+                    refundedAt: refundedAtIso,
                   },
                 },
                 `${order.orderNumber} marked as Refunded (₹${formatInr(amount)} via ${mode})`,
@@ -12614,6 +12773,9 @@
 
         function applyAdminDeltaOrder(incomingOrder, incomingNotification) {
           if (!incomingOrder || !incomingOrder.id) return false;
+          if (state.pendingOrderPatchIds && state.pendingOrderPatchIds.has(incomingOrder.id)) {
+            return true;
+          }
           const prevIdx = (state.orders || []).findIndex((o) => o && o.id === incomingOrder.id);
           const isNewOrder = prevIdx === -1;
           const nextOrders = isNewOrder

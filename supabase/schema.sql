@@ -83,6 +83,15 @@ create table if not exists public.orders (
 create index if not exists idx_orders_created_at on public.orders (created_at desc);
 create index if not exists idx_orders_status on public.orders (order_status);
 
+alter table public.orders add column if not exists refund_details jsonb null;
+alter table public.orders add column if not exists refunded_at timestamptz null;
+alter table public.orders drop constraint if exists orders_order_status_check;
+alter table public.orders add constraint orders_order_status_check
+  check (order_status in ('New', 'Confirmed', 'Payment Sent', 'Paid', 'Dispatched', 'Cancelled', 'Refunded'));
+alter table public.orders drop constraint if exists orders_payment_status_check;
+alter table public.orders add constraint orders_payment_status_check
+  check (payment_status in ('Pending', 'Link Sent', 'Paid', 'Refunded'));
+
 -- 4. NOTICES (Running Notice Board)
 create table if not exists public.notices (
   id text primary key,

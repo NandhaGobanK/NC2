@@ -20,19 +20,19 @@
       property="og:description"
       content="Discover bespoke Kanjivaram, Banarasi, Paithani, and Organza sarees alongside tailored silk blouses at Neydhal Clothing."
     />
-    <meta property="og:image" content="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" />
-    <meta property="og:image:secure_url" content="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" />
+    <meta property="og:image" content="/assets/aistudio/neydhal-whatsapp-thumb.png" />
+    <meta property="og:image:secure_url" content="/assets/aistudio/neydhal-whatsapp-thumb.png" />
     <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="1254" />
-    <meta property="og:image:height" content="1254" />
+    <meta property="og:image:width" content="256" />
+    <meta property="og:image:height" content="256" />
     <meta property="og:image:alt" content="Neydhal Clothing Store Logo" />
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Collection — Neydhal Clothing" />
     <meta
       name="twitter:description"
       content="Discover bespoke Kanjivaram, Banarasi, Paithani, and Organza sarees alongside tailored silk blouses at Neydhal Clothing."
     />
-    <meta name="twitter:image" content="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" />
+    <meta name="twitter:image" content="/assets/aistudio/neydhal-whatsapp-thumb.png" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -175,6 +175,12 @@
             class="nav-category-link text-white underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
           >
             Collection
+          </a>
+          <a
+            href="payment-guide.html"
+            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            Payment Guide
           </a>
         </nav>
 
@@ -415,6 +421,12 @@
             />
             <span class="font-display text-lg font-semibold text-white">Neydhal Clothing</span>
           </div>
+          <a
+            href="payment-guide.html"
+            class="text-xs font-medium text-ivory/90 hover:text-white underline underline-offset-4 decoration-gold-soft/70 whitespace-nowrap"
+          >
+            Payment Screenshot Guide
+          </a>
         </div>
         <div class="flex flex-col items-center sm:items-end gap-3 text-xs text-ivory/85">
           <div id="footer-social-links" class="flex items-center gap-2.5" aria-label="Social Media &amp; Contact Handles"></div>
@@ -2850,9 +2862,34 @@
           });
 
           if (els.closeNoticeBtn && els.runningNoticeBoard) {
+            let noticeClosedByUser = false;
+            let closeScrollY = 0;
+            let hasScrolledDownAfterClose = false;
+
             els.closeNoticeBtn.addEventListener('click', () => {
               els.runningNoticeBoard.classList.add('hidden');
+              noticeClosedByUser = true;
+              closeScrollY = window.scrollY || window.pageYOffset || 0;
+              hasScrolledDownAfterClose = false;
             });
+
+            window.addEventListener(
+              'scroll',
+              () => {
+                if (!noticeClosedByUser) return;
+                const y = window.scrollY || window.pageYOffset || 0;
+                const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+                const downThreshold = Math.min(60, Math.max(15, Math.floor(maxScroll * 0.35)));
+                if (y >= closeScrollY + downThreshold) {
+                  hasScrolledDownAfterClose = true;
+                } else if (hasScrolledDownAfterClose && y <= 12) {
+                  els.runningNoticeBoard.classList.remove('hidden');
+                  noticeClosedByUser = false;
+                  hasScrolledDownAfterClose = false;
+                }
+              },
+              { passive: true }
+            );
           }
 
           els.openBagBtn.addEventListener('click', openBagDrawer);

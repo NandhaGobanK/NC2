@@ -1,0 +1,1212 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#431067" />
+    <link rel="icon" type="image/png" href="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" />
+    <link rel="shortcut icon" type="image/png" href="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" />
+    <link rel="apple-touch-icon" href="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" />
+    <title>UPI Payment Screenshot &amp; Transaction ID Guide — Neydhal Clothing</title>
+    <meta
+      name="description"
+      content="Step-by-step customer guide for capturing UPI payment screenshots and locating your 12-digit UTR, UPI Transaction ID, or Ref. No. in PhonePe, Google Pay, and Paytm for Neydhal Clothing orders."
+    />
+    <meta property="og:site_name" content="Neydhal Clothing" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="/payment-guide.html" />
+    <meta property="og:title" content="Payment Screenshot &amp; Transaction ID Guide — Neydhal Clothing" />
+    <meta
+      property="og:description"
+      content="Visual guide showing where to find your UTR, UPI Transaction ID, and Ref. No. in PhonePe, Google Pay, and Paytm and share payment proof on WhatsApp."
+    />
+    <meta property="og:image" content="/assets/aistudio/neydhal-whatsapp-thumb.png" />
+    <meta property="og:image:secure_url" content="/assets/aistudio/neydhal-whatsapp-thumb.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="256" />
+    <meta property="og:image:height" content="256" />
+    <meta property="og:image:alt" content="Neydhal Clothing Store Logo" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Payment Screenshot &amp; Transaction ID Guide — Neydhal Clothing" />
+    <meta
+      name="twitter:description"
+      content="Step-by-step guide to take UPI payment screenshots and find your Transaction ID / UTR in PhonePe, Google Pay, and Paytm."
+    />
+    <meta name="twitter:image" content="/assets/aistudio/neydhal-whatsapp-thumb.png" />
+
+    <!-- Google Fonts: Playfair Display & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- FontAwesome Icons CDN -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              ivory: '#FAF7FC',
+              sand: '#F3ECF8',
+              stonewarm: '#E2D6EC',
+              rosewood: {
+                DEFAULT: '#431067',
+                dark: '#2F094B',
+                light: '#5D1B8C',
+              },
+              gold: {
+                DEFAULT: '#B8863B',
+                soft: '#E3C17D',
+                muted: '#F5EFFA',
+              },
+            },
+            fontFamily: {
+              serif: ['"Playfair Display"', 'Georgia', 'serif'],
+              sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            },
+          },
+        },
+      };
+    </script>
+
+    <!-- Supabase JS Client v2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+      body {
+        background-color: #FAF7FC;
+        color: #1B1224;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .font-display {
+        font-family: 'Playfair Display', Georgia, serif;
+      }
+
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .text-balance {
+        text-wrap: balance;
+      }
+
+      @keyframes notice-marquee {
+        0% {
+          transform: translateX(0);
+        }
+        100% {
+          transform: translateX(-50%);
+        }
+      }
+
+      .notice-marquee-track {
+        display: flex;
+        width: max-content;
+        animation: notice-marquee 30s linear infinite;
+      }
+
+      .notice-marquee-track:hover {
+        animation-play-state: paused;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+  </head>
+
+  <body class="min-h-screen flex flex-col overflow-x-hidden selection:bg-[#431067] selection:text-white">
+    <!-- Top Bar Navigation (Strictly 3 zones) -->
+    <header class="sticky top-0 z-40 bg-[#431067]/95 backdrop-blur-md border-b border-[#5D1B8C] text-white">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6 lg:gap-8">
+        <!-- Zone 1: Logo + Brand Wordmark -->
+        <a
+          href="index.html"
+          class="inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap min-w-0 truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
+        >
+          <img
+            src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
+            alt="Neydhal Clothing logo"
+            class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white p-0.5 object-contain shrink-0 shadow-sm"
+          />
+          <span class="truncate">Neydhal Clothing</span>
+        </a>
+
+        <!-- Zone 2: Clean Single-Line Nav Links -->
+        <nav aria-label="Primary Navigation" class="hidden md:flex items-center gap-7 text-sm font-medium text-white/85">
+          <a
+            href="index.html"
+            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            Categories
+          </a>
+          <a
+            href="collection.html"
+            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            Collection
+          </a>
+          <a
+            href="payment-guide.html"
+            class="text-white underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            Payment Guide
+          </a>
+        </nav>
+
+        <!-- Zone 3: Primary Action -->
+        <div class="flex items-center shrink-0">
+          <a
+            href="collection.html"
+            class="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg border border-gold-soft/60 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft focus-visible:ring-offset-2 focus-visible:ring-offset-[#431067]"
+          >
+            <i class="fa-solid fa-bag-shopping text-[#431067] text-xs" aria-hidden="true"></i>
+            <span>Browse Store</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <!-- Running Notice Board -->
+      <section
+        id="running-notice-board"
+        aria-label="Store Notice Board"
+        class="border-b border-[#5D1B8C] bg-[#431067] text-white"
+      >
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center gap-3">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#561883] border border-gold-soft/40 text-[11px] font-bold uppercase tracking-[0.14em] text-gold-soft whitespace-nowrap shrink-0">
+            <i class="fa-solid fa-bullhorn text-[10px]" aria-hidden="true"></i>
+            <span>Notice</span>
+          </span>
+
+          <div class="flex-1 min-w-0 overflow-hidden" role="region" aria-label="Running Announcements">
+            <div id="notice-marquee-track" class="notice-marquee-track text-xs sm:text-sm font-medium text-white/95">
+              <div class="flex items-center gap-8 pr-8 whitespace-nowrap">
+                <span>Share your UPI payment screenshot &amp; 12-digit UTR / Transaction ID on WhatsApp for fast order verification</span>
+                <span class="text-gold-soft" aria-hidden="true">✦</span>
+              </div>
+              <div class="flex items-center gap-8 pr-8 whitespace-nowrap" aria-hidden="true">
+                <span>Share your UPI payment screenshot &amp; 12-digit UTR / Transaction ID on WhatsApp for fast order verification</span>
+                <span class="text-gold-soft">✦</span>
+              </div>
+            </div>
+          </div>
+
+          <button
+            id="close-notice-btn"
+            type="button"
+            aria-label="Close notice board"
+            title="Close notice"
+            class="w-7 h-7 rounded-md flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- Breadcrumb Strip -->
+      <section class="border-b border-stonewarm bg-sand/50">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-stone-600 flex-wrap">
+            <a href="index.html" class="hover:text-[#431067] font-medium transition-colors">Categories Home</a>
+            <i class="fa-solid fa-chevron-right text-[9px] text-gold" aria-hidden="true"></i>
+            <a href="collection.html" class="hover:text-[#431067] font-medium transition-colors">Collection</a>
+            <i class="fa-solid fa-chevron-right text-[9px] text-gold" aria-hidden="true"></i>
+            <span class="text-[#431067] font-semibold">Payment Screenshot &amp; Transaction ID Guide</span>
+          </nav>
+
+          <a
+            href="collection.html"
+            class="inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0"
+          >
+            <i class="fa-solid fa-arrow-left text-[11px]" aria-hidden="true"></i>
+            <span>Back to Collection</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Main Guide Content -->
+      <section class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12 space-y-10 sm:space-y-12 overflow-x-hidden">
+        <!-- Editorial Intro -->
+        <header class="max-w-3xl space-y-3">
+          <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#431067]">
+            Neydhal Clothing · Customer Order &amp; Payment Manual
+          </p>
+          <h1 class="font-display text-2xl sm:text-5xl font-semibold text-stone-900 leading-tight text-balance">
+            How to Order, Pay via UPI &amp; Share Payment Proof
+          </h1>
+          <p class="text-sm sm:text-base text-stone-600 leading-relaxed">
+            Learn how placing an order works on our website, how our staff shares your WhatsApp UPI payment link, and how to capture your payment screenshot and 12-digit Transaction ID (UTR / Ref. No.) for verification.
+          </p>
+        </header>
+
+        <!-- How to Place Order & Receive Payment Details -->
+        <section aria-labelledby="ordering-process-heading" class="space-y-6">
+          <div class="border-b border-stonewarm pb-3">
+            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#431067]">Website Order &amp; WhatsApp Payment Flow</p>
+            <h2 id="ordering-process-heading" class="font-display text-2xl sm:text-3xl font-semibold text-stone-900 mt-1">
+              How to Place an Order &amp; Receive Payment Details
+            </h2>
+            <p class="text-xs sm:text-sm text-stone-600 mt-1">
+              We verify stock availability personally before collecting payment—no automated card/gateway deduction happens on checkout.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+            <article class="bg-white border border-stonewarm rounded-xl p-5 shadow-sm space-y-2">
+              <p class="text-xs font-bold tracking-[0.12em] uppercase text-[#431067] tabular-nums">Step 1 · Place Order on Website</p>
+              <h3 class="font-display text-lg font-semibold text-stone-900">Select Item &amp; Submit Details</h3>
+              <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                Browse our <a href="collection.html" class="font-semibold text-[#431067] underline underline-offset-2">Collection</a>, open any product, select your quantity, and click <strong>Place Order</strong>. Enter your name, active WhatsApp number, and complete delivery address to submit your order request.
+              </p>
+            </article>
+
+            <article class="bg-white border border-stonewarm rounded-xl p-5 shadow-sm space-y-2">
+              <p class="text-xs font-bold tracking-[0.12em] uppercase text-[#431067] tabular-nums">Step 2 · Staff Contacts on WhatsApp</p>
+              <h3 class="font-display text-lg font-semibold text-stone-900">Receive Your Official UPI Link</h3>
+              <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                Once your order is received, <strong>our staff will contact you on WhatsApp and share your payment details along with a direct UPI payment link</strong>. Simply tap that UPI link to pay securely using PhonePe, Google Pay, Paytm, or any UPI app.
+              </p>
+            </article>
+
+            <article class="bg-white border border-stonewarm rounded-xl p-5 shadow-sm space-y-2">
+              <p class="text-xs font-bold tracking-[0.12em] uppercase text-[#431067] tabular-nums">Step 3 · Verify &amp; Confirm</p>
+              <h3 class="font-display text-lg font-semibold text-stone-900">Share Screenshot &amp; 12-Digit ID</h3>
+              <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                Right after paying via the UPI link, send your uncropped receipt screenshot and 12-digit Transaction ID / UTR in the same WhatsApp chat so our team can verify payment and confirm your order for dispatch.
+              </p>
+            </article>
+          </div>
+
+          <!-- Strict Payment Verification & Order Cancellation Policy -->
+          <div
+            role="note"
+            aria-labelledby="strict-payment-policy-heading"
+            class="bg-rose-50/90 border-2 border-rose-300 rounded-2xl p-4 sm:p-6 shadow-sm space-y-3"
+          >
+            <div class="flex flex-col sm:flex-row sm:items-start gap-3">
+              <div class="w-9 h-9 rounded-lg bg-rose-700 text-white flex items-center justify-center shrink-0 sm:mt-0.5">
+                <i class="fa-solid fa-shield-halved text-sm" aria-hidden="true"></i>
+              </div>
+              <div class="space-y-2 min-w-0 flex-1">
+                <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-rose-800">Mandatory Store Policy</p>
+                <h3 id="strict-payment-policy-heading" class="font-display text-xl sm:text-2xl font-semibold text-stone-900">
+                  Strict Payment Verification &amp; Order Cancellation Policy
+                </h3>
+                <ul class="space-y-2 text-xs sm:text-sm text-stone-800 leading-relaxed">
+                  <li class="flex items-start gap-2.5">
+                    <i class="fa-solid fa-circle-exclamation text-rose-700 mt-1 shrink-0 text-xs" aria-hidden="true"></i>
+                    <span>
+                      <strong>Confirmation Only After Verification:</strong> Submitting an order request on the website does not guarantee confirmation. Your order will be <strong>confirmed and processed only after our team verifies your UPI payment</strong> against our bank records.
+                    </span>
+                  </li>
+                  <li class="flex items-start gap-2.5">
+                    <i class="fa-solid fa-ban text-rose-700 mt-1 shrink-0 text-xs" aria-hidden="true"></i>
+                    <span>
+                      <strong>Right to Cancel for Discrepancies or Tampered Proof:</strong> <strong>Our staff and store owners reserve the full right to cancel any order immediately</strong> if any discrepancy in payment is found, if an <strong>already-made / previously used payment receipt or UTR</strong> is shared again, or if <strong>edited, altered, or cropped images</strong> are submitted.
+                    </span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4-Step Workflow Overview -->
+        <section aria-labelledby="steps-overview-heading" class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-stonewarm pb-3">
+            <div>
+              <h2 id="steps-overview-heading" class="font-display text-2xl sm:text-3xl font-semibold text-stone-900">
+                Quick 4-Step Payment Proof Checklist
+              </h2>
+              <p class="text-xs sm:text-sm text-stone-600 mt-1">
+                Follow these steps in order right after tapping the UPI payment link shared by our staff on WhatsApp.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            <article class="bg-white border border-stonewarm rounded-xl p-5 shadow-sm flex flex-col justify-between gap-3">
+              <div class="space-y-2">
+                <p class="text-xs font-bold tracking-[0.12em] uppercase text-[#431067] tabular-nums">01. Pay via UPI</p>
+                <h3 class="font-display text-lg font-semibold text-stone-900">Confirm Store Details</h3>
+                <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                  Tap the UPI link in WhatsApp (or pay to our UPI ID), verify the payee name and amount, and enter your UPI PIN.
+                </p>
+              </div>
+              <div class="pt-2 border-t border-stonewarm/60 text-[11px] text-stone-500">
+                Works with PhonePe · Google Pay · Paytm
+              </div>
+            </article>
+
+            <article class="bg-white border border-stonewarm rounded-xl p-5 shadow-sm flex flex-col justify-between gap-3">
+              <div class="space-y-2">
+                <p class="text-xs font-bold tracking-[0.12em] uppercase text-[#431067] tabular-nums">02. Open Full Receipt</p>
+                <h3 class="font-display text-lg font-semibold text-stone-900">Expand Transfer Details</h3>
+                <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                  Stay on the green confirmation screen. In PhonePe or GPay, tap the arrow to expand bank transfer details so the ID appears.
+                </p>
+              </div>
+              <div class="pt-2 border-t border-stonewarm/60 text-[11px] text-stone-500">
+                Wait until status shows Completed / Successful
+              </div>
+            </article>
+
+            <article class="bg-white border border-stonewarm rounded-xl p-5 shadow-sm flex flex-col justify-between gap-3">
+              <div class="space-y-2">
+                <p class="text-xs font-bold tracking-[0.12em] uppercase text-[#431067] tabular-nums">03. Screenshot &amp; Copy</p>
+                <h3 class="font-display text-lg font-semibold text-stone-900">Capture the 12-Digit ID</h3>
+                <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                  Take a full-screen screenshot showing the amount, date, and the 12-digit <strong>UTR</strong>, <strong>UPI transaction ID</strong>, or <strong>Ref. No.</strong>
+                </p>
+              </div>
+              <div class="pt-2 border-t border-stonewarm/60 text-[11px] text-stone-500 font-mono tabular-nums">
+                Example: 668033855256
+              </div>
+            </article>
+
+            <article class="bg-white border border-stonewarm rounded-xl p-5 shadow-sm flex flex-col justify-between gap-3">
+              <div class="space-y-2">
+                <p class="text-xs font-bold tracking-[0.12em] uppercase text-[#431067] tabular-nums">04. Share on WhatsApp</p>
+                <h3 class="font-display text-lg font-semibold text-stone-900">Send Proof &amp; Order No.</h3>
+                <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                  Send the receipt screenshot along with your Order Number and copied Transaction ID in the store WhatsApp chat.
+                </p>
+              </div>
+              <div class="pt-2 border-t border-stonewarm/60 text-[11px] text-stone-500">
+                Enables instant dispatch confirmation
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Interactive Visual App Guide (PhonePe / Google Pay / Paytm) -->
+        <section aria-labelledby="app-guides-heading" class="space-y-6">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-stonewarm pb-4">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#431067]">App-by-App Screenshot Examples</p>
+              <h2 id="app-guides-heading" class="font-display text-2xl sm:text-3xl font-semibold text-stone-900 mt-1">
+                Where to Find Your Transaction ID
+              </h2>
+              <p class="text-xs sm:text-sm text-stone-600 mt-1">
+                Select your payment app below or tap any receipt image to view it full-size. Look inside the red box shown in each example.
+              </p>
+            </div>
+
+            <!-- Interactive App Filter Tabs -->
+            <div
+              class="flex flex-wrap items-center gap-1.5 p-1 bg-sand border border-stonewarm rounded-xl w-full md:w-auto max-w-full"
+              role="group"
+              aria-label="Filter payment app instructions"
+            >
+              <button
+                type="button"
+                data-app-filter="all"
+                class="app-filter-tab px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#431067] text-white shadow-sm transition-colors whitespace-nowrap shrink-0"
+              >
+                All Apps
+              </button>
+              <button
+                type="button"
+                data-app-filter="phonepe"
+                class="app-filter-tab px-3.5 py-2 text-xs font-semibold rounded-lg text-stone-700 hover:text-[#431067] hover:bg-white/70 transition-colors whitespace-nowrap shrink-0"
+              >
+                PhonePe
+              </button>
+              <button
+                type="button"
+                data-app-filter="gpay"
+                class="app-filter-tab px-3.5 py-2 text-xs font-semibold rounded-lg text-stone-700 hover:text-[#431067] hover:bg-white/70 transition-colors whitespace-nowrap shrink-0"
+              >
+                Google Pay
+              </button>
+              <button
+                type="button"
+                data-app-filter="paytm"
+                class="app-filter-tab px-3.5 py-2 text-xs font-semibold rounded-lg text-stone-700 hover:text-[#431067] hover:bg-white/70 transition-colors whitespace-nowrap shrink-0"
+              >
+                Paytm
+              </button>
+            </div>
+          </div>
+
+          <div id="app-guide-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+            <!-- PhonePe Card -->
+            <article
+              data-app-card="phonepe"
+              class="bg-white border border-stonewarm rounded-2xl overflow-hidden shadow-sm flex flex-col min-w-0"
+            >
+              <div class="p-4 sm:p-5 border-b border-stonewarm/70 space-y-1">
+                <div class="flex items-center justify-between gap-2 text-xs text-stone-500">
+                  <span class="font-semibold text-[#431067] uppercase tracking-wider">PhonePe</span>
+                  <span>Look for: <strong class="text-stone-900">UTR</strong></span>
+                </div>
+                <h3 class="font-display text-xl font-semibold text-stone-900">PhonePe Receipt &amp; UTR</h3>
+              </div>
+
+              <div class="bg-[#FAF7FC] p-3 sm:p-4 border-b border-stonewarm/70 flex flex-col items-center gap-3">
+                <button
+                  type="button"
+                  data-zoom-image="/assets/aistudio/Phonepe_6d38e6b0.jpeg"
+                  data-zoom-title="PhonePe — Finding the 12-digit UTR Number"
+                  data-zoom-caption="Expand Transfer Details and capture the screen showing UTR (highlighted in red) under Debited from."
+                  aria-label="Enlarge PhonePe example screenshot"
+                  class="group relative w-full rounded-xl overflow-hidden border border-stonewarm bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+                >
+                  <img
+                    src="/assets/aistudio/Phonepe_6d38e6b0.jpeg"
+                    alt="PhonePe Transaction Successful receipt highlighting the 12-digit UTR number under Transfer Details"
+                    referrerpolicy="no-referrer"
+                    loading="lazy"
+                    class="w-full h-[300px] sm:h-[380px] object-contain mx-auto transition-transform duration-200 group-hover:scale-[1.01]"
+                  />
+                  <span class="mt-2 mb-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/95 text-[#431067] text-xs font-semibold shadow-sm border border-stonewarm">
+                    <i class="fa-solid fa-magnifying-glass-plus text-[11px]" aria-hidden="true"></i>
+                    <span>Tap to View Full Size</span>
+                  </span>
+                </button>
+              </div>
+
+              <div class="p-5 space-y-3 text-xs sm:text-sm text-stone-700 leading-relaxed flex-1">
+                <ol class="space-y-2.5 list-decimal pl-4">
+                  <li>
+                    Wait for the green <strong>Transaction Successful</strong> banner at the top with date and time.
+                  </li>
+                  <li>
+                    Tap <strong>Transfer Details</strong> (with the chevron arrow) if collapsed so the bank debit box opens.
+                  </li>
+                  <li>
+                    Find <strong>UTR:</strong> inside the red highlight box (12 digits, e.g. <span class="font-mono font-semibold text-[#431067] tabular-nums">668033855256</span>) under <em>Debited from</em>.
+                  </li>
+                  <li>
+                    Take a screenshot showing this entire screen, and tap the copy icon beside the UTR number (or tap <strong>Share Receipt</strong>) to send it on WhatsApp.
+                  </li>
+                </ol>
+              </div>
+            </article>
+
+            <!-- Google Pay Card -->
+            <article
+              data-app-card="gpay"
+              class="bg-white border border-stonewarm rounded-2xl overflow-hidden shadow-sm flex flex-col min-w-0"
+            >
+              <div class="p-4 sm:p-5 border-b border-stonewarm/70 space-y-1">
+                <div class="flex items-center justify-between gap-2 text-xs text-stone-500">
+                  <span class="font-semibold text-[#431067] uppercase tracking-wider">Google Pay (GPay)</span>
+                  <span>Look for: <strong class="text-stone-900">UPI transaction ID</strong></span>
+                </div>
+                <h3 class="font-display text-xl font-semibold text-stone-900">Google Pay Receipt &amp; UPI ID</h3>
+              </div>
+
+              <div class="bg-[#FAF7FC] p-3 sm:p-4 border-b border-stonewarm/70 flex flex-col items-center gap-3">
+                <button
+                  type="button"
+                  data-zoom-image="/assets/aistudio/GooglePay_3d1a4bdf.jpeg"
+                  data-zoom-title="Google Pay — Finding the 12-digit UPI Transaction ID"
+                  data-zoom-caption="Expand your bank transfer card to reveal UPI transaction ID (highlighted in red) above the To/From details."
+                  aria-label="Enlarge Google Pay example screenshot"
+                  class="group relative w-full rounded-xl overflow-hidden border border-stonewarm bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+                >
+                  <img
+                    src="/assets/aistudio/GooglePay_3d1a4bdf.jpeg"
+                    alt="Google Pay Completed receipt highlighting the 12-digit UPI transaction ID inside the bank details box"
+                    referrerpolicy="no-referrer"
+                    loading="lazy"
+                    class="w-full h-[300px] sm:h-[380px] object-contain mx-auto transition-transform duration-200 group-hover:scale-[1.01]"
+                  />
+                  <span class="mt-2 mb-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/95 text-[#431067] text-xs font-semibold shadow-sm border border-stonewarm">
+                    <i class="fa-solid fa-magnifying-glass-plus text-[11px]" aria-hidden="true"></i>
+                    <span>Tap to View Full Size</span>
+                  </span>
+                </button>
+              </div>
+
+              <div class="p-5 space-y-3 text-xs sm:text-sm text-stone-700 leading-relaxed flex-1">
+                <ol class="space-y-2.5 list-decimal pl-4">
+                  <li>
+                    Open the completed payment page showing the amount, green checkmark <strong>Completed</strong>, and timestamp.
+                  </li>
+                  <li>
+                    Tap the bank card box (for example, your bank name and last 4 digits) if it is collapsed.
+                  </li>
+                  <li>
+                    Locate <strong>UPI transaction ID</strong> in the red box (12 digits, e.g. <span class="font-mono font-semibold text-[#431067] tabular-nums">666794673924</span>).
+                  </li>
+                  <li>
+                    Take a full screenshot including the <strong>Completed</strong> status and <strong>UPI transaction ID</strong> (use the numeric UPI transaction ID, not the Google transaction ID).
+                  </li>
+                </ol>
+              </div>
+            </article>
+
+            <!-- Paytm Card -->
+            <article
+              data-app-card="paytm"
+              class="bg-white border border-stonewarm rounded-2xl overflow-hidden shadow-sm flex flex-col min-w-0"
+            >
+              <div class="p-4 sm:p-5 border-b border-stonewarm/70 space-y-1">
+                <div class="flex items-center justify-between gap-2 text-xs text-stone-500">
+                  <span class="font-semibold text-[#431067] uppercase tracking-wider">Paytm</span>
+                  <span>Look for: <strong class="text-stone-900">Ref. No.</strong></span>
+                </div>
+                <h3 class="font-display text-xl font-semibold text-stone-900">Paytm Receipt &amp; Ref. No.</h3>
+              </div>
+
+              <div class="bg-[#FAF7FC] p-3 sm:p-4 border-b border-stonewarm/70 flex flex-col items-center gap-3">
+                <button
+                  type="button"
+                  data-zoom-image="/assets/aistudio/Paytm_44207adf.jpeg"
+                  data-zoom-title="Paytm — Finding the 12-digit Ref. No."
+                  data-zoom-caption="Locate Ref. No: directly beneath the paid amount (highlighted in red) and use the copy icon or Share button."
+                  aria-label="Enlarge Paytm example screenshot"
+                  class="group relative w-full rounded-xl overflow-hidden border border-stonewarm bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+                >
+                  <img
+                    src="/assets/aistudio/Paytm_44207adf.jpeg"
+                    alt="Paytm payment receipt highlighting the 12-digit Ref. No. right below the paid amount and green checkmark"
+                    referrerpolicy="no-referrer"
+                    loading="lazy"
+                    class="w-full h-[300px] sm:h-[380px] object-contain mx-auto transition-transform duration-200 group-hover:scale-[1.01]"
+                  />
+                  <span class="mt-2 mb-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/95 text-[#431067] text-xs font-semibold shadow-sm border border-stonewarm">
+                    <i class="fa-solid fa-magnifying-glass-plus text-[11px]" aria-hidden="true"></i>
+                    <span>Tap to View Full Size</span>
+                  </span>
+                </button>
+              </div>
+
+              <div class="p-5 space-y-3 text-xs sm:text-sm text-stone-700 leading-relaxed flex-1">
+                <ol class="space-y-2.5 list-decimal pl-4">
+                  <li>
+                    On the Paytm receipt screen, check that the paid amount shows the green verified checkmark.
+                  </li>
+                  <li>
+                    Look directly beside the date and time for <strong>Ref. No:</strong> inside the red box (12 digits, e.g. <span class="font-mono font-semibold text-[#431067] tabular-nums">219172152537</span>).
+                  </li>
+                  <li>
+                    Tap the small copy icon next to <strong>Ref. No.</strong> to copy the number cleanly.
+                  </li>
+                  <li>
+                    Take a screenshot showing the store UPI ID, amount, checkmark, and <strong>Ref. No.</strong> — or tap the green <strong>Share</strong> WhatsApp button directly.
+                  </li>
+                </ol>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- How to Take Screenshot & Common Mistakes -->
+        <section aria-labelledby="checklist-heading" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="bg-white border border-stonewarm rounded-2xl p-4 sm:p-6 shadow-sm space-y-4 min-w-0">
+            <h2 id="checklist-heading" class="font-display text-xl sm:text-2xl font-semibold text-stone-900">
+              How to Take a Screenshot on Your Phone
+            </h2>
+            <dl class="space-y-3 text-xs sm:text-sm text-stone-700">
+              <div class="pb-3 border-b border-stonewarm/60">
+                <dt class="font-semibold text-[#431067]">Android Phones</dt>
+                <dd class="mt-1 leading-relaxed">
+                  Press <strong>Power + Volume Down</strong> buttons together for 1 second, or swipe down with three fingers (on supported models).
+                </dd>
+              </div>
+              <div class="pb-3 border-b border-stonewarm/60">
+                <dt class="font-semibold text-[#431067]">iPhone (Face ID models)</dt>
+                <dd class="mt-1 leading-relaxed">
+                  Press the <strong>Side button + Volume Up</strong> button at the same time and release immediately.
+                </dd>
+              </div>
+              <div>
+                <dt class="font-semibold text-[#431067]">Or Use In-App Receipt Share</dt>
+                <dd class="mt-1 leading-relaxed">
+                  In <strong>PhonePe</strong> (<em>Share Receipt</em>) or <strong>Paytm</strong> (green <em>Share</em> button), you can send the full official receipt directly into our WhatsApp chat without manual cropping.
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="bg-sand/60 border border-stonewarm rounded-2xl p-4 sm:p-6 space-y-4 min-w-0">
+            <h2 class="font-display text-xl sm:text-2xl font-semibold text-stone-900">
+              What Must Be Visible (Avoid Dispatch Delays)
+            </h2>
+            <ul class="space-y-2.5 text-xs sm:text-sm text-stone-700">
+              <li class="flex items-start gap-2.5">
+                <i class="fa-solid fa-circle-check text-emerald-700 mt-0.5 shrink-0" aria-hidden="true"></i>
+                <span>Green <strong>Successful / Completed</strong> status — do not send screenshots while status still shows <em>Pending</em> or <em>Processing</em>.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <i class="fa-solid fa-circle-check text-emerald-700 mt-0.5 shrink-0" aria-hidden="true"></i>
+                <span>Exact <strong>Order Amount (₹)</strong>, <strong>Date &amp; Time</strong>, and <strong>Recipient / UPI ID</strong> clearly uncropped.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <i class="fa-solid fa-circle-check text-emerald-700 mt-0.5 shrink-0" aria-hidden="true"></i>
+                <span>Full <strong>12-digit UTR / UPI transaction ID / Ref. No.</strong> visible inside the screenshot and typed/pasted in text.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <i class="fa-solid fa-circle-xmark text-rose-700 mt-0.5 shrink-0" aria-hidden="true"></i>
+                <span>Do not share bank SMS alerts alone or crop out the Transfer Details / Bank Reference section.</span>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Interactive WhatsApp Payment Proof Helper -->
+        <section aria-labelledby="whatsapp-helper-heading" class="bg-white border border-stonewarm rounded-2xl p-4 sm:p-8 shadow-sm space-y-6 min-w-0">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stonewarm/70 pb-4">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#431067]">Ready to Confirm Payment?</p>
+              <h2 id="whatsapp-helper-heading" class="font-display text-2xl font-semibold text-stone-900 mt-0.5">
+                Send Order Number &amp; Transaction ID on WhatsApp
+              </h2>
+              <p class="text-xs sm:text-sm text-stone-600 mt-1">
+                Optionally enter your details below to pre-fill your WhatsApp message, then attach your receipt screenshot in the WhatsApp chat.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label for="proof-order-number" class="block text-xs font-semibold text-stone-700 mb-1.5">
+                Order Number
+              </label>
+              <input
+                id="proof-order-number"
+                type="text"
+                placeholder="e.g. NC-ORD-1001"
+                class="w-full px-3.5 py-2.5 text-sm font-mono bg-ivory/50 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+              />
+            </div>
+
+            <div>
+              <label for="proof-utr-number" class="block text-xs font-semibold text-stone-700 mb-1.5">
+                12-Digit UTR / Transaction ID / Ref. No.
+              </label>
+              <input
+                id="proof-utr-number"
+                type="text"
+                inputmode="numeric"
+                placeholder="e.g. 668033855256"
+                class="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums bg-ivory/50 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+              />
+            </div>
+
+            <div>
+              <label for="proof-payment-app" class="block text-xs font-semibold text-stone-700 mb-1.5">
+                UPI App Used
+              </label>
+              <select
+                id="proof-payment-app"
+                class="w-full px-3.5 py-2.5 text-sm bg-ivory/50 border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+              >
+                <option value="PhonePe">PhonePe (UTR)</option>
+                <option value="Google Pay">Google Pay (UPI transaction ID)</option>
+                <option value="Paytm">Paytm (Ref. No.)</option>
+                <option value="Other UPI App">Other UPI / Bank App</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
+            <a
+              id="send-proof-wa-btn"
+              href="https://wa.me/919876543210"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="w-full sm:w-auto max-w-full inline-flex items-center justify-center gap-2 px-4 sm:px-6 py-3 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors text-center leading-snug focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2"
+            >
+              <i class="fa-brands fa-whatsapp text-base text-gold-soft shrink-0" aria-hidden="true"></i>
+              <span>Open Store WhatsApp &amp; Attach Screenshot</span>
+            </a>
+
+            <button
+              id="copy-proof-text-btn"
+              type="button"
+              class="w-full sm:w-auto max-w-full inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-3 text-xs sm:text-sm font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-[#431067]/25 rounded-lg transition-colors text-center leading-snug"
+            >
+              <i class="fa-regular fa-copy text-xs shrink-0" aria-hidden="true"></i>
+              <span>Copy Message Text</span>
+            </button>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <!-- Full-Size Screenshot Lightbox Modal -->
+    <div
+      id="screenshot-lightbox-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lightbox-modal-title"
+      class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/75 backdrop-blur-sm"
+    >
+      <div class="w-full max-w-xl bg-white border border-stonewarm rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+        <div class="px-5 py-3.5 bg-[#431067] text-white flex items-center justify-between gap-4 shrink-0">
+          <h2 id="lightbox-modal-title" class="font-display text-lg font-semibold truncate">Receipt Example</h2>
+          <button
+            id="close-lightbox-btn"
+            type="button"
+            aria-label="Close screenshot preview"
+            class="w-9 h-9 rounded-lg flex items-center justify-center text-white/85 hover:text-white hover:bg-white/10 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div class="p-4 bg-[#FAF7FC] flex-1 overflow-y-auto flex items-center justify-center">
+          <img
+            id="lightbox-modal-img"
+            src=""
+            alt=""
+            referrerpolicy="no-referrer"
+            class="max-h-[68vh] w-auto object-contain rounded-lg border border-stonewarm shadow-sm"
+          />
+        </div>
+
+        <div class="px-4 sm:px-5 py-3.5 bg-white border-t border-stonewarm flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <p id="lightbox-modal-caption" class="text-xs text-stone-600 leading-relaxed flex-1 min-w-0 sm:min-w-[200px]"></p>
+          <button
+            id="close-lightbox-footer-btn"
+            type="button"
+            class="px-4 py-2 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 rounded-lg border border-[#431067]/20 transition-colors whitespace-nowrap shrink-0"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quiet Editorial Footer -->
+    <footer class="border-t border-[#5D1B8C] bg-[#431067] text-ivory">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex flex-col sm:flex-row items-center gap-2 sm:gap-5 text-center sm:text-left">
+          <div class="inline-flex items-center gap-2">
+            <img
+              src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
+              alt="Neydhal Clothing logo"
+              class="w-7 h-7 rounded-full bg-white p-0.5 object-contain shrink-0"
+            />
+            <span class="font-display text-lg font-semibold text-white">Neydhal Clothing</span>
+          </div>
+          <a
+            href="payment-guide.html"
+            class="text-xs font-medium text-ivory/90 hover:text-white underline underline-offset-4 decoration-gold-soft/70 whitespace-nowrap"
+          >
+            UPI Payment &amp; Screenshot Guide
+          </a>
+        </div>
+        <div class="flex flex-col items-center sm:items-end gap-3 text-xs text-ivory/85">
+          <div id="footer-social-links" class="flex items-center gap-2.5" aria-label="Social Media &amp; Contact Handles"></div>
+          <button
+            type="button"
+            aria-label="Scroll back to top"
+            class="back-to-top-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-arrow-up text-[11px]" aria-hidden="true"></i>
+            <span>Back to Top</span>
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Toast Notification -->
+    <div
+      id="toast-banner"
+      role="status"
+      aria-live="polite"
+      class="pointer-events-none fixed bottom-5 right-5 z-50 translate-y-4 opacity-0 transition-all duration-200"
+    >
+      <div class="bg-[#2F094B] text-white px-4 py-2.5 rounded-lg shadow-lg border border-gold-soft/40 text-xs sm:text-sm font-medium flex items-center gap-2">
+        <i class="fa-solid fa-check text-gold-soft text-xs" aria-hidden="true"></i>
+        <span id="toast-message">Copied to clipboard</span>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        'use strict';
+
+        const STORAGE_KEYS = {
+          WHATSAPP: 'neydhal_whatsapp_number',
+          SOCIAL_LINKS: 'neydhal_social_links',
+          NOTICES: 'neydhal_notices',
+          STORE_VERSION: 'neydhal_store_version',
+        };
+        const DEFAULT_WHATSAPP_NUMBER = '919876543210';
+
+        const state = {
+          whatsappNumber: DEFAULT_WHATSAPP_NUMBER,
+          socialLinks: {
+            facebook: '',
+            instagram: '',
+            youtube: '',
+            gmail: '',
+            whatsapp: DEFAULT_WHATSAPP_NUMBER,
+          },
+          activeFilter: 'all',
+        };
+
+        const els = {
+          runningNoticeBoard: document.getElementById('running-notice-board'),
+          noticeMarqueeTrack: document.getElementById('notice-marquee-track'),
+          closeNoticeBtn: document.getElementById('close-notice-btn'),
+          footerSocialLinks: document.getElementById('footer-social-links'),
+          appFilterTabs: Array.from(document.querySelectorAll('.app-filter-tab')),
+          appGuideGrid: document.getElementById('app-guide-grid'),
+          appCards: Array.from(document.querySelectorAll('[data-app-card]')),
+          zoomTriggers: Array.from(document.querySelectorAll('[data-zoom-image]')),
+          lightboxModal: document.getElementById('screenshot-lightbox-modal'),
+          lightboxImg: document.getElementById('lightbox-modal-img'),
+          lightboxTitle: document.getElementById('lightbox-modal-title'),
+          lightboxCaption: document.getElementById('lightbox-modal-caption'),
+          closeLightboxBtn: document.getElementById('close-lightbox-btn'),
+          closeLightboxFooterBtn: document.getElementById('close-lightbox-footer-btn'),
+          proofOrderInput: document.getElementById('proof-order-number'),
+          proofUtrInput: document.getElementById('proof-utr-number'),
+          proofAppSelect: document.getElementById('proof-payment-app'),
+          sendProofWaBtn: document.getElementById('send-proof-wa-btn'),
+          copyProofTextBtn: document.getElementById('copy-proof-text-btn'),
+          toastBanner: document.getElementById('toast-banner'),
+          toastMessage: document.getElementById('toast-message'),
+        };
+
+        let toastTimer = null;
+        function showToast(msg) {
+          if (!els.toastBanner || !els.toastMessage) return;
+          els.toastMessage.textContent = msg;
+          els.toastBanner.classList.remove('translate-y-4', 'opacity-0');
+          els.toastBanner.classList.add('translate-y-0', 'opacity-100');
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            els.toastBanner.classList.add('translate-y-4', 'opacity-0');
+            els.toastBanner.classList.remove('translate-y-0', 'opacity-100');
+          }, 2400);
+        }
+
+        function sanitizePhone(phone) {
+          const digits = String(phone || '').replace(/\D/g, '');
+          return digits || DEFAULT_WHATSAPP_NUMBER;
+        }
+
+        function sanitizeExternalUrl(url) {
+          const cleaned = String(url || '').trim();
+          if (!cleaned) return '';
+          if (/^https?:\/\//i.test(cleaned)) return cleaned;
+          if (/^[a-z0-9.-]+\.[a-z]{2,}/i.test(cleaned)) return `https://${cleaned}`;
+          return '';
+        }
+
+        function sanitizeEmail(email) {
+          const cleaned = String(email || '').trim().replace(/^mailto:/i, '');
+          return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned) ? cleaned.slice(0, 160) : '';
+        }
+
+        function renderNoticeBoard(notices) {
+          if (!els.runningNoticeBoard || !els.noticeMarqueeTrack) return;
+          const items = Array.isArray(notices) ? notices.map((n) => String(n || '').trim()).filter(Boolean) : [];
+          if (items.length === 0) return;
+
+          const buildStrip = (isClone) => {
+            const strip = document.createElement('div');
+            strip.className = 'flex items-center gap-8 pr-8 whitespace-nowrap';
+            if (isClone) strip.setAttribute('aria-hidden', 'true');
+            items.forEach((txt) => {
+              const span = document.createElement('span');
+              span.textContent = txt;
+              const sep = document.createElement('span');
+              sep.className = 'text-gold-soft';
+              sep.textContent = '✦';
+              if (!isClone) sep.setAttribute('aria-hidden', 'true');
+              strip.appendChild(span);
+              strip.appendChild(sep);
+            });
+            return strip;
+          };
+
+          els.noticeMarqueeTrack.innerHTML = '';
+          els.noticeMarqueeTrack.appendChild(buildStrip(false));
+          els.noticeMarqueeTrack.appendChild(buildStrip(true));
+        }
+
+        function renderFooterSocialLinks() {
+          if (!els.footerSocialLinks) return;
+          const s = state.socialLinks || {};
+          const waNum = s.whatsapp || state.whatsappNumber || DEFAULT_WHATSAPP_NUMBER;
+          const items = [
+            { key: 'facebook', label: 'Facebook', icon: 'fa-brands fa-facebook-f', href: sanitizeExternalUrl(s.facebook), external: true, title: s.facebook ? 'Facebook' : '' },
+            { key: 'instagram', label: 'Instagram', icon: 'fa-brands fa-instagram', href: sanitizeExternalUrl(s.instagram), external: true, title: s.instagram ? 'Instagram' : '' },
+            { key: 'youtube', label: 'YouTube', icon: 'fa-brands fa-youtube', href: sanitizeExternalUrl(s.youtube), external: true, title: s.youtube ? 'YouTube' : '' },
+            { key: 'gmail', label: 'Gmail', icon: 'fa-solid fa-envelope', href: sanitizeEmail(s.gmail) ? `mailto:${sanitizeEmail(s.gmail)}` : '', external: false, title: sanitizeEmail(s.gmail) },
+            { key: 'whatsapp', label: 'WhatsApp', icon: 'fa-brands fa-whatsapp', href: waNum ? `https://wa.me/${sanitizePhone(waNum)}` : '', external: true, title: `WhatsApp: +${sanitizePhone(waNum)}` },
+          ];
+          els.footerSocialLinks.innerHTML = '';
+          items.forEach((item) => {
+            if (item.href) {
+              const a = document.createElement('a');
+              a.href = item.href;
+              a.ariaLabel = item.label;
+              a.title = item.title || item.label;
+              if (item.external) {
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+              }
+              a.className =
+                'w-9 h-9 rounded-full inline-flex items-center justify-center bg-white/10 hover:bg-white text-white hover:text-[#431067] border border-white/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft';
+              a.innerHTML = `<i class="${item.icon} text-sm" aria-hidden="true"></i>`;
+              els.footerSocialLinks.appendChild(a);
+            } else {
+              const span = document.createElement('span');
+              span.title = `${item.label} not configured yet`;
+              span.ariaLabel = item.label;
+              span.className =
+                'w-9 h-9 rounded-full inline-flex items-center justify-center bg-white/5 text-white/35 border border-white/10 cursor-default';
+              span.innerHTML = `<i class="${item.icon} text-sm" aria-hidden="true"></i>`;
+              els.footerSocialLinks.appendChild(span);
+            }
+          });
+        }
+
+        function setAppFilter(filterKey) {
+          const valid = ['all', 'phonepe', 'gpay', 'paytm'].includes(filterKey) ? filterKey : 'all';
+          state.activeFilter = valid;
+
+          els.appFilterTabs.forEach((btn) => {
+            const key = btn.getAttribute('data-app-filter');
+            const active = key === valid;
+            btn.className = active
+              ? 'app-filter-tab px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#431067] text-white shadow-sm transition-colors whitespace-nowrap shrink-0'
+              : 'app-filter-tab px-3.5 py-2 text-xs font-semibold rounded-lg text-stone-700 hover:text-[#431067] hover:bg-white/70 transition-colors whitespace-nowrap shrink-0';
+          });
+
+          els.appCards.forEach((card) => {
+            const cardApp = card.getAttribute('data-app-card');
+            const visible = valid === 'all' || cardApp === valid;
+            card.classList.toggle('hidden', !visible);
+          });
+
+          if (els.appGuideGrid) {
+            if (valid === 'all') {
+              els.appGuideGrid.className = 'grid grid-cols-1 lg:grid-cols-3 gap-6 items-start';
+            } else {
+              els.appGuideGrid.className = 'grid grid-cols-1 max-w-xl mx-auto gap-6';
+            }
+          }
+        }
+
+        function openLightbox(src, title, caption) {
+          if (!els.lightboxModal || !els.lightboxImg) return;
+          els.lightboxImg.src = src;
+          els.lightboxImg.alt = title || 'UPI payment receipt guide screenshot';
+          if (els.lightboxTitle) els.lightboxTitle.textContent = title || 'Receipt Example';
+          if (els.lightboxCaption) els.lightboxCaption.textContent = caption || '';
+          els.lightboxModal.classList.remove('hidden');
+          document.body.style.overflow = 'hidden';
+        }
+
+        function closeLightbox() {
+          if (!els.lightboxModal) return;
+          els.lightboxModal.classList.add('hidden');
+          document.body.style.overflow = '';
+        }
+
+        function buildProofReplyText() {
+          const orderNum = String((els.proofOrderInput && els.proofOrderInput.value) || '').trim() || '[Your Order Number]';
+          const utrNum = String((els.proofUtrInput && els.proofUtrInput.value) || '').trim() || '[12-Digit UTR / Ref. No.]';
+          const appName = String((els.proofAppSelect && els.proofAppSelect.value) || 'UPI').trim();
+          return [
+            'Hello Neydhal Clothing, I have completed the UPI payment for my order.',
+            '',
+            `*Order Number:* ${orderNum}`,
+            `*Payment App:* ${appName}`,
+            `*Transaction ID / UTR / Ref. No.:* ${utrNum}`,
+            '',
+            'Sharing my payment receipt screenshot here for verification.',
+          ].join('\n');
+        }
+
+        function syncWhatsAppProofLink() {
+          if (!els.sendProofWaBtn) return;
+          const waDigits = sanitizePhone(state.whatsappNumber || (state.socialLinks && state.socialLinks.whatsapp));
+          const msg = buildProofReplyText();
+          els.sendProofWaBtn.href = `https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`;
+        }
+
+        function hydrateFromLocalStorage() {
+          try {
+            const wa = localStorage.getItem(STORAGE_KEYS.WHATSAPP);
+            if (wa) state.whatsappNumber = sanitizePhone(wa);
+            const rawSocial = localStorage.getItem(STORAGE_KEYS.SOCIAL_LINKS);
+            if (rawSocial) {
+              const parsed = JSON.parse(rawSocial);
+              if (parsed && typeof parsed === 'object') {
+                state.socialLinks = { ...state.socialLinks, ...parsed };
+              }
+            }
+            const rawNotices = localStorage.getItem(STORAGE_KEYS.NOTICES);
+            if (rawNotices) {
+              const parsedNotices = JSON.parse(rawNotices);
+              if (Array.isArray(parsedNotices) && parsedNotices.length > 0) {
+                renderNoticeBoard(parsedNotices);
+              }
+            }
+          } catch (_) {}
+          renderFooterSocialLinks();
+          syncWhatsAppProofLink();
+        }
+
+        async function hydrateFromServer() {
+          try {
+            const resp = await fetch('/api/store/bootstrap', { cache: 'no-store' });
+            if (!resp.ok) return;
+            const data = await resp.json();
+            if (!data || !data.supabaseConfigured) return;
+
+            if (data.settings) {
+              if (data.settings.whatsappNumber) {
+                state.whatsappNumber = sanitizePhone(data.settings.whatsappNumber);
+                try {
+                  localStorage.setItem(STORAGE_KEYS.WHATSAPP, state.whatsappNumber);
+                } catch (_) {}
+              }
+              if (data.settings.socialLinks && typeof data.settings.socialLinks === 'object') {
+                state.socialLinks = { ...state.socialLinks, ...data.settings.socialLinks };
+                try {
+                  localStorage.setItem(STORAGE_KEYS.SOCIAL_LINKS, JSON.stringify(state.socialLinks));
+                } catch (_) {}
+              }
+            }
+            if (Array.isArray(data.notices) && data.notices.length > 0) {
+              renderNoticeBoard(data.notices);
+              try {
+                localStorage.setItem(STORAGE_KEYS.NOTICES, JSON.stringify(data.notices));
+              } catch (_) {}
+            }
+            renderFooterSocialLinks();
+            syncWhatsAppProofLink();
+          } catch (_) {
+            // Local storage values remain active if server bootstrap is unreachable
+          }
+        }
+
+        function initEvents() {
+          if (els.closeNoticeBtn && els.runningNoticeBoard) {
+            let noticeClosedByUser = false;
+            let closeScrollY = 0;
+            let hasScrolledDownAfterClose = false;
+
+            els.closeNoticeBtn.addEventListener('click', () => {
+              els.runningNoticeBoard.classList.add('hidden');
+              noticeClosedByUser = true;
+              closeScrollY = window.scrollY || window.pageYOffset || 0;
+              hasScrolledDownAfterClose = false;
+            });
+
+            window.addEventListener(
+              'scroll',
+              () => {
+                if (!noticeClosedByUser) return;
+                const y = window.scrollY || window.pageYOffset || 0;
+                const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+                const downThreshold = Math.min(60, Math.max(15, Math.floor(maxScroll * 0.35)));
+                if (y >= closeScrollY + downThreshold) {
+                  hasScrolledDownAfterClose = true;
+                } else if (hasScrolledDownAfterClose && y <= 12) {
+                  els.runningNoticeBoard.classList.remove('hidden');
+                  noticeClosedByUser = false;
+                  hasScrolledDownAfterClose = false;
+                }
+              },
+              { passive: true }
+            );
+          }
+
+          els.appFilterTabs.forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const key = btn.getAttribute('data-app-filter') || 'all';
+              setAppFilter(key);
+            });
+          });
+
+          els.zoomTriggers.forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const src = btn.getAttribute('data-zoom-image') || '';
+              const title = btn.getAttribute('data-zoom-title') || '';
+              const caption = btn.getAttribute('data-zoom-caption') || '';
+              if (src) openLightbox(src, title, caption);
+            });
+          });
+
+          els.closeLightboxBtn?.addEventListener('click', closeLightbox);
+          els.closeLightboxFooterBtn?.addEventListener('click', closeLightbox);
+          els.lightboxModal?.addEventListener('click', (e) => {
+            if (e.target === els.lightboxModal) closeLightbox();
+          });
+
+          document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && els.lightboxModal && !els.lightboxModal.classList.contains('hidden')) {
+              closeLightbox();
+            }
+          });
+
+          [els.proofOrderInput, els.proofUtrInput, els.proofAppSelect].forEach((inputEl) => {
+            inputEl?.addEventListener('input', syncWhatsAppProofLink);
+            inputEl?.addEventListener('change', syncWhatsAppProofLink);
+          });
+
+          els.copyProofTextBtn?.addEventListener('click', async () => {
+            const txt = buildProofReplyText();
+            try {
+              await navigator.clipboard.writeText(txt);
+              showToast('Payment proof reply copied');
+            } catch (_) {
+              showToast('Copy failed — use Open Store WhatsApp');
+            }
+          });
+
+          document.querySelectorAll('.back-to-top-btn').forEach((btn) => {
+            btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+          });
+        }
+
+        // Support ?app=phonepe|gpay|paytm & ?order=NC-ORD-... query params
+        function applyInitialQueryParams() {
+          try {
+            const params = new URLSearchParams(window.location.search);
+            const appParam = String(params.get('app') || '').toLowerCase();
+            if (['phonepe', 'gpay', 'paytm'].includes(appParam)) {
+              setAppFilter(appParam);
+            }
+            const orderParam = String(params.get('order') || '').trim();
+            if (orderParam && els.proofOrderInput) {
+              els.proofOrderInput.value = orderParam;
+              syncWhatsAppProofLink();
+            }
+          } catch (_) {}
+        }
+
+        hydrateFromLocalStorage();
+        initEvents();
+        applyInitialQueryParams();
+        hydrateFromServer();
+      })();
+    </script>
+  </body>
+</html>
