@@ -320,6 +320,18 @@
             </button>
 
             <button
+              id="tab-btn-analytics"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              data-admin-tab="analytics"
+              class="admin-tab-btn inline-flex items-center gap-2 px-5 py-2 text-sm font-medium rounded-lg text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0"
+            >
+              <i class="fa-solid fa-chart-column text-xs" aria-hidden="true"></i>
+              <span>Order Analytics</span>
+            </button>
+
+            <button
               id="tab-btn-settings"
               type="button"
               role="tab"
@@ -457,7 +469,36 @@
                 <i class="fa-solid fa-rug text-xs" aria-hidden="true"></i>
                 <span>Saree Categories</span>
               </h3>
-              <span id="saree-cat-count" class="text-xs font-medium text-stone-600 bg-white px-2.5 py-1 rounded-md border border-stonewarm tabular-nums">0 categories</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <div
+                  class="inline-flex items-center p-0.5 bg-white border border-stonewarm rounded-lg gap-0.5"
+                  role="group"
+                  aria-label="Filter saree categories by storefront visibility"
+                >
+                  <button
+                    type="button"
+                    data-saree-cat-vis="ALL"
+                    class="saree-cat-vis-btn px-2.5 py-1 text-xs font-semibold rounded-md bg-[#431067] text-white transition-colors"
+                  >
+                    All <span class="tabular-nums opacity-85" data-saree-cat-vis-count="ALL">(0)</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-saree-cat-vis="visible"
+                    class="saree-cat-vis-btn px-2.5 py-1 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors"
+                  >
+                    Visible <span class="tabular-nums opacity-85" data-saree-cat-vis-count="visible">(0)</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-saree-cat-vis="hidden"
+                    class="saree-cat-vis-btn px-2.5 py-1 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors"
+                  >
+                    Hidden <span class="tabular-nums opacity-85" data-saree-cat-vis-count="hidden">(0)</span>
+                  </button>
+                </div>
+                <span id="saree-cat-count" class="text-xs font-medium text-stone-600 bg-white px-2.5 py-1 rounded-md border border-stonewarm tabular-nums">0 categories</span>
+              </div>
             </div>
 
             <!-- Add Saree Category Card (with Picture Upload) -->
@@ -524,7 +565,36 @@
                 <i class="fa-solid fa-vest-patches text-xs" aria-hidden="true"></i>
                 <span>Blouse Categories</span>
               </h3>
-              <span id="blouse-cat-count" class="text-xs font-medium text-stone-600 bg-white px-2.5 py-1 rounded-md border border-stonewarm tabular-nums">0 categories</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <div
+                  class="inline-flex items-center p-0.5 bg-white border border-stonewarm rounded-lg gap-0.5"
+                  role="group"
+                  aria-label="Filter blouse categories by storefront visibility"
+                >
+                  <button
+                    type="button"
+                    data-blouse-cat-vis="ALL"
+                    class="blouse-cat-vis-btn px-2.5 py-1 text-xs font-semibold rounded-md bg-[#431067] text-white transition-colors"
+                  >
+                    All <span class="tabular-nums opacity-85" data-blouse-cat-vis-count="ALL">(0)</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-blouse-cat-vis="visible"
+                    class="blouse-cat-vis-btn px-2.5 py-1 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors"
+                  >
+                    Visible <span class="tabular-nums opacity-85" data-blouse-cat-vis-count="visible">(0)</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-blouse-cat-vis="hidden"
+                    class="blouse-cat-vis-btn px-2.5 py-1 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors"
+                  >
+                    Hidden <span class="tabular-nums opacity-85" data-blouse-cat-vis-count="hidden">(0)</span>
+                  </button>
+                </div>
+                <span id="blouse-cat-count" class="text-xs font-medium text-stone-600 bg-white px-2.5 py-1 rounded-md border border-stonewarm tabular-nums">0 categories</span>
+              </div>
             </div>
 
             <!-- Add Blouse Category Card (with Picture Upload) -->
@@ -689,13 +759,23 @@
               </div>
 
               <div>
-                <label for="cat-new-sku" class="block text-xs font-medium text-stone-700 mb-1">SKU Code</label>
-                <input
-                  id="cat-new-sku"
-                  type="text"
-                  placeholder="Auto if blank"
-                  class="w-full px-3 py-2 text-sm uppercase font-mono bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                />
+                <label for="cat-new-sku" class="block text-xs font-medium text-stone-700 mb-1">SKU Code (Auto-generated)</label>
+                <div class="flex items-center gap-1.5">
+                  <input
+                    id="cat-new-sku"
+                    type="text"
+                    placeholder="NC-SAR-CAT-TIT-001"
+                    class="flex-1 min-w-0 px-3 py-2 text-sm uppercase font-mono bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                  <button
+                    id="cat-new-sku-auto-btn"
+                    type="button"
+                    title="Auto-generate unique SKU from category & title"
+                    class="px-2.5 py-2 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-stonewarm rounded-lg transition-colors whitespace-nowrap shrink-0"
+                  >
+                    Auto
+                  </button>
+                </div>
               </div>
 
               <div>
@@ -902,6 +982,39 @@
 
           <!-- Products Inside This Opened Category -->
           <div class="border border-stonewarm rounded-xl overflow-hidden bg-white">
+            <div class="px-4 py-3 bg-ivory/80 border-b border-stonewarm flex flex-wrap items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-stone-700">Products in Category</span>
+                <span id="opened-cat-filter-summary" class="text-xs text-stone-500 tabular-nums">0 products</span>
+              </div>
+              <div
+                class="inline-flex items-center p-0.5 bg-white border border-stonewarm rounded-lg gap-0.5"
+                role="group"
+                aria-label="Filter category products by storefront visibility"
+              >
+                <button
+                  type="button"
+                  data-opened-cat-vis="ALL"
+                  class="opened-cat-vis-btn px-2.5 py-1 text-xs font-semibold rounded-md bg-[#431067] text-white transition-colors"
+                >
+                  All <span class="tabular-nums opacity-85" data-opened-cat-vis-count="ALL">(0)</span>
+                </button>
+                <button
+                  type="button"
+                  data-opened-cat-vis="visible"
+                  class="opened-cat-vis-btn px-2.5 py-1 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors"
+                >
+                  Visible <span class="tabular-nums opacity-85" data-opened-cat-vis-count="visible">(0)</span>
+                </button>
+                <button
+                  type="button"
+                  data-opened-cat-vis="hidden"
+                  class="opened-cat-vis-btn px-2.5 py-1 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors"
+                >
+                  Hidden <span class="tabular-nums opacity-85" data-opened-cat-vis-count="hidden">(0)</span>
+                </button>
+              </div>
+            </div>
             <div id="opened-category-product-cards-mobile" class="lg:hidden grid grid-cols-1 gap-3 p-3 max-h-[36rem] overflow-y-auto custom-scroll"></div>
             <div class="hidden lg:block overflow-x-auto max-h-[28rem] custom-scroll">
               <table class="w-full text-left border-collapse text-sm">
@@ -951,77 +1064,109 @@
             </div>
           </div>
 
-          <!-- Multi-Criteria Filters (Type, Subcategory, Stock Status, Discount, Search) -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
-            <div class="lg:col-span-3 inline-flex p-1 bg-white border border-stonewarm rounded-lg w-full sm:w-auto justify-between sm:justify-start">
-              <button
-                type="button"
-                data-admin-cat="ALL"
-                class="admin-cat-btn flex-1 sm:flex-initial px-3 py-1 text-xs font-semibold rounded bg-[#431067] text-white"
+          <!-- Multi-Criteria Filters (Type, Visibility, Subcategory, Stock Status, Discount, Search) -->
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <div class="inline-flex p-1 bg-white border border-stonewarm rounded-lg w-full sm:w-auto justify-between sm:justify-start">
+                <button
+                  type="button"
+                  data-admin-cat="ALL"
+                  class="admin-cat-btn flex-1 sm:flex-initial px-3 py-1 text-xs font-semibold rounded bg-[#431067] text-white"
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  data-admin-cat="saree"
+                  class="admin-cat-btn flex-1 sm:flex-initial px-3 py-1 text-xs font-medium rounded text-stone-700 hover:text-[#431067]"
+                >
+                  Sarees
+                </button>
+                <button
+                  type="button"
+                  data-admin-cat="blouse"
+                  class="admin-cat-btn flex-1 sm:flex-initial px-3 py-1 text-xs font-medium rounded text-stone-700 hover:text-[#431067]"
+                >
+                  Blouses
+                </button>
+              </div>
+
+              <div
+                class="inline-flex items-center p-1 bg-white border border-stonewarm rounded-lg w-full sm:w-auto justify-between sm:justify-start gap-0.5"
+                role="group"
+                aria-label="Filter inventory products by storefront visibility"
               >
-                All
-              </button>
-              <button
-                type="button"
-                data-admin-cat="saree"
-                class="admin-cat-btn flex-1 sm:flex-initial px-3 py-1 text-xs font-medium rounded text-stone-700 hover:text-[#431067]"
-              >
-                Sarees
-              </button>
-              <button
-                type="button"
-                data-admin-cat="blouse"
-                class="admin-cat-btn flex-1 sm:flex-initial px-3 py-1 text-xs font-medium rounded text-stone-700 hover:text-[#431067]"
-              >
-                Blouses
-              </button>
+                <button
+                  type="button"
+                  data-admin-vis="ALL"
+                  class="admin-vis-btn flex-1 sm:flex-initial px-3 py-1 text-xs font-semibold rounded bg-[#431067] text-white transition-colors"
+                >
+                  All <span class="tabular-nums opacity-85" data-admin-vis-count="ALL">(0)</span>
+                </button>
+                <button
+                  type="button"
+                  data-admin-vis="visible"
+                  class="admin-vis-btn flex-1 sm:flex-initial px-3 py-1 text-xs font-medium rounded text-stone-700 hover:text-[#431067] transition-colors"
+                >
+                  Visible <span class="tabular-nums opacity-85" data-admin-vis-count="visible">(0)</span>
+                </button>
+                <button
+                  type="button"
+                  data-admin-vis="hidden"
+                  class="admin-vis-btn flex-1 sm:flex-initial px-3 py-1 text-xs font-medium rounded text-stone-700 hover:text-[#431067] transition-colors"
+                >
+                  Hidden <span class="tabular-nums opacity-85" data-admin-vis-count="hidden">(0)</span>
+                </button>
+              </div>
             </div>
 
-            <div class="lg:col-span-3 min-w-0">
-              <label for="flat-inv-subcategory-filter" class="sr-only">Filter by Category / Subcategory</label>
-              <select
-                id="flat-inv-subcategory-filter"
-                class="w-full px-3 py-1.5 text-xs bg-white border border-stonewarm rounded-lg text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
-              >
-                <option value="ALL">All Categories (Sarees &amp; Blouses)</option>
-              </select>
-            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
+              <div class="lg:col-span-4 min-w-0">
+                <label for="flat-inv-subcategory-filter" class="sr-only">Filter by Category / Subcategory</label>
+                <select
+                  id="flat-inv-subcategory-filter"
+                  class="w-full px-3 py-1.5 text-xs bg-white border border-stonewarm rounded-lg text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                >
+                  <option value="ALL">All Categories (Sarees &amp; Blouses)</option>
+                </select>
+              </div>
 
-            <div class="lg:col-span-2 min-w-0">
-              <label for="flat-inv-stock-filter" class="sr-only">Filter by Stock Status</label>
-              <select
-                id="flat-inv-stock-filter"
-                class="w-full px-3 py-1.5 text-xs bg-white border border-stonewarm rounded-lg text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
-              >
-                <option value="ALL">All Stock &amp; Visibility</option>
-                <option value="in_stock">In Stock (&gt; 0)</option>
-                <option value="low_stock">Low Stock (1–3)</option>
-                <option value="out_of_stock">Out of Stock</option>
-                <option value="visible">Visible on Storefront</option>
-                <option value="hidden">Hidden from Storefront</option>
-              </select>
-            </div>
+              <div class="lg:col-span-3 min-w-0">
+                <label for="flat-inv-stock-filter" class="sr-only">Filter by Stock Status</label>
+                <select
+                  id="flat-inv-stock-filter"
+                  class="w-full px-3 py-1.5 text-xs bg-white border border-stonewarm rounded-lg text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                >
+                  <option value="ALL">All Stock &amp; Visibility</option>
+                  <option value="in_stock">In Stock (&gt; 0)</option>
+                  <option value="low_stock">Low Stock (1–3)</option>
+                  <option value="out_of_stock">Out of Stock</option>
+                  <option value="visible">Visible on Storefront</option>
+                  <option value="hidden">Hidden from Storefront</option>
+                </select>
+              </div>
 
-            <div class="lg:col-span-2 min-w-0">
-              <label for="flat-inv-discount-filter" class="sr-only">Filter by Discount Status</label>
-              <select
-                id="flat-inv-discount-filter"
-                class="w-full px-3 py-1.5 text-xs bg-white border border-stonewarm rounded-lg text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
-              >
-                <option value="ALL">All Pricing</option>
-                <option value="discounted">Discounted Only</option>
-                <option value="regular">Regular Price Only</option>
-              </select>
-            </div>
+              <div class="lg:col-span-2 min-w-0">
+                <label for="flat-inv-discount-filter" class="sr-only">Filter by Discount Status</label>
+                <select
+                  id="flat-inv-discount-filter"
+                  class="w-full px-3 py-1.5 text-xs bg-white border border-stonewarm rounded-lg text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                >
+                  <option value="ALL">All Pricing</option>
+                  <option value="discounted">Discounted Only</option>
+                  <option value="regular">Regular Price Only</option>
+                </select>
+              </div>
 
-            <div class="relative lg:col-span-2 min-w-0">
-              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-xs" aria-hidden="true"></i>
-              <input
-                id="admin-search-input"
-                type="search"
-                placeholder="Search title, category, SKU…"
-                class="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
-              />
+              <div class="relative lg:col-span-3 min-w-0">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-xs" aria-hidden="true"></i>
+                <input
+                  id="admin-search-input"
+                  type="search"
+                  placeholder="Search title, category, SKU…"
+                  class="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                />
+              </div>
             </div>
           </div>
 
@@ -1088,6 +1233,20 @@
               Regular Price
             </button>
             <button
+              type="button"
+              data-flat-csv-preset="visible"
+              class="flat-csv-preset-btn px-2.5 py-1 text-[11px] font-medium rounded-md bg-white hover:bg-sand text-emerald-800 border border-stonewarm transition-colors"
+            >
+              Visible
+            </button>
+            <button
+              type="button"
+              data-flat-csv-preset="hidden"
+              class="flat-csv-preset-btn px-2.5 py-1 text-[11px] font-medium rounded-md bg-white hover:bg-sand text-stone-700 border border-stonewarm transition-colors"
+            >
+              Hidden
+            </button>
+            <button
               id="flat-csv-subcategory-btn"
               type="button"
               class="hidden px-2.5 py-1 text-[11px] font-semibold rounded-md bg-[#431067]/10 hover:bg-[#431067]/20 text-[#431067] border border-[#431067]/30 transition-colors"
@@ -1112,6 +1271,21 @@
             </thead>
             <tbody id="admin-product-rows" class="divide-y divide-stonewarm/70"></tbody>
           </table>
+        </div>
+
+        <div
+          id="admin-products-pagination"
+          class="hidden border-t border-stonewarm/80 bg-ivory/70 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+        >
+          <span id="admin-products-pagination-info" class="text-xs text-stone-600 font-medium tabular-nums"></span>
+          <button
+            id="admin-load-more-products-btn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand border border-[#431067]/30 rounded-lg transition-colors"
+          >
+            <i class="fa-solid fa-angles-down text-[10px]" aria-hidden="true"></i>
+            <span>Load More Products</span>
+          </button>
         </div>
       </section>
 
@@ -1155,13 +1329,23 @@
             </div>
 
             <div>
-              <label for="new-sku" class="block text-xs font-medium text-stone-700 mb-1">SKU Code *</label>
-              <input
-                id="new-sku"
-                type="text"
-                placeholder="e.g. NC-BLS-209 (auto if blank)"
-                class="w-full px-3 py-2 text-sm uppercase font-mono bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-              />
+              <label for="new-sku" class="block text-xs font-medium text-stone-700 mb-1">SKU Code (Auto-generated)</label>
+              <div class="flex items-center gap-1.5">
+                <input
+                  id="new-sku"
+                  type="text"
+                  placeholder="NC-SAR-CAT-TIT-001"
+                  class="flex-1 min-w-0 px-3 py-2 text-sm uppercase font-mono bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+                <button
+                  id="new-sku-auto-btn"
+                  type="button"
+                  title="Auto-generate unique SKU from category & title"
+                  class="px-2.5 py-2 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-stonewarm rounded-lg transition-colors whitespace-nowrap shrink-0"
+                >
+                  Auto
+                </button>
+              </div>
             </div>
 
             <div>
@@ -1773,6 +1957,230 @@
           </div>
 
           <div id="admin-orders-list" class="space-y-4"></div>
+
+          <div
+            id="admin-orders-pagination"
+            class="hidden bg-white border border-stonewarm rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm"
+          >
+            <span id="admin-orders-pagination-info" class="text-xs text-stone-600 font-medium tabular-nums"></span>
+            <button
+              id="admin-load-more-orders-btn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#431067] bg-ivory hover:bg-sand border border-[#431067]/30 rounded-lg transition-colors"
+            >
+              <i class="fa-solid fa-angles-down text-[10px]" aria-hidden="true"></i>
+              <span>Load More Orders</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- SECTION 2B: ORDER ANALYTICS TAB PANEL -->
+      <div id="analytics-tab-panel" class="hidden space-y-6">
+        <section id="analytics-overview" class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#431067] mb-1">Order Analytics · Purchase Reference</p>
+              <h1 class="font-display text-2xl sm:text-3xl font-semibold text-stone-900">
+                Top Selling Products &amp; Stock Purchase Guide
+              </h1>
+              <p class="mt-1 text-sm text-stone-600">
+                Live ranking of most sold sarees and blouses from customer orders, paired with current inventory levels to guide your next stock purchase.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                id="analytics-export-csv-btn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0"
+              >
+                <i class="fa-solid fa-download text-[11px] text-gold-soft" aria-hidden="true"></i>
+                <span>Export Purchase Reference CSV</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4-Column Analytics Summary Strip -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white border border-stonewarm rounded-xl p-4">
+              <p class="text-xs font-medium text-stone-500">Top Selling Product</p>
+              <p id="analytics-kpi-top-title" class="mt-1 text-base sm:text-lg font-bold text-[#431067] truncate">—</p>
+              <p id="analytics-kpi-top-meta" class="mt-0.5 text-xs text-stone-600 tabular-nums">No orders in scope</p>
+            </div>
+            <div class="bg-white border border-stonewarm rounded-xl p-4">
+              <p class="text-xs font-medium text-stone-500">Total Units Sold</p>
+              <p id="analytics-kpi-units" class="mt-1 text-2xl font-bold text-stone-900 tabular-nums">0</p>
+              <p id="analytics-kpi-units-split" class="mt-0.5 text-xs text-stone-600 tabular-nums">0 sarees · 0 blouses</p>
+            </div>
+            <div class="bg-white border border-stonewarm rounded-xl p-4">
+              <p class="text-xs font-medium text-stone-500">Product Sales Value</p>
+              <p id="analytics-kpi-revenue" class="mt-1 text-2xl font-bold text-[#431067] tabular-nums">₹0</p>
+              <p id="analytics-kpi-orders" class="mt-0.5 text-xs text-stone-600 tabular-nums">Across 0 orders</p>
+            </div>
+            <div class="bg-white border border-stonewarm rounded-xl p-4">
+              <p class="text-xs font-medium text-stone-500">Bestsellers to Restock</p>
+              <p id="analytics-kpi-restock" class="mt-1 text-2xl font-bold text-amber-700 tabular-nums">0</p>
+              <p class="mt-0.5 text-xs text-stone-600 tabular-nums">Sold items at 0 or &le;3 stock</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Filter & Sorting Controls -->
+        <section class="bg-white border border-stonewarm rounded-xl p-4 shadow-sm space-y-3">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex items-center p-1 bg-sand border border-stonewarm rounded-lg gap-1" role="group" aria-label="Timeframe filter">
+                <button type="button" data-analytics-timeframe="30d" class="analytics-timeframe-btn px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0">30 Days</button>
+                <button type="button" data-analytics-timeframe="90d" class="analytics-timeframe-btn px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0">90 Days</button>
+                <button type="button" data-analytics-timeframe="month" class="analytics-timeframe-btn px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0">This Month</button>
+                <button type="button" data-analytics-timeframe="all" class="analytics-timeframe-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-[#431067] shadow-sm transition-colors whitespace-nowrap shrink-0">All Time</button>
+              </div>
+
+              <div class="inline-flex items-center p-1 bg-sand border border-stonewarm rounded-lg gap-1" role="group" aria-label="Product category filter">
+                <button type="button" data-analytics-cat="ALL" class="analytics-cat-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-[#431067] shadow-sm transition-colors whitespace-nowrap shrink-0">All</button>
+                <button type="button" data-analytics-cat="saree" class="analytics-cat-btn px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0">Sarees</button>
+                <button type="button" data-analytics-cat="blouse" class="analytics-cat-btn px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0">Blouses</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <select
+                id="analytics-scope-select"
+                aria-label="Order inclusion scope"
+                class="px-3 py-1.5 text-xs font-medium bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+              >
+                <option value="active">Active Sales (Excl. Cancelled &amp; Refunded)</option>
+                <option value="confirmed">Confirmed, Paid &amp; Dispatched Only</option>
+                <option value="all">All Placed Orders</option>
+              </select>
+
+              <select
+                id="analytics-subcategory-filter"
+                aria-label="Filter by subcategory"
+                class="px-3 py-1.5 text-xs font-medium bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+              >
+                <option value="ALL">All Subcategories</option>
+              </select>
+
+              <select
+                id="analytics-sort-select"
+                aria-label="Sort product ranking"
+                class="px-3 py-1.5 text-xs font-medium bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+              >
+                <option value="units">Sort: Most Sold (Units)</option>
+                <option value="revenue">Sort: Highest Revenue (₹)</option>
+                <option value="orders">Sort: Most Orders</option>
+                <option value="restock">Sort: Restock Urgency</option>
+              </select>
+
+              <div class="relative w-full sm:w-56">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-xs" aria-hidden="true"></i>
+                <input
+                  id="analytics-search-input"
+                  type="search"
+                  placeholder="Search title, SKU, category…"
+                  class="w-full pl-8 pr-3 py-1.5 text-xs bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+
+              <button
+                id="analytics-reset-filters-btn"
+                type="button"
+                class="px-3 py-1.5 text-xs font-medium text-stone-700 bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                Reset
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Empty State -->
+        <section id="analytics-empty-state" class="hidden bg-white border border-stonewarm rounded-xl p-10 text-center space-y-3">
+          <div class="w-12 h-12 rounded-full bg-sand text-[#431067] mx-auto flex items-center justify-center">
+            <i class="fa-solid fa-chart-column text-lg" aria-hidden="true"></i>
+          </div>
+          <h2 class="font-display text-xl font-semibold text-stone-900">No product sales match this filter</h2>
+          <p class="text-sm text-stone-600 max-w-md mx-auto">
+            Once customer orders are placed (or if you broaden the timeframe and status filters), your most sold products will be ranked here as a stock purchase guide.
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <button
+              id="analytics-empty-reset-btn"
+              type="button"
+              class="px-4 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors"
+            >
+              Reset Analytics Filters
+            </button>
+          </div>
+        </section>
+
+        <!-- Visual Insights Grid: Top 10 Ranking Bars + Category & Blouse Size Demand -->
+        <section id="analytics-visual-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 bg-white border border-stonewarm rounded-xl p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-stonewarm/70">
+              <div>
+                <h2 class="font-display text-lg font-semibold text-stone-900">Most Sold Products (Top 10)</h2>
+                <p class="text-xs text-stone-500">Ranked by total units sold in the selected order scope</p>
+              </div>
+              <span id="analytics-top-bars-summary" class="text-xs font-medium text-stone-600 tabular-nums">0 items</span>
+            </div>
+            <div id="analytics-top-bars-list" class="space-y-3"></div>
+          </div>
+
+          <div class="lg:col-span-5 bg-white border border-stonewarm rounded-xl p-5 shadow-sm space-y-5">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-stonewarm/70">
+                <div>
+                  <h2 class="font-display text-lg font-semibold text-stone-900">Top Categories</h2>
+                  <p class="text-xs text-stone-500">Fastest moving collections for stock allocation</p>
+                </div>
+              </div>
+              <div id="analytics-category-breakdown" class="space-y-2.5"></div>
+            </div>
+
+            <div class="pt-3 border-t border-stonewarm/70 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-display text-base font-semibold text-stone-900">Blouse Size Demand</h3>
+                  <p class="text-xs text-stone-500">Units sold per size to guide size-ratio restocking</p>
+                </div>
+              </div>
+              <div id="analytics-size-breakdown" class="space-y-2"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Complete Ranked Products Table (Stock Purchase Reference) -->
+        <section id="analytics-table-section" class="bg-white border border-stonewarm rounded-xl shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-stonewarm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="font-display text-lg font-semibold text-stone-900">Product Sales Ranking &amp; Stock Purchase Reference</h2>
+              <p id="analytics-table-summary" class="text-xs text-stone-500 mt-0.5 tabular-nums">Showing 0 ranked products</p>
+            </div>
+            <span class="text-xs text-stone-500">Click Update Stock to restock any product directly</span>
+          </div>
+
+          <!-- Desktop Data Table -->
+          <div class="hidden md:block overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-ivory border-b border-stonewarm text-[11px] font-semibold uppercase tracking-wider text-stone-600">
+                  <th class="py-3 px-4 w-16">Rank</th>
+                  <th class="py-3 px-4">Product</th>
+                  <th class="py-3 px-4 text-right">Units Sold</th>
+                  <th class="py-3 px-4">Size Mix Sold</th>
+                  <th class="py-3 px-4 text-right">Orders</th>
+                  <th class="py-3 px-4 text-right">Revenue</th>
+                  <th class="py-3 px-4">Current Stock</th>
+                  <th class="py-3 px-4 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="analytics-ranking-table-body" class="divide-y divide-stonewarm/60 text-xs"></tbody>
+            </table>
+          </div>
+
+          <!-- Mobile Cards List -->
+          <div id="analytics-ranking-mobile-list" class="md:hidden divide-y divide-stonewarm/60"></div>
         </section>
       </div>
 
@@ -3653,13 +4061,23 @@
 
             <div>
               <label for="edit-product-sku" class="block text-xs font-semibold text-stone-700 mb-1">SKU Code *</label>
-              <input
-                id="edit-product-sku"
-                type="text"
-                required
-                placeholder="e.g. NC-SAR-101"
-                class="w-full px-3 py-2 text-sm uppercase font-mono bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-              />
+              <div class="flex items-center gap-1.5">
+                <input
+                  id="edit-product-sku"
+                  type="text"
+                  required
+                  placeholder="NC-SAR-CAT-TIT-001"
+                  class="flex-1 min-w-0 px-3 py-2 text-sm uppercase font-mono bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+                <button
+                  id="edit-product-sku-auto-btn"
+                  type="button"
+                  title="Auto-generate unique SKU from category & title"
+                  class="px-2.5 py-2 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-stonewarm rounded-lg transition-colors whitespace-nowrap shrink-0"
+                >
+                  Auto
+                </button>
+              </div>
             </div>
 
             <div>
@@ -3928,6 +4346,11 @@
         };
 
         const SYNC_CHANNEL_NAME = 'ananta_couture_sync';
+        const ADMIN_PAGE_LIMIT = 24;
+        const ADMIN_PROBE_COOLDOWN_MS = 30 * 1000;
+        const SB_PRODUCT_LIST_COLUMNS =
+          'id,sku,category,subcategory,title,fabric,price,discount_price,discount_percent,stock_quantity,size_stock,size_prices,sizes,image_url,out_of_stock';
+        const SB_PRODUCT_DETAIL_COLUMNS = `${SB_PRODUCT_LIST_COLUMNS},description`;
         const DEFAULT_WHATSAPP_NUMBER = '919876543210';
         const DEFAULT_STORE_NAME = 'Neydhal Clothing';
         const DEFAULT_PAYEE_NAME = 'Neydhal Clothing';
@@ -4184,14 +4607,24 @@
           orders: [],
           orderStatusFilter: 'ALL',
           orderSearch: '',
+          analyticsTimeframe: 'all',
+          analyticsScope: 'active',
+          analyticsCategory: 'ALL',
+          analyticsSubcategory: 'ALL',
+          analyticsSort: 'units',
+          analyticsSearch: '',
           categories: { saree: [...DEFAULT_CATEGORIES.saree], blouse: [...DEFAULT_CATEGORIES.blouse] },
           categoryImages: {},
           hiddenCategories: [],
+          sareeCategoryVisibilityFilter: 'ALL',
+          blouseCategoryVisibilityFilter: 'ALL',
           openedCategory: null, // { type: 'saree' | 'blouse', name: string }
+          openedCategoryVisibilityFilter: 'ALL',
           isCatAddFormOpen: false,
           notices: [...DEFAULT_NOTICES],
           activeInventorySubtab: '#overview',
           adminCategoryFilter: 'ALL',
+          adminVisibilityFilter: 'ALL',
           adminSubcategoryFilter: 'ALL',
           adminStockFilter: 'ALL',
           adminDiscountFilter: 'ALL',
@@ -4262,6 +4695,11 @@
           orderPatchSeq: new Map(),
           adminEventSource: null,
           lastKnownAdminVersion: null,
+          productsPagination: { page: 1, limit: ADMIN_PAGE_LIMIT, total: 0, hasMore: false },
+          ordersPagination: { page: 1, limit: ADMIN_PAGE_LIMIT, total: 0, hasMore: false },
+          loadingMoreAdminProducts: false,
+          loadingMoreAdminOrders: false,
+          lastAdminProbeClientAt: 0,
         };
 
         const els = {
@@ -4315,8 +4753,35 @@
           inventorySubnavBtns: document.querySelectorAll('.inventory-subnav-btn'),
           inventoryTabPanel: document.getElementById('inventory-tab-panel'),
           ordersTabPanel: document.getElementById('orders-tab-panel'),
+          analyticsTabPanel: document.getElementById('analytics-tab-panel'),
           settingsTabPanel: document.getElementById('settings-tab-panel'),
           notificationsTabPanel: document.getElementById('notifications-tab-panel'),
+          analyticsExportCsvBtn: document.getElementById('analytics-export-csv-btn'),
+          analyticsKpiTopTitle: document.getElementById('analytics-kpi-top-title'),
+          analyticsKpiTopMeta: document.getElementById('analytics-kpi-top-meta'),
+          analyticsKpiUnits: document.getElementById('analytics-kpi-units'),
+          analyticsKpiUnitsSplit: document.getElementById('analytics-kpi-units-split'),
+          analyticsKpiRevenue: document.getElementById('analytics-kpi-revenue'),
+          analyticsKpiOrders: document.getElementById('analytics-kpi-orders'),
+          analyticsKpiRestock: document.getElementById('analytics-kpi-restock'),
+          analyticsTimeframeBtns: document.querySelectorAll('.analytics-timeframe-btn'),
+          analyticsCatBtns: document.querySelectorAll('.analytics-cat-btn'),
+          analyticsScopeSelect: document.getElementById('analytics-scope-select'),
+          analyticsSubcategoryFilter: document.getElementById('analytics-subcategory-filter'),
+          analyticsSortSelect: document.getElementById('analytics-sort-select'),
+          analyticsSearchInput: document.getElementById('analytics-search-input'),
+          analyticsResetFiltersBtn: document.getElementById('analytics-reset-filters-btn'),
+          analyticsEmptyState: document.getElementById('analytics-empty-state'),
+          analyticsEmptyResetBtn: document.getElementById('analytics-empty-reset-btn'),
+          analyticsVisualGrid: document.getElementById('analytics-visual-grid'),
+          analyticsTopBarsSummary: document.getElementById('analytics-top-bars-summary'),
+          analyticsTopBarsList: document.getElementById('analytics-top-bars-list'),
+          analyticsCategoryBreakdown: document.getElementById('analytics-category-breakdown'),
+          analyticsSizeBreakdown: document.getElementById('analytics-size-breakdown'),
+          analyticsTableSection: document.getElementById('analytics-table-section'),
+          analyticsTableSummary: document.getElementById('analytics-table-summary'),
+          analyticsRankingTableBody: document.getElementById('analytics-ranking-table-body'),
+          analyticsRankingMobileList: document.getElementById('analytics-ranking-mobile-list'),
           ordersTabBadge: document.getElementById('orders-tab-badge'),
           notificationsTabBadge: document.getElementById('notifications-tab-badge'),
           notifKpiOrders: document.getElementById('notif-kpi-orders'),
@@ -4352,6 +4817,9 @@
           ordersExpandAllBtn: document.getElementById('orders-expand-all-btn'),
           ordersEmptyState: document.getElementById('orders-empty-state'),
           adminOrdersList: document.getElementById('admin-orders-list'),
+          adminOrdersPagination: document.getElementById('admin-orders-pagination'),
+          adminOrdersPaginationInfo: document.getElementById('admin-orders-pagination-info'),
+          adminLoadMoreOrdersBtn: document.getElementById('admin-load-more-orders-btn'),
           kpiTotal: document.getElementById('kpi-total'),
           kpiSplit: document.getElementById('kpi-split'),
           kpiDiscounts: document.getElementById('kpi-discounts'),
@@ -4529,6 +4997,7 @@
           catAddSubmitLabel: document.getElementById('cat-add-submit-label'),
           catNewTitle: document.getElementById('cat-new-title'),
           catNewSku: document.getElementById('cat-new-sku'),
+          catNewSkuAutoBtn: document.getElementById('cat-new-sku-auto-btn'),
           catNewFabric: document.getElementById('cat-new-fabric'),
           catNewDescription: document.getElementById('cat-new-description'),
           catNewPrice: document.getElementById('cat-new-price'),
@@ -4542,12 +5011,16 @@
           catBlouseSizeOptions: document.getElementById('cat-blouse-size-options'),
           catSareeStockWrap: document.getElementById('cat-saree-stock-wrap'),
           catNewSareeStock: document.getElementById('cat-new-saree-stock'),
+          openedCatFilterSummary: document.getElementById('opened-cat-filter-summary'),
+          openedCatVisBtns: document.querySelectorAll('.opened-cat-vis-btn'),
           openedCategoryProductRows: document.getElementById('opened-category-product-rows'),
           openedCategoryProductCardsMobile: document.getElementById('opened-category-product-cards-mobile'),
           sareeCategoriesList: document.getElementById('saree-categories-list'),
           blouseCategoriesList: document.getElementById('blouse-categories-list'),
           sareeCatCount: document.getElementById('saree-cat-count'),
           blouseCatCount: document.getElementById('blouse-cat-count'),
+          sareeCatVisBtns: document.querySelectorAll('.saree-cat-vis-btn'),
+          blouseCatVisBtns: document.querySelectorAll('.blouse-cat-vis-btn'),
           addSareeCategoryForm: document.getElementById('add-saree-category-form'),
           addBlouseCategoryForm: document.getElementById('add-blouse-category-form'),
           newSareeCategoryInput: document.getElementById('new-saree-category-input'),
@@ -4565,7 +5038,11 @@
           adminProductRows: document.getElementById('admin-product-rows'),
           adminProductCardsMobile: document.getElementById('admin-product-cards-mobile'),
           adminInventorySummary: document.getElementById('admin-inventory-summary'),
+          adminProductsPagination: document.getElementById('admin-products-pagination'),
+          adminProductsPaginationInfo: document.getElementById('admin-products-pagination-info'),
+          adminLoadMoreProductsBtn: document.getElementById('admin-load-more-products-btn'),
           adminCatBtns: document.querySelectorAll('.admin-cat-btn'),
+          adminVisBtns: document.querySelectorAll('.admin-vis-btn'),
           flatInvSubcategoryFilter: document.getElementById('flat-inv-subcategory-filter'),
           flatInvStockFilter: document.getElementById('flat-inv-stock-filter'),
           flatInvDiscountFilter: document.getElementById('flat-inv-discount-filter'),
@@ -4596,8 +5073,12 @@
           editCategoryRadios: document.querySelectorAll('input[name="edit-category"]'),
           editProductOos: document.getElementById('edit-product-oos'),
           editProductHidden: document.getElementById('edit-product-hidden'),
+          newTitleInput: document.getElementById('new-title'),
+          newSkuInput: document.getElementById('new-sku'),
+          newSkuAutoBtn: document.getElementById('new-sku-auto-btn'),
           editProductTitle: document.getElementById('edit-product-title'),
           editProductSku: document.getElementById('edit-product-sku'),
+          editProductSkuAutoBtn: document.getElementById('edit-product-sku-auto-btn'),
           editProductSubcategory: document.getElementById('edit-product-subcategory'),
           editProductFabric: document.getElementById('edit-product-fabric'),
           editProductDescription: document.getElementById('edit-product-description'),
@@ -4740,11 +5221,90 @@
           return DEFAULT_CATEGORIES.blouse[0];
         }
 
-        function generateFallbackSku(id, category) {
-          const match = String(id || '').match(/(\d+)/);
-          const num = match ? parseInt(match[1], 10) : Math.floor(100 + Math.random() * 900);
-          if (category === 'saree') return `NC-SAR-${100 + num}`;
-          return `NC-BLS-${200 + num}`;
+        function extractSkuLetters(text, fallback) {
+          const raw = String(text || '').trim();
+          const alphaOnly = raw.replace(/[^a-zA-Z]/g, '').toUpperCase();
+          if (alphaOnly.length >= 3) return alphaOnly.slice(0, 3);
+          const alphaNum = raw.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+          const base = alphaOnly.length > 0 ? alphaOnly : alphaNum;
+          if (!base) return String(fallback || 'GEN').slice(0, 3).toUpperCase().padEnd(3, 'X');
+          return base.slice(0, 3).padEnd(3, 'X');
+        }
+
+        function buildSkuPrefix(category, subcategory, title) {
+          const typeCode = category === 'saree' ? 'SAR' : 'BLS';
+          const catCode = extractSkuLetters(subcategory, category === 'saree' ? 'SAR' : 'BLS');
+          const titleCode = extractSkuLetters(title, 'PRD');
+          return `NC-${typeCode}-${catCode}-${titleCode}`;
+        }
+
+        function findDuplicateSkuProduct(sku, excludeProductId, productsList) {
+          const target = String(sku || '').trim().toUpperCase();
+          if (!target) return null;
+          const list = Array.isArray(productsList) ? productsList : (state.products || []);
+          return (
+            list.find(
+              (p) => p && p.id !== excludeProductId && String(p.sku || '').trim().toUpperCase() === target
+            ) || null
+          );
+        }
+
+        function generateUniqueAutoSku(options) {
+          const opts = options || {};
+          const category = opts.category === 'saree' ? 'saree' : 'blouse';
+          const subcategory = opts.subcategory || '';
+          const title = opts.title || '';
+          const excludeProductId = opts.excludeProductId || null;
+          const list = Array.isArray(opts.existingProducts) ? opts.existingProducts : (state.products || []);
+          const usedSet =
+            opts.usedSkus instanceof Set
+              ? opts.usedSkus
+              : new Set(
+                  list
+                    .filter((p) => p && p.id !== excludeProductId && p.sku)
+                    .map((p) => String(p.sku).trim().toUpperCase())
+                );
+
+          const prefix = buildSkuPrefix(category, subcategory, title);
+          let num = 1;
+          while (true) {
+            const candidate = `${prefix}-${String(num).padStart(3, '0')}`;
+            if (!usedSet.has(candidate)) {
+              return candidate;
+            }
+            num += 1;
+          }
+        }
+
+        function generateFallbackSku(id, category, subcategory, title, usedSkus) {
+          return generateUniqueAutoSku({
+            category,
+            subcategory,
+            title,
+            excludeProductId: id,
+            usedSkus,
+          });
+        }
+
+        function deduplicateProductSkus(products) {
+          const list = Array.isArray(products) ? products : [];
+          const used = new Set();
+          return list.map((p) => {
+            const cleanSku = String(p.sku || '').trim().toUpperCase();
+            if (cleanSku && !used.has(cleanSku)) {
+              used.add(cleanSku);
+              return cleanSku === p.sku ? p : { ...p, sku: cleanSku };
+            }
+            const nextSku = generateUniqueAutoSku({
+              category: p.category,
+              subcategory: p.subcategory,
+              title: p.title,
+              excludeProductId: p.id,
+              usedSkus: used,
+            });
+            used.add(nextSku);
+            return { ...p, sku: nextSku };
+          });
         }
 
         function calcDiscountPercent(price, discountPrice) {
@@ -4756,7 +5316,9 @@
           const category = normalizeCategory(raw.category, raw.title);
           const subcategory = String(raw.subcategory || '').trim() || inferSubcategory(category, raw.title, raw.fabric);
           const id = String(raw.id || category + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
-          const sku = String(raw.sku || '').trim().toUpperCase() || generateFallbackSku(id, category);
+          const sku =
+            String(raw.sku || '').trim().toUpperCase() ||
+            generateFallbackSku(id, category, subcategory, raw.title);
           const sizes = normalizeSizes(raw.sizes, category);
           const size_stock = normalizeSizeStock(raw.size_stock, sizes, raw.stock_quantity, category);
           const size_prices = category === 'blouse' ? normalizeSizePrices(raw.size_prices, sizes) : {};
@@ -4795,6 +5357,8 @@
             hidden: Boolean(raw.hidden),
             image_url: String(raw.image_url || '').trim(),
             description: String(raw.description || '').trim(),
+            _descriptionLoaded:
+              raw._descriptionLoaded === true || Object.prototype.hasOwnProperty.call(raw || {}, 'description'),
           };
         }
 
@@ -5380,9 +5944,11 @@
               ? 'settings'
               : tabName === 'inventory'
                 ? 'inventory'
-                : tabName === 'notifications'
-                  ? 'notifications'
-                  : 'orders';
+                : tabName === 'analytics'
+                  ? 'analytics'
+                  : tabName === 'notifications'
+                    ? 'notifications'
+                    : 'orders';
           state.activeTab = target;
 
           if (els.inventoryTabPanel) {
@@ -5393,6 +5959,9 @@
           }
           if (els.ordersTabPanel) {
             els.ordersTabPanel.classList.toggle('hidden', target !== 'orders');
+          }
+          if (els.analyticsTabPanel) {
+            els.analyticsTabPanel.classList.toggle('hidden', target !== 'analytics');
           }
           if (els.settingsTabPanel) {
             els.settingsTabPanel.classList.toggle('hidden', target !== 'settings');
@@ -5405,8 +5974,8 @@
             const isTab = btn.getAttribute('data-admin-tab') === target;
             btn.setAttribute('aria-selected', isTab ? 'true' : 'false');
             btn.className = isTab
-              ? 'admin-tab-btn inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold rounded-lg bg-[#431067] text-white shadow-sm transition-colors'
-              : 'admin-tab-btn inline-flex items-center gap-2 px-5 py-2 text-sm font-medium rounded-lg text-stone-700 hover:text-[#431067] transition-colors';
+              ? 'admin-tab-btn inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold rounded-lg bg-[#431067] text-white shadow-sm transition-colors whitespace-nowrap shrink-0'
+              : 'admin-tab-btn inline-flex items-center gap-2 px-5 py-2 text-sm font-medium rounded-lg text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0';
           });
 
           if (target === 'inventory') {
@@ -5415,6 +5984,11 @@
 
           if (target === 'orders') {
             loadOrders();
+          }
+
+          if (target === 'analytics') {
+            loadOrders();
+            renderOrderAnalyticsUI();
           }
 
           if (target === 'notifications') {
@@ -8382,8 +8956,25 @@
           });
 
           els.adminOrdersList.innerHTML = '';
+          const totalTrackedOrders =
+            state.isServerSupabase && state.ordersPagination && Number(state.ordersPagination.total) > orders.length
+              ? Number(state.ordersPagination.total)
+              : orders.length;
           if (els.ordersVisibleCountBadge) {
-            els.ordersVisibleCountBadge.textContent = `${filtered.length} ${filtered.length === 1 ? 'order' : 'orders'}`;
+            els.ordersVisibleCountBadge.textContent =
+              totalTrackedOrders > orders.length
+                ? `${filtered.length} shown (${orders.length}/${totalTrackedOrders} loaded)`
+                : `${filtered.length} ${filtered.length === 1 ? 'order' : 'orders'}`;
+          }
+          if (els.adminOrdersPagination) {
+            const hasMoreOrders =
+              state.isServerSupabase &&
+              state.ordersPagination &&
+              Boolean(state.ordersPagination.hasMore || totalTrackedOrders > orders.length);
+            els.adminOrdersPagination.classList.toggle('hidden', !hasMoreOrders);
+            if (hasMoreOrders && els.adminOrdersPaginationInfo) {
+              els.adminOrdersPaginationInfo.textContent = `Showing ${orders.length} of ${totalTrackedOrders} orders`;
+            }
           }
           if (filtered.length === 0) {
             els.ordersEmptyState.classList.remove('hidden');
@@ -8395,7 +8986,9 @@
             const isCollapsed = !state.expandedOrderIds.has(order.id);
             const card = document.createElement('article');
             card.setAttribute('data-order-id', order.id);
-            card.className = 'bg-white border border-stonewarm rounded-xl p-5 shadow-sm space-y-4 transition-shadow';
+            card.className = isCollapsed
+              ? 'bg-white border border-stonewarm hover:border-[#431067]/40 hover:shadow-md rounded-xl p-5 shadow-sm space-y-4 transition-all cursor-pointer'
+              : 'bg-white border border-stonewarm rounded-xl p-5 shadow-sm space-y-4 transition-all';
 
             const placedDate = order.createdAt
               ? new Date(order.createdAt).toLocaleString('en-IN', {
@@ -8411,8 +9004,8 @@
             const activityLogs = getOrderActivityLogs(order);
             const headerRow = document.createElement('div');
             headerRow.className = isCollapsed
-              ? 'flex flex-col sm:flex-row sm:items-center justify-between gap-3'
-              : 'flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stonewarm/70';
+              ? 'flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer'
+              : 'flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stonewarm/70 cursor-pointer';
             headerRow.innerHTML = `
               <div class="flex flex-wrap items-center gap-2.5">
                 <span class="px-2.5 py-1 rounded bg-[#431067] text-white text-xs font-mono font-bold tracking-wide">${escapeHtml(order.orderNumber || 'NC-ORD')}</span>
@@ -8448,26 +9041,48 @@
             cardBody.className = isCollapsed ? 'order-card-body space-y-4 hidden' : 'order-card-body space-y-4';
 
             const collapseBtn = headerRow.querySelector('.order-collapse-toggle-btn');
-            if (collapseBtn) {
-              collapseBtn.addEventListener('click', () => {
-                const currentlyCollapsed = !state.expandedOrderIds.has(order.id);
-                if (currentlyCollapsed) {
-                  state.expandedOrderIds.add(order.id);
-                  cardBody.classList.remove('hidden');
-                  headerRow.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stonewarm/70';
+            const setOrderCardExpanded = (expanded) => {
+              if (expanded) {
+                state.expandedOrderIds.add(order.id);
+                cardBody.classList.remove('hidden');
+                card.className = 'bg-white border border-stonewarm rounded-xl p-5 shadow-sm space-y-4 transition-all';
+                headerRow.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stonewarm/70 cursor-pointer';
+                if (collapseBtn) {
                   collapseBtn.setAttribute('aria-expanded', 'true');
                   collapseBtn.setAttribute('aria-label', `Collapse order ${order.orderNumber || ''}`);
                   collapseBtn.innerHTML = '<span>Collapse</span><i class="fa-solid fa-chevron-up text-[10px]" aria-hidden="true"></i>';
-                } else {
-                  state.expandedOrderIds.delete(order.id);
-                  cardBody.classList.add('hidden');
-                  headerRow.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+                }
+              } else {
+                state.expandedOrderIds.delete(order.id);
+                cardBody.classList.add('hidden');
+                card.className = 'bg-white border border-stonewarm hover:border-[#431067]/40 hover:shadow-md rounded-xl p-5 shadow-sm space-y-4 transition-all cursor-pointer';
+                headerRow.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer';
+                if (collapseBtn) {
                   collapseBtn.setAttribute('aria-expanded', 'false');
                   collapseBtn.setAttribute('aria-label', `Expand order ${order.orderNumber || ''}`);
                   collapseBtn.innerHTML = '<span>Expand</span><i class="fa-solid fa-chevron-down text-[10px]" aria-hidden="true"></i>';
                 }
+              }
+            };
+
+            if (collapseBtn) {
+              collapseBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setOrderCardExpanded(!state.expandedOrderIds.has(order.id));
               });
             }
+
+            card.addEventListener('click', (e) => {
+              if (e.target && e.target.closest('button, a, input, select, textarea, label')) {
+                return;
+              }
+              const currentlyCollapsed = !state.expandedOrderIds.has(order.id);
+              if (currentlyCollapsed) {
+                setOrderCardExpanded(true);
+              } else if (e.target && headerRow.contains(e.target)) {
+                setOrderCardExpanded(false);
+              }
+            });
 
             const customerBar = document.createElement('div');
             customerBar.className = 'grid grid-cols-1 md:grid-cols-3 gap-3 bg-ivory/80 border border-stonewarm/80 rounded-lg p-3 text-xs';
@@ -8965,6 +9580,588 @@
             card.appendChild(cardBody);
             els.adminOrdersList.appendChild(card);
           });
+          if (state.activeTab === 'analytics') {
+            renderOrderAnalyticsUI();
+          }
+        }
+
+        function getAnalyticsFilteredOrders() {
+          const orders = Array.isArray(state.orders) ? state.orders : [];
+          const now = new Date();
+          const tf = state.analyticsTimeframe || 'all';
+          const scope = state.analyticsScope || 'active';
+
+          return orders.filter((o) => {
+            if (!o) return false;
+            const status = o.orderStatus || 'New';
+            const refunded = isOrderRefunded(o);
+            if (scope === 'active') {
+              if (status === 'Cancelled' || refunded) return false;
+            } else if (scope === 'confirmed') {
+              if (!['Confirmed', 'Payment Sent', 'Paid', 'Dispatched'].includes(status) || refunded) return false;
+            }
+
+            if (tf !== 'all') {
+              const dt = o.createdAt ? new Date(o.createdAt) : null;
+              if (!dt || Number.isNaN(dt.getTime())) return false;
+              if (tf === '30d') {
+                if (now.getTime() - dt.getTime() > 30 * 24 * 60 * 60 * 1000) return false;
+              } else if (tf === '90d') {
+                if (now.getTime() - dt.getTime() > 90 * 24 * 60 * 60 * 1000) return false;
+              } else if (tf === 'month') {
+                if (dt.getFullYear() !== now.getFullYear() || dt.getMonth() !== now.getMonth()) return false;
+              }
+            }
+            return true;
+          });
+        }
+
+        function computeOrderAnalyticsData() {
+          const orders = getAnalyticsFilteredOrders();
+          const products = Array.isArray(state.products) ? state.products : [];
+          const byId = new Map();
+          const bySku = new Map();
+          const byTitle = new Map();
+          products.forEach((p) => {
+            if (!p) return;
+            if (p.id) byId.set(String(p.id), p);
+            if (p.sku) bySku.set(String(p.sku).trim().toUpperCase(), p);
+            if (p.title) byTitle.set(String(p.title).trim().toLowerCase(), p);
+          });
+
+          const aggMap = new Map();
+          const subcategorySet = new Set();
+
+          orders.forEach((order) => {
+            const items = Array.isArray(order.items) ? order.items : [];
+            const orderKey = String(order.id || order.orderNumber || '');
+            const orderTs = order.createdAt ? new Date(order.createdAt).getTime() : 0;
+
+            items.forEach((it) => {
+              if (!it) return;
+              const qty = Math.max(0, Number(it.quantity) || 0);
+              if (qty <= 0) return;
+
+              const skuUpper = String(it.sku || '').trim().toUpperCase();
+              const titleNorm = String(it.title || '').trim().toLowerCase();
+              const matchedProd =
+                (it.productId && byId.get(String(it.productId))) ||
+                (skuUpper && bySku.get(skuUpper)) ||
+                (titleNorm && byTitle.get(titleNorm)) ||
+                null;
+
+              const key = matchedProd
+                ? `prod:${matchedProd.id}`
+                : skuUpper
+                  ? `sku:${skuUpper}`
+                  : `title:${titleNorm || 'unknown'}`;
+
+              const category = matchedProd
+                ? matchedProd.category
+                : normalizeCategory(it.category, it.title);
+              const subcategory =
+                (matchedProd && matchedProd.subcategory) ||
+                String(it.subcategory || '').trim() ||
+                inferSubcategory(category, it.title, '');
+              if (subcategory) subcategorySet.add(subcategory);
+
+              if (!aggMap.has(key)) {
+                const liveStock = matchedProd
+                  ? (isProductOutOfStock(matchedProd) ? 0 : Number(matchedProd.stock_quantity) || 0)
+                  : null;
+                aggMap.set(key, {
+                  key,
+                  productId: matchedProd ? matchedProd.id : (it.productId || null),
+                  sku: (matchedProd && matchedProd.sku) || skuUpper || 'N/A',
+                  title: (matchedProd && matchedProd.title) || String(it.title || 'Untitled Product'),
+                  category,
+                  subcategory: subcategory || (category === 'saree' ? 'Sarees' : 'Blouses'),
+                  fabric: (matchedProd && matchedProd.fabric) || '',
+                  image_url: String((matchedProd && matchedProd.image_url) || it.image_url || '').trim(),
+                  unitsSold: 0,
+                  revenue: 0,
+                  orderIds: new Set(),
+                  sizeCounts: {},
+                  lastSoldTs: 0,
+                  inCatalog: Boolean(matchedProd),
+                  currentStock: liveStock,
+                  sizeStock: matchedProd && matchedProd.size_stock ? matchedProd.size_stock : null,
+                });
+              }
+
+              const entry = aggMap.get(key);
+              entry.unitsSold += qty;
+              const lineRev = Number(it.lineTotal) || (Number(it.unitPrice) || 0) * qty;
+              entry.revenue += Math.max(0, lineRev);
+              if (orderKey) entry.orderIds.add(orderKey);
+              const sz = category === 'saree' ? 'Free Size' : String(it.size || 'Std').trim();
+              entry.sizeCounts[sz] = (entry.sizeCounts[sz] || 0) + qty;
+              if (orderTs > entry.lastSoldTs) entry.lastSoldTs = orderTs;
+            });
+          });
+
+          const allItems = Array.from(aggMap.values()).map((entry) => {
+            const stock = entry.currentStock;
+            let restockPriority = 3; // 0 = Out of Stock, 1 = Low Stock (<=3), 2 = Healthy, 3 = Unlisted
+            let restockLabel = 'Removed from Catalog';
+            if (entry.inCatalog) {
+              if (stock <= 0) {
+                restockPriority = 0;
+                restockLabel = 'Out of Stock — Urgent Restock';
+              } else if (stock <= 3) {
+                restockPriority = 1;
+                restockLabel = `Low Stock (${stock} left)`;
+              } else {
+                restockPriority = 2;
+                restockLabel = `In Stock (${stock} left)`;
+              }
+            }
+            return {
+              ...entry,
+              orderCount: entry.orderIds.size,
+              restockPriority,
+              restockLabel,
+            };
+          });
+
+          // Rank globally by unitsSold desc, then revenue desc for true #1, #2, #3 product sales rank
+          allItems.sort((a, b) => {
+            if (b.unitsSold !== a.unitsSold) return b.unitsSold - a.unitsSold;
+            if (b.revenue !== a.revenue) return b.revenue - a.revenue;
+            return b.orderCount - a.orderCount;
+          });
+          allItems.forEach((item, idx) => {
+            item.globalRank = idx + 1;
+          });
+
+          const catFilter = state.analyticsCategory || 'ALL';
+          const subFilter = state.analyticsSubcategory || 'ALL';
+          const q = (state.analyticsSearch || '').trim().toLowerCase();
+
+          let filtered = allItems.filter((item) => {
+            if (catFilter !== 'ALL' && item.category !== catFilter) return false;
+            if (subFilter !== 'ALL' && item.subcategory !== subFilter) return false;
+            if (q) {
+              const hay = `${item.title} ${item.sku} ${item.category} ${item.subcategory} ${item.fabric}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          });
+
+          const sortMode = state.analyticsSort || 'units';
+          filtered = [...filtered].sort((a, b) => {
+            if (sortMode === 'revenue') {
+              if (b.revenue !== a.revenue) return b.revenue - a.revenue;
+              return b.unitsSold - a.unitsSold;
+            }
+            if (sortMode === 'orders') {
+              if (b.orderCount !== a.orderCount) return b.orderCount - a.orderCount;
+              return b.unitsSold - a.unitsSold;
+            }
+            if (sortMode === 'restock') {
+              if (a.restockPriority !== b.restockPriority) return a.restockPriority - b.restockPriority;
+              return b.unitsSold - a.unitsSold;
+            }
+            if (b.unitsSold !== a.unitsSold) return b.unitsSold - a.unitsSold;
+            return b.revenue - a.revenue;
+          });
+
+          const totalUnits = filtered.reduce((sum, it) => sum + it.unitsSold, 0);
+          const sareeUnits = filtered.filter((it) => it.category === 'saree').reduce((sum, it) => sum + it.unitsSold, 0);
+          const blouseUnits = filtered.filter((it) => it.category === 'blouse').reduce((sum, it) => sum + it.unitsSold, 0);
+          const totalRevenue = filtered.reduce((sum, it) => sum + it.revenue, 0);
+          const restockCount = filtered.filter((it) => it.inCatalog && it.currentStock <= 3).length;
+
+          const distinctFilteredOrders = new Set();
+          filtered.forEach((it) => {
+            it.orderIds.forEach((oid) => distinctFilteredOrders.add(oid));
+          });
+
+          const categoryAgg = new Map();
+          const blouseSizeAgg = new Map();
+          filtered.forEach((it) => {
+            const cKey = `${it.category === 'saree' ? 'Sarees' : 'Blouses'} · ${it.subcategory}`;
+            if (!categoryAgg.has(cKey)) {
+              categoryAgg.set(cKey, { label: cKey, units: 0, revenue: 0, products: 0 });
+            }
+            const cEntry = categoryAgg.get(cKey);
+            cEntry.units += it.unitsSold;
+            cEntry.revenue += it.revenue;
+            cEntry.products += 1;
+
+            if (it.category === 'blouse') {
+              Object.entries(it.sizeCounts).forEach(([sz, count]) => {
+                blouseSizeAgg.set(sz, (blouseSizeAgg.get(sz) || 0) + count);
+              });
+            }
+          });
+
+          const topCategories = Array.from(categoryAgg.values()).sort((a, b) => b.units - a.units || b.revenue - a.revenue);
+          const sizeOrder = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Std'];
+          const blouseSizes = Array.from(blouseSizeAgg.entries())
+            .map(([size, units]) => ({ size, units }))
+            .sort((a, b) => {
+              const ai = sizeOrder.indexOf(a.size);
+              const bi = sizeOrder.indexOf(b.size);
+              if (ai !== -1 && bi !== -1 && ai !== bi) return ai - bi;
+              return b.units - a.units;
+            });
+
+          return {
+            rankedItems: filtered,
+            subcategories: Array.from(subcategorySet).sort(),
+            totalUnits,
+            sareeUnits,
+            blouseUnits,
+            totalRevenue,
+            orderCount: distinctFilteredOrders.size,
+            restockCount,
+            topCategories,
+            blouseSizes,
+          };
+        }
+
+        function syncAnalyticsFilterControlsUI(subcategories) {
+          if (els.analyticsTimeframeBtns) {
+            els.analyticsTimeframeBtns.forEach((btn) => {
+              const active = (btn.getAttribute('data-analytics-timeframe') || 'all') === state.analyticsTimeframe;
+              btn.className = active
+                ? 'analytics-timeframe-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-[#431067] shadow-sm transition-colors whitespace-nowrap shrink-0'
+                : 'analytics-timeframe-btn px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0';
+            });
+          }
+          if (els.analyticsCatBtns) {
+            els.analyticsCatBtns.forEach((btn) => {
+              const active = (btn.getAttribute('data-analytics-cat') || 'ALL') === state.analyticsCategory;
+              btn.className = active
+                ? 'analytics-cat-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-[#431067] shadow-sm transition-colors whitespace-nowrap shrink-0'
+                : 'analytics-cat-btn px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0';
+            });
+          }
+          if (els.analyticsScopeSelect) els.analyticsScopeSelect.value = state.analyticsScope || 'active';
+          if (els.analyticsSortSelect) els.analyticsSortSelect.value = state.analyticsSort || 'units';
+          if (els.analyticsSubcategoryFilter && Array.isArray(subcategories)) {
+            const current = state.analyticsSubcategory || 'ALL';
+            const allSubs = new Set(subcategories);
+            if (state.categories) {
+              (state.categories.saree || []).forEach((s) => allSubs.add(s));
+              (state.categories.blouse || []).forEach((b) => allSubs.add(b));
+            }
+            const sortedSubs = Array.from(allSubs).filter(Boolean).sort();
+            els.analyticsSubcategoryFilter.innerHTML = '<option value="ALL">All Subcategories</option>';
+            sortedSubs.forEach((sub) => {
+              const opt = document.createElement('option');
+              opt.value = sub;
+              opt.textContent = sub;
+              els.analyticsSubcategoryFilter.appendChild(opt);
+            });
+            els.analyticsSubcategoryFilter.value = sortedSubs.includes(current) ? current : 'ALL';
+            if (els.analyticsSubcategoryFilter.value !== current) {
+              state.analyticsSubcategory = 'ALL';
+            }
+          }
+        }
+
+        function formatAnalyticsSizeMix(item) {
+          if (item.category === 'saree') return 'Free Size';
+          const sizeOrder = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+          const entries = Object.entries(item.sizeCounts || {}).sort((a, b) => {
+            const ai = sizeOrder.indexOf(a[0]);
+            const bi = sizeOrder.indexOf(b[0]);
+            if (ai !== -1 && bi !== -1) return ai - bi;
+            return b[1] - a[1];
+          });
+          if (entries.length === 0) return '—';
+          return entries.map(([sz, count]) => `${sz}: ${count}`).join(' · ');
+        }
+
+        function renderOrderAnalyticsUI() {
+          if (!els.analyticsTabPanel) return;
+          const data = computeOrderAnalyticsData();
+          syncAnalyticsFilterControlsUI(data.subcategories);
+
+          const items = data.rankedItems;
+          const topItem = items.length > 0
+            ? [...items].sort((a, b) => b.unitsSold - a.unitsSold || b.revenue - a.revenue)[0]
+            : null;
+
+          if (els.analyticsKpiTopTitle) {
+            els.analyticsKpiTopTitle.textContent = topItem ? topItem.title : '—';
+            els.analyticsKpiTopTitle.title = topItem ? topItem.title : '';
+          }
+          if (els.analyticsKpiTopMeta) {
+            els.analyticsKpiTopMeta.textContent = topItem
+              ? `${topItem.unitsSold} units sold · SKU ${topItem.sku}`
+              : 'No matching sales yet';
+          }
+          if (els.analyticsKpiUnits) els.analyticsKpiUnits.textContent = String(data.totalUnits);
+          if (els.analyticsKpiUnitsSplit) {
+            els.analyticsKpiUnitsSplit.textContent = `${data.sareeUnits} sarees · ${data.blouseUnits} blouses`;
+          }
+          if (els.analyticsKpiRevenue) els.analyticsKpiRevenue.textContent = `₹${formatInr(data.totalRevenue)}`;
+          if (els.analyticsKpiOrders) {
+            els.analyticsKpiOrders.textContent = `Across ${data.orderCount} ${data.orderCount === 1 ? 'order' : 'orders'}`;
+          }
+          if (els.analyticsKpiRestock) els.analyticsKpiRestock.textContent = String(data.restockCount);
+
+          const isEmpty = items.length === 0;
+          if (els.analyticsEmptyState) els.analyticsEmptyState.classList.toggle('hidden', !isEmpty);
+          if (els.analyticsVisualGrid) els.analyticsVisualGrid.classList.toggle('hidden', isEmpty);
+          if (els.analyticsTableSection) els.analyticsTableSection.classList.toggle('hidden', isEmpty);
+          if (isEmpty) return;
+
+          // 1. Top 10 Horizontal Bar Ranking
+          const topList = items.slice(0, 10);
+          const maxUnits = Math.max(1, ...topList.map((it) => it.unitsSold));
+          if (els.analyticsTopBarsSummary) {
+            els.analyticsTopBarsSummary.textContent = `Showing top ${topList.length} of ${items.length} products`;
+          }
+          if (els.analyticsTopBarsList) {
+            els.analyticsTopBarsList.innerHTML = '';
+            topList.forEach((item, idx) => {
+              const pctOfMax = Math.max(4, Math.round((item.unitsSold / maxUnits) * 100));
+              const sharePct = data.totalUnits > 0 ? Math.round((item.unitsSold / data.totalUnits) * 100) : 0;
+              const stockClass = !item.inCatalog
+                ? 'text-stone-500'
+                : item.currentStock <= 0
+                  ? 'text-rose-700 font-semibold'
+                  : item.currentStock <= 3
+                    ? 'text-amber-700 font-semibold'
+                    : 'text-emerald-700 font-medium';
+
+              const row = document.createElement('div');
+              row.className = 'space-y-1.5';
+              row.innerHTML = `
+                <div class="flex items-baseline justify-between gap-2 text-xs">
+                  <div class="min-w-0 flex items-baseline gap-2">
+                    <span class="font-mono font-bold text-[#431067] tabular-nums shrink-0">#${idx + 1}</span>
+                    <span class="font-semibold text-stone-900 truncate" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</span>
+                    <span class="hidden sm:inline font-mono text-[11px] text-stone-500 shrink-0">${escapeHtml(item.sku)}</span>
+                  </div>
+                  <div class="flex items-baseline gap-2 shrink-0 tabular-nums">
+                    <span class="font-bold text-stone-900">${item.unitsSold} sold</span>
+                    <span class="text-[11px] text-stone-500">(${sharePct}%)</span>
+                  </div>
+                </div>
+                <div class="w-full h-2.5 bg-sand rounded-full overflow-hidden">
+                  <div class="h-full rounded-full ${idx === 0 ? 'bg-[#431067]' : idx < 3 ? 'bg-[#5D1B8C]' : 'bg-[#B8863B]'}" style="width: ${pctOfMax}%"></div>
+                </div>
+                <div class="flex items-center justify-between gap-2 text-[11px] text-stone-500 tabular-nums">
+                  <span>${escapeHtml(item.subcategory)} · ₹${formatInr(item.revenue)}</span>
+                  <span class="${stockClass}">${escapeHtml(item.restockLabel)}</span>
+                </div>
+              `;
+              els.analyticsTopBarsList.appendChild(row);
+            });
+          }
+
+          // 2. Category Breakdown
+          if (els.analyticsCategoryBreakdown) {
+            els.analyticsCategoryBreakdown.innerHTML = '';
+            const cats = data.topCategories.slice(0, 6);
+            const maxCatUnits = Math.max(1, ...cats.map((c) => c.units));
+            cats.forEach((cat) => {
+              const barPct = Math.max(5, Math.round((cat.units / maxCatUnits) * 100));
+              const el = document.createElement('div');
+              el.className = 'space-y-1';
+              el.innerHTML = `
+                <div class="flex items-baseline justify-between gap-2 text-xs tabular-nums">
+                  <span class="font-medium text-stone-800 truncate">${escapeHtml(cat.label)}</span>
+                  <span class="font-semibold text-[#431067] shrink-0">${cat.units} units · ₹${formatInr(cat.revenue)}</span>
+                </div>
+                <div class="w-full h-2 bg-ivory border border-stonewarm/60 rounded-full overflow-hidden">
+                  <div class="h-full bg-[#431067]/80 rounded-full" style="width: ${barPct}%"></div>
+                </div>
+              `;
+              els.analyticsCategoryBreakdown.appendChild(el);
+            });
+          }
+
+          // 3. Blouse Size Demand Breakdown
+          if (els.analyticsSizeBreakdown) {
+            els.analyticsSizeBreakdown.innerHTML = '';
+            if (data.blouseSizes.length === 0) {
+              els.analyticsSizeBreakdown.innerHTML = '<p class="text-xs text-stone-500">No blouse sales in this filter scope.</p>';
+            } else {
+              const totalBlouseSzUnits = data.blouseSizes.reduce((s, x) => s + x.units, 0);
+              const maxSzUnits = Math.max(1, ...data.blouseSizes.map((s) => s.units));
+              data.blouseSizes.forEach((sz) => {
+                const barPct = Math.max(6, Math.round((sz.units / maxSzUnits) * 100));
+                const share = totalBlouseSzUnits > 0 ? Math.round((sz.units / totalBlouseSzUnits) * 100) : 0;
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-3 text-xs tabular-nums';
+                row.innerHTML = `
+                  <span class="w-10 font-mono font-bold text-stone-800 shrink-0">${escapeHtml(sz.size)}</span>
+                  <div class="flex-1 h-2 bg-sand rounded-full overflow-hidden">
+                    <div class="h-full bg-[#B8863B] rounded-full" style="width: ${barPct}%"></div>
+                  </div>
+                  <span class="w-20 text-right font-semibold text-stone-800 shrink-0">${sz.units} (${share}%)</span>
+                `;
+                els.analyticsSizeBreakdown.appendChild(row);
+              });
+            }
+          }
+
+          // 4. Ranked Products Table & Mobile Cards
+          if (els.analyticsTableSummary) {
+            els.analyticsTableSummary.textContent = `Showing ${items.length} sold ${items.length === 1 ? 'product' : 'products'} · Sorted by ${state.analyticsSort}`;
+          }
+          if (els.analyticsRankingTableBody) els.analyticsRankingTableBody.innerHTML = '';
+          if (els.analyticsRankingMobileList) els.analyticsRankingMobileList.innerHTML = '';
+
+          items.forEach((item, index) => {
+            const rankNum = index + 1;
+            const sharePct = data.totalUnits > 0 ? Math.round((item.unitsSold / data.totalUnits) * 100) : 0;
+            const sizeMix = formatAnalyticsSizeMix(item);
+            const lastSoldText = item.lastSoldTs
+              ? new Date(item.lastSoldTs).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+              : '—';
+            const fallbackIcon = item.category === 'saree' ? 'fa-rug' : 'fa-vest-patches';
+            const stockToneClass = !item.inCatalog
+              ? 'text-stone-500'
+              : item.currentStock <= 0
+                ? 'text-rose-700 font-semibold'
+                : item.currentStock <= 3
+                  ? 'text-amber-700 font-semibold'
+                  : 'text-emerald-700 font-medium';
+
+            if (els.analyticsRankingTableBody) {
+              const tr = document.createElement('tr');
+              tr.className = 'hover:bg-ivory/70 transition-colors';
+              tr.innerHTML = `
+                <td class="py-3 px-4 font-mono font-bold text-[#431067] tabular-nums">#${rankNum}</td>
+                <td class="py-3 px-4">
+                  <div class="flex items-center gap-3 min-w-[220px]">
+                    <div class="w-10 h-10 rounded-lg bg-sand border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center">
+                      ${
+                        item.image_url
+                          ? `<img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-contain object-center" />`
+                          : `<i class="fa-solid ${fallbackIcon} text-[#431067] text-xs" aria-hidden="true"></i>`
+                      }
+                    </div>
+                    <div class="min-w-0">
+                      <p class="font-semibold text-stone-900 leading-snug">${escapeHtml(item.title)}</p>
+                      <p class="text-[11px] text-stone-500 font-mono">${escapeHtml(item.sku)} <span class="font-sans">· ${item.category === 'saree' ? 'Saree' : 'Blouse'} · ${escapeHtml(item.subcategory)}</span></p>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3 px-4 text-right tabular-nums">
+                  <span class="text-sm font-bold text-stone-900">${item.unitsSold}</span>
+                  <span class="block text-[11px] text-stone-500">${sharePct}% of sold</span>
+                </td>
+                <td class="py-3 px-4 text-stone-700 tabular-nums">${escapeHtml(sizeMix)}</td>
+                <td class="py-3 px-4 text-right tabular-nums">
+                  <span class="font-semibold text-stone-900">${item.orderCount}</span>
+                  <span class="block text-[11px] text-stone-500">Last: ${escapeHtml(lastSoldText)}</span>
+                </td>
+                <td class="py-3 px-4 text-right font-semibold text-[#431067] tabular-nums">₹${formatInr(item.revenue)}</td>
+                <td class="py-3 px-4 tabular-nums">
+                  <span class="${stockToneClass}">${escapeHtml(item.restockLabel)}</span>
+                </td>
+                <td class="py-3 px-4 text-right">
+                  ${
+                    item.inCatalog && item.productId
+                      ? `<button type="button" data-analytics-restock-id="${escapeHtml(item.productId)}" class="analytics-restock-btn px-3 py-1.5 text-[11px] font-semibold text-[#431067] bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap">Update Stock</button>`
+                      : '<span class="text-[11px] text-stone-400">Unlisted</span>'
+                  }
+                </td>
+              `;
+              const restockBtn = tr.querySelector('.analytics-restock-btn');
+              if (restockBtn) {
+                restockBtn.addEventListener('click', () => openEditProductModal(item.productId));
+              }
+              els.analyticsRankingTableBody.appendChild(tr);
+            }
+
+            if (els.analyticsRankingMobileList) {
+              const card = document.createElement('div');
+              card.className = 'p-4 space-y-2.5 text-xs';
+              card.innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-start gap-2.5 min-w-0">
+                    <span class="font-mono font-bold text-[#431067] tabular-nums pt-0.5">#${rankNum}</span>
+                    <div class="min-w-0">
+                      <p class="font-semibold text-stone-900 leading-snug">${escapeHtml(item.title)}</p>
+                      <p class="text-[11px] text-stone-500 font-mono">${escapeHtml(item.sku)} <span class="font-sans">· ${escapeHtml(item.subcategory)}</span></p>
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0 tabular-nums">
+                    <p class="text-sm font-bold text-[#431067]">${item.unitsSold} sold</p>
+                    <p class="text-[11px] text-stone-600">₹${formatInr(item.revenue)}</p>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] tabular-nums">
+                  <span class="text-stone-600">${escapeHtml(sizeMix)} · ${item.orderCount} orders</span>
+                  <span class="${stockToneClass}">${escapeHtml(item.restockLabel)}</span>
+                </div>
+                ${
+                  item.inCatalog && item.productId
+                    ? `<div class="pt-1"><button type="button" class="analytics-mobile-restock-btn px-3 py-1.5 text-[11px] font-semibold text-[#431067] bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors">Update Stock</button></div>`
+                    : ''
+                }
+              `;
+              const mBtn = card.querySelector('.analytics-mobile-restock-btn');
+              if (mBtn) {
+                mBtn.addEventListener('click', () => openEditProductModal(item.productId));
+              }
+              els.analyticsRankingMobileList.appendChild(card);
+            }
+          });
+        }
+
+        function exportOrderAnalyticsCsv() {
+          const data = computeOrderAnalyticsData();
+          if (!data.rankedItems || data.rankedItems.length === 0) {
+            showToast('No ranked product sales to export');
+            return;
+          }
+          const headers = [
+            'Rank',
+            'SKU',
+            'Product Title',
+            'Category',
+            'Subcategory',
+            'Units Sold',
+            'Share of Sold Units (%)',
+            'Size Breakdown Sold',
+            'Distinct Orders',
+            'Sales Revenue (INR)',
+            'Current Stock Left',
+            'Restock Status',
+            'Last Sold Date',
+          ];
+          const rows = data.rankedItems.map((item, idx) => {
+            const sharePct = data.totalUnits > 0 ? Math.round((item.unitsSold / data.totalUnits) * 100) : 0;
+            const lastSold = item.lastSoldTs ? new Date(item.lastSoldTs).toLocaleDateString('en-IN') : '';
+            return [
+              idx + 1,
+              item.sku,
+              item.title,
+              item.category === 'saree' ? 'Saree' : 'Blouse',
+              item.subcategory,
+              item.unitsSold,
+              sharePct,
+              formatAnalyticsSizeMix(item),
+              item.orderCount,
+              Math.round(item.revenue),
+              item.inCatalog ? item.currentStock : 'Unlisted',
+              item.restockLabel,
+              lastSold,
+            ];
+          });
+          const csvContent =
+            '\uFEFF' + [headers, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\r\n');
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const dateStamp = new Date().toISOString().slice(0, 10);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `neydhal-product-sales-ranking-${dateStamp}.csv`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast(`Exported ${data.rankedItems.length} ranked products for purchase reference`);
         }
 
         function isAnyEditingModalOpen() {
@@ -9036,7 +10233,40 @@
                   Array.isArray(boot.notices) && boot.notices.length > 0
                     ? boot.notices
                     : [...DEFAULT_NOTICES];
-                state.products = Array.isArray(boot.products) ? boot.products.map(normalizeProduct) : [];
+                const prevById = new Map((state.products || []).map((p) => [p.id, p]));
+                const incomingProducts = deduplicateProductSkus(
+                  Array.isArray(boot.products) ? boot.products.map(normalizeProduct) : []
+                ).map((p) => {
+                  const prev = prevById.get(p.id);
+                  if (!p._descriptionLoaded && prev && prev._descriptionLoaded) {
+                    return { ...p, description: prev.description, _descriptionLoaded: true };
+                  }
+                  return p;
+                });
+                const incomingProdIds = new Set(incomingProducts.map((p) => p.id));
+                const extraLoadedProducts =
+                  state.productsPagination && state.productsPagination.page > 1
+                    ? (state.products || []).filter((p) => p && p.id && !incomingProdIds.has(p.id))
+                    : [];
+                state.products = [...incomingProducts, ...extraLoadedProducts];
+                if (boot.pagination && boot.pagination.products) {
+                  const pMeta = boot.pagination.products;
+                  const pPage = Math.max(state.productsPagination?.page || 1, Number(pMeta.page) || 1);
+                  const pTotal = Math.max(state.products.length, Number(pMeta.total) || state.products.length);
+                  state.productsPagination = {
+                    page: pPage,
+                    limit: Number(pMeta.limit) || ADMIN_PAGE_LIMIT,
+                    total: pTotal,
+                    hasMore: state.products.length < pTotal,
+                  };
+                } else {
+                  state.productsPagination = {
+                    page: 1,
+                    limit: ADMIN_PAGE_LIMIT,
+                    total: state.products.length,
+                    hasMore: false,
+                  };
+                }
 
                 const rawNextOrders = Array.isArray(boot.orders)
                   ? boot.orders.sort(
@@ -9045,19 +10275,45 @@
                   : [];
                 const pendingIds = state.pendingOrderPatchIds;
                 const localById = new Map((state.orders || []).map((o) => [o.id, o]));
-                const nextOrders =
+                const mergedTopOrders =
                   pendingIds && pendingIds.size > 0
                     ? rawNextOrders.map((o) => (pendingIds.has(o.id) && localById.has(o.id) ? localById.get(o.id) : o))
                     : rawNextOrders;
+                const incomingOrderIds = new Set(mergedTopOrders.map((o) => o && o.id).filter(Boolean));
+                const extraLoadedOrders =
+                  state.ordersPagination && state.ordersPagination.page > 1
+                    ? (state.orders || []).filter((o) => o && o.id && !incomingOrderIds.has(o.id))
+                    : [];
+                const nextOrders = [...mergedTopOrders, ...extraLoadedOrders].sort(
+                  (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+                );
                 nextOrders.forEach((o) => {
                   if (hasOrderStockBeenDeducted(o)) {
                     state.deductedOrderIds.add(o.id);
                   }
                 });
                 const newlyArrivedOrders = hadSyncedBefore
-                  ? nextOrders.filter((o) => o && o.id && !prevOrderIds.has(o.id))
+                  ? mergedTopOrders.filter((o) => o && o.id && !prevOrderIds.has(o.id))
                   : [];
                 state.orders = nextOrders;
+                if (boot.pagination && boot.pagination.orders) {
+                  const oMeta = boot.pagination.orders;
+                  const oPage = Math.max(state.ordersPagination?.page || 1, Number(oMeta.page) || 1);
+                  const oTotal = Math.max(state.orders.length, Number(oMeta.total) || state.orders.length);
+                  state.ordersPagination = {
+                    page: oPage,
+                    limit: Number(oMeta.limit) || ADMIN_PAGE_LIMIT,
+                    total: oTotal,
+                    hasMore: state.orders.length < oTotal,
+                  };
+                } else {
+                  state.ordersPagination = {
+                    page: 1,
+                    limit: ADMIN_PAGE_LIMIT,
+                    total: state.orders.length,
+                    hasMore: false,
+                  };
+                }
                 state.couriers = Array.isArray(boot.couriers) ? boot.couriers : [];
 
                 const newlyArrivedNotifs =
@@ -9197,8 +10453,90 @@
           return run;
         }
 
+        async function loadMoreAdminProducts() {
+          if (!state.isServerSupabase || state.loadingMoreAdminProducts || !state.productsPagination?.hasMore) return;
+          state.loadingMoreAdminProducts = true;
+          if (els.adminLoadMoreProductsBtn) {
+            els.adminLoadMoreProductsBtn.disabled = true;
+            els.adminLoadMoreProductsBtn.innerHTML =
+              '<i class="fa-solid fa-spinner fa-spin text-[10px]" aria-hidden="true"></i><span>Loading…</span>';
+          }
+          try {
+            const nextPage = (state.productsPagination.page || 1) + 1;
+            const res = await adminApiRequest(
+              `/api/admin/products?page=${encodeURIComponent(nextPage)}&limit=${ADMIN_PAGE_LIMIT}`
+            );
+            const batch = Array.isArray(res.products) ? res.products.map(normalizeProduct) : [];
+            const existingIds = new Set((state.products || []).map((p) => p.id));
+            const uniqueNew = batch.filter((p) => p && p.id && !existingIds.has(p.id));
+            state.products = deduplicateProductSkus([...(state.products || []), ...uniqueNew]);
+            const pag = res.pagination || {};
+            const total = Math.max(state.products.length, Number(pag.total) || state.products.length);
+            state.productsPagination = {
+              page: Number(pag.page) || nextPage,
+              limit: Number(pag.limit) || ADMIN_PAGE_LIMIT,
+              total,
+              hasMore: Boolean(pag.hasMore) && state.products.length < total,
+            };
+            reconcileCategoriesWithProducts();
+            saveLocalProducts(state.products);
+            renderAdminUI();
+            syncCategoryFormUI();
+          } catch (err) {
+            showToast(err.message || 'Could not load more products');
+          } finally {
+            state.loadingMoreAdminProducts = false;
+            if (els.adminLoadMoreProductsBtn) {
+              els.adminLoadMoreProductsBtn.disabled = false;
+              els.adminLoadMoreProductsBtn.innerHTML =
+                '<i class="fa-solid fa-angles-down text-[10px]" aria-hidden="true"></i><span>Load More Products</span>';
+            }
+          }
+        }
+
+        async function loadMoreAdminOrders() {
+          if (!state.isServerSupabase || state.loadingMoreAdminOrders || !state.ordersPagination?.hasMore) return;
+          state.loadingMoreAdminOrders = true;
+          if (els.adminLoadMoreOrdersBtn) {
+            els.adminLoadMoreOrdersBtn.disabled = true;
+            els.adminLoadMoreOrdersBtn.innerHTML =
+              '<i class="fa-solid fa-spinner fa-spin text-[10px]" aria-hidden="true"></i><span>Loading…</span>';
+          }
+          try {
+            const nextPage = (state.ordersPagination.page || 1) + 1;
+            const res = await adminApiRequest(
+              `/api/admin/orders?page=${encodeURIComponent(nextPage)}&limit=${ADMIN_PAGE_LIMIT}`
+            );
+            const batch = Array.isArray(res.orders) ? res.orders : [];
+            const existingIds = new Set((state.orders || []).map((o) => o && o.id).filter(Boolean));
+            const uniqueNew = batch.filter((o) => o && o.id && !existingIds.has(o.id));
+            state.orders = [...(state.orders || []), ...uniqueNew].sort(
+              (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+            );
+            const pag = res.pagination || {};
+            const total = Math.max(state.orders.length, Number(pag.total) || state.orders.length);
+            state.ordersPagination = {
+              page: Number(pag.page) || nextPage,
+              limit: Number(pag.limit) || ADMIN_PAGE_LIMIT,
+              total,
+              hasMore: Boolean(pag.hasMore) && state.orders.length < total,
+            };
+            saveLocalOrders(state.orders);
+            renderOrdersUI();
+          } catch (err) {
+            showToast(err.message || 'Could not load more orders');
+          } finally {
+            state.loadingMoreAdminOrders = false;
+            if (els.adminLoadMoreOrdersBtn) {
+              els.adminLoadMoreOrdersBtn.disabled = false;
+              els.adminLoadMoreOrdersBtn.innerHTML =
+                '<i class="fa-solid fa-angles-down text-[10px]" aria-hidden="true"></i><span>Load More Orders</span>';
+            }
+          }
+        }
+
         async function loadProducts() {
-          const res = await syncFromSupabase({ silent: false, force: true, fresh: true });
+          const res = await syncFromSupabase({ silent: false, force: true });
           if (res && (res.configured || res.authError)) {
             if (res.configured) handleAdminPushDeepLink();
             return;
@@ -9216,11 +10554,12 @@
             try {
               const { data, error } = await state.supabaseClient
                 .from('products')
-                .select('*')
-                .order('id', { ascending: true });
+                .select(SB_PRODUCT_LIST_COLUMNS)
+                .order('created_at', { ascending: false })
+                .range(0, ADMIN_PAGE_LIMIT - 1);
               if (error) throw error;
               if (Array.isArray(data)) {
-                state.products = data.map(normalizeProduct);
+                state.products = deduplicateProductSkus(data.map(normalizeProduct));
                 reconcileCategoriesWithProducts();
                 renderAdminUI();
                 syncCategoryFormUI();
@@ -9233,7 +10572,7 @@
             }
           }
 
-          state.products = loadLocalProducts();
+          state.products = deduplicateProductSkus(loadLocalProducts());
           reconcileCategoriesWithProducts();
           renderAdminUI();
           syncCategoryFormUI();
@@ -9249,7 +10588,33 @@
           const idx = state.products.findIndex((p) => p.id === productId);
           if (idx === -1) return;
 
-          const merged = normalizeProduct({ ...state.products[idx], ...patch });
+          const nextPatch = { ...(patch || {}) };
+          if (nextPatch.sku !== undefined) {
+            const candidateSku = String(nextPatch.sku || '').trim().toUpperCase();
+            if (!candidateSku) {
+              nextPatch.sku = generateUniqueAutoSku({
+                category: nextPatch.category !== undefined ? nextPatch.category : state.products[idx].category,
+                subcategory: nextPatch.subcategory !== undefined ? nextPatch.subcategory : state.products[idx].subcategory,
+                title: nextPatch.title !== undefined ? nextPatch.title : state.products[idx].title,
+                excludeProductId: productId,
+              });
+            } else {
+              const conflict = findDuplicateSkuProduct(candidateSku, productId);
+              if (conflict) {
+                showToast(`SKU "${candidateSku}" is already used by "${conflict.title}". Every product must have a unique SKU.`);
+                return;
+              }
+              nextPatch.sku = candidateSku;
+            }
+          }
+
+          const merged = normalizeProduct({ ...state.products[idx], ...nextPatch });
+          const hasExplicitDescription =
+            (nextPatch && Object.prototype.hasOwnProperty.call(nextPatch, 'description')) ||
+            Boolean(merged && merged._descriptionLoaded);
+          if (hasExplicitDescription) {
+            merged._descriptionLoaded = true;
+          }
           state.products[idx] = merged;
           saveLocalProducts(state.products);
           notifyCustomerStorefront();
@@ -9258,26 +10623,29 @@
 
           if (state.isServerSupabase) {
             try {
+              const patchBody = {
+                sku: merged.sku,
+                category: merged.category,
+                subcategory: merged.subcategory,
+                title: merged.title,
+                fabric: merged.fabric,
+                price: merged.price,
+                discount_price: merged.discount_price,
+                discount_percent: merged.discount_percent,
+                stock_quantity: merged.stock_quantity,
+                sizes: merged.sizes,
+                size_stock: merged.size_stock,
+                size_prices: merged.size_prices,
+                image_url: merged.image_url,
+                out_of_stock: merged.out_of_stock,
+                hidden: Boolean(merged.hidden),
+              };
+              if (hasExplicitDescription) {
+                patchBody.description = merged.description;
+              }
               const resp = await adminApiRequest(`/api/admin/products/${encodeURIComponent(productId)}`, {
                 method: 'PATCH',
-                body: {
-                  sku: merged.sku,
-                  category: merged.category,
-                  subcategory: merged.subcategory,
-                  title: merged.title,
-                  fabric: merged.fabric,
-                  description: merged.description,
-                  price: merged.price,
-                  discount_price: merged.discount_price,
-                  discount_percent: merged.discount_percent,
-                  stock_quantity: merged.stock_quantity,
-                  sizes: merged.sizes,
-                  size_stock: merged.size_stock,
-                  size_prices: merged.size_prices,
-                  image_url: merged.image_url,
-                  out_of_stock: merged.out_of_stock,
-                  hidden: Boolean(merged.hidden),
-                },
+                body: patchBody,
               });
               if (resp && resp.product) {
                 const syncedProd = normalizeProduct(resp.product);
@@ -9295,25 +10663,28 @@
             }
           } else if (state.isSupabaseActive && state.supabaseClient) {
             try {
+              const sbPatch = {
+                sku: merged.sku,
+                category: merged.category,
+                subcategory: merged.subcategory,
+                title: merged.title,
+                fabric: merged.fabric,
+                price: merged.price,
+                discount_price: merged.discount_price,
+                discount_percent: merged.discount_percent,
+                stock_quantity: merged.stock_quantity,
+                sizes: merged.sizes,
+                size_stock: merged.size_stock,
+                size_prices: merged.size_prices,
+                image_url: merged.image_url,
+                out_of_stock: merged.out_of_stock,
+              };
+              if (hasExplicitDescription) {
+                sbPatch.description = merged.description;
+              }
               const { error } = await state.supabaseClient
                 .from('products')
-                .update({
-                  sku: merged.sku,
-                  category: merged.category,
-                  subcategory: merged.subcategory,
-                  title: merged.title,
-                  fabric: merged.fabric,
-                  description: merged.description,
-                  price: merged.price,
-                  discount_price: merged.discount_price,
-                  discount_percent: merged.discount_percent,
-                  stock_quantity: merged.stock_quantity,
-                  sizes: merged.sizes,
-                  size_stock: merged.size_stock,
-                  size_prices: merged.size_prices,
-                  image_url: merged.image_url,
-                  out_of_stock: merged.out_of_stock,
-                })
+                .update(sbPatch)
                 .eq('id', productId);
               if (error) {
                 await state.supabaseClient
@@ -9415,7 +10786,25 @@
         }
 
         async function createProduct(newProductInput) {
-          const item = normalizeProduct(newProductInput);
+          const rawInput = { ...(newProductInput || {}) };
+          const rawSku = String(rawInput.sku || '').trim().toUpperCase();
+          if (rawSku) {
+            const conflict = findDuplicateSkuProduct(rawSku, null);
+            if (conflict) {
+              showToast(`SKU "${rawSku}" is already used by "${conflict.title}". Every product must have a unique SKU.`);
+              return false;
+            }
+          } else {
+            const cat = normalizeCategory(rawInput.category, rawInput.title);
+            const sub = String(rawInput.subcategory || '').trim() || inferSubcategory(cat, rawInput.title, rawInput.fabric);
+            rawInput.sku = generateUniqueAutoSku({
+              category: cat,
+              subcategory: sub,
+              title: rawInput.title,
+            });
+          }
+
+          const item = normalizeProduct(rawInput);
           if (!state.categories[item.category].includes(item.subcategory)) {
             state.categories[item.category].push(item.subcategory);
             saveLocalCategories(state.categories);
@@ -9434,12 +10823,12 @@
                 notifyCustomerStorefront();
                 renderAdminUI();
                 syncCategoryFormUI();
-                showToast(`Added "${inserted.title}" under ${inserted.subcategory}`);
-                return;
+                showToast(`Added "${inserted.title}" (${inserted.sku}) under ${inserted.subcategory}`);
+                return true;
               }
             } catch (err) {
               showToast(err.message || 'Could not create product in Supabase');
-              return;
+              return false;
             }
           } else if (state.isSupabaseActive && state.supabaseClient) {
             try {
@@ -9462,7 +10851,7 @@
               const { data, error } = await state.supabaseClient
                 .from('products')
                 .insert([payload])
-                .select()
+                .select(SB_PRODUCT_DETAIL_COLUMNS)
                 .single();
               if (error) throw error;
               if (data) {
@@ -9472,8 +10861,8 @@
                 notifyCustomerStorefront();
                 renderAdminUI();
                 syncCategoryFormUI();
-                showToast(`Added "${inserted.title}" under ${inserted.subcategory}`);
-                return;
+                showToast(`Added "${inserted.title}" (${inserted.sku}) under ${inserted.subcategory}`);
+                return true;
               }
             } catch (err) {
               console.warn('Supabase insert failed, saving locally:', err);
@@ -9485,7 +10874,8 @@
           notifyCustomerStorefront();
           renderAdminUI();
           syncCategoryFormUI();
-          showToast(`Added "${item.title}" under ${item.subcategory} — live on storefront`);
+          showToast(`Added "${item.title}" (${item.sku}) under ${item.subcategory} — live on storefront`);
+          return true;
         }
 
         async function deleteProduct(productId) {
@@ -9569,12 +10959,18 @@
           skuInput.ariaLabel = `SKU code for ${product.title}`;
           skuInput.title = 'Edit SKU Code';
           skuInput.className =
-            'w-24 px-2 py-0.5 text-[11px] font-mono font-semibold uppercase bg-sand/70 border border-stonewarm rounded text-[#431067] focus:outline-none focus:ring-1 focus:ring-[#431067]';
+            'w-44 sm:w-48 px-2 py-0.5 text-[11px] font-mono font-semibold uppercase bg-sand/70 border border-stonewarm rounded text-[#431067] focus:outline-none focus:ring-1 focus:ring-[#431067]';
           skuInput.addEventListener('change', (e) => {
             const nextSku = e.target.value.trim().toUpperCase();
             if (!nextSku) {
               e.target.value = product.sku;
               showToast('SKU code cannot be empty');
+              return;
+            }
+            const conflict = findDuplicateSkuProduct(nextSku, product.id);
+            if (conflict) {
+              e.target.value = product.sku;
+              showToast(`SKU "${nextSku}" is already used by "${conflict.title}". Every product must have a unique SKU.`);
               return;
             }
             updateProductFields(product.id, { sku: nextSku }, `SKU updated to ${nextSku}`);
@@ -10181,6 +11577,27 @@
 
           els.editProductModal.classList.remove('hidden');
           setTimeout(() => els.editProductTitle?.focus(), 50);
+
+          if (state.isServerSupabase && !prod._descriptionLoaded) {
+            const initialDescriptionVal = els.editProductDescription ? els.editProductDescription.value : '';
+            adminApiRequest(`/api/admin/products/${encodeURIComponent(prod.id)}`)
+              .then((detailRes) => {
+                if (!detailRes || !detailRes.product) return;
+                const fullProd = normalizeProduct({ ...detailRes.product, _descriptionLoaded: true });
+                const idx = state.products.findIndex((p) => p && p.id === fullProd.id);
+                if (idx !== -1) {
+                  state.products[idx] = { ...state.products[idx], ...fullProd, _descriptionLoaded: true };
+                }
+                if (
+                  state.activeEditProductId === fullProd.id &&
+                  els.editProductDescription &&
+                  els.editProductDescription.value === initialDescriptionVal
+                ) {
+                  els.editProductDescription.value = fullProd.description || '';
+                }
+              })
+              .catch(() => {});
+          }
         }
 
         function closeEditProductModal() {
@@ -10192,6 +11609,7 @@
 
         function openCategoryWorkspace(type, categoryName, autoOpenForm = false) {
           state.openedCategory = { type, name: categoryName };
+          state.openedCategoryVisibilityFilter = 'ALL';
           const itemsCount = state.products.filter((p) => p.category === type && p.subcategory === categoryName).length;
           state.isCatAddFormOpen = autoOpenForm || itemsCount === 0;
           renderCategoryManagers();
@@ -10200,6 +11618,7 @@
 
         function closeCategoryWorkspace() {
           state.openedCategory = null;
+          state.openedCategoryVisibilityFilter = 'ALL';
           state.isCatAddFormOpen = false;
           renderCategoryManagers();
         }
@@ -10236,6 +11655,43 @@
             if (els.catNewTitle) els.catNewTitle.placeholder = `e.g. ${name} Silk Blouse`;
             if (els.catNewFabric) els.catNewFabric.placeholder = 'e.g. Pure Silk · Handcrafted Embroidery';
           }
+          refreshCatNewSkuPreview(false);
+        }
+
+        function refreshCatNewSkuPreview(forceAuto = false) {
+          if (!state.openedCategory || !els.catNewSku) return;
+          if (!forceAuto && els.catNewSku.dataset.manualSku === 'true' && els.catNewSku.value.trim() !== '') {
+            return;
+          }
+          if (forceAuto) {
+            delete els.catNewSku.dataset.manualSku;
+          }
+          const titleVal = els.catNewTitle ? els.catNewTitle.value.trim() : '';
+          els.catNewSku.value = generateUniqueAutoSku({
+            category: state.openedCategory.type,
+            subcategory: state.openedCategory.name,
+            title: titleVal,
+          });
+        }
+
+        function refreshNewSkuPreview(forceAuto = false) {
+          const skuEl = els.newSkuInput || document.getElementById('new-sku');
+          if (!skuEl) return;
+          if (!forceAuto && skuEl.dataset.manualSku === 'true' && skuEl.value.trim() !== '') {
+            return;
+          }
+          if (forceAuto) {
+            delete skuEl.dataset.manualSku;
+          }
+          const category = document.querySelector('input[name="new-category"]:checked')?.value || 'blouse';
+          const subcategory = els.newSubcategorySelect ? els.newSubcategorySelect.value.trim() : '';
+          const titleEl = els.newTitleInput || document.getElementById('new-title');
+          const titleVal = titleEl ? titleEl.value.trim() : '';
+          skuEl.value = generateUniqueAutoSku({
+            category,
+            subcategory,
+            title: titleVal,
+          });
         }
 
         function renderOpenedCategoryWorkspace() {
@@ -10259,6 +11715,14 @@
           els.openedCategoryWorkspace.classList.remove('hidden');
 
           const catProducts = state.products.filter((p) => p.category === type && p.subcategory === name);
+          const visibleProductsCount = catProducts.filter((p) => !p.hidden).length;
+          const hiddenProductsCount = catProducts.length - visibleProductsCount;
+          const visFilter = state.openedCategoryVisibilityFilter || 'ALL';
+          const filteredCatProducts = catProducts.filter((p) => {
+            if (visFilter === 'visible') return !p.hidden;
+            if (visFilter === 'hidden') return Boolean(p.hidden);
+            return true;
+          });
           const totalUnits = catProducts.reduce((sum, p) => sum + (p.out_of_stock ? 0 : (p.stock_quantity || 0)), 0);
 
           const catHidden = isCategoryHidden(type, name);
@@ -10291,6 +11755,25 @@
             els.openedCatStats.textContent = `${catProducts.length} ${catProducts.length === 1 ? 'product' : 'products'} · ${totalUnits} units in stock`;
           }
 
+          if (els.openedCatFilterSummary) {
+            els.openedCatFilterSummary.textContent =
+              visFilter === 'ALL'
+                ? `${catProducts.length} ${catProducts.length === 1 ? 'product' : 'products'}`
+                : `Showing ${filteredCatProducts.length} of ${catProducts.length} (${visFilter})`;
+          }
+          if (els.openedCatVisBtns) {
+            const countsMap = { ALL: catProducts.length, visible: visibleProductsCount, hidden: hiddenProductsCount };
+            els.openedCatVisBtns.forEach((btn) => {
+              const val = btn.getAttribute('data-opened-cat-vis') || 'ALL';
+              const active = val === visFilter;
+              btn.className = active
+                ? 'opened-cat-vis-btn px-2.5 py-1 text-xs font-semibold rounded-md bg-[#431067] text-white transition-colors'
+                : 'opened-cat-vis-btn px-2.5 py-1 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors';
+              const countSpan = btn.querySelector(`[data-opened-cat-vis-count="${val}"]`);
+              if (countSpan) countSpan.textContent = `(${countsMap[val] ?? 0})`;
+            });
+          }
+
           syncOpenedCategoryAddFormUI();
 
           if (!els.openedCategoryProductRows) return;
@@ -10317,7 +11800,46 @@
             return;
           }
 
-          catProducts.forEach((product) => {
+          if (filteredCatProducts.length === 0) {
+            const emptyTr = document.createElement('tr');
+            emptyTr.innerHTML = `
+              <td colspan="6" class="py-10 px-4 text-center space-y-2.5">
+                <p class="text-sm font-medium text-stone-700">No ${escapeHtml(visFilter)} products inside "${escapeHtml(name)}".</p>
+                <button
+                  type="button"
+                  class="opened-cat-reset-vis-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-stonewarm rounded-lg transition-colors"
+                >
+                  Show All Products (${catProducts.length})
+                </button>
+              </td>
+            `;
+            emptyTr.querySelector('.opened-cat-reset-vis-btn')?.addEventListener('click', () => {
+              state.openedCategoryVisibilityFilter = 'ALL';
+              renderOpenedCategoryWorkspace();
+            });
+            els.openedCategoryProductRows.appendChild(emptyTr);
+            if (els.openedCategoryProductCardsMobile) {
+              const mobileWrap = document.createElement('div');
+              mobileWrap.className = 'py-8 px-4 text-center space-y-2.5';
+              mobileWrap.innerHTML = `
+                <p class="text-sm font-medium text-stone-700">No ${escapeHtml(visFilter)} products inside "${escapeHtml(name)}".</p>
+                <button
+                  type="button"
+                  class="opened-cat-reset-vis-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-stonewarm rounded-lg transition-colors"
+                >
+                  Show All Products (${catProducts.length})
+                </button>
+              `;
+              mobileWrap.querySelector('.opened-cat-reset-vis-btn')?.addEventListener('click', () => {
+                state.openedCategoryVisibilityFilter = 'ALL';
+                renderOpenedCategoryWorkspace();
+              });
+              els.openedCategoryProductCardsMobile.appendChild(mobileWrap);
+            }
+            return;
+          }
+
+          filteredCatProducts.forEach((product) => {
             els.openedCategoryProductRows.appendChild(buildEditableProductRow(product, false));
             if (els.openedCategoryProductCardsMobile) {
               els.openedCategoryProductCardsMobile.appendChild(buildEditableProductMobileCard(product));
@@ -10326,13 +11848,65 @@
         }
 
         function renderCategoryManagers() {
-          const renderType = (type, listEl, countEl) => {
+          const renderType = (type, listEl, countEl, visBtns, visFilter) => {
             if (!listEl || !countEl) return;
             const cats = state.categories[type] || [];
-            countEl.textContent = `${cats.length} ${cats.length === 1 ? 'category' : 'categories'}`;
+            const visibleCatsCount = cats.filter((c) => !isCategoryHidden(type, c)).length;
+            const hiddenCatsCount = cats.length - visibleCatsCount;
+
+            if (visBtns) {
+              const countMap = { ALL: cats.length, visible: visibleCatsCount, hidden: hiddenCatsCount };
+              visBtns.forEach((btn) => {
+                const attrName = type === 'saree' ? 'data-saree-cat-vis' : 'data-blouse-cat-vis';
+                const countAttr = type === 'saree' ? 'data-saree-cat-vis-count' : 'data-blouse-cat-vis-count';
+                const baseCls = type === 'saree' ? 'saree-cat-vis-btn' : 'blouse-cat-vis-btn';
+                const val = btn.getAttribute(attrName) || 'ALL';
+                const active = val === (visFilter || 'ALL');
+                btn.className = active
+                  ? `${baseCls} px-2.5 py-1 text-xs font-semibold rounded-md bg-[#431067] text-white transition-colors`
+                  : `${baseCls} px-2.5 py-1 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors`;
+                const countSpan = btn.querySelector(`[${countAttr}="${val}"]`);
+                if (countSpan) countSpan.textContent = `(${countMap[val] ?? 0})`;
+              });
+            }
+
+            const filteredCats = cats.filter((catName) => {
+              const hidden = isCategoryHidden(type, catName);
+              if (visFilter === 'visible') return !hidden;
+              if (visFilter === 'hidden') return hidden;
+              return true;
+            });
+
+            countEl.textContent =
+              visFilter === 'ALL'
+                ? `${cats.length} ${cats.length === 1 ? 'category' : 'categories'}`
+                : `Showing ${filteredCats.length} of ${cats.length}`;
             listEl.innerHTML = '';
 
-            cats.forEach((catName) => {
+            if (filteredCats.length === 0) {
+              const emptyBox = document.createElement('div');
+              emptyBox.className = 'col-span-full bg-white border border-dashed border-stonewarm rounded-xl p-6 text-center space-y-2.5';
+              emptyBox.innerHTML = `
+                <p class="text-sm font-medium text-stone-700">
+                  No ${escapeHtml(visFilter === 'ALL' ? '' : visFilter + ' ')}${type} categories found.
+                </p>
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-stonewarm rounded-lg transition-colors"
+                >
+                  Show All ${type === 'saree' ? 'Saree' : 'Blouse'} Categories (${cats.length})
+                </button>
+              `;
+              emptyBox.querySelector('button')?.addEventListener('click', () => {
+                if (type === 'saree') state.sareeCategoryVisibilityFilter = 'ALL';
+                else state.blouseCategoryVisibilityFilter = 'ALL';
+                renderCategoryManagers();
+              });
+              listEl.appendChild(emptyBox);
+              return;
+            }
+
+            filteredCats.forEach((catName) => {
               const items = state.products.filter((p) => p.category === type && p.subcategory === catName);
               const count = items.length;
               const units = items.reduce((sum, p) => sum + (p.out_of_stock ? 0 : (p.stock_quantity || 0)), 0);
@@ -10447,8 +12021,8 @@
             });
           };
 
-          renderType('saree', els.sareeCategoriesList, els.sareeCatCount);
-          renderType('blouse', els.blouseCategoriesList, els.blouseCatCount);
+          renderType('saree', els.sareeCategoriesList, els.sareeCatCount, els.sareeCatVisBtns, state.sareeCategoryVisibilityFilter);
+          renderType('blouse', els.blouseCategoriesList, els.blouseCatCount, els.blouseCatVisBtns, state.blouseCategoryVisibilityFilter);
           renderOpenedCategoryWorkspace();
         }
 
@@ -10465,6 +12039,29 @@
               b.className = active
                 ? 'admin-cat-btn flex-1 sm:flex-initial px-3 py-1 text-xs font-semibold rounded bg-[#431067] text-white'
                 : 'admin-cat-btn flex-1 sm:flex-initial px-3 py-1 text-xs font-medium rounded text-stone-700 hover:text-[#431067]';
+            });
+          }
+          if (els.adminVisBtns) {
+            const baseForVisCounts = getFlatInventoryFilteredProducts({ visibility: 'ALL' });
+            const visCountMap = {
+              ALL: baseForVisCounts.length,
+              visible: baseForVisCounts.filter((p) => !p.hidden).length,
+              hidden: baseForVisCounts.filter((p) => Boolean(p.hidden)).length,
+            };
+            const effectiveVis =
+              state.adminVisibilityFilter !== 'ALL'
+                ? state.adminVisibilityFilter
+                : state.adminStockFilter === 'visible' || state.adminStockFilter === 'hidden'
+                  ? state.adminStockFilter
+                  : 'ALL';
+            els.adminVisBtns.forEach((b) => {
+              const val = b.getAttribute('data-admin-vis') || 'ALL';
+              const active = val === effectiveVis;
+              b.className = active
+                ? 'admin-vis-btn flex-1 sm:flex-initial px-3 py-1 text-xs font-semibold rounded bg-[#431067] text-white transition-colors'
+                : 'admin-vis-btn flex-1 sm:flex-initial px-3 py-1 text-xs font-medium rounded text-stone-700 hover:text-[#431067] transition-colors';
+              const countSpan = b.querySelector(`[data-admin-vis-count="${val}"]`);
+              if (countSpan) countSpan.textContent = `(${visCountMap[val] ?? 0})`;
             });
           }
           if (els.flatInvSubcategoryFilter) {
@@ -10570,6 +12167,7 @@
         function getFlatInventoryFilteredProducts(overrideOpts) {
           const opts = overrideOpts || {};
           const catFilter = opts.category !== undefined ? opts.category : state.adminCategoryFilter;
+          const visFilter = opts.visibility !== undefined ? opts.visibility : state.adminVisibilityFilter;
           const subFilter = opts.subcategory !== undefined ? opts.subcategory : state.adminSubcategoryFilter;
           const stockFilter = opts.stock !== undefined ? opts.stock : state.adminStockFilter;
           const discountFilter = opts.discount !== undefined ? opts.discount : state.adminDiscountFilter;
@@ -10577,6 +12175,8 @@
 
           return (state.products || []).filter((p) => {
             if (catFilter !== 'ALL' && p.category !== catFilter) return false;
+            if (visFilter === 'visible' && Boolean(p.hidden)) return false;
+            if (visFilter === 'hidden' && !Boolean(p.hidden)) return false;
             if (subFilter !== 'ALL' && (p.subcategory || '') !== subFilter) return false;
 
             const oos = isProductOutOfStock(p);
@@ -10607,6 +12207,7 @@
           if (presetMode === 'current') {
             items = getFlatInventoryFilteredProducts();
             if (state.adminCategoryFilter !== 'ALL') slugParts.push(state.adminCategoryFilter);
+            if (state.adminVisibilityFilter !== 'ALL') slugParts.push(state.adminVisibilityFilter);
             if (state.adminSubcategoryFilter !== 'ALL') slugParts.push(state.adminSubcategoryFilter);
             if (state.adminStockFilter !== 'ALL') slugParts.push(state.adminStockFilter);
             if (state.adminDiscountFilter !== 'ALL') slugParts.push(state.adminDiscountFilter);
@@ -10620,6 +12221,7 @@
             }
             items = getFlatInventoryFilteredProducts({
               category: state.adminCategoryFilter,
+              visibility: 'ALL',
               subcategory: subName,
               stock: 'ALL',
               discount: 'ALL',
@@ -10628,35 +12230,43 @@
             label = subName;
             slugParts = [subName];
           } else if (presetMode === 'saree') {
-            items = getFlatInventoryFilteredProducts({ category: 'saree', subcategory: 'ALL', stock: 'ALL', discount: 'ALL', search: '' });
+            items = getFlatInventoryFilteredProducts({ category: 'saree', visibility: 'ALL', subcategory: 'ALL', stock: 'ALL', discount: 'ALL', search: '' });
             label = 'Sarees';
             slugParts = ['sarees'];
           } else if (presetMode === 'blouse') {
-            items = getFlatInventoryFilteredProducts({ category: 'blouse', subcategory: 'ALL', stock: 'ALL', discount: 'ALL', search: '' });
+            items = getFlatInventoryFilteredProducts({ category: 'blouse', visibility: 'ALL', subcategory: 'ALL', stock: 'ALL', discount: 'ALL', search: '' });
             label = 'Blouses';
             slugParts = ['blouses'];
           } else if (presetMode === 'in_stock') {
-            items = getFlatInventoryFilteredProducts({ category: 'ALL', subcategory: 'ALL', stock: 'in_stock', discount: 'ALL', search: '' });
+            items = getFlatInventoryFilteredProducts({ category: 'ALL', visibility: 'ALL', subcategory: 'ALL', stock: 'in_stock', discount: 'ALL', search: '' });
             label = 'In Stock';
             slugParts = ['in-stock'];
           } else if (presetMode === 'low_stock') {
-            items = getFlatInventoryFilteredProducts({ category: 'ALL', subcategory: 'ALL', stock: 'low_stock', discount: 'ALL', search: '' });
+            items = getFlatInventoryFilteredProducts({ category: 'ALL', visibility: 'ALL', subcategory: 'ALL', stock: 'low_stock', discount: 'ALL', search: '' });
             label = 'Low Stock';
             slugParts = ['low-stock'];
           } else if (presetMode === 'out_of_stock') {
-            items = getFlatInventoryFilteredProducts({ category: 'ALL', subcategory: 'ALL', stock: 'out_of_stock', discount: 'ALL', search: '' });
+            items = getFlatInventoryFilteredProducts({ category: 'ALL', visibility: 'ALL', subcategory: 'ALL', stock: 'out_of_stock', discount: 'ALL', search: '' });
             label = 'Out of Stock';
             slugParts = ['out-of-stock'];
           } else if (presetMode === 'discounted') {
-            items = getFlatInventoryFilteredProducts({ category: 'ALL', subcategory: 'ALL', stock: 'ALL', discount: 'discounted', search: '' });
+            items = getFlatInventoryFilteredProducts({ category: 'ALL', visibility: 'ALL', subcategory: 'ALL', stock: 'ALL', discount: 'discounted', search: '' });
             label = 'Discounted Items';
             slugParts = ['discounted'];
           } else if (presetMode === 'regular') {
-            items = getFlatInventoryFilteredProducts({ category: 'ALL', subcategory: 'ALL', stock: 'ALL', discount: 'regular', search: '' });
+            items = getFlatInventoryFilteredProducts({ category: 'ALL', visibility: 'ALL', subcategory: 'ALL', stock: 'ALL', discount: 'regular', search: '' });
             label = 'Regular Price Items';
             slugParts = ['regular-price'];
+          } else if (presetMode === 'visible') {
+            items = getFlatInventoryFilteredProducts({ category: 'ALL', visibility: 'visible', subcategory: 'ALL', stock: 'ALL', discount: 'ALL', search: '' });
+            label = 'Visible Items';
+            slugParts = ['visible'];
+          } else if (presetMode === 'hidden') {
+            items = getFlatInventoryFilteredProducts({ category: 'ALL', visibility: 'hidden', subcategory: 'ALL', stock: 'ALL', discount: 'ALL', search: '' });
+            label = 'Hidden Items';
+            slugParts = ['hidden'];
           } else {
-            items = getFlatInventoryFilteredProducts({ category: 'ALL', subcategory: 'ALL', stock: 'ALL', discount: 'ALL', search: '' });
+            items = getFlatInventoryFilteredProducts({ category: 'ALL', visibility: 'ALL', subcategory: 'ALL', stock: 'ALL', discount: 'ALL', search: '' });
             label = 'All Inventory';
             slugParts = ['all'];
           }
@@ -10749,6 +12359,9 @@
           renderCategoryManagers();
           renderNotificationsUI();
           populateFlatInventorySubcategoryFilter();
+          if (state.activeTab === 'analytics') {
+            renderOrderAnalyticsUI();
+          }
 
           const sarees = state.products.filter((p) => p.category === 'saree').length;
           const blouses = state.products.filter((p) => p.category === 'blouse').length;
@@ -10765,7 +12378,24 @@
           const filtered = getFlatInventoryFilteredProducts();
           const filteredUnits = filtered.reduce((sum, p) => sum + (isProductOutOfStock(p) ? 0 : (p.stock_quantity || 0)), 0);
 
-          els.adminInventorySummary.textContent = `Showing ${filtered.length} of ${state.products.length} items · ${filteredUnits} filtered units (${totalUnits} total)`;
+          const totalCatalogCount =
+            state.isServerSupabase && state.productsPagination && Number(state.productsPagination.total) > state.products.length
+              ? Number(state.productsPagination.total)
+              : state.products.length;
+          els.adminInventorySummary.textContent =
+            totalCatalogCount > state.products.length
+              ? `Showing ${filtered.length} of ${state.products.length} loaded (${totalCatalogCount} total) · ${filteredUnits} filtered units`
+              : `Showing ${filtered.length} of ${state.products.length} items · ${filteredUnits} filtered units (${totalUnits} total)`;
+          if (els.adminProductsPagination) {
+            const hasMoreProducts =
+              state.isServerSupabase &&
+              state.productsPagination &&
+              Boolean(state.productsPagination.hasMore || totalCatalogCount > state.products.length);
+            els.adminProductsPagination.classList.toggle('hidden', !hasMoreProducts);
+            if (hasMoreProducts && els.adminProductsPaginationInfo) {
+              els.adminProductsPaginationInfo.textContent = `Showing ${state.products.length} of ${totalCatalogCount} products`;
+            }
+          }
           els.adminProductRows.innerHTML = '';
           if (els.adminProductCardsMobile) els.adminProductCardsMobile.innerHTML = '';
 
@@ -10862,6 +12492,7 @@
             document.getElementById('new-title').placeholder = 'e.g. Kanjivaram Silk Zari Blouse';
             document.getElementById('new-fabric').placeholder = 'e.g. Pure Kanjivaram Silk · Maggam Work';
           }
+          refreshNewSkuPreview(false);
         }
 
         function bindEvents() {
@@ -11021,6 +12652,33 @@
             });
           });
 
+          if (els.sareeCatVisBtns) {
+            els.sareeCatVisBtns.forEach((btn) => {
+              btn.addEventListener('click', () => {
+                state.sareeCategoryVisibilityFilter = btn.getAttribute('data-saree-cat-vis') || 'ALL';
+                renderCategoryManagers();
+              });
+            });
+          }
+
+          if (els.blouseCatVisBtns) {
+            els.blouseCatVisBtns.forEach((btn) => {
+              btn.addEventListener('click', () => {
+                state.blouseCategoryVisibilityFilter = btn.getAttribute('data-blouse-cat-vis') || 'ALL';
+                renderCategoryManagers();
+              });
+            });
+          }
+
+          if (els.openedCatVisBtns) {
+            els.openedCatVisBtns.forEach((btn) => {
+              btn.addEventListener('click', () => {
+                state.openedCategoryVisibilityFilter = btn.getAttribute('data-opened-cat-vis') || 'ALL';
+                renderOpenedCategoryWorkspace();
+              });
+            });
+          }
+
           els.adminCatBtns.forEach((btn) => {
             btn.addEventListener('click', () => {
               state.adminCategoryFilter = btn.getAttribute('data-admin-cat') || 'ALL';
@@ -11028,6 +12686,19 @@
               renderAdminUI();
             });
           });
+
+          if (els.adminVisBtns) {
+            els.adminVisBtns.forEach((btn) => {
+              btn.addEventListener('click', () => {
+                state.adminVisibilityFilter = btn.getAttribute('data-admin-vis') || 'ALL';
+                if (state.adminStockFilter === 'visible' || state.adminStockFilter === 'hidden') {
+                  state.adminStockFilter = 'ALL';
+                }
+                syncFlatInventoryFilterControlsUI();
+                renderAdminUI();
+              });
+            });
+          }
 
           if (els.flatInvSubcategoryFilter) {
             els.flatInvSubcategoryFilter.addEventListener('change', (e) => {
@@ -11039,7 +12710,15 @@
 
           if (els.flatInvStockFilter) {
             els.flatInvStockFilter.addEventListener('change', (e) => {
-              state.adminStockFilter = e.target.value || 'ALL';
+              const prevStock = state.adminStockFilter;
+              const val = e.target.value || 'ALL';
+              state.adminStockFilter = val;
+              if (val === 'visible' || val === 'hidden') {
+                state.adminVisibilityFilter = val;
+              } else if (val === 'ALL' && (prevStock === 'visible' || prevStock === 'hidden')) {
+                state.adminVisibilityFilter = 'ALL';
+              }
+              syncFlatInventoryFilterControlsUI();
               renderAdminUI();
             });
           }
@@ -11054,6 +12733,7 @@
           if (els.flatInvResetFiltersBtn) {
             els.flatInvResetFiltersBtn.addEventListener('click', () => {
               state.adminCategoryFilter = 'ALL';
+              state.adminVisibilityFilter = 'ALL';
               state.adminSubcategoryFilter = 'ALL';
               state.adminStockFilter = 'ALL';
               state.adminDiscountFilter = 'ALL';
@@ -11246,6 +12926,16 @@
               const visible = getOrdersForStage(state.orders || [], state.orderStatusFilter);
               visible.forEach((o) => state.expandedOrderIds.add(o.id));
               renderOrdersUI();
+            });
+          }
+          if (els.adminLoadMoreOrdersBtn) {
+            els.adminLoadMoreOrdersBtn.addEventListener('click', () => {
+              loadMoreAdminOrders();
+            });
+          }
+          if (els.adminLoadMoreProductsBtn) {
+            els.adminLoadMoreProductsBtn.addEventListener('click', () => {
+              loadMoreAdminProducts();
             });
           }
 
@@ -11890,6 +13580,66 @@
             });
           }
 
+          if (els.analyticsTimeframeBtns) {
+            els.analyticsTimeframeBtns.forEach((btn) => {
+              btn.addEventListener('click', () => {
+                state.analyticsTimeframe = btn.getAttribute('data-analytics-timeframe') || 'all';
+                renderOrderAnalyticsUI();
+              });
+            });
+          }
+          if (els.analyticsCatBtns) {
+            els.analyticsCatBtns.forEach((btn) => {
+              btn.addEventListener('click', () => {
+                state.analyticsCategory = btn.getAttribute('data-analytics-cat') || 'ALL';
+                renderOrderAnalyticsUI();
+              });
+            });
+          }
+          if (els.analyticsScopeSelect) {
+            els.analyticsScopeSelect.addEventListener('change', (e) => {
+              state.analyticsScope = e.target.value || 'active';
+              renderOrderAnalyticsUI();
+            });
+          }
+          if (els.analyticsSubcategoryFilter) {
+            els.analyticsSubcategoryFilter.addEventListener('change', (e) => {
+              state.analyticsSubcategory = e.target.value || 'ALL';
+              renderOrderAnalyticsUI();
+            });
+          }
+          if (els.analyticsSortSelect) {
+            els.analyticsSortSelect.addEventListener('change', (e) => {
+              state.analyticsSort = e.target.value || 'units';
+              renderOrderAnalyticsUI();
+            });
+          }
+          if (els.analyticsSearchInput) {
+            els.analyticsSearchInput.addEventListener('input', (e) => {
+              state.analyticsSearch = e.target.value;
+              renderOrderAnalyticsUI();
+            });
+          }
+          const resetAnalyticsFilters = () => {
+            state.analyticsTimeframe = 'all';
+            state.analyticsScope = 'active';
+            state.analyticsCategory = 'ALL';
+            state.analyticsSubcategory = 'ALL';
+            state.analyticsSort = 'units';
+            state.analyticsSearch = '';
+            if (els.analyticsSearchInput) els.analyticsSearchInput.value = '';
+            renderOrderAnalyticsUI();
+          };
+          if (els.analyticsResetFiltersBtn) {
+            els.analyticsResetFiltersBtn.addEventListener('click', resetAnalyticsFilters);
+          }
+          if (els.analyticsEmptyResetBtn) {
+            els.analyticsEmptyResetBtn.addEventListener('click', resetAnalyticsFilters);
+          }
+          if (els.analyticsExportCsvBtn) {
+            els.analyticsExportCsvBtn.addEventListener('click', exportOrderAnalyticsCsv);
+          }
+
           if (els.connectSupabaseBtn) {
             els.connectSupabaseBtn.addEventListener('click', async () => {
               await loadProducts();
@@ -12147,13 +13897,32 @@
           if (els.catNewDiscountPrice) els.catNewDiscountPrice.addEventListener('input', () => updateCatDiscountPreview('price'));
           if (els.catNewDiscountPercent) els.catNewDiscountPercent.addEventListener('input', () => updateCatDiscountPreview('percent'));
 
+          if (els.catNewTitle) {
+            els.catNewTitle.addEventListener('input', () => refreshCatNewSkuPreview(false));
+          }
+          if (els.catNewSku) {
+            els.catNewSku.addEventListener('input', () => {
+              if (els.catNewSku.value.trim() === '') {
+                delete els.catNewSku.dataset.manualSku;
+              } else {
+                els.catNewSku.dataset.manualSku = 'true';
+              }
+            });
+          }
+          if (els.catNewSkuAutoBtn) {
+            els.catNewSkuAutoBtn.addEventListener('click', () => {
+              refreshCatNewSkuPreview(true);
+            });
+          }
+
           if (els.catAddProductForm) {
             els.catAddProductForm.addEventListener('submit', async (e) => {
               e.preventDefault();
               if (!state.openedCategory) return;
               const category = state.openedCategory.type;
               const subcategory = state.openedCategory.name;
-              const sku = els.catNewSku ? els.catNewSku.value.trim().toUpperCase() : '';
+              const manualSku = els.catNewSku && els.catNewSku.dataset.manualSku === 'true';
+              let sku = els.catNewSku ? els.catNewSku.value.trim().toUpperCase() : '';
               const title = els.catNewTitle ? els.catNewTitle.value.trim() : '';
               const fabric = els.catNewFabric ? els.catNewFabric.value.trim() : '';
               const description = els.catNewDescription ? els.catNewDescription.value.trim() : '';
@@ -12167,6 +13936,17 @@
               if (!title || !fabric) {
                 showToast('Please enter a product title and fabric');
                 return;
+              }
+
+              if (!sku || !manualSku) {
+                sku = generateUniqueAutoSku({ category, subcategory, title });
+              } else {
+                const conflict = findDuplicateSkuProduct(sku, null);
+                if (conflict) {
+                  showToast(`SKU "${sku}" is already used by "${conflict.title}". Please use a unique SKU or click Auto.`);
+                  els.catNewSku?.focus();
+                  return;
+                }
               }
 
               const sizes = [];
@@ -12202,7 +13982,7 @@
                 });
               }
 
-              await createProduct({
+              const created = await createProduct({
                 sku,
                 category,
                 subcategory,
@@ -12217,8 +13997,10 @@
                 size_prices,
                 image_url: imageUrl,
               });
+              if (!created) return;
 
               els.catAddProductForm.reset();
+              if (els.catNewSku) delete els.catNewSku.dataset.manualSku;
               if (els.catNewImageFile) els.catNewImageFile.value = '';
               renderThumbPreview(els.catNewImagePreview, '');
               updateCatDiscountPreview('price');
@@ -12266,11 +14048,33 @@
           els.categoryRadios.forEach((radio) => {
             radio.addEventListener('change', syncCategoryFormUI);
           });
+          if (els.newSubcategorySelect) {
+            els.newSubcategorySelect.addEventListener('change', () => refreshNewSkuPreview(false));
+          }
+          if (els.newTitleInput) {
+            els.newTitleInput.addEventListener('input', () => refreshNewSkuPreview(false));
+          }
+          if (els.newSkuInput) {
+            els.newSkuInput.addEventListener('input', () => {
+              if (els.newSkuInput.value.trim() === '') {
+                delete els.newSkuInput.dataset.manualSku;
+              } else {
+                els.newSkuInput.dataset.manualSku = 'true';
+              }
+            });
+          }
+          if (els.newSkuAutoBtn) {
+            els.newSkuAutoBtn.addEventListener('click', () => {
+              refreshNewSkuPreview(true);
+            });
+          }
 
           els.addProductForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const category = document.querySelector('input[name="new-category"]:checked')?.value || 'blouse';
-            const sku = document.getElementById('new-sku').value.trim().toUpperCase();
+            const skuInputEl = els.newSkuInput || document.getElementById('new-sku');
+            const manualSku = Boolean(skuInputEl && skuInputEl.dataset.manualSku === 'true');
+            let sku = skuInputEl ? skuInputEl.value.trim().toUpperCase() : '';
             const subcategory = els.newSubcategorySelect.value.trim();
             const title = document.getElementById('new-title').value.trim();
             const fabric = document.getElementById('new-fabric').value.trim();
@@ -12289,6 +14093,16 @@
             if (!subcategory) {
               showToast('Please select or add a category first');
               return;
+            }
+            if (!sku || !manualSku) {
+              sku = generateUniqueAutoSku({ category, subcategory, title });
+            } else {
+              const conflict = findDuplicateSkuProduct(sku, null);
+              if (conflict) {
+                showToast(`SKU "${sku}" is already used by "${conflict.title}". Please use a unique SKU or click Auto.`);
+                skuInputEl?.focus();
+                return;
+              }
             }
 
             const sizes = [];
@@ -12324,7 +14138,7 @@
               });
             }
 
-            await createProduct({
+            const created = await createProduct({
               sku,
               category,
               subcategory,
@@ -12339,8 +14153,10 @@
               size_prices,
               image_url: imageUrl,
             });
+            if (!created) return;
 
             els.addProductForm.reset();
+            if (skuInputEl) delete skuInputEl.dataset.manualSku;
             document.querySelector(`input[name="new-category"][value="${category}"]`).checked = true;
             updateDiscountPreview('price');
             syncCategoryFormUI();
@@ -12409,6 +14225,23 @@
             els.editBlouseSizeOptions.addEventListener('change', syncEditModalAutoOos);
           }
 
+          if (els.editProductSkuAutoBtn) {
+            els.editProductSkuAutoBtn.addEventListener('click', () => {
+              if (!els.editProductSku) return;
+              const category = document.querySelector('input[name="edit-category"]:checked')?.value || 'blouse';
+              const title = els.editProductTitle ? els.editProductTitle.value.trim() : '';
+              const subcategory = els.editProductSubcategory ? els.editProductSubcategory.value.trim() : '';
+              const nextSku = generateUniqueAutoSku({
+                category,
+                subcategory,
+                title,
+                excludeProductId: state.activeEditProductId,
+              });
+              els.editProductSku.value = nextSku;
+              if (els.editProductSkuBadge) els.editProductSkuBadge.textContent = nextSku;
+            });
+          }
+
           if (els.editProductForm) {
             els.editProductForm.addEventListener('submit', async (e) => {
               e.preventDefault();
@@ -12429,6 +14262,12 @@
 
               if (!title || !fabric || !sku) {
                 showToast('Please enter product title, SKU code, and fabric');
+                return;
+              }
+              const skuConflict = findDuplicateSkuProduct(sku, state.activeEditProductId);
+              if (skuConflict) {
+                showToast(`SKU "${sku}" is already used by "${skuConflict.title}". Every product must have a unique SKU.`);
+                els.editProductSku?.focus();
                 return;
               }
               if (!subcategory) {
@@ -12610,7 +14449,12 @@
             res = await fetch(url, {
               method,
               credentials: 'same-origin',
-              cache: method === 'GET' ? 'no-cache' : 'no-store',
+              cache:
+                method === 'GET'
+                  ? opts.fresh || String(url).includes('fresh=1')
+                    ? 'no-store'
+                    : 'default'
+                  : 'no-store',
               headers,
               body: opts.body ? JSON.stringify(opts.body) : undefined,
             });
@@ -12829,8 +14673,14 @@
           }
         }
 
-        async function probeAdminVersionAndSync() {
+        async function probeAdminVersionAndSync(options = {}) {
           if (!state.isAuthenticated || !state.isServerSupabase || isAnyEditingModalOpen()) return;
+          if (document.hidden && !options.force) return;
+          const now = Date.now();
+          if (!options.force && now - (state.lastAdminProbeClientAt || 0) < ADMIN_PROBE_COOLDOWN_MS) {
+            return;
+          }
+          state.lastAdminProbeClientAt = now;
           try {
             const resp = await fetch('/api/admin/version?probe=1', {
               credentials: 'same-origin',
@@ -12840,8 +14690,7 @@
               const info = await resp.json();
               if (
                 info &&
-                (info.version !== state.lastKnownAdminVersion ||
-                  Boolean(info.supabaseConfigured) !== Boolean(state.isServerSupabase))
+                info.version !== state.lastKnownAdminVersion
               ) {
                 syncFromSupabase({ silent: true, force: true, fresh: true });
               }
@@ -12996,14 +14845,14 @@
             clearInterval(state.backgroundSyncTimer);
           }
           state.backgroundSyncTimer = setInterval(async () => {
-            if (!state.isAuthenticated) return;
+            if (!state.isAuthenticated || document.hidden) return;
             if (isAnyEditingModalOpen()) return;
             if (state.isServerSupabase) {
               await probeAdminVersionAndSync();
             } else {
               loadOrders();
             }
-          }, 4000);
+          }, 60000);
         }
 
         function stopBackgroundSyncTimer() {
@@ -13209,6 +15058,8 @@
 
           if (window.location.hash === '#notifications') {
             switchAdminTab('notifications');
+          } else if (window.location.hash === '#analytics') {
+            switchAdminTab('analytics');
           } else if (
             window.location.hash === '#settings' ||
             window.location.hash === '#social-media-settings' ||

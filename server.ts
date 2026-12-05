@@ -565,17 +565,50 @@ function slugifyId(prefix: string, name: string): string {
   return `${prefix}-${slug || crypto.randomBytes(3).toString('hex')}`;
 }
 
-function normalizeServerProduct(raw: Record<string, unknown>) {
+function extractServerSkuLetters(text: unknown, fallback: string): string {
+  const raw = String(text || '').trim();
+  const alphaOnly = raw.replace(/[^a-zA-Z]/g, '').toUpperCase();
+  if (alphaOnly.length >= 3) return alphaOnly.slice(0, 3);
+  const alphaNum = raw.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+  const base = alphaOnly.length > 0 ? alphaOnly : alphaNum;
+  if (!base) return fallback.slice(0, 3).toUpperCase().padEnd(3, 'X');
+  return base.slice(0, 3).padEnd(3, 'X');
+}
+
+function generateUniqueServerSku(
+  category: 'saree' | 'blouse',
+  subcategory: string,
+  title: string,
+  usedSkus?: Set<string>
+): string {
+  const typeCode = category === 'saree' ? 'SAR' : 'BLS';
+  const catCode = extractServerSkuLetters(subcategory, typeCode);
+  const titleCode = extractServerSkuLetters(title, 'PRD');
+  const prefix = `NC-${typeCode}-${catCode}-${titleCode}`;
+  let num = 1;
+  while (true) {
+    const candidate = `${prefix}-${String(num).padStart(3, '0')}`;
+    if (!usedSkus || !usedSkus.has(candidate)) {
+      return candidate;
+    }
+    num += 1;
+  }
+}
+
+function normalizeServerProduct(raw: Record<string, unknown>, usedSkus?: Set<string>) {
   const rawCat = String(raw.category || '').toLowerCase();
-  const category = rawCat === 'saree' ? 'saree' : 'blouse';
+  const category: 'saree' | 'blouse' = rawCat === 'saree' ? 'saree' : 'blouse';
   const defaultSub = category === 'saree' ? DEFAULT_CATEGORIES.saree[0] : DEFAULT_CATEGORIES.blouse[0];
   const subcategory = String(raw.subcategory || '').trim() || defaultSub;
+  const title = String(
+    raw.title || (category === 'saree' ? 'Untitled Handloom Saree' : 'Untitled Saree Blouse')
+  ).trim();
   const id =
     String(raw.id || '').trim() ||
     `${category}-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`;
   const sku =
     String(raw.sku || '').trim().toUpperCase() ||
-    `NC-${category === 'saree' ? 'SAR' : 'BLS'}-${crypto.randomInt(100, 999)}`;
+    generateUniqueServerSku(category, subcategory, title, usedSkus);
 
   let sizes: string[] = [];
   if (category === 'saree') {
@@ -1483,16 +1516,64 @@ function extractSocialLinksFromSettingsRow(row: Record<string, unknown>): StoreS
   return sanitizeSocialLinks(fileVal, waFallback);
 }
 
-async function fetchStoreSettingsRow(client: SupabaseClient) {
+const PRODUCT_LIST_COLUMNS =
+  'id, sku, category, subcategory, title, fabric, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, out_of_stock, updated_at';
+const PRODUCT_DETAIL_COLUMNS =
+  'id, sku, category, subcategory, title, fabric, description, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, out_of_stock, updated_at';
+const PRODUCT_ORDER_COLUMNS =
+  'id, sku, category, subcategory, title, price, discount_price, discount_percent, size_prices, image_url';
+const CATEGORY_COLUMNS = 'id, type, name, image_url, sort_order';
+const NOTICE_COLUMNS = 'id, message, sort_order, is_active';
+const STORE_SETTINGS_PUBLIC_COLUMNS =
+  'id, whatsapp_number, payee_name, upi_id, upi_details, delivery_default_price, delivery_state_prices, social_links, updated_at';
+const STORE_SETTINGS_ADMIN_COLUMNS =
+  'id, whatsapp_number, payee_name, upi_id, upi_details, delivery_default_price, delivery_state_prices, social_links, order_deletion_locked, updated_at';
+const ORDER_ADMIN_COLUMNS =
+  'id, order_number, created_at, updated_at, customer_name, customer_phone, customer_phone_wa, door_number, street_name, town_village, city_name, delivery_state, pincode, delivery_notes, delivery_address, items, total_units, items_subtotal, delivery_charge, subtotal, total_savings, order_status, payment_status, payment_mode, payment_utr, payment_send_count, last_payment_requested_at, paid_at, dispatch_details, dispatched_at, cancellation_reason, cancelled_at, refund_details, refunded_at, activity_log';
+const COURIER_COLUMNS =
+  'id, name, tracking_url_template, address, customer_care_phone, created_at, updated_at';
+const ADMIN_NOTIFICATION_COLUMNS =
+  'id, order_id, category, severity, badge, title, message, is_read, created_at';
+
+const DEFAULT_PAGE_LIMIT = 24;
+const MAX_PAGE_LIMIT = 24;
+
+function parsePaginationParams(
+  query: Record<string, unknown>,
+  defaultLimit = DEFAULT_PAGE_LIMIT,
+  maxLimit = MAX_PAGE_LIMIT
+): { page: number; limit: number; from: number; to: number } {
+  const rawPage = Number(query?.page);
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
+  const rawLimit = Number(query?.limit);
+  const safeDefault = Math.min(maxLimit, Math.max(1, defaultLimit));
+  const limit =
+    Number.isFinite(rawLimit) && rawLimit >= 1 ? Math.min(maxLimit, Math.floor(rawLimit)) : safeDefault;
+  const from = (page - 1) * limit;
+  const to = from + limit - 1;
+  return { page, limit, from, to };
+}
+
+function toStoreListProduct(row: Record<string, unknown>) {
+  const norm = normalizeServerProduct(row);
+  const { description: _omittedDescription, ...rest } = norm;
+  return rest;
+}
+
+async function fetchStoreSettingsRow(
+  client: SupabaseClient,
+  scope: 'public' | 'admin' = 'admin'
+): Promise<Record<string, unknown>> {
+  const columns = scope === 'public' ? STORE_SETTINGS_PUBLIC_COLUMNS : STORE_SETTINGS_ADMIN_COLUMNS;
   const { data, error } = await client
     .from('store_settings')
-    .select('*')
+    .select(columns)
     .eq('id', 'default')
     .maybeSingle();
   if (error) throw error;
-  if (data) return data;
+  if (data) return data as unknown as Record<string, unknown>;
 
-  const fallback = {
+  const fallback: Record<string, unknown> = {
     id: 'default',
     whatsapp_number: '919876543210',
     payee_name: 'Neydhal Clothing',
@@ -1509,9 +1590,10 @@ async function fetchStoreSettingsRow(client: SupabaseClient) {
 async function fetchCategoriesAndImages(client: SupabaseClient) {
   const { data, error } = await client
     .from('categories')
-    .select('*')
+    .select(CATEGORY_COLUMNS)
     .order('sort_order', { ascending: true })
-    .order('name', { ascending: true });
+    .order('name', { ascending: true })
+    .limit(100);
   if (error) throw error;
 
   const categories: { saree: string[]; blouse: string[] } = { saree: [], blouse: [] };
@@ -1553,13 +1635,30 @@ export function createApiApp(): express.Express {
 
   let storeVersion = 1;
   let adminVersion = 1;
-  const BOOTSTRAP_CACHE_TTL_MS = 25000;
-  const ORDER_LOOKUP_CACHE_TTL_MS = 45000;
+  const STORE_BOOTSTRAP_CACHE_TTL_MS = 5 * 60 * 1000;
+  const ADMIN_BOOTSTRAP_CACHE_TTL_MS = 60 * 1000;
+  const ORDER_LOOKUP_CACHE_TTL_MS = 5 * 60 * 1000;
+  const STORE_PROBE_COOLDOWN_MS = 60 * 1000;
+  const ADMIN_PROBE_COOLDOWN_MS = 30 * 1000;
+  const PUBLIC_CDN_CACHE_CONTROL = 'public, max-age=60, s-maxage=300, stale-while-revalidate=600';
+  const PRIVATE_ADMIN_CACHE_CONTROL = 'private, max-age=30';
+
+  type StoreListProduct = ReturnType<typeof toStoreListProduct> & { hidden?: boolean };
+
+  interface PaginationMeta {
+    page: number;
+    limit: number;
+    total: number;
+    hasMore: boolean;
+  }
 
   interface StoreBootstrapData {
     supabaseConfigured: true;
     version: number;
-    products: Array<ReturnType<typeof normalizeServerProduct> & { hidden?: boolean }>;
+    products: StoreListProduct[];
+    pagination: {
+      products: PaginationMeta;
+    };
     categories: { saree: string[]; blouse: string[] };
     categoryImages: Record<string, string>;
     hiddenCategories: string[];
@@ -1578,7 +1677,11 @@ export function createApiApp(): express.Express {
     };
   }
 
-  interface AdminBootstrapData extends Omit<StoreBootstrapData, 'settings'> {
+  interface AdminBootstrapData extends Omit<StoreBootstrapData, 'settings' | 'pagination'> {
+    pagination: {
+      products: PaginationMeta;
+      orders: PaginationMeta;
+    };
     orders: Array<ReturnType<typeof mapOrderRowToClient>>;
     couriers: Array<ReturnType<typeof mapCourierRowToClient>>;
     notifications: Array<{
@@ -1631,6 +1734,8 @@ export function createApiApp(): express.Express {
   let storeBootstrapCache: StoreBootstrapCacheEntry | null = null;
   let adminBootstrapCache: AdminBootstrapCacheEntry | null = null;
   let rawSettingsCache: { row: Record<string, unknown>; cachedAt: number } | null = null;
+  const storeQueryCache = new Map<string, { expiresAt: number; payloadJson: string; etag: string }>();
+  const storeProductDetailCache = new Map<string, { expiresAt: number; payloadJson: string; etag: string }>();
 
   let storeFetchInFlight: Promise<StoreBootstrapCacheEntry> | null = null;
   let adminFetchInFlight: Promise<AdminBootstrapCacheEntry> | null = null;
@@ -1683,7 +1788,7 @@ export function createApiApp(): express.Express {
     const now = Date.now();
     storeBootstrapCache = {
       version: storeVersion,
-      expiresAt: now + BOOTSTRAP_CACHE_TTL_MS,
+      expiresAt: now + STORE_BOOTSTRAP_CACHE_TTL_MS,
       cachedAt: now,
       payloadJson,
       etag: `W/"store-${storeVersion}"`,
@@ -1697,7 +1802,7 @@ export function createApiApp(): express.Express {
     const now = Date.now();
     adminBootstrapCache = {
       version: adminVersion,
-      expiresAt: now + BOOTSTRAP_CACHE_TTL_MS,
+      expiresAt: now + ADMIN_BOOTSTRAP_CACHE_TTL_MS,
       cachedAt: now,
       payloadJson,
       etag: `W/"admin-${adminVersion}"`,
@@ -1732,6 +1837,8 @@ export function createApiApp(): express.Express {
       storeBootstrapCache = null;
       adminBootstrapCache = null;
       rawSettingsCache = null;
+      storeQueryCache.clear();
+      storeProductDetailCache.clear();
     }
     if (options?.reseedFp !== false) {
       storeFpNeedsReseed = true;
@@ -1764,20 +1871,27 @@ export function createApiApp(): express.Express {
   ): void {
     storeVersion += 1;
     adminVersion += 1;
+    storeQueryCache.clear();
+    storeProductDetailCache.clear();
 
-    const patchList = (list: Array<ReturnType<typeof normalizeServerProduct>>) => {
+    const stripDescription = (prod: ReturnType<typeof normalizeServerProduct>): StoreListProduct => {
+      const { description: _omit, ...rest } = prod;
+      return rest;
+    };
+
+    const patchList = (list: StoreListProduct[]) => {
       if (action === 'delete') {
         const targetId = String(productOrId);
         return list.filter((p) => p.id !== targetId);
       }
-      const prod = productOrId as ReturnType<typeof normalizeServerProduct>;
-      const idx = list.findIndex((p) => p.id === prod.id);
+      const listProd = stripDescription(productOrId as ReturnType<typeof normalizeServerProduct>);
+      const idx = list.findIndex((p) => p.id === listProd.id);
       if (idx >= 0) {
         const next = list.slice();
-        next[idx] = prod;
+        next[idx] = listProd;
         return next;
       }
-      return [prod, ...list];
+      return [listProd, ...list].slice(0, MAX_PAGE_LIMIT);
     };
 
     if (storeBootstrapCache) {
@@ -1858,14 +1972,19 @@ export function createApiApp(): express.Express {
 
     const run = (async () => {
       const [productsRes, catData, noticesRes, settingsRow] = await Promise.all([
-        supabaseAdmin.from('products').select('*').order('created_at', { ascending: false }),
+        supabaseAdmin
+          .from('products')
+          .select(PRODUCT_LIST_COLUMNS, { count: 'exact' })
+          .order('created_at', { ascending: false })
+          .range(0, MAX_PAGE_LIMIT - 1),
         fetchCategoriesAndImages(supabaseAdmin),
         supabaseAdmin
           .from('notices')
-          .select('id, message, sort_order, is_active')
+          .select(NOTICE_COLUMNS)
           .eq('is_active', true)
-          .order('sort_order', { ascending: true }),
-        fetchStoreSettingsRow(supabaseAdmin),
+          .order('sort_order', { ascending: true })
+          .limit(20),
+        fetchStoreSettingsRow(supabaseAdmin, 'public'),
       ]);
 
       if (productsRes.error) throw productsRes.error;
@@ -1875,8 +1994,9 @@ export function createApiApp(): express.Express {
       const visibility = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
       const hiddenProdSet = new Set(visibility.hiddenProducts);
       const prodRows = (productsRes.data || []) as Array<Record<string, unknown>>;
-      const products = prodRows.map((row) => {
-        const norm = normalizeServerProduct(row);
+      const productsTotal = productsRes.count ?? prodRows.length;
+      const products: StoreListProduct[] = prodRows.map((row) => {
+        const norm = toStoreListProduct(row);
         return {
           ...norm,
           hidden: hiddenProdSet.has(norm.id),
@@ -1887,7 +2007,7 @@ export function createApiApp(): express.Express {
         .filter(Boolean);
 
       lastStoreDbFp = {
-        pCount: prodRows.length,
+        pCount: productsTotal,
         pMs: maxUpdatedMsFromRows(prodRows),
         sMs: toTsMs((settingsRow as Record<string, unknown>)?.updated_at),
         nCount: (noticesRes.data || []).length,
@@ -1898,6 +2018,14 @@ export function createApiApp(): express.Express {
         supabaseConfigured: true,
         version: storeVersion,
         products,
+        pagination: {
+          products: {
+            page: 1,
+            limit: MAX_PAGE_LIMIT,
+            total: productsTotal,
+            hasMore: productsTotal > prodRows.length,
+          },
+        },
         categories: catData.categories,
         categoryImages: catData.categoryImages,
         hiddenCategories: visibility.hiddenCategories,
@@ -1946,17 +2074,33 @@ export function createApiApp(): express.Express {
     const run = (async () => {
       const [productsRes, catData, noticesRes, ordersRes, couriersRes, notifsRes, settingsRow] =
         await Promise.all([
-          supabaseAdmin.from('products').select('*').order('created_at', { ascending: false }),
+          supabaseAdmin
+            .from('products')
+            .select(PRODUCT_LIST_COLUMNS, { count: 'exact' })
+            .order('created_at', { ascending: false })
+            .range(0, MAX_PAGE_LIMIT - 1),
           fetchCategoriesAndImages(supabaseAdmin),
-          supabaseAdmin.from('notices').select('*').order('sort_order', { ascending: true }),
-          supabaseAdmin.from('orders').select('*').order('created_at', { ascending: false }),
-          supabaseAdmin.from('couriers').select('*').order('name', { ascending: true }),
+          supabaseAdmin
+            .from('notices')
+            .select(NOTICE_COLUMNS)
+            .order('sort_order', { ascending: true })
+            .limit(25),
+          supabaseAdmin
+            .from('orders')
+            .select(ORDER_ADMIN_COLUMNS, { count: 'exact' })
+            .order('created_at', { ascending: false })
+            .range(0, MAX_PAGE_LIMIT - 1),
+          supabaseAdmin
+            .from('couriers')
+            .select(COURIER_COLUMNS)
+            .order('name', { ascending: true })
+            .limit(50),
           supabaseAdmin
             .from('admin_notifications')
-            .select('*')
+            .select(ADMIN_NOTIFICATION_COLUMNS)
             .order('created_at', { ascending: false })
-            .limit(80),
-          fetchStoreSettingsRow(supabaseAdmin),
+            .limit(MAX_PAGE_LIMIT),
+          fetchStoreSettingsRow(supabaseAdmin, 'admin'),
         ]);
 
       if (productsRes.error) throw productsRes.error;
@@ -1970,11 +2114,13 @@ export function createApiApp(): express.Express {
       const hiddenProdSet = new Set(visibility.hiddenProducts);
       const prodRows = (productsRes.data || []) as Array<Record<string, unknown>>;
       const orderRows = (ordersRes.data || []) as Array<Record<string, unknown>>;
+      const prodTotal = productsRes.count ?? prodRows.length;
+      const orderTotal = ordersRes.count ?? orderRows.length;
 
       lastAdminDbFp = {
-        oCount: orderRows.length,
+        oCount: orderTotal,
         oMs: maxUpdatedMsFromRows(orderRows),
-        pCount: prodRows.length,
+        pCount: prodTotal,
         pMs: maxUpdatedMsFromRows(prodRows),
         sMs: toTsMs((settingsRow as Record<string, unknown>)?.updated_at),
       };
@@ -1984,12 +2130,26 @@ export function createApiApp(): express.Express {
         supabaseConfigured: true,
         version: adminVersion,
         products: prodRows.map((row) => {
-          const norm = normalizeServerProduct(row);
+          const norm = toStoreListProduct(row);
           return {
             ...norm,
             hidden: hiddenProdSet.has(norm.id),
           };
         }),
+        pagination: {
+          products: {
+            page: 1,
+            limit: MAX_PAGE_LIMIT,
+            total: prodTotal,
+            hasMore: prodTotal > prodRows.length,
+          },
+          orders: {
+            page: 1,
+            limit: MAX_PAGE_LIMIT,
+            total: orderTotal,
+            hasMore: orderTotal > orderRows.length,
+          },
+        },
         categories: catData.categories,
         categoryImages: catData.categoryImages,
         hiddenCategories: visibility.hiddenCategories,
@@ -2051,7 +2211,7 @@ export function createApiApp(): express.Express {
   async function probeStoreDbForChanges(): Promise<void> {
     if (!supabaseAdmin) return;
     const now = Date.now();
-    if (now - lastStoreProbeAt < 3500) return;
+    if (now - lastStoreProbeAt < STORE_PROBE_COOLDOWN_MS) return;
     if (storeProbeInFlight) return storeProbeInFlight;
 
     storeProbeInFlight = (async () => {
@@ -2102,7 +2262,7 @@ export function createApiApp(): express.Express {
   async function probeAdminDbForChanges(): Promise<void> {
     if (!supabaseAdmin) return;
     const now = Date.now();
-    if (now - lastAdminProbeAt < 2800) return;
+    if (now - lastAdminProbeAt < ADMIN_PROBE_COOLDOWN_MS) return;
     if (adminProbeInFlight) return adminProbeInFlight;
 
     adminProbeInFlight = (async () => {
@@ -2160,21 +2320,14 @@ export function createApiApp(): express.Express {
     return adminProbeInFlight;
   }
 
-  // Non-blocking warm-up so first storefront & checkout hits avoid cold Supabase queries
-  if (supabaseAdmin) {
-    setTimeout(() => {
-      fetchAndBuildStoreBootstrap().catch(() => {});
-      readAuthStore().catch(() => {});
-    }, 50);
-  }
-
   function sendCachedJsonWithEtag(
     req: express.Request,
     res: express.Response,
     etag: string,
-    payloadJson: string
+    payloadJson: string,
+    cacheControl = PUBLIC_CDN_CACHE_CONTROL
   ): void {
-    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Cache-Control', cacheControl);
     res.setHeader('ETag', etag);
     const ifNoneMatch = req.get('if-none-match');
     if (ifNoneMatch && ifNoneMatch === etag) {
@@ -2234,7 +2387,13 @@ export function createApiApp(): express.Express {
     try {
       const forceFresh = req.query.fresh === '1';
       const entry = await fetchAndBuildStoreBootstrap(forceFresh);
-      sendCachedJsonWithEtag(req, res, entry.etag, entry.payloadJson);
+      sendCachedJsonWithEtag(
+        req,
+        res,
+        entry.etag,
+        entry.payloadJson,
+        forceFresh ? 'no-cache' : PUBLIC_CDN_CACHE_CONTROL
+      );
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
       console.warn(`[Storefront Bootstrap] Falling back to local catalog: ${diag.friendlyMessage}`);
@@ -2243,6 +2402,176 @@ export function createApiApp(): express.Express {
         supabaseSchemaMissing: diag.schemaMissing,
         supabaseWarning: diag.friendlyMessage,
       });
+    }
+  });
+
+  app.get('/api/store/products', async (req, res) => {
+    if (!supabaseAdmin) {
+      res.json({ supabaseConfigured: false, version: storeVersion, products: [], pagination: { page: 1, limit: 18, total: 0, hasMore: false } });
+      return;
+    }
+    try {
+      const { page, limit, from, to } = parsePaginationParams(
+        req.query as Record<string, unknown>,
+        18,
+        MAX_PAGE_LIMIT
+      );
+      const rawCat = String(req.query.category || '').trim().toLowerCase();
+      const category = rawCat === 'saree' || rawCat === 'blouse' ? rawCat : '';
+      const subcategory = String(req.query.subcategory || '').trim().slice(0, 80);
+      const search = String(req.query.search || '').trim().replace(/[,%()]/g, ' ').slice(0, 80);
+      const forceFresh = req.query.fresh === '1';
+      const cacheKey = `${storeVersion}|p=${page}|l=${limit}|c=${category}|s=${subcategory}|q=${search.toLowerCase()}`;
+      const now = Date.now();
+      const cached = !forceFresh ? storeQueryCache.get(cacheKey) : undefined;
+      if (cached && cached.expiresAt > now) {
+        sendCachedJsonWithEtag(req, res, cached.etag, cached.payloadJson, PUBLIC_CDN_CACHE_CONTROL);
+        return;
+      }
+
+      let q = supabaseAdmin
+        .from('products')
+        .select(PRODUCT_LIST_COLUMNS, { count: 'exact' })
+        .order('created_at', { ascending: false });
+      if (category) q = q.eq('category', category);
+      if (subcategory) q = q.eq('subcategory', subcategory);
+      if (search) {
+        q = q.or(`title.ilike.%${search}%,sku.ilike.%${search}%,fabric.ilike.%${search}%,subcategory.ilike.%${search}%`);
+      }
+
+      const warmSettings =
+        rawSettingsCache && now - rawSettingsCache.cachedAt < STORE_BOOTSTRAP_CACHE_TTL_MS
+          ? rawSettingsCache.row
+          : null;
+      const [prodRes, settingsRow] = await Promise.all([
+        q.range(from, to),
+        warmSettings ? Promise.resolve(warmSettings) : fetchStoreSettingsRow(supabaseAdmin, 'public'),
+      ]);
+      if (prodRes.error) throw prodRes.error;
+      if (!warmSettings) {
+        rawSettingsCache = { row: settingsRow as Record<string, unknown>, cachedAt: Date.now() };
+      }
+
+      const visibility = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
+      const hiddenProdSet = new Set(visibility.hiddenProducts);
+      const rows = (prodRes.data || []) as Array<Record<string, unknown>>;
+      const total = prodRes.count ?? rows.length;
+      const products = rows.map((row) => {
+        const norm = toStoreListProduct(row);
+        return { ...norm, hidden: hiddenProdSet.has(norm.id) };
+      });
+      const payloadJson = JSON.stringify({
+        supabaseConfigured: true,
+        version: storeVersion,
+        products,
+        pagination: {
+          page,
+          limit,
+          total,
+          hasMore: from + rows.length < total,
+        },
+      });
+      const etag = `W/"store-prods-${storeVersion}-${crypto.createHash('md5').update(cacheKey).digest('hex').slice(0, 10)}"`;
+      if (storeQueryCache.size >= 40) {
+        const oldestKey = storeQueryCache.keys().next().value;
+        if (oldestKey) storeQueryCache.delete(oldestKey);
+      }
+      storeQueryCache.set(cacheKey, {
+        expiresAt: now + STORE_BOOTSTRAP_CACHE_TTL_MS,
+        payloadJson,
+        etag,
+      });
+      sendCachedJsonWithEtag(
+        req,
+        res,
+        etag,
+        payloadJson,
+        forceFresh ? 'no-cache' : PUBLIC_CDN_CACHE_CONTROL
+      );
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.warn(`[Storefront Products] Query error: ${diag.friendlyMessage}`);
+      res.status(500).json({ error: 'Could not load products.' });
+    }
+  });
+
+  app.get('/api/store/products/:idOrSku', async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+    try {
+      const idOrSku = String(req.params.idOrSku || '').trim().slice(0, 100);
+      if (!idOrSku) {
+        res.status(400).json({ error: 'Product ID or SKU is required.' });
+        return;
+      }
+      const forceFresh = req.query.fresh === '1';
+      const cacheKey = `${storeVersion}|${idOrSku.toLowerCase()}`;
+      const now = Date.now();
+      const cached = !forceFresh ? storeProductDetailCache.get(cacheKey) : undefined;
+      if (cached && cached.expiresAt > now) {
+        sendCachedJsonWithEtag(req, res, cached.etag, cached.payloadJson, PUBLIC_CDN_CACHE_CONTROL);
+        return;
+      }
+
+      const warmSettings =
+        rawSettingsCache && now - rawSettingsCache.cachedAt < STORE_BOOTSTRAP_CACHE_TTL_MS
+          ? rawSettingsCache.row
+          : null;
+      const [byIdRes, settingsRow] = await Promise.all([
+        supabaseAdmin
+          .from('products')
+          .select(PRODUCT_DETAIL_COLUMNS)
+          .eq('id', idOrSku)
+          .limit(1),
+        warmSettings ? Promise.resolve(warmSettings) : fetchStoreSettingsRow(supabaseAdmin, 'public'),
+      ]);
+      if (byIdRes.error) throw byIdRes.error;
+      if (!warmSettings) {
+        rawSettingsCache = { row: settingsRow as Record<string, unknown>, cachedAt: Date.now() };
+      }
+
+      let row = (byIdRes.data && byIdRes.data[0]) as Record<string, unknown> | undefined;
+      if (!row) {
+        const bySkuRes = await supabaseAdmin
+          .from('products')
+          .select(PRODUCT_DETAIL_COLUMNS)
+          .ilike('sku', idOrSku)
+          .limit(1);
+        if (bySkuRes.error) throw bySkuRes.error;
+        row = (bySkuRes.data && bySkuRes.data[0]) as Record<string, unknown> | undefined;
+      }
+      if (!row) {
+        res.status(404).json({ error: 'Product not found.' });
+        return;
+      }
+
+      const visibility = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
+      const norm = normalizeServerProduct(row);
+      const product = { ...norm, hidden: visibility.hiddenProducts.includes(norm.id) };
+      const payloadJson = JSON.stringify({ supabaseConfigured: true, version: storeVersion, product });
+      const etag = `W/"store-prod-${storeVersion}-${norm.id}"`;
+      if (storeProductDetailCache.size >= 80) {
+        const oldestKey = storeProductDetailCache.keys().next().value;
+        if (oldestKey) storeProductDetailCache.delete(oldestKey);
+      }
+      storeProductDetailCache.set(cacheKey, {
+        expiresAt: now + STORE_BOOTSTRAP_CACHE_TTL_MS,
+        payloadJson,
+        etag,
+      });
+      sendCachedJsonWithEtag(
+        req,
+        res,
+        etag,
+        payloadJson,
+        forceFresh ? 'no-cache' : PUBLIC_CDN_CACHE_CONTROL
+      );
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.warn(`[Storefront Product Detail] Query error: ${diag.friendlyMessage}`);
+      res.status(500).json({ error: 'Could not load product.' });
     }
   });
 
@@ -2282,20 +2611,39 @@ export function createApiApp(): express.Express {
       }
 
       const now = Date.now();
-      const warmProducts =
+      const requestedProductIds: string[] = Array.from(
+        new Set<string>(
+          rawItems
+            .map((it: Record<string, unknown>) => String(it?.id || it?.productId || '').trim())
+            .filter(Boolean)
+        )
+      ).slice(0, MAX_PAGE_LIMIT);
+
+      const cachedProductsList =
         storeBootstrapCache && now - storeBootstrapCache.cachedAt < ORDER_LOOKUP_CACHE_TTL_MS
           ? storeBootstrapCache.data.products
           : adminBootstrapCache && now - adminBootstrapCache.cachedAt < ORDER_LOOKUP_CACHE_TTL_MS
             ? adminBootstrapCache.data.products
             : null;
+      const cachedProductIds = new Set((cachedProductsList || []).map((p) => p.id));
+      const allRequestedWarm =
+        Boolean(cachedProductsList) &&
+        requestedProductIds.length > 0 &&
+        requestedProductIds.every((id) => cachedProductIds.has(id));
       const warmSettings =
         rawSettingsCache && now - rawSettingsCache.cachedAt < ORDER_LOOKUP_CACHE_TTL_MS
           ? rawSettingsCache.row
           : null;
 
       const [productsRes, fetchedSettings, existingOrdersRes] = await Promise.all([
-        warmProducts ? Promise.resolve(null) : supabaseAdmin.from('products').select('*'),
-        warmSettings ? Promise.resolve(warmSettings) : fetchStoreSettingsRow(supabaseAdmin),
+        allRequestedWarm || requestedProductIds.length === 0
+          ? Promise.resolve(null)
+          : supabaseAdmin
+              .from('products')
+              .select(PRODUCT_ORDER_COLUMNS)
+              .in('id', requestedProductIds)
+              .limit(MAX_PAGE_LIMIT),
+        warmSettings ? Promise.resolve(warmSettings) : fetchStoreSettingsRow(supabaseAdmin, 'public'),
         supabaseAdmin
           .from('orders')
           .select('order_number')
@@ -2310,14 +2658,17 @@ export function createApiApp(): express.Express {
         rawSettingsCache = { row: settingsRow, cachedAt: Date.now() };
       }
 
-      const productList = warmProducts
-        ? warmProducts
-        : (productsRes?.data || []).map((row) => normalizeServerProduct(row as Record<string, unknown>));
-
       const productMap = new Map<string, ReturnType<typeof normalizeServerProduct>>();
-      productList.forEach((p) => {
-        productMap.set(p.id, p);
-      });
+      if (allRequestedWarm && cachedProductsList) {
+        cachedProductsList.forEach((p) => {
+          productMap.set(p.id, normalizeServerProduct(p as unknown as Record<string, unknown>));
+        });
+      } else {
+        (productsRes?.data || []).forEach((row) => {
+          const norm = normalizeServerProduct(row as Record<string, unknown>);
+          productMap.set(norm.id, norm);
+        });
+      }
 
       const validatedItems: Array<Record<string, unknown>> = [];
       let itemsSubtotal = 0;
@@ -2442,7 +2793,7 @@ export function createApiApp(): express.Express {
         };
 
         const [orderInsertRes, notifInsertRes] = await Promise.all([
-          supabaseAdmin.from('orders').insert([rowToInsert]).select().single(),
+          supabaseAdmin.from('orders').insert([rowToInsert]).select(ORDER_ADMIN_COLUMNS).single(),
           supabaseAdmin.from('admin_notifications').upsert([notifRow], { onConflict: 'id' }),
         ]);
 
@@ -3025,7 +3376,13 @@ export function createApiApp(): express.Express {
     try {
       const forceFresh = req.query.fresh === '1';
       const entry = await fetchAndBuildAdminBootstrap(forceFresh);
-      sendCachedJsonWithEtag(req, res, entry.etag, entry.payloadJson);
+      sendCachedJsonWithEtag(
+        req,
+        res,
+        entry.etag,
+        entry.payloadJson,
+        forceFresh ? 'no-cache' : PRIVATE_ADMIN_CACHE_CONTROL
+      );
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
       console.warn(`[Admin Bootstrap] Falling back to local store: ${diag.friendlyMessage}`);
@@ -3037,6 +3394,131 @@ export function createApiApp(): express.Express {
     }
   });
 
+  app.get('/api/admin/products', requireAdmin, async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+    try {
+      const { page, limit, from, to } = parsePaginationParams(
+        req.query as Record<string, unknown>,
+        24,
+        MAX_PAGE_LIMIT
+      );
+      const rawCat = String(req.query.category || '').trim().toLowerCase();
+      const category = rawCat === 'saree' || rawCat === 'blouse' ? rawCat : '';
+      const subcategory = String(req.query.subcategory || '').trim().slice(0, 80);
+      const search = String(req.query.search || '').trim().replace(/[,%()]/g, ' ').slice(0, 80);
+
+      let q = supabaseAdmin
+        .from('products')
+        .select(PRODUCT_LIST_COLUMNS, { count: 'exact' })
+        .order('created_at', { ascending: false });
+      if (category) q = q.eq('category', category);
+      if (subcategory) q = q.eq('subcategory', subcategory);
+      if (search) {
+        q = q.or(`title.ilike.%${search}%,sku.ilike.%${search}%,fabric.ilike.%${search}%,subcategory.ilike.%${search}%`);
+      }
+
+      const [prodRes, settingsRow] = await Promise.all([
+        q.range(from, to),
+        rawSettingsCache && Date.now() - rawSettingsCache.cachedAt < STORE_BOOTSTRAP_CACHE_TTL_MS
+          ? Promise.resolve(rawSettingsCache.row)
+          : fetchStoreSettingsRow(supabaseAdmin, 'admin'),
+      ]);
+      if (prodRes.error) throw prodRes.error;
+
+      const vis = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
+      const hiddenProdSet = new Set(vis.hiddenProducts);
+      const rows = (prodRes.data || []) as Array<Record<string, unknown>>;
+      const total = prodRes.count ?? rows.length;
+      const products = rows.map((row) => {
+        const norm = toStoreListProduct(row);
+        return { ...norm, hidden: hiddenProdSet.has(norm.id) };
+      });
+      res.setHeader('Cache-Control', PRIVATE_ADMIN_CACHE_CONTROL);
+      res.json({
+        ok: true,
+        adminVersion,
+        products,
+        pagination: { page, limit, total, hasMore: from + rows.length < total },
+      });
+    } catch (err) {
+      console.error('Admin products query failed:', err);
+      res.status(500).json({ error: 'Could not load products from Supabase.' });
+    }
+  });
+
+  app.get('/api/admin/products/:id', requireAdmin, async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+    try {
+      const productId = String(req.params.id || '').trim();
+      const { data, error } = await supabaseAdmin
+        .from('products')
+        .select(PRODUCT_DETAIL_COLUMNS)
+        .eq('id', productId)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) {
+        res.status(404).json({ error: 'Product not found.' });
+        return;
+      }
+      const settingsRow =
+        rawSettingsCache && Date.now() - rawSettingsCache.cachedAt < STORE_BOOTSTRAP_CACHE_TTL_MS
+          ? rawSettingsCache.row
+          : await fetchStoreSettingsRow(supabaseAdmin, 'admin');
+      const vis = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
+      const norm = normalizeServerProduct(data as Record<string, unknown>);
+      res.setHeader('Cache-Control', PRIVATE_ADMIN_CACHE_CONTROL);
+      res.json({
+        ok: true,
+        product: { ...norm, hidden: vis.hiddenProducts.includes(norm.id) },
+      });
+    } catch (err) {
+      console.error('Admin product detail failed:', err);
+      res.status(500).json({ error: 'Could not load product from Supabase.' });
+    }
+  });
+
+  app.get('/api/admin/orders', requireAdmin, async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+    try {
+      const { page, limit, from, to } = parsePaginationParams(
+        req.query as Record<string, unknown>,
+        24,
+        MAX_PAGE_LIMIT
+      );
+      const status = String(req.query.status || '').trim();
+      let q = supabaseAdmin
+        .from('orders')
+        .select(ORDER_ADMIN_COLUMNS, { count: 'exact' })
+        .order('created_at', { ascending: false });
+      if (status && status !== 'ALL') {
+        q = q.eq('order_status', status);
+      }
+      const { data, count, error } = await q.range(from, to);
+      if (error) throw error;
+      const rows = (data || []) as Array<Record<string, unknown>>;
+      const total = count ?? rows.length;
+      res.setHeader('Cache-Control', 'private, max-age=15');
+      res.json({
+        ok: true,
+        adminVersion,
+        orders: rows.map(mapOrderRowToClient),
+        pagination: { page, limit, total, hasMore: from + rows.length < total },
+      });
+    } catch (err) {
+      console.error('Admin orders query failed:', err);
+      res.status(500).json({ error: 'Could not load orders from Supabase.' });
+    }
+  });
+
   // Products CRUD
   app.post('/api/admin/products', requireAdmin, async (req, res) => {
     if (!supabaseAdmin) {
@@ -3044,7 +3526,43 @@ export function createApiApp(): express.Express {
       return;
     }
     try {
-      const normalized = normalizeServerProduct((req.body || {}) as Record<string, unknown>);
+      const body = (req.body || {}) as Record<string, unknown>;
+      const rawCat = String(body.category || '').toLowerCase();
+      const catType: 'saree' | 'blouse' = rawCat === 'saree' ? 'saree' : 'blouse';
+      const typeCode = catType === 'saree' ? 'SAR' : 'BLS';
+      const catCode = extractServerSkuLetters(body.subcategory, typeCode);
+      const titleCode = extractServerSkuLetters(body.title, 'PRD');
+      const skuPrefix = `NC-${typeCode}-${catCode}-${titleCode}`;
+
+      const requestedSku = String(body.sku || '').trim().toUpperCase();
+      if (requestedSku) {
+        const { data: conflictRows, error: conflictErr } = await supabaseAdmin
+          .from('products')
+          .select('id, sku')
+          .ilike('sku', requestedSku)
+          .limit(1);
+        if (conflictErr) throw conflictErr;
+        if (conflictRows && conflictRows.length > 0) {
+          res.status(409).json({
+            error: `SKU "${requestedSku}" already exists. Every product must have a unique SKU code.`,
+          });
+          return;
+        }
+      }
+
+      const { data: existingSkuRows, error: skuListErr } = await supabaseAdmin
+        .from('products')
+        .select('sku')
+        .ilike('sku', `${skuPrefix}-%`)
+        .limit(200);
+      if (skuListErr) throw skuListErr;
+      const usedSkus = new Set<string>(
+        (existingSkuRows || [])
+          .map((r) => String((r as Record<string, unknown>).sku || '').trim().toUpperCase())
+          .filter(Boolean)
+      );
+
+      const normalized = normalizeServerProduct(body, usedSkus);
       const [, productInsertRes] = await Promise.all([
         supabaseAdmin.from('categories').upsert(
           {
@@ -3054,7 +3572,7 @@ export function createApiApp(): express.Express {
           },
           { onConflict: 'type,name', ignoreDuplicates: true }
         ),
-        supabaseAdmin.from('products').insert([normalized]).select().single(),
+        supabaseAdmin.from('products').insert([normalized]).select(PRODUCT_DETAIL_COLUMNS).single(),
       ]);
       if (productInsertRes.error) throw productInsertRes.error;
       const savedProduct = normalizeServerProduct(productInsertRes.data as Record<string, unknown>);
@@ -3100,8 +3618,9 @@ export function createApiApp(): express.Express {
       } else {
         const { data: existing, error: fetchErr } = await supabaseAdmin
           .from('products')
-          .select('*')
+          .select(PRODUCT_DETAIL_COLUMNS)
           .eq('id', productId)
+          .limit(1)
           .maybeSingle();
         if (fetchErr) throw fetchErr;
         if (!existing) {
@@ -3114,27 +3633,47 @@ export function createApiApp(): express.Express {
 
       const merged = normalizeServerProduct(baseRecord);
 
+      if (typeof body.sku === 'string' && merged.sku) {
+        const { data: conflictRows, error: conflictErr } = await supabaseAdmin
+          .from('products')
+          .select('id, sku')
+          .ilike('sku', merged.sku)
+          .neq('id', productId)
+          .limit(1);
+        if (conflictErr) throw conflictErr;
+        if (conflictRows && conflictRows.length > 0) {
+          res.status(409).json({
+            error: `SKU "${merged.sku}" is already assigned to another product. Every product must have a unique SKU code.`,
+          });
+          return;
+        }
+      }
+
+      const updateFields: Record<string, unknown> = {
+        sku: merged.sku,
+        category: merged.category,
+        subcategory: merged.subcategory,
+        title: merged.title,
+        fabric: merged.fabric,
+        price: merged.price,
+        discount_price: merged.discount_price,
+        discount_percent: merged.discount_percent,
+        stock_quantity: merged.stock_quantity,
+        sizes: merged.sizes,
+        size_stock: merged.size_stock,
+        size_prices: merged.size_prices,
+        image_url: merged.image_url,
+        out_of_stock: merged.out_of_stock,
+      };
+      if (body.description !== undefined) {
+        updateFields.description = merged.description;
+      }
+
       const { data, error } = await supabaseAdmin
         .from('products')
-        .update({
-          sku: merged.sku,
-          category: merged.category,
-          subcategory: merged.subcategory,
-          title: merged.title,
-          fabric: merged.fabric,
-          description: merged.description,
-          price: merged.price,
-          discount_price: merged.discount_price,
-          discount_percent: merged.discount_percent,
-          stock_quantity: merged.stock_quantity,
-          sizes: merged.sizes,
-          size_stock: merged.size_stock,
-          size_prices: merged.size_prices,
-          image_url: merged.image_url,
-          out_of_stock: merged.out_of_stock,
-        })
+        .update(updateFields)
         .eq('id', productId)
-        .select()
+        .select(PRODUCT_DETAIL_COLUMNS)
         .maybeSingle();
       if (error) throw error;
       if (!data) {
@@ -3616,7 +4155,7 @@ export function createApiApp(): express.Express {
             .from('orders')
             .update(candidate)
             .eq('id', orderId)
-            .select()
+            .select(ORDER_ADMIN_COLUMNS)
             .maybeSingle();
 
           if (!error) {
@@ -3772,7 +4311,7 @@ export function createApiApp(): express.Express {
       const { data, error } = await supabaseAdmin
         .from('couriers')
         .upsert(row, { onConflict: 'id' })
-        .select()
+        .select(COURIER_COLUMNS)
         .single();
       if (error) throw error;
       notifyAdminDataChanged('orders-updated');
@@ -4094,7 +4633,15 @@ export function createApiApp(): express.Express {
 
       // 2. Products
       if (Array.isArray(body.products) && body.products.length > 0) {
-        const prodRows = body.products.map((p: Record<string, unknown>) => normalizeServerProduct(p));
+        const usedSkus = new Set<string>();
+        const prodRows = body.products.map((p: Record<string, unknown>) => {
+          const item = normalizeServerProduct(p, usedSkus);
+          if (usedSkus.has(item.sku)) {
+            item.sku = generateUniqueServerSku(item.category, item.subcategory, item.title, usedSkus);
+          }
+          usedSkus.add(item.sku);
+          return item;
+        });
         const { error } = await supabaseAdmin.from('products').upsert(prodRows, { onConflict: 'id' });
         if (error) throw error;
         importedProducts = prodRows.length;

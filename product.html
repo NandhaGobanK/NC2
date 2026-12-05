@@ -512,7 +512,11 @@
           SOCIAL_LINKS: 'ananta_couture_social_links_v1',
           SB_URL: 'ananta_couture_sb_url_v1',
           SB_KEY: 'ananta_couture_sb_key_v1',
+          STORE_CACHE_TS: 'ananta_couture_store_cache_ts_v1',
         };
+        const STORE_CACHE_TTL_MS = 5 * 60 * 1000;
+        const SB_PRODUCT_DETAIL_COLUMNS =
+          'id, sku, category, subcategory, title, fabric, description, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, out_of_stock, updated_at';
 
         const SYNC_CHANNEL_NAME = 'ananta_couture_sync';
         const DEFAULT_WHATSAPP_NUMBER = '919876543210';
@@ -747,8 +751,7 @@
           lastKnownStoreVersion: null,
           lastBootstrapSignature: '',
           loadProductsInFlight: null,
-          storeEventSource: null,
-          storeVersionTimer: null,
+          fetchedDetailKeys: new Set(),
         };
 
         const els = {
@@ -2328,6 +2331,78 @@
           renderCatalogAndBag();
         }
 
+        function readStoreCacheTimestamp() {
+          try {
+            return Number(localStorage.getItem(STORAGE_KEYS.STORE_CACHE_TS)) || 0;
+          } catch (_) {
+            return 0;
+          }
+        }
+
+        function writeStoreCacheTimestamp(ts) {
+          try {
+            if (ts > 0) {
+              localStorage.setItem(STORAGE_KEYS.STORE_CACHE_TS, String(ts));
+            } else {
+              localStorage.removeItem(STORAGE_KEYS.STORE_CACHE_TS);
+            }
+          } catch (_) {}
+        }
+
+        async function fetchActiveProductDetailIfNeeded(forceFresh = false) {
+          const targetKey = state.productId || state.productSku;
+          if (!targetKey || !state.isSupabaseActive) return;
+          const existing = findActiveProduct();
+          if (!forceFresh && existing && existing.description && existing.description.trim()) return;
+          const dedupeKey = `${targetKey.toLowerCase()}`;
+          if (!forceFresh && state.fetchedDetailKeys.has(dedupeKey)) return;
+          state.fetchedDetailKeys.add(dedupeKey);
+
+          try {
+            const resp = await fetch(
+              `/api/store/products/${encodeURIComponent(targetKey)}${forceFresh ? '?fresh=1' : ''}`,
+              forceFresh ? { cache: 'no-store' } : undefined
+            );
+            if (resp.ok) {
+              const data = await resp.json();
+              if (data && data.product) {
+                const norm = normalizeProduct(data.product);
+                const idx = (state.products || []).findIndex((p) => p && p.id === norm.id);
+                if (idx >= 0) {
+                  state.products[idx] = norm;
+                } else {
+                  state.products.unshift(norm);
+                }
+                saveLocalProducts(state.products);
+                renderCatalogAndBag();
+                return;
+              }
+            }
+          } catch (_) {}
+
+          if (state.supabaseClient) {
+            try {
+              const col = state.productId ? 'id' : 'sku';
+              const { data, error } = await state.supabaseClient
+                .from('products')
+                .select(SB_PRODUCT_DETAIL_COLUMNS)
+                .eq(col, targetKey)
+                .limit(1)
+                .maybeSingle();
+              if (!error && data) {
+                const norm = normalizeProduct(data);
+                const idx = (state.products || []).findIndex((p) => p && p.id === norm.id);
+                if (idx >= 0) {
+                  state.products[idx] = norm;
+                } else {
+                  state.products.unshift(norm);
+                }
+                renderCatalogAndBag();
+              }
+            } catch (_) {}
+          }
+        }
+
         async function loadProducts(forceFresh = false) {
           if (state.loadProductsInFlight && !forceFresh) return state.loadProductsInFlight;
 
@@ -2337,9 +2412,22 @@
               hydrateImmediateFromLocal();
             }
 
+            if (!forceFresh) {
+              const cachedTs = readStoreCacheTimestamp();
+              let hasProductsInStorage = false;
+              try {
+                hasProductsInStorage = Boolean(localStorage.getItem(STORAGE_KEYS.PRODUCTS));
+              } catch (_) {}
+              if (cachedTs > 0 && Date.now() - cachedTs < STORE_CACHE_TTL_MS && hasProductsInStorage) {
+                state.isSupabaseActive = true;
+                await fetchActiveProductDetailIfNeeded(false);
+                return;
+              }
+            }
+
             try {
               const bootUrl = forceFresh ? '/api/store/bootstrap?fresh=1' : '/api/store/bootstrap';
-              const resp = await fetch(bootUrl, { cache: 'no-cache' });
+              const resp = await fetch(bootUrl, forceFresh ? { cache: 'no-store' } : undefined);
               if (resp.ok) {
                 const boot = await resp.json();
                 if (boot && boot.supabaseConfigured) {
@@ -2363,6 +2451,8 @@
                     (boot.settings && boot.settings.socialLinks) || state.socialLinks,
                     nextWhatsapp
                   );
+
+                  writeStoreCacheTimestamp(Date.now());
 
                   const sig = JSON.stringify({
                     products: nextProducts,
@@ -2391,6 +2481,7 @@
                     renderFooterSocialLinks();
                     renderCatalogAndBag();
                   }
+                  await fetchActiveProductDetailIfNeeded(forceFresh);
                   return;
                 }
               }
@@ -2404,12 +2495,16 @@
               try {
                 const { data, error } = await state.supabaseClient
                   .from('products')
-                  .select('*')
-                  .order('id', { ascending: true });
+                  .select(SB_PRODUCT_DETAIL_COLUMNS)
+                  .order('created_at', { ascending: false })
+                  .range(0, 23);
                 if (error) throw error;
                 if (Array.isArray(data)) {
                   state.products = data.map(normalizeProduct);
+                  saveLocalProducts(state.products);
+                  writeStoreCacheTimestamp(Date.now());
                   renderCatalogAndBag();
+                  await fetchActiveProductDetailIfNeeded(forceFresh);
                   return;
                 }
               } catch (err) {
@@ -2512,22 +2607,26 @@
           if (syncChannel) {
             syncChannel.addEventListener('message', (event) => {
               if (event && event.data && event.data.type === 'CATALOG_UPDATED') {
+                writeStoreCacheTimestamp(0);
+                state.fetchedDetailKeys.clear();
                 renderNoticeBoard();
-                loadProducts();
+                loadProducts(true);
               }
             });
           }
 
           window.addEventListener('focus', () => {
             state.bag = loadBagFromStorage();
+            reconcileBagWithProducts();
+            renderBagUI();
             renderNoticeBoard();
-            loadProducts();
           });
           document.addEventListener('visibilitychange', () => {
             if (!document.hidden) {
               state.bag = loadBagFromStorage();
+              reconcileBagWithProducts();
+              renderBagUI();
               renderNoticeBoard();
-              loadProducts();
             }
           });
 
@@ -2583,69 +2682,8 @@
         }
 
         function connectStoreLiveSync() {
-          if (typeof EventSource !== 'undefined' && !state.storeEventSource) {
-            try {
-              const es = new EventSource('/api/store/events');
-              state.storeEventSource = es;
-              es.onmessage = (event) => {
-                if (!event || !event.data) return;
-                try {
-                  const payload = JSON.parse(event.data);
-                  if (!payload || typeof payload !== 'object') return;
-                  if (payload.type === 'connected') {
-                    if (
-                      state.lastKnownStoreVersion !== null &&
-                      payload.storeVersion !== undefined &&
-                      payload.storeVersion !== state.lastKnownStoreVersion
-                    ) {
-                      loadProducts(true);
-                    }
-                    if (payload.storeVersion !== undefined) {
-                      state.lastKnownStoreVersion = payload.storeVersion;
-                    }
-                    return;
-                  }
-                  if (payload.storeVersion !== undefined) {
-                    if (
-                      state.lastKnownStoreVersion !== null &&
-                      payload.storeVersion <= state.lastKnownStoreVersion
-                    ) {
-                      return;
-                    }
-                    state.lastKnownStoreVersion = payload.storeVersion;
-                  }
-                  if (payload.type === 'product-updated' && payload.product) {
-                    applyStoreDeltaProduct('upsert', payload.product);
-                    return;
-                  }
-                  if (payload.type === 'product-deleted' && payload.productId) {
-                    applyStoreDeltaProduct('delete', payload.productId);
-                    return;
-                  }
-                  loadProducts(true);
-                } catch (_) {}
-              };
-            } catch (_) {}
-          }
-
-          if (!state.storeVersionTimer) {
-            state.storeVersionTimer = setInterval(async () => {
-              if (document.hidden || !state.isSupabaseActive) return;
-              try {
-                const resp = await fetch('/api/store/version?probe=1', { cache: 'no-store' });
-                if (resp.ok) {
-                  const info = await resp.json();
-                  if (
-                    info &&
-                    (info.version !== state.lastKnownStoreVersion ||
-                      Boolean(info.supabaseConfigured) !== Boolean(state.isSupabaseActive))
-                  ) {
-                    loadProducts(true);
-                  }
-                }
-              } catch (_) {}
-            }, 4000);
-          }
+          // Product detail relies on 5-min client TTL + CDN caching + on-demand single product lookup
+          // + BroadcastChannel same-browser sync to avoid continuous polling egress.
         }
 
         function init() {
