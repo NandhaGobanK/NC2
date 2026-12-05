@@ -4699,6 +4699,7 @@
           ordersPagination: { page: 1, limit: ADMIN_PAGE_LIMIT, total: 0, hasMore: false },
           loadingMoreAdminProducts: false,
           loadingMoreAdminOrders: false,
+          createProductInFlight: false,
           lastAdminProbeClientAt: 0,
         };
 
@@ -5288,8 +5289,15 @@
 
         function deduplicateProductSkus(products) {
           const list = Array.isArray(products) ? products : [];
+          const seenIds = new Set();
+          const uniqueById = [];
+          list.forEach((p) => {
+            if (!p || !p.id || seenIds.has(p.id)) return;
+            seenIds.add(p.id);
+            uniqueById.push(p);
+          });
           const used = new Set();
-          return list.map((p) => {
+          return uniqueById.map((p) => {
             const cleanSku = String(p.sku || '').trim().toUpperCase();
             if (cleanSku && !used.has(cleanSku)) {
               used.add(cleanSku);
@@ -10794,97 +10802,125 @@
           );
         }
 
+        function upsertProductInState(rawProduct) {
+          const norm = normalizeProduct(rawProduct);
+          const list = Array.isArray(state.products) ? state.products : [];
+          const existingIdx = list.findIndex((p) => p && p.id === norm.id);
+          if (existingIdx !== -1) {
+            const prev = list[existingIdx];
+            const merged =
+              !norm._descriptionLoaded && prev && prev._descriptionLoaded
+                ? { ...norm, description: prev.description, _descriptionLoaded: true }
+                : norm;
+            list[existingIdx] = merged;
+            state.products = deduplicateProductSkus(list);
+            return { product: merged, inserted: false };
+          }
+          state.products = deduplicateProductSkus([norm, ...list]);
+          if (state.productsPagination && Number.isFinite(Number(state.productsPagination.total))) {
+            state.productsPagination.total = Math.max(
+              state.products.length,
+              Number(state.productsPagination.total) + 1
+            );
+          }
+          return { product: norm, inserted: true };
+        }
+
         async function createProduct(newProductInput) {
-          const rawInput = { ...(newProductInput || {}) };
-          const rawSku = String(rawInput.sku || '').trim().toUpperCase();
-          if (rawSku) {
-            const conflict = findDuplicateSkuProduct(rawSku, null);
-            if (conflict) {
-              showToast(`SKU "${rawSku}" is already used by "${conflict.title}". Every product must have a unique SKU.`);
-              return false;
-            }
-          } else {
-            const cat = normalizeCategory(rawInput.category, rawInput.title);
-            const sub = String(rawInput.subcategory || '').trim() || inferSubcategory(cat, rawInput.title, rawInput.fabric);
-            rawInput.sku = generateUniqueAutoSku({
-              category: cat,
-              subcategory: sub,
-              title: rawInput.title,
-            });
-          }
-
-          const item = normalizeProduct(rawInput);
-          if (!state.categories[item.category].includes(item.subcategory)) {
-            state.categories[item.category].push(item.subcategory);
-            saveLocalCategories(state.categories);
-          }
-
-          if (state.isServerSupabase) {
-            try {
-              const resp = await adminApiRequest('/api/admin/products', {
-                method: 'POST',
-                body: item,
+          if (state.createProductInFlight) return false;
+          state.createProductInFlight = true;
+          try {
+            const rawInput = { ...(newProductInput || {}) };
+            const rawSku = String(rawInput.sku || '').trim().toUpperCase();
+            if (rawSku) {
+              const conflict = findDuplicateSkuProduct(rawSku, null);
+              if (conflict) {
+                showToast(`SKU "${rawSku}" is already used by "${conflict.title}". Every product must have a unique SKU.`);
+                return false;
+              }
+            } else {
+              const cat = normalizeCategory(rawInput.category, rawInput.title);
+              const sub = String(rawInput.subcategory || '').trim() || inferSubcategory(cat, rawInput.title, rawInput.fabric);
+              rawInput.sku = generateUniqueAutoSku({
+                category: cat,
+                subcategory: sub,
+                title: rawInput.title,
               });
-              if (resp && resp.product) {
-                const inserted = normalizeProduct(resp.product);
-                state.products.unshift(inserted);
-                saveLocalProducts(state.products);
-                notifyCustomerStorefront();
-                renderAdminUI();
-                syncCategoryFormUI();
-                showToast(`Added "${inserted.title}" (${inserted.sku}) under ${inserted.subcategory}`);
-                return true;
-              }
-            } catch (err) {
-              showToast(err.message || 'Could not create product in Supabase');
-              return false;
             }
-          } else if (state.isSupabaseActive && state.supabaseClient) {
-            try {
-              const payload = {
-                sku: item.sku,
-                category: item.category,
-                subcategory: item.subcategory,
-                title: item.title,
-                fabric: item.fabric,
-                description: item.description,
-                price: item.price,
-                discount_price: item.discount_price,
-                discount_percent: item.discount_percent,
-                stock_quantity: item.stock_quantity,
-                size_stock: item.size_stock,
-                size_prices: item.size_prices,
-                sizes: item.sizes,
-                image_url: item.image_url,
-              };
-              const { data, error } = await state.supabaseClient
-                .from('products')
-                .insert([payload])
-                .select(SB_PRODUCT_DETAIL_COLUMNS)
-                .single();
-              if (error) throw error;
-              if (data) {
-                const inserted = normalizeProduct(data);
-                state.products.unshift(inserted);
-                saveLocalProducts(state.products);
-                notifyCustomerStorefront();
-                renderAdminUI();
-                syncCategoryFormUI();
-                showToast(`Added "${inserted.title}" (${inserted.sku}) under ${inserted.subcategory}`);
-                return true;
-              }
-            } catch (err) {
-              console.warn('Supabase insert failed, saving locally:', err);
-            }
-          }
 
-          state.products.unshift(item);
-          saveLocalProducts(state.products);
-          notifyCustomerStorefront();
-          renderAdminUI();
-          syncCategoryFormUI();
-          showToast(`Added "${item.title}" (${item.sku}) under ${item.subcategory} — live on storefront`);
-          return true;
+            const item = normalizeProduct({ ...rawInput, _descriptionLoaded: true });
+            if (!state.categories[item.category].includes(item.subcategory)) {
+              state.categories[item.category].push(item.subcategory);
+              saveLocalCategories(state.categories);
+            }
+
+            if (state.isServerSupabase) {
+              try {
+                const resp = await adminApiRequest('/api/admin/products', {
+                  method: 'POST',
+                  body: item,
+                });
+                if (resp && resp.product) {
+                  const { product: inserted } = upsertProductInState({ ...resp.product, _descriptionLoaded: true });
+                  saveLocalProducts(state.products);
+                  notifyCustomerStorefront();
+                  renderAdminUI();
+                  syncCategoryFormUI();
+                  showToast(`Added "${inserted.title}" (${inserted.sku}) under ${inserted.subcategory}`);
+                  return true;
+                }
+              } catch (err) {
+                showToast(err.message || 'Could not create product in Supabase');
+                return false;
+              }
+            } else if (state.isSupabaseActive && state.supabaseClient) {
+              try {
+                const payload = {
+                  sku: item.sku,
+                  category: item.category,
+                  subcategory: item.subcategory,
+                  title: item.title,
+                  fabric: item.fabric,
+                  description: item.description,
+                  price: item.price,
+                  discount_price: item.discount_price,
+                  discount_percent: item.discount_percent,
+                  stock_quantity: item.stock_quantity,
+                  size_stock: item.size_stock,
+                  size_prices: item.size_prices,
+                  sizes: item.sizes,
+                  image_url: item.image_url,
+                };
+                const { data, error } = await state.supabaseClient
+                  .from('products')
+                  .insert([payload])
+                  .select(SB_PRODUCT_DETAIL_COLUMNS)
+                  .single();
+                if (error) throw error;
+                if (data) {
+                  const { product: inserted } = upsertProductInState({ ...data, _descriptionLoaded: true });
+                  saveLocalProducts(state.products);
+                  notifyCustomerStorefront();
+                  renderAdminUI();
+                  syncCategoryFormUI();
+                  showToast(`Added "${inserted.title}" (${inserted.sku}) under ${inserted.subcategory}`);
+                  return true;
+                }
+              } catch (err) {
+                console.warn('Supabase insert failed, saving locally:', err);
+              }
+            }
+
+            upsertProductInState(item);
+            saveLocalProducts(state.products);
+            notifyCustomerStorefront();
+            renderAdminUI();
+            syncCategoryFormUI();
+            showToast(`Added "${item.title}" (${item.sku}) under ${item.subcategory} — live on storefront`);
+            return true;
+          } finally {
+            state.createProductInFlight = false;
+          }
         }
 
         async function deleteProduct(productId) {
@@ -13991,21 +14027,28 @@
                 });
               }
 
-              const created = await createProduct({
-                sku,
-                category,
-                subcategory,
-                title,
-                fabric,
-                description,
-                price: Number.isFinite(price) ? price : 0,
-                discount_price: discountPrice,
-                discount_percent: discountPercent,
-                sizes,
-                size_stock,
-                size_prices,
-                image_url: imageUrl,
-              });
+              const submitBtn = els.catAddProductForm.querySelector('button[type="submit"]');
+              if (submitBtn) submitBtn.disabled = true;
+              let created = false;
+              try {
+                created = await createProduct({
+                  sku,
+                  category,
+                  subcategory,
+                  title,
+                  fabric,
+                  description,
+                  price: Number.isFinite(price) ? price : 0,
+                  discount_price: discountPrice,
+                  discount_percent: discountPercent,
+                  sizes,
+                  size_stock,
+                  size_prices,
+                  image_url: imageUrl,
+                });
+              } finally {
+                if (submitBtn) submitBtn.disabled = false;
+              }
               if (!created) return;
 
               els.catAddProductForm.reset();
@@ -14147,21 +14190,28 @@
               });
             }
 
-            const created = await createProduct({
-              sku,
-              category,
-              subcategory,
-              title,
-              fabric,
-              description,
-              price: Number.isFinite(price) ? price : 0,
-              discount_price: discountPrice,
-              discount_percent: discountPercent,
-              sizes,
-              size_stock,
-              size_prices,
-              image_url: imageUrl,
-            });
+            const submitBtn = els.addProductForm.querySelector('button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = true;
+            let created = false;
+            try {
+              created = await createProduct({
+                sku,
+                category,
+                subcategory,
+                title,
+                fabric,
+                description,
+                price: Number.isFinite(price) ? price : 0,
+                discount_price: discountPrice,
+                discount_percent: discountPercent,
+                sizes,
+                size_stock,
+                size_prices,
+                image_url: imageUrl,
+              });
+            } finally {
+              if (submitBtn) submitBtn.disabled = false;
+            }
             if (!created) return;
 
             els.addProductForm.reset();
@@ -14764,13 +14814,7 @@
 
         function applyAdminDeltaProduct(action, productOrId) {
           if (action === 'upsert' && productOrId && productOrId.id) {
-            const norm = normalizeProduct(productOrId);
-            const idx = (state.products || []).findIndex((p) => p && p.id === norm.id);
-            if (idx === -1) {
-              state.products.unshift(norm);
-            } else {
-              state.products[idx] = norm;
-            }
+            const { product: norm } = upsertProductInState(productOrId);
             reconcileCategoriesWithProducts();
             saveLocalProducts(state.products);
             checkProductStockTransitions([norm]);
