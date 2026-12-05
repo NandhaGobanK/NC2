@@ -1635,15 +1635,15 @@ export function createApiApp(): express.Express {
 
   let storeVersion = 1;
   let adminVersion = 1;
-  const STORE_BOOTSTRAP_CACHE_TTL_MS = 15 * 60 * 1000;
+  const STORE_BOOTSTRAP_CACHE_TTL_MS = 60 * 1000;
   const ADMIN_BOOTSTRAP_CACHE_TTL_MS = 60 * 1000;
   const ORDER_LOOKUP_CACHE_TTL_MS = 5 * 60 * 1000;
   const STORE_PROBE_COOLDOWN_MS = 60 * 1000;
   const ADMIN_PROBE_COOLDOWN_MS = 30 * 1000;
   const PUBLIC_CDN_CACHE_CONTROL =
-    'public, max-age=60, s-maxage=1800, stale-while-revalidate=86400, stale-if-error=86400';
+    'public, max-age=30, s-maxage=60, stale-while-revalidate=300, stale-if-error=86400';
   const PUBLIC_EDGE_ONLY_CACHE_CONTROL =
-    'public, s-maxage=1800, stale-while-revalidate=86400, stale-if-error=86400';
+    'public, s-maxage=60, stale-while-revalidate=300, stale-if-error=86400';
   const PRIVATE_ADMIN_CACHE_CONTROL = 'private, max-age=30';
 
   type StoreListProduct = ReturnType<typeof toStoreListProduct> & { hidden?: boolean };
