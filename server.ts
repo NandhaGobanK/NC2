@@ -1639,12 +1639,12 @@ export function createApiApp(): express.Express {
   const ADMIN_BOOTSTRAP_CACHE_TTL_MS = 60 * 1000;
   const ORDER_LOOKUP_CACHE_TTL_MS = 5 * 60 * 1000;
   const STORE_PROBE_COOLDOWN_MS = 60 * 1000;
-  const ADMIN_PROBE_COOLDOWN_MS = 30 * 1000;
+  const ADMIN_PROBE_COOLDOWN_MS = 5 * 1000;
   const PUBLIC_CDN_CACHE_CONTROL =
     'public, max-age=30, s-maxage=60, stale-while-revalidate=300, stale-if-error=86400';
   const PUBLIC_EDGE_ONLY_CACHE_CONTROL =
     'public, s-maxage=60, stale-while-revalidate=300, stale-if-error=86400';
-  const PRIVATE_ADMIN_CACHE_CONTROL = 'private, max-age=30';
+  const PRIVATE_ADMIN_CACHE_CONTROL = 'private, no-cache';
 
   type StoreListProduct = ReturnType<typeof toStoreListProduct> & { hidden?: boolean };
 
@@ -1681,6 +1681,7 @@ export function createApiApp(): express.Express {
   }
 
   interface AdminBootstrapData extends Omit<StoreBootstrapData, 'settings' | 'pagination'> {
+    dbToken?: string | null;
     pagination: {
       products: PaginationMeta;
       orders: PaginationMeta;
@@ -1801,8 +1802,18 @@ export function createApiApp(): express.Express {
     lastGoodStoreBootstrapCache = storeBootstrapCache;
   }
 
+  function formatAdminDbToken(fp: AdminDbFp | null): string | null {
+    if (!fp) return null;
+    return `${fp.oCount}:${fp.oMs}:${fp.pCount}:${fp.pMs}:${fp.sMs}`;
+  }
+
   function rebuildAdminCacheFromData(data: AdminBootstrapData): void {
-    const nextData: AdminBootstrapData = { ...data, version: adminVersion };
+    const resolvedDbToken = formatAdminDbToken(lastAdminDbFp) ?? data.dbToken ?? null;
+    const nextData: AdminBootstrapData = {
+      ...data,
+      version: adminVersion,
+      dbToken: resolvedDbToken,
+    };
     const payloadJson = JSON.stringify(nextData);
     const now = Date.now();
     adminBootstrapCache = {
@@ -1810,7 +1821,7 @@ export function createApiApp(): express.Express {
       expiresAt: now + ADMIN_BOOTSTRAP_CACHE_TTL_MS,
       cachedAt: now,
       payloadJson,
-      etag: `W/"admin-${adminVersion}"`,
+      etag: `W/"admin-${adminVersion}-${resolvedDbToken || '0'}"`,
       data: nextData,
     };
   }
@@ -1954,6 +1965,145 @@ export function createApiApp(): express.Express {
             adminVersion,
             productId: String(productOrId),
           };
+    broadcastSse(storeSseClients, ssePayload);
+    broadcastSse(adminSseClients, ssePayload);
+  }
+
+  async function getCachedAdminSettingsRow(
+    maxAgeMs = STORE_BOOTSTRAP_CACHE_TTL_MS
+  ): Promise<Record<string, unknown>> {
+    if (!supabaseAdmin) throw new Error('Supabase not configured');
+    if (
+      rawSettingsCache &&
+      Date.now() - rawSettingsCache.cachedAt < maxAgeMs &&
+      rawSettingsCache.row.delivery_state_prices !== undefined
+    ) {
+      return rawSettingsCache.row;
+    }
+    const row = (await fetchStoreSettingsRow(supabaseAdmin, 'admin')) as Record<string, unknown>;
+    rawSettingsCache = { row, cachedAt: Date.now() };
+    return row;
+  }
+
+  async function persistVisibilityUpdate(
+    currentSettings: Record<string, unknown>,
+    nextVis: StoreVisibilityState
+  ): Promise<void> {
+    if (!supabaseAdmin) return;
+    writeVisibilityFallbackFile(nextVis);
+    const existingMap =
+      currentSettings.delivery_state_prices && typeof currentSettings.delivery_state_prices === 'object'
+        ? (currentSettings.delivery_state_prices as Record<string, unknown>)
+        : {};
+    const nextMap = { ...existingMap, __visibility: nextVis };
+    rawSettingsCache = {
+      row: { ...currentSettings, delivery_state_prices: nextMap },
+      cachedAt: Date.now(),
+    };
+    const { error } = await supabaseAdmin
+      .from('store_settings')
+      .update({ delivery_state_prices: nextMap })
+      .eq('id', 'default');
+    if (error) throw error;
+  }
+
+  function applyCategoryWriteThrough(
+    action: 'upsert' | 'rename' | 'delete' | 'visibility',
+    payload: {
+      type?: 'saree' | 'blouse';
+      name?: string;
+      imageUrl?: string;
+      oldName?: string;
+      newName?: string;
+      fallbackName?: string;
+      hiddenCategories?: string[];
+    }
+  ): void {
+    storeVersion += 1;
+    adminVersion += 1;
+    storeQueryCache.clear();
+    storeProductDetailCache.clear();
+
+    const patchData = <T extends StoreBootstrapData>(data: T): T => {
+      const catType = payload.type === 'saree' ? 'saree' : 'blouse';
+      const nextCategories = {
+        saree: data.categories.saree.slice(),
+        blouse: data.categories.blouse.slice(),
+      };
+      const nextCategoryImages = { ...data.categoryImages };
+      let nextHiddenCategories = Array.isArray(payload.hiddenCategories)
+        ? payload.hiddenCategories.slice()
+        : data.hiddenCategories.slice();
+      let nextProducts = data.products;
+
+      if (action === 'upsert' && payload.name) {
+        const list = nextCategories[catType];
+        if (!list.some((c) => c.toLowerCase() === payload.name!.toLowerCase())) {
+          list.push(payload.name);
+        }
+        const key = `${catType}::${payload.name}`;
+        if (payload.imageUrl) {
+          nextCategoryImages[key] = payload.imageUrl;
+        } else if (payload.imageUrl === '') {
+          delete nextCategoryImages[key];
+        }
+      } else if (action === 'rename' && payload.oldName && payload.newName) {
+        nextCategories[catType] = nextCategories[catType].map((c) =>
+          c === payload.oldName ? payload.newName! : c
+        );
+        const oldKey = `${catType}::${payload.oldName}`;
+        const newKey = `${catType}::${payload.newName}`;
+        if (nextCategoryImages[oldKey]) {
+          nextCategoryImages[newKey] = nextCategoryImages[oldKey];
+          delete nextCategoryImages[oldKey];
+        }
+        if (!Array.isArray(payload.hiddenCategories)) {
+          nextHiddenCategories = nextHiddenCategories.map((k) => (k === oldKey ? newKey : k));
+        }
+        nextProducts = data.products.map((p) =>
+          p.category === catType && p.subcategory === payload.oldName
+            ? { ...p, subcategory: payload.newName! }
+            : p
+        );
+      } else if (action === 'delete' && payload.name) {
+        nextCategories[catType] = nextCategories[catType].filter((c) => c !== payload.name);
+        const catKey = `${catType}::${payload.name}`;
+        delete nextCategoryImages[catKey];
+        if (!Array.isArray(payload.hiddenCategories)) {
+          nextHiddenCategories = nextHiddenCategories.filter((k) => k !== catKey);
+        }
+        if (payload.fallbackName && payload.fallbackName !== payload.name) {
+          nextProducts = data.products.map((p) =>
+            p.category === catType && p.subcategory === payload.name
+              ? { ...p, subcategory: payload.fallbackName! }
+              : p
+          );
+        }
+      }
+
+      return {
+        ...data,
+        categories: nextCategories,
+        categoryImages: nextCategoryImages,
+        hiddenCategories: nextHiddenCategories,
+        products: nextProducts,
+        settings: {
+          ...data.settings,
+          hiddenCategories: nextHiddenCategories,
+        },
+      };
+    };
+
+    if (storeBootstrapCache) {
+      rebuildStoreCacheFromData(patchData(storeBootstrapCache.data));
+    }
+    if (adminBootstrapCache) {
+      rebuildAdminCacheFromData(patchData(adminBootstrapCache.data));
+    }
+
+    storeFpNeedsReseed = true;
+    adminFpNeedsReseed = true;
+    const ssePayload = { type: 'catalog-updated', storeVersion, adminVersion };
     broadcastSse(storeSseClients, ssePayload);
     broadcastSse(adminSseClients, ssePayload);
   }
@@ -2134,6 +2284,7 @@ export function createApiApp(): express.Express {
       const dataObj: AdminBootstrapData = {
         supabaseConfigured: true,
         version: adminVersion,
+        dbToken: formatAdminDbToken(lastAdminDbFp),
         products: prodRows.map((row) => {
           const norm = toStoreListProduct(row);
           return {
@@ -2850,6 +3001,17 @@ export function createApiApp(): express.Express {
       const clientOrder = mapOrderRowToClient(insertedOrder);
       adminVersion += 1;
 
+      const updatedMs = toTsMs(insertedOrder.updated_at) || toTsMs(insertedOrder.created_at);
+      if (lastAdminDbFp && updatedMs) {
+        lastAdminDbFp = {
+          ...lastAdminDbFp,
+          oCount: lastAdminDbFp.oCount + 1,
+          oMs: Math.max(lastAdminDbFp.oMs, updatedMs),
+        };
+      } else {
+        adminFpNeedsReseed = true;
+      }
+
       if (adminBootstrapCache) {
         const nextOrders = [
           clientOrder,
@@ -2861,28 +3023,30 @@ export function createApiApp(): express.Express {
               ...adminBootstrapCache.data.notifications.filter((n) => n.id !== notifRowClient!.id),
             ].slice(0, 80)
           : adminBootstrapCache.data.notifications;
+        const prevOrderTotal = Number(adminBootstrapCache.data.pagination?.orders?.total) || 0;
+        const nextOrderTotal = Math.max(nextOrders.length, prevOrderTotal + 1);
         rebuildAdminCacheFromData({
           ...adminBootstrapCache.data,
+          dbToken: formatAdminDbToken(lastAdminDbFp),
           orders: nextOrders,
           notifications: nextNotifs,
+          pagination: {
+            ...adminBootstrapCache.data.pagination,
+            orders: {
+              ...adminBootstrapCache.data.pagination.orders,
+              total: nextOrderTotal,
+              hasMore: nextOrderTotal > nextOrders.length,
+            },
+          },
         });
       }
 
-      const updatedMs = toTsMs(insertedOrder.updated_at) || toTsMs(insertedOrder.created_at);
-      if (lastAdminDbFp && updatedMs) {
-        lastAdminDbFp = {
-          ...lastAdminDbFp,
-          oCount: adminBootstrapCache ? adminBootstrapCache.data.orders.length : lastAdminDbFp.oCount + 1,
-          oMs: Math.max(lastAdminDbFp.oMs, updatedMs),
-        };
-      } else {
-        adminFpNeedsReseed = true;
-      }
-
+      const currentDbToken = formatAdminDbToken(lastAdminDbFp);
       broadcastSse(adminSseClients, {
         type: 'orders-updated',
         storeVersion,
         adminVersion,
+        ...(currentDbToken ? { dbToken: currentDbToken } : {}),
         order: clientOrder,
         ...(notifRowClient ? { notification: notifRowClient } : {}),
       });
@@ -2903,13 +3067,14 @@ export function createApiApp(): express.Express {
         sendAdminWebPush(webPushPayload).catch((pushErr) => {
           console.warn('Web push order notification failed:', pushErr);
         }),
-        new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+        new Promise<void>((resolve) => setTimeout(resolve, 600)),
       ]);
 
       res.status(201).json({
         ok: true,
         order: clientOrder,
         adminVersion,
+        ...(currentDbToken ? { dbToken: currentDbToken } : {}),
       });
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
@@ -3356,6 +3521,7 @@ export function createApiApp(): express.Express {
     res.json({
       version: adminVersion,
       storeVersion,
+      dbToken: formatAdminDbToken(lastAdminDbFp),
       supabaseConfigured: isSupabaseEnabled(),
     });
   });
@@ -3366,7 +3532,14 @@ export function createApiApp(): express.Express {
     res.setHeader('Connection', 'keep-alive');
     res.setHeader('X-Accel-Buffering', 'no');
     res.flushHeaders?.();
-    res.write(`data: ${JSON.stringify({ type: 'connected', adminVersion, storeVersion })}\n\n`);
+    res.write(
+      `data: ${JSON.stringify({
+        type: 'connected',
+        adminVersion,
+        storeVersion,
+        dbToken: formatAdminDbToken(lastAdminDbFp),
+      })}\n\n`
+    );
     adminSseClients.add(res);
     const heartbeat = setInterval(() => {
       try {
@@ -3548,12 +3721,9 @@ export function createApiApp(): express.Express {
       const body = (req.body || {}) as Record<string, unknown>;
       const rawCat = String(body.category || '').toLowerCase();
       const catType: 'saree' | 'blouse' = rawCat === 'saree' ? 'saree' : 'blouse';
-      const typeCode = catType === 'saree' ? 'SAR' : 'BLS';
-      const catCode = extractServerSkuLetters(body.subcategory, typeCode);
-      const titleCode = extractServerSkuLetters(body.title, 'PRD');
-      const skuPrefix = `NC-${typeCode}-${catCode}-${titleCode}`;
-
       const requestedSku = String(body.sku || '').trim().toUpperCase();
+
+      let usedSkus: Set<string> | undefined;
       if (requestedSku) {
         const { data: conflictRows, error: conflictErr } = await supabaseAdmin
           .from('products')
@@ -3567,32 +3737,55 @@ export function createApiApp(): express.Express {
           });
           return;
         }
+      } else {
+        const typeCode = catType === 'saree' ? 'SAR' : 'BLS';
+        const catCode = extractServerSkuLetters(body.subcategory, typeCode);
+        const titleCode = extractServerSkuLetters(body.title, 'PRD');
+        const skuPrefix = `NC-${typeCode}-${catCode}-${titleCode}`;
+        const { data: existingSkuRows, error: skuListErr } = await supabaseAdmin
+          .from('products')
+          .select('sku')
+          .ilike('sku', `${skuPrefix}-%`)
+          .limit(200);
+        if (skuListErr) throw skuListErr;
+        usedSkus = new Set<string>(
+          (existingSkuRows || [])
+            .map((r) => String((r as Record<string, unknown>).sku || '').trim().toUpperCase())
+            .filter(Boolean)
+        );
       }
 
-      const { data: existingSkuRows, error: skuListErr } = await supabaseAdmin
-        .from('products')
-        .select('sku')
-        .ilike('sku', `${skuPrefix}-%`)
-        .limit(200);
-      if (skuListErr) throw skuListErr;
-      const usedSkus = new Set<string>(
-        (existingSkuRows || [])
-          .map((r) => String((r as Record<string, unknown>).sku || '').trim().toUpperCase())
-          .filter(Boolean)
+      const normalized = normalizeServerProduct(body, usedSkus);
+      const cachedCategories =
+        adminBootstrapCache?.data.categories[normalized.category] ||
+        storeBootstrapCache?.data.categories[normalized.category] ||
+        [];
+      const categoryAlreadyCached = cachedCategories.some(
+        (c) => c.toLowerCase() === normalized.subcategory.toLowerCase()
       );
 
-      const normalized = normalizeServerProduct(body, usedSkus);
-      const [, productInsertRes] = await Promise.all([
-        supabaseAdmin.from('categories').upsert(
-          {
-            id: slugifyId(`cat-${normalized.category}`, normalized.subcategory),
-            type: normalized.category,
-            name: normalized.subcategory,
-          },
-          { onConflict: 'type,name', ignoreDuplicates: true }
-        ),
-        supabaseAdmin.from('products').insert([normalized]).select(PRODUCT_DETAIL_COLUMNS).single(),
-      ]);
+      const productInsertPromise = supabaseAdmin
+        .from('products')
+        .insert([normalized])
+        .select(PRODUCT_DETAIL_COLUMNS)
+        .single();
+
+      const productInsertRes = categoryAlreadyCached
+        ? await productInsertPromise
+        : (
+            await Promise.all([
+              supabaseAdmin.from('categories').upsert(
+                {
+                  id: slugifyId(`cat-${normalized.category}`, normalized.subcategory),
+                  type: normalized.category,
+                  name: normalized.subcategory,
+                },
+                { onConflict: 'type,name', ignoreDuplicates: true }
+              ),
+              productInsertPromise,
+            ])
+          )[1];
+
       if (productInsertRes.error) throw productInsertRes.error;
       const savedProduct = normalizeServerProduct(productInsertRes.data as Record<string, unknown>);
       const updatedMs =
@@ -3651,8 +3844,11 @@ export function createApiApp(): express.Express {
       }
 
       const merged = normalizeServerProduct(baseRecord);
+      const skuUnchangedInCache =
+        Boolean(cachedExisting) &&
+        String(cachedExisting!.sku || '').trim().toUpperCase() === merged.sku;
 
-      if (typeof body.sku === 'string' && merged.sku) {
+      if (typeof body.sku === 'string' && merged.sku && !skuUnchangedInCache) {
         const { data: conflictRows, error: conflictErr } = await supabaseAdmin
           .from('products')
           .select('id, sku')
@@ -3688,12 +3884,20 @@ export function createApiApp(): express.Express {
         updateFields.description = merged.description;
       }
 
-      const { data, error } = await supabaseAdmin
-        .from('products')
-        .update(updateFields)
-        .eq('id', productId)
-        .select(PRODUCT_DETAIL_COLUMNS)
-        .maybeSingle();
+      const needSettingsForUpdate =
+        body.hidden !== undefined || (!cachedExisting && !rawSettingsCache);
+
+      const [updateRes, fetchedSettings] = await Promise.all([
+        supabaseAdmin
+          .from('products')
+          .update(updateFields)
+          .eq('id', productId)
+          .select(PRODUCT_DETAIL_COLUMNS)
+          .maybeSingle(),
+        needSettingsForUpdate ? getCachedAdminSettingsRow() : Promise.resolve(null),
+      ]);
+
+      const { data, error } = updateRes;
       if (error) throw error;
       if (!data) {
         res.status(404).json({ error: 'Product not found.' });
@@ -3702,35 +3906,26 @@ export function createApiApp(): express.Express {
 
       const savedBase = normalizeServerProduct(data as Record<string, unknown>);
       let isProductHidden = Boolean((cachedExisting as { hidden?: boolean } | null)?.hidden);
-      if (body.hidden !== undefined) {
+      if (body.hidden !== undefined && fetchedSettings) {
         isProductHidden = Boolean(body.hidden);
-        const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
-        const vis = extractVisibilityFromSettingsRow(currentSettings);
+        const vis = extractVisibilityFromSettingsRow(fetchedSettings);
         const nextHiddenProds = isProductHidden
           ? sanitizeVisibilityList([...vis.hiddenProducts, productId])
           : vis.hiddenProducts.filter((id) => id !== productId);
-        const nextVis: StoreVisibilityState = {
-          hiddenCategories: vis.hiddenCategories,
-          hiddenProducts: nextHiddenProds,
-        };
-        writeVisibilityFallbackFile(nextVis);
-        const existingMap =
-          currentSettings.delivery_state_prices && typeof currentSettings.delivery_state_prices === 'object'
-            ? (currentSettings.delivery_state_prices as Record<string, unknown>)
-            : {};
-        await supabaseAdmin
-          .from('store_settings')
-          .update({
-            delivery_state_prices: {
-              ...existingMap,
-              __visibility: nextVis,
-            },
-          })
-          .eq('id', 'default');
-      } else {
-        const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
-        const vis = extractVisibilityFromSettingsRow(currentSettings);
-        isProductHidden = vis.hiddenProducts.includes(productId);
+        const changed =
+          nextHiddenProds.length !== vis.hiddenProducts.length ||
+          nextHiddenProds.some((id, idx) => id !== vis.hiddenProducts[idx]);
+        if (changed) {
+          await persistVisibilityUpdate(fetchedSettings, {
+            hiddenCategories: vis.hiddenCategories,
+            hiddenProducts: nextHiddenProds,
+          });
+        }
+      } else if (!cachedExisting) {
+        const settingsForVis = fetchedSettings || rawSettingsCache?.row;
+        if (settingsForVis) {
+          isProductHidden = extractVisibilityFromSettingsRow(settingsForVis).hiddenProducts.includes(productId);
+        }
       }
 
       const savedProduct = { ...savedBase, hidden: isProductHidden };
@@ -3782,27 +3977,28 @@ export function createApiApp(): express.Express {
     }
     try {
       const productId = String(req.params.id || '').trim();
-      const { error } = await supabaseAdmin.from('products').delete().eq('id', productId);
-      if (error) throw error;
-      try {
-        const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
-        const vis = extractVisibilityFromSettingsRow(currentSettings);
-        if (vis.hiddenProducts.includes(productId)) {
-          const nextVis: StoreVisibilityState = {
-            hiddenCategories: vis.hiddenCategories,
-            hiddenProducts: vis.hiddenProducts.filter((id) => id !== productId),
-          };
-          writeVisibilityFallbackFile(nextVis);
-          const existingMap =
-            currentSettings.delivery_state_prices && typeof currentSettings.delivery_state_prices === 'object'
-              ? (currentSettings.delivery_state_prices as Record<string, unknown>)
-              : {};
-          await supabaseAdmin
-            .from('store_settings')
-            .update({ delivery_state_prices: { ...existingMap, __visibility: nextVis } })
-            .eq('id', 'default');
-        }
-      } catch (_) {}
+      const cachedProduct =
+        adminBootstrapCache?.data.products.find((p) => p.id === productId) ||
+        storeBootstrapCache?.data.products.find((p) => p.id === productId);
+      const skipSettingsFetch = cachedProduct !== undefined && !cachedProduct.hidden;
+
+      const [deleteRes, settingsRow] = await Promise.all([
+        supabaseAdmin.from('products').delete().eq('id', productId),
+        skipSettingsFetch ? Promise.resolve(null) : getCachedAdminSettingsRow().catch(() => null),
+      ]);
+      if (deleteRes.error) throw deleteRes.error;
+
+      if (settingsRow) {
+        try {
+          const vis = extractVisibilityFromSettingsRow(settingsRow);
+          if (vis.hiddenProducts.includes(productId)) {
+            await persistVisibilityUpdate(settingsRow, {
+              hiddenCategories: vis.hiddenCategories,
+              hiddenProducts: vis.hiddenProducts.filter((id) => id !== productId),
+            });
+          }
+        } catch (_) {}
+      }
       applyProductWriteThrough('delete', productId);
       res.json({ ok: true, storeVersion, adminVersion });
     } catch (err) {
@@ -3855,7 +4051,7 @@ export function createApiApp(): express.Express {
         { onConflict: 'type,name' }
       );
       if (error) throw error;
-      notifyStoreDataChanged('catalog-updated');
+      applyCategoryWriteThrough('upsert', { type, name, imageUrl });
       res.status(201).json({ ok: true, storeVersion, adminVersion });
     } catch (err) {
       console.error('Create category failed:', err);
@@ -3877,45 +4073,46 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      const { error: catErr } = await supabaseAdmin
-        .from('categories')
-        .update({ name: newName })
-        .eq('type', type)
-        .eq('name', oldName);
-      if (catErr) throw catErr;
+      const [catRes, prodRes, currentSettings] = await Promise.all([
+        supabaseAdmin
+          .from('categories')
+          .update({ name: newName })
+          .eq('type', type)
+          .eq('name', oldName),
+        supabaseAdmin
+          .from('products')
+          .update({ subcategory: newName })
+          .eq('category', type)
+          .eq('subcategory', oldName),
+        getCachedAdminSettingsRow().catch(() => null),
+      ]);
+      if (catRes.error) throw catRes.error;
+      if (prodRes.error) throw prodRes.error;
 
-      const { error: prodErr } = await supabaseAdmin
-        .from('products')
-        .update({ subcategory: newName })
-        .eq('category', type)
-        .eq('subcategory', oldName);
-      if (prodErr) throw prodErr;
-
-      try {
-        const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
-        const vis = extractVisibilityFromSettingsRow(currentSettings);
-        const oldKey = `${type}::${oldName}`;
-        const newKey = `${type}::${newName}`;
-        if (vis.hiddenCategories.includes(oldKey)) {
-          const nextVis: StoreVisibilityState = {
-            hiddenCategories: sanitizeVisibilityList(
+      let nextHiddenCats: string[] | undefined;
+      if (currentSettings) {
+        try {
+          const vis = extractVisibilityFromSettingsRow(currentSettings);
+          const oldKey = `${type}::${oldName}`;
+          const newKey = `${type}::${newName}`;
+          if (vis.hiddenCategories.includes(oldKey)) {
+            nextHiddenCats = sanitizeVisibilityList(
               vis.hiddenCategories.map((k) => (k === oldKey ? newKey : k))
-            ),
-            hiddenProducts: vis.hiddenProducts,
-          };
-          writeVisibilityFallbackFile(nextVis);
-          const existingMap =
-            currentSettings.delivery_state_prices && typeof currentSettings.delivery_state_prices === 'object'
-              ? (currentSettings.delivery_state_prices as Record<string, unknown>)
-              : {};
-          await supabaseAdmin
-            .from('store_settings')
-            .update({ delivery_state_prices: { ...existingMap, __visibility: nextVis } })
-            .eq('id', 'default');
-        }
-      } catch (_) {}
+            );
+            await persistVisibilityUpdate(currentSettings, {
+              hiddenCategories: nextHiddenCats,
+              hiddenProducts: vis.hiddenProducts,
+            });
+          }
+        } catch (_) {}
+      }
 
-      notifyStoreDataChanged('catalog-updated');
+      applyCategoryWriteThrough('rename', {
+        type,
+        oldName,
+        newName,
+        hiddenCategories: nextHiddenCats,
+      });
       res.json({ ok: true, storeVersion, adminVersion });
     } catch (err) {
       console.error('Rename category failed:', err);
@@ -3937,43 +4134,41 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      if (fallbackName && fallbackName !== name) {
-        await supabaseAdmin
-          .from('products')
-          .update({ subcategory: fallbackName })
-          .eq('category', type)
-          .eq('subcategory', name);
+      const [reassignRes, deleteRes, currentSettings] = await Promise.all([
+        fallbackName && fallbackName !== name
+          ? supabaseAdmin
+              .from('products')
+              .update({ subcategory: fallbackName })
+              .eq('category', type)
+              .eq('subcategory', name)
+          : Promise.resolve({ error: null }),
+        supabaseAdmin.from('categories').delete().eq('type', type).eq('name', name),
+        getCachedAdminSettingsRow().catch(() => null),
+      ]);
+      if (reassignRes.error) throw reassignRes.error;
+      if (deleteRes.error) throw deleteRes.error;
+
+      let nextHiddenCats: string[] | undefined;
+      if (currentSettings) {
+        try {
+          const vis = extractVisibilityFromSettingsRow(currentSettings);
+          const catKey = `${type}::${name}`;
+          if (vis.hiddenCategories.includes(catKey)) {
+            nextHiddenCats = vis.hiddenCategories.filter((k) => k !== catKey);
+            await persistVisibilityUpdate(currentSettings, {
+              hiddenCategories: nextHiddenCats,
+              hiddenProducts: vis.hiddenProducts,
+            });
+          }
+        } catch (_) {}
       }
 
-      const { error } = await supabaseAdmin
-        .from('categories')
-        .delete()
-        .eq('type', type)
-        .eq('name', name);
-      if (error) throw error;
-
-      try {
-        const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
-        const vis = extractVisibilityFromSettingsRow(currentSettings);
-        const catKey = `${type}::${name}`;
-        if (vis.hiddenCategories.includes(catKey)) {
-          const nextVis: StoreVisibilityState = {
-            hiddenCategories: vis.hiddenCategories.filter((k) => k !== catKey),
-            hiddenProducts: vis.hiddenProducts,
-          };
-          writeVisibilityFallbackFile(nextVis);
-          const existingMap =
-            currentSettings.delivery_state_prices && typeof currentSettings.delivery_state_prices === 'object'
-              ? (currentSettings.delivery_state_prices as Record<string, unknown>)
-              : {};
-          await supabaseAdmin
-            .from('store_settings')
-            .update({ delivery_state_prices: { ...existingMap, __visibility: nextVis } })
-            .eq('id', 'default');
-        }
-      } catch (_) {}
-
-      notifyStoreDataChanged('catalog-updated');
+      applyCategoryWriteThrough('delete', {
+        type,
+        name,
+        fallbackName,
+        hiddenCategories: nextHiddenCats,
+      });
       res.json({ ok: true, storeVersion, adminVersion });
     } catch (err) {
       console.error('Delete category failed:', err);
@@ -3995,7 +4190,7 @@ export function createApiApp(): express.Express {
         return;
       }
       const catKey = `${type}::${name}`;
-      const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
+      const currentSettings = await getCachedAdminSettingsRow();
       const vis = extractVisibilityFromSettingsRow(currentSettings);
       const nextHiddenCats = hidden
         ? sanitizeVisibilityList([...vis.hiddenCategories, catKey])
@@ -4004,18 +4199,13 @@ export function createApiApp(): express.Express {
         hiddenCategories: nextHiddenCats,
         hiddenProducts: vis.hiddenProducts,
       };
-      writeVisibilityFallbackFile(nextVis);
-      const existingMap =
-        currentSettings.delivery_state_prices && typeof currentSettings.delivery_state_prices === 'object'
-          ? (currentSettings.delivery_state_prices as Record<string, unknown>)
-          : {};
-      const { error } = await supabaseAdmin
-        .from('store_settings')
-        .update({ delivery_state_prices: { ...existingMap, __visibility: nextVis } })
-        .eq('id', 'default');
-      if (error) throw error;
+      await persistVisibilityUpdate(currentSettings, nextVis);
 
-      notifyStoreDataChanged('catalog-updated');
+      applyCategoryWriteThrough('visibility', {
+        type,
+        name,
+        hiddenCategories: nextVis.hiddenCategories,
+      });
       res.json({ ok: true, hiddenCategories: nextVis.hiddenCategories, storeVersion, adminVersion });
     } catch (err) {
       console.error('Update category visibility failed:', err);
@@ -4047,7 +4237,7 @@ export function createApiApp(): express.Express {
         { onConflict: 'type,name' }
       );
       if (error) throw error;
-      notifyStoreDataChanged('catalog-updated');
+      applyCategoryWriteThrough('upsert', { type, name, imageUrl });
       res.json({ ok: true, storeVersion, adminVersion });
     } catch (err) {
       console.error('Update category image failed:', err);

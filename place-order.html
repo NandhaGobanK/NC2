@@ -1809,7 +1809,12 @@
             } catch (_) {}
 
             if (syncChannel) {
-              syncChannel.postMessage({ type: 'ORDERS_UPDATED', timestamp: Date.now() });
+              syncChannel.postMessage({
+                type: 'ORDERS_UPDATED',
+                order: state.isServerSupabase && orderRecord ? orderRecord : null,
+                dbToken: state.isServerSupabase ? orderPayload?.dbToken || null : null,
+                timestamp: Date.now(),
+              });
             }
 
             state.orderPlaced = true;

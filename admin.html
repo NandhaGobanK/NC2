@@ -4347,7 +4347,7 @@
 
         const SYNC_CHANNEL_NAME = 'ananta_couture_sync';
         const ADMIN_PAGE_LIMIT = 24;
-        const ADMIN_PROBE_COOLDOWN_MS = 30 * 1000;
+        const ADMIN_PROBE_COOLDOWN_MS = 5 * 1000;
         const SB_PRODUCT_LIST_COLUMNS =
           'id,sku,category,subcategory,title,fabric,price,discount_price,discount_percent,stock_quantity,size_stock,size_prices,sizes,image_url,out_of_stock';
         const SB_PRODUCT_DETAIL_COLUMNS = `${SB_PRODUCT_LIST_COLUMNS},description`;
@@ -4695,6 +4695,8 @@
           orderPatchSeq: new Map(),
           adminEventSource: null,
           lastKnownAdminVersion: null,
+          lastKnownAdminDbToken: null,
+          recentLiveOrders: new Map(),
           productsPagination: { page: 1, limit: ADMIN_PAGE_LIMIT, total: 0, hasMore: false },
           ordersPagination: { page: 1, limit: ADMIN_PAGE_LIMIT, total: 0, hasMore: false },
           loadingMoreAdminProducts: false,
@@ -7435,7 +7437,10 @@
 
         function loadOrders() {
           if (state.isServerSupabase) {
-            return syncFromSupabase({ silent: true, force: false });
+            if (!state.lastSupabaseSyncAt) {
+              return syncFromSupabase({ silent: true, force: true, fresh: true });
+            }
+            return probeAdminVersionAndSync({ force: true });
           }
           state.orders = loadLocalOrders().sort((a, b) => {
             return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
@@ -8011,6 +8016,7 @@
             }
           }
           const target = state.orders.find((o) => o.id === orderId);
+          state.recentLiveOrders?.delete(orderId);
           state.orders = state.orders.filter((o) => o.id !== orderId);
           state.expandedOrderIds.delete(orderId);
           saveLocalOrders(state.orders);
@@ -10226,6 +10232,9 @@
                 if (boot.version !== undefined) {
                   state.lastKnownAdminVersion = boot.version;
                 }
+                if (boot.dbToken !== undefined && boot.dbToken !== null) {
+                  state.lastKnownAdminDbToken = boot.dbToken;
+                }
                 updateDbModeIndicator(true);
 
                 state.categories =
@@ -10297,11 +10306,25 @@
                     ? rawNextOrders.map((o) => (pendingIds.has(o.id) && localById.has(o.id) ? localById.get(o.id) : o))
                     : rawNextOrders;
                 const incomingOrderIds = new Set(mergedTopOrders.map((o) => o && o.id).filter(Boolean));
+                const nowLiveTs = Date.now();
+                const preservedLiveOrders = [];
+                if (state.recentLiveOrders instanceof Map) {
+                  for (const [liveId, entry] of state.recentLiveOrders.entries()) {
+                    if (!entry || entry.expiresAt <= nowLiveTs) {
+                      state.recentLiveOrders.delete(liveId);
+                      continue;
+                    }
+                    if (!incomingOrderIds.has(liveId)) {
+                      preservedLiveOrders.push(entry.order);
+                      incomingOrderIds.add(liveId);
+                    }
+                  }
+                }
                 const extraLoadedOrders =
                   state.ordersPagination && state.ordersPagination.page > 1
                     ? (state.orders || []).filter((o) => o && o.id && !incomingOrderIds.has(o.id))
                     : [];
-                const nextOrders = [...mergedTopOrders, ...extraLoadedOrders].sort(
+                const nextOrders = [...preservedLiveOrders, ...mergedTopOrders, ...extraLoadedOrders].sort(
                   (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
                 );
                 nextOrders.forEach((o) => {
@@ -10553,7 +10576,7 @@
         }
 
         async function loadProducts() {
-          const res = await syncFromSupabase({ silent: false, force: true });
+          const res = await syncFromSupabase({ silent: false, force: true, fresh: true });
           if (res && (res.configured || res.authError)) {
             if (res.configured) handleAdminPushDeepLink();
             return;
@@ -10924,8 +10947,22 @@
         }
 
         async function deleteProduct(productId) {
-          const target = state.products.find((p) => p.id === productId);
-          if (!target) return;
+          const prevIndex = state.products.findIndex((p) => p.id === productId);
+          if (prevIndex === -1) return;
+          const target = state.products[prevIndex];
+          const prevTotal =
+            state.productsPagination && Number.isFinite(Number(state.productsPagination.total))
+              ? Number(state.productsPagination.total)
+              : null;
+
+          state.products = state.products.filter((p) => p.id !== productId);
+          if (prevTotal !== null) {
+            state.productsPagination.total = Math.max(state.products.length, prevTotal - 1);
+          }
+          saveLocalProducts(state.products);
+          notifyCustomerStorefront();
+          renderAdminUI();
+          showToast(`Removed "${target.title}"`);
 
           if (state.isServerSupabase) {
             try {
@@ -10933,17 +10970,20 @@
                 method: 'DELETE',
               });
             } catch (err) {
+              if (!state.products.some((p) => p.id === productId)) {
+                const restored = state.products.slice();
+                restored.splice(Math.min(prevIndex, restored.length), 0, target);
+                state.products = restored;
+                if (prevTotal !== null && state.productsPagination) {
+                  state.productsPagination.total = prevTotal;
+                }
+                saveLocalProducts(state.products);
+                renderAdminUI();
+              }
               showToast(err.message || 'Could not delete product from Supabase');
               return;
             }
-          }
-
-          state.products = state.products.filter((p) => p.id !== productId);
-          saveLocalProducts(state.products);
-          notifyCustomerStorefront();
-          renderAdminUI();
-
-          if (!state.isServerSupabase && state.isSupabaseActive && state.supabaseClient) {
+          } else if (state.isSupabaseActive && state.supabaseClient) {
             try {
               const { error } = await state.supabaseClient.from('products').delete().eq('id', productId);
               if (error) throw error;
@@ -10953,7 +10993,6 @@
               return;
             }
           }
-          showToast(`Removed "${target.title}"`);
         }
 
         function buildEditableProductRow(product, includeCategorySelector) {
@@ -14404,7 +14443,11 @@
           // Reflect customer-side stock deductions, new orders, category edits, or notice updates live inside Admin
           window.addEventListener('storage', (e) => {
             if (e.key === STORAGE_KEYS.ORDERS) {
-              loadOrders();
+              if (state.isServerSupabase) {
+                probeAdminVersionAndSync({ force: true });
+              } else {
+                loadOrders();
+              }
             } else if (e.key === STORAGE_KEYS.COURIERS) {
               loadCouriersFromStorage();
             } else if (e.key === STORAGE_KEYS.DELIVERY_CHARGES) {
@@ -14437,6 +14480,14 @@
               if (!event || !event.data) return;
               if (event.data.type === 'ORDERS_UPDATED' || event.data.type === 'CATALOG_UPDATED') {
                 if (state.isServerSupabase) {
+                  if (event.data.type === 'ORDERS_UPDATED' && event.data.order && event.data.order.id) {
+                    applyAdminDeltaOrder(event.data.order, null);
+                    if (event.data.dbToken) {
+                      state.lastKnownAdminDbToken = event.data.dbToken;
+                    }
+                    probeAdminVersionAndSync({ force: true });
+                    return;
+                  }
                   syncFromSupabase({ silent: true, force: true, fresh: true });
                 } else if (event.data.type === 'ORDERS_UPDATED') {
                   loadOrders();
@@ -14512,7 +14563,7 @@
                 method === 'GET'
                   ? opts.fresh || String(url).includes('fresh=1')
                     ? 'no-store'
-                    : 'default'
+                    : 'no-cache'
                   : 'no-store',
               headers,
               body: opts.body ? JSON.stringify(opts.body) : undefined,
@@ -14557,6 +14608,9 @@
             (state.lastKnownAdminVersion === null || data.adminVersion > state.lastKnownAdminVersion)
           ) {
             state.lastKnownAdminVersion = data.adminVersion;
+          }
+          if (data && typeof data.dbToken === 'string' && data.dbToken) {
+            state.lastKnownAdminDbToken = data.dbToken;
           }
           return data;
         }
@@ -14747,11 +14801,21 @@
             });
             if (resp.ok) {
               const info = await resp.json();
-              if (
+              const tokenChanged = Boolean(
                 info &&
-                info.version !== state.lastKnownAdminVersion
-              ) {
+                  info.dbToken &&
+                  state.lastKnownAdminDbToken &&
+                  info.dbToken !== state.lastKnownAdminDbToken
+              );
+              const versionChanged = Boolean(
+                info &&
+                  info.version !== state.lastKnownAdminVersion &&
+                  (!info.dbToken || !state.lastKnownAdminDbToken)
+              );
+              if (tokenChanged || versionChanged) {
                 syncFromSupabase({ silent: true, force: true, fresh: true });
+              } else if (info && info.dbToken && !state.lastKnownAdminDbToken) {
+                state.lastKnownAdminDbToken = info.dbToken;
               }
             }
           } catch (_) {}
@@ -14762,6 +14826,16 @@
           if (state.pendingOrderPatchIds && state.pendingOrderPatchIds.has(incomingOrder.id)) {
             return true;
           }
+          if (state.recentLiveOrders instanceof Map) {
+            const nowTs = Date.now();
+            for (const [k, v] of state.recentLiveOrders.entries()) {
+              if (!v || v.expiresAt <= nowTs) state.recentLiveOrders.delete(k);
+            }
+            state.recentLiveOrders.set(incomingOrder.id, {
+              order: incomingOrder,
+              expiresAt: nowTs + 45000,
+            });
+          }
           const prevIdx = (state.orders || []).findIndex((o) => o && o.id === incomingOrder.id);
           const isNewOrder = prevIdx === -1;
           const nextOrders = isNewOrder
@@ -14771,6 +14845,12 @@
             (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
           );
           state.orders = nextOrders;
+          if (isNewOrder && state.ordersPagination && Number.isFinite(Number(state.ordersPagination.total))) {
+            state.ordersPagination.total = Math.max(
+              state.orders.length,
+              Number(state.ordersPagination.total) + 1
+            );
+          }
           if (hasOrderStockBeenDeducted(incomingOrder)) {
             state.deductedOrderIds.add(incomingOrder.id);
           }
@@ -14848,31 +14928,50 @@
                 const payload = JSON.parse(event.data);
                 if (!payload || typeof payload !== 'object') return;
                 if (payload.type === 'connected') {
-                  if (
+                  const tokenMismatch = Boolean(
+                    payload.dbToken &&
+                      state.lastKnownAdminDbToken &&
+                      payload.dbToken !== state.lastKnownAdminDbToken
+                  );
+                  const versionMismatch = Boolean(
                     state.lastKnownAdminVersion !== null &&
-                    payload.adminVersion !== undefined &&
-                    payload.adminVersion !== state.lastKnownAdminVersion &&
-                    !isAnyEditingModalOpen()
-                  ) {
+                      payload.adminVersion !== undefined &&
+                      payload.adminVersion !== state.lastKnownAdminVersion &&
+                      (!payload.dbToken || !state.lastKnownAdminDbToken)
+                  );
+                  if ((tokenMismatch || versionMismatch) && !isAnyEditingModalOpen()) {
                     syncFromSupabase({ silent: true, force: true, fresh: true });
                   }
                   if (payload.adminVersion !== undefined) {
                     state.lastKnownAdminVersion = payload.adminVersion;
                   }
+                  if (payload.dbToken) {
+                    state.lastKnownAdminDbToken = payload.dbToken;
+                  }
+                  return;
+                }
+                if (payload.type === 'orders-updated' && payload.order) {
+                  if (payload.adminVersion !== undefined) {
+                    state.lastKnownAdminVersion = payload.adminVersion;
+                  }
+                  if (payload.dbToken) {
+                    state.lastKnownAdminDbToken = payload.dbToken;
+                  }
+                  applyAdminDeltaOrder(payload.order, payload.notification || null);
                   return;
                 }
                 if (payload.adminVersion !== undefined) {
                   if (
                     state.lastKnownAdminVersion !== null &&
-                    payload.adminVersion <= state.lastKnownAdminVersion
+                    payload.adminVersion <= state.lastKnownAdminVersion &&
+                    (!payload.dbToken || payload.dbToken === state.lastKnownAdminDbToken)
                   ) {
                     return;
                   }
                   state.lastKnownAdminVersion = payload.adminVersion;
                 }
-                if (payload.type === 'orders-updated' && payload.order) {
-                  applyAdminDeltaOrder(payload.order, payload.notification || null);
-                  return;
+                if (payload.dbToken) {
+                  state.lastKnownAdminDbToken = payload.dbToken;
                 }
                 if (payload.type === 'product-updated' && payload.product) {
                   applyAdminDeltaProduct('upsert', payload.product);
@@ -14905,7 +15004,7 @@
             } else {
               loadOrders();
             }
-          }, 60000);
+          }, 12000);
         }
 
         function stopBackgroundSyncTimer() {
@@ -14936,7 +15035,7 @@
               syncWebPushSubscription({ silent: true });
             }
             if (state.isServerSupabase) {
-              syncFromSupabase({ silent: true, force: true });
+              syncFromSupabase({ silent: true, force: true, fresh: true });
             } else {
               loadOrders();
             }
