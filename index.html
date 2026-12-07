@@ -7,7 +7,7 @@
     <link rel="icon" type="image/png" href="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" />
     <link rel="shortcut icon" type="image/png" href="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" />
     <link rel="apple-touch-icon" href="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" />
-    <title>Neydhal Clothing — Handloom Sarees &amp; Tailored Blouses Categories</title>
+    <title>Neydhal Clothing -- Retail Sarees and Blouses</title>
     <meta
       name="description"
       content="Explore Neydhal Clothing saree and tailored blouse categories. Search by category name or SKU code, browse collections, and place orders online."
@@ -15,7 +15,7 @@
     <meta property="og:site_name" content="Neydhal Clothing" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="/" />
-    <meta property="og:title" content="Neydhal Clothing — Handloom Sarees &amp; Tailored Blouses" />
+    <meta property="og:title" content="Neydhal Clothing -- Retail Sarees and Blouses" />
     <meta
       property="og:description"
       content="Discover curated Kanjivaram, Banarasi, Paithani, and Organza saree and blouse categories at Neydhal Clothing."
@@ -27,7 +27,7 @@
     <meta property="og:image:height" content="256" />
     <meta property="og:image:alt" content="Neydhal Clothing Store Logo" />
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Neydhal Clothing — Handloom Sarees &amp; Tailored Blouses" />
+    <meta name="twitter:title" content="Neydhal Clothing -- Retail Sarees and Blouses" />
     <meta
       name="twitter:description"
       content="Discover curated Kanjivaram, Banarasi, Paithani, and Organza saree and blouse categories at Neydhal Clothing."
@@ -324,29 +324,46 @@
           </div>
         </div>
 
-        <!-- Category Name & SKU Code Search Bar -->
+        <!-- Category Name & SKU Code Search + SKU Filter Bar -->
         <div class="order-1 sm:order-2 bg-white border border-stonewarm rounded-xl p-2 sm:p-5 shadow-sm">
-          <div class="flex flex-row items-center justify-between gap-2 sm:gap-4">
-            <div class="relative flex-1 min-w-0">
-              <label for="search-input" class="sr-only">Search by category name or SKU code</label>
-              <i
-                class="fa-solid fa-magnifying-glass absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-xs sm:text-sm pointer-events-none"
-                aria-hidden="true"
-              ></i>
-              <input
-                id="search-input"
-                type="search"
-                placeholder="Search category or SKU (e.g. Kanjivaram, NC-SAR-101)…"
-                class="w-full pl-8 sm:pl-10 pr-8 sm:pr-10 py-1.5 sm:py-2.5 text-xs sm:text-sm bg-ivory/70 border border-stonewarm rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] transition-colors"
-              />
-              <button
-                id="clear-search-btn"
-                type="button"
-                aria-label="Clear search"
-                class="hidden absolute right-1.5 sm:right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1"
-              >
-                <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
-              </button>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+            <div class="flex flex-row items-center gap-2 sm:gap-3 flex-1 min-w-0">
+              <div class="relative flex-1 min-w-0">
+                <label for="search-input" class="sr-only">Search by category name or SKU code</label>
+                <i
+                  class="fa-solid fa-magnifying-glass absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-xs sm:text-sm pointer-events-none"
+                  aria-hidden="true"
+                ></i>
+                <input
+                  id="search-input"
+                  type="search"
+                  placeholder="Search category or SKU (e.g. Kanjivaram, NC-SAR-101)…"
+                  class="w-full pl-8 sm:pl-10 pr-8 sm:pr-10 py-1.5 sm:py-2.5 text-xs sm:text-sm bg-ivory/70 border border-stonewarm rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] transition-colors"
+                />
+                <button
+                  id="clear-search-btn"
+                  type="button"
+                  aria-label="Clear search"
+                  class="hidden absolute right-1.5 sm:right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1"
+                >
+                  <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
+                </button>
+              </div>
+
+              <div class="relative w-36 sm:w-56 shrink-0">
+                <label for="sku-filter-select" class="sr-only">Filter by SKU Code</label>
+                <i
+                  class="fa-solid fa-barcode absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 text-[#431067]/70 text-xs pointer-events-none"
+                  aria-hidden="true"
+                ></i>
+                <select
+                  id="sku-filter-select"
+                  aria-label="Filter by SKU code"
+                  class="w-full pl-7 sm:pl-8 pr-2 sm:pr-3 py-1.5 sm:py-2.5 text-xs sm:text-sm font-mono bg-ivory/70 border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] transition-colors"
+                >
+                  <option value="ALL">All SKU Codes</option>
+                </select>
+              </div>
             </div>
 
             <div class="flex items-center justify-end shrink-0">
@@ -844,6 +861,7 @@
           selectedSizes: {},
           selectedQuantities: {},
           categoryFilter: 'ALL',
+          skuFilter: 'ALL',
           searchQuery: '',
           whatsappNumber: DEFAULT_WHATSAPP_NUMBER,
           socialLinks: {
@@ -876,6 +894,7 @@
           emptyState: document.getElementById('empty-state'),
           searchInput: document.getElementById('search-input'),
           clearSearchBtn: document.getElementById('clear-search-btn'),
+          skuFilterSelect: document.getElementById('sku-filter-select'),
           categoryFilterBtns: document.querySelectorAll('.category-filter-btn'),
           navCategoryLinks: document.querySelectorAll('.nav-category-link'),
           resetFiltersBtn: document.getElementById('reset-filters-btn'),
@@ -1564,6 +1583,7 @@
           reconcileCategoriesWithProducts();
           reconcileBagWithProducts();
           syncDefaultSelectedSizes();
+          populateIndexSkuDropdown();
           renderCategoryDirectory();
           renderBagUI();
           state.hasInitialRender = true;
@@ -1963,22 +1983,87 @@
           return card;
         }
 
+        function matchesSkuFilter(product, skuFilter) {
+          if (!skuFilter || skuFilter === 'ALL') return true;
+          const skuUpper = String(product && product.sku ? product.sku : '').toUpperCase();
+          if (skuFilter.startsWith('PREFIX:')) {
+            return skuUpper.startsWith(skuFilter.slice('PREFIX:'.length).toUpperCase());
+          }
+          if (skuFilter.startsWith('QUERY:')) {
+            const q = skuFilter.slice('QUERY:'.length).trim().toUpperCase();
+            return !q || skuUpper.includes(q);
+          }
+          return skuUpper === skuFilter.toUpperCase();
+        }
+
+        function populateIndexSkuDropdown() {
+          if (!els.skuFilterSelect) return;
+          const prevSku = state.skuFilter || 'ALL';
+          els.skuFilterSelect.innerHTML = '';
+
+          const allOpt = document.createElement('option');
+          allOpt.value = 'ALL';
+          allOpt.textContent = 'All SKU Codes';
+          els.skuFilterSelect.appendChild(allOpt);
+
+          if (state.categoryFilter === 'ALL' || state.categoryFilter === 'saree') {
+            const sareeOpt = document.createElement('option');
+            sareeOpt.value = 'PREFIX:NC-SAR-';
+            sareeOpt.textContent = 'Saree SKUs (NC-SAR-*)';
+            els.skuFilterSelect.appendChild(sareeOpt);
+          }
+          if (state.categoryFilter === 'ALL' || state.categoryFilter === 'blouse') {
+            const blouseOpt = document.createElement('option');
+            blouseOpt.value = 'PREFIX:NC-BLS-';
+            blouseOpt.textContent = 'Blouse SKUs (NC-BLS-*)';
+            els.skuFilterSelect.appendChild(blouseOpt);
+          }
+
+          const relevant = state.products
+            .filter((p) => !isProductHiddenOnStorefront(p) && (state.categoryFilter === 'ALL' || p.category === state.categoryFilter))
+            .slice()
+            .sort((a, b) => a.sku.localeCompare(b.sku));
+
+          if (relevant.length > 0) {
+            const optGroup = document.createElement('optgroup');
+            optGroup.label = 'Individual SKU Codes';
+            const seen = new Set();
+            relevant.forEach((p) => {
+              if (!p.sku || seen.has(p.sku)) return;
+              seen.add(p.sku);
+              const opt = document.createElement('option');
+              opt.value = p.sku;
+              opt.textContent = `${p.sku} — ${p.title}`;
+              optGroup.appendChild(opt);
+            });
+            els.skuFilterSelect.appendChild(optGroup);
+          }
+
+          const hasPrev = Array.from(els.skuFilterSelect.options).some((o) => o.value === prevSku);
+          state.skuFilter = hasPrev ? prevSku : 'ALL';
+          els.skuFilterSelect.value = state.skuFilter;
+        }
+
         function renderCategoryDirectory() {
           if (!els.categoryCardsGrid || !els.subcategoryBarTitle) return;
 
           const query = state.searchQuery.trim().toLowerCase();
+          const hasSkuFilter = Boolean(state.skuFilter && state.skuFilter !== 'ALL');
           const typesToShow =
             state.categoryFilter === 'saree' || state.categoryFilter === 'blouse'
               ? [state.categoryFilter]
               : ['saree', 'blouse'];
 
-          const skuMatchedProducts = query
-            ? state.products.filter((p) => {
-                if (isProductHiddenOnStorefront(p)) return false;
-                if (state.categoryFilter !== 'ALL' && p.category !== state.categoryFilter) return false;
-                return p.sku.toLowerCase().includes(query);
-              })
-            : [];
+          const skuMatchedProducts =
+            query || hasSkuFilter
+              ? state.products.filter((p) => {
+                  if (isProductHiddenOnStorefront(p)) return false;
+                  if (state.categoryFilter !== 'ALL' && p.category !== state.categoryFilter) return false;
+                  if (!matchesSkuFilter(p, state.skuFilter)) return false;
+                  if (query && !p.sku.toLowerCase().includes(query)) return false;
+                  return true;
+                })
+              : [];
 
           if (els.skuSearchResults && els.skuResultsGrid && els.skuResultsCount) {
             if (skuMatchedProducts.length > 0) {
@@ -1989,10 +2074,14 @@
               skuMatchedProducts.forEach((prod) => skuFrag.appendChild(createSkuMatchCard(prod)));
               els.skuResultsGrid.appendChild(skuFrag);
               if (els.skuViewInCollection) {
-                els.skuViewInCollection.href =
-                  skuMatchedProducts.length === 1
-                    ? `collection.html?sku=${encodeURIComponent(skuMatchedProducts[0].sku)}`
-                    : 'collection.html';
+                if (hasSkuFilter) {
+                  els.skuViewInCollection.href = `collection.html?sku=${encodeURIComponent(state.skuFilter)}`;
+                } else {
+                  els.skuViewInCollection.href =
+                    skuMatchedProducts.length === 1
+                      ? `collection.html?sku=${encodeURIComponent(skuMatchedProducts[0].sku)}`
+                      : 'collection.html';
+                }
               }
             } else {
               els.skuSearchResults.classList.add('hidden');
@@ -2016,10 +2105,16 @@
               const itemsInCat = state.products.filter(
                 (p) => p.category === type && p.subcategory === catName && !isProductHiddenOnStorefront(p)
               );
-              const matchingSkusInCat = query
-                ? itemsInCat.filter((p) => p.sku.toLowerCase().includes(query)).map((p) => p.sku)
-                : [];
-              const nameMatches = !query || catName.toLowerCase().includes(query) || type.includes(query);
+              const skuFilteredItems = hasSkuFilter
+                ? itemsInCat.filter((p) => matchesSkuFilter(p, state.skuFilter))
+                : itemsInCat;
+              if (hasSkuFilter && skuFilteredItems.length === 0) return;
+
+              const matchingSkusInCat =
+                query || hasSkuFilter
+                  ? skuFilteredItems.filter((p) => !query || p.sku.toLowerCase().includes(query)).map((p) => p.sku)
+                  : [];
+              const nameMatches = !hasSkuFilter && (!query || catName.toLowerCase().includes(query) || type.includes(query));
 
               if (!nameMatches && matchingSkusInCat.length === 0) return;
 
@@ -2325,10 +2420,18 @@
             els.searchInput.focus();
           });
 
+          if (els.skuFilterSelect) {
+            els.skuFilterSelect.addEventListener('change', (e) => {
+              state.skuFilter = e.target.value || 'ALL';
+              renderCategoryDirectory();
+            });
+          }
+
           els.categoryFilterBtns.forEach((btn) => {
             btn.addEventListener('click', () => {
               state.categoryFilter = btn.getAttribute('data-category-filter') || 'ALL';
               updateCategoryFilterUI();
+              populateIndexSkuDropdown();
               renderCategoryDirectory();
             });
           });
@@ -2340,6 +2443,7 @@
                 e.preventDefault();
                 state.categoryFilter = targetCat;
                 updateCategoryFilterUI();
+                populateIndexSkuDropdown();
                 renderCategoryDirectory();
               }
             });
@@ -2347,10 +2451,12 @@
 
           els.resetFiltersBtn.addEventListener('click', () => {
             state.categoryFilter = 'ALL';
+            state.skuFilter = 'ALL';
             state.searchQuery = '';
             els.searchInput.value = '';
             els.clearSearchBtn.classList.add('hidden');
             updateCategoryFilterUI();
+            populateIndexSkuDropdown();
             renderCategoryDirectory();
           });
 

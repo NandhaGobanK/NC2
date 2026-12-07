@@ -546,15 +546,23 @@
           </div>
 
           <!-- Switch Category -->
-          <div class="space-y-2.5 pt-4 border-t border-stonewarm/70">
-            <span id="sibling-categories-heading" class="block text-xs font-semibold uppercase tracking-[0.14em] text-[#431067]">
+          <div class="space-y-2 pt-4 border-t border-stonewarm/70">
+            <label
+              id="sibling-categories-heading"
+              for="sibling-categories-select"
+              class="block text-xs font-semibold uppercase tracking-[0.14em] text-[#431067]"
+            >
               Switch Category
-            </span>
-            <div id="sibling-categories-list" class="flex flex-wrap items-center gap-2"></div>
+            </label>
+            <select
+              id="sibling-categories-select"
+              aria-label="Filter by category"
+              class="w-full px-3 py-2.5 text-sm bg-white border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] transition-colors"
+            ></select>
           </div>
 
           <!-- SKU Code Filter -->
-          <div class="space-y-2 pt-4 border-t border-stonewarm/70">
+          <div id="sku-filter-section" class="space-y-2 pt-4 border-t border-stonewarm/70">
             <label for="sku-filter-select" class="block text-xs font-semibold uppercase tracking-[0.14em] text-[#431067]">
               SKU Code
             </label>
@@ -563,7 +571,7 @@
               aria-label="Filter by SKU code"
               class="w-full px-3 py-2.5 text-sm font-mono bg-white border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] transition-colors"
             >
-              <option value="ALL">All SKUs</option>
+              <option value="ALL">All SKU Codes</option>
             </select>
           </div>
 
@@ -982,7 +990,7 @@
           applyFiltersBtn: document.getElementById('apply-filters-btn'),
           applyFiltersCount: document.getElementById('apply-filters-count'),
           siblingCategoriesHeading: document.getElementById('sibling-categories-heading'),
-          siblingCategoriesList: document.getElementById('sibling-categories-list'),
+          siblingCategoriesSelect: document.getElementById('sibling-categories-select'),
           searchInput: document.getElementById('search-input'),
           clearSearchBtn: document.getElementById('clear-search-btn'),
           skuFilterSelect: document.getElementById('sku-filter-select'),
@@ -2021,8 +2029,16 @@
             const pricing = getPricingInfo(product, activeSize);
             const totalOut = Boolean(product.out_of_stock) || product.stock_quantity <= 0 || pricing.finalPrice <= 0;
 
-            if (f.skuFilter !== 'ALL' && product.sku.toUpperCase() !== f.skuFilter.toUpperCase()) {
-              return false;
+            if (f.skuFilter && f.skuFilter !== 'ALL') {
+              if (f.skuFilter.startsWith('PREFIX:')) {
+                const prefix = f.skuFilter.slice('PREFIX:'.length).toUpperCase();
+                if (!product.sku.toUpperCase().startsWith(prefix)) return false;
+              } else if (f.skuFilter.startsWith('QUERY:')) {
+                const skuQ = f.skuFilter.slice('QUERY:'.length).trim().toUpperCase();
+                if (skuQ && !product.sku.toUpperCase().includes(skuQ)) return false;
+              } else if (product.sku.toUpperCase() !== f.skuFilter.toUpperCase()) {
+                return false;
+              }
             }
 
             if (targetType === 'blouse' && f.sizeFilter !== 'ALL') {
@@ -2096,54 +2112,50 @@
         }
 
         function renderSiblingCategories(targetType, targetSubcat) {
-          if (!els.siblingCategoriesList || !els.siblingCategoriesHeading) return;
+          if (!els.siblingCategoriesSelect || !els.siblingCategoriesHeading) return;
           const activeType = targetType || state.draftFilters.type || state.activeType;
           const typeCats = getVisibleCategories(activeType);
           const activeSubcat = targetSubcat && typeCats.includes(targetSubcat) ? targetSubcat : (typeCats[0] || '');
           const typeLabel = activeType === 'saree' ? 'Saree' : 'Blouse';
           els.siblingCategoriesHeading.textContent = `${typeLabel} Categories`;
-          els.siblingCategoriesList.innerHTML = '';
+          els.siblingCategoriesSelect.innerHTML = '';
 
           typeCats.forEach((catName) => {
             const count = state.products.filter(
               (p) => p.category === activeType && p.subcategory === catName && !isProductHiddenOnStorefront(p)
             ).length;
-            const active = catName === activeSubcat;
-
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = active
-              ? 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-full bg-[#431067] text-white border border-[#431067] shadow-sm transition-colors whitespace-nowrap'
-              : 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full bg-white text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors whitespace-nowrap';
-            btn.innerHTML = `<span>${escapeHtml(catName)}</span><span class="text-[10px] font-bold tabular-nums ${
-              active ? 'text-gold-soft' : 'text-[#431067]'
-            }">(${count})</span>`;
-            btn.addEventListener('click', () => {
-              state.draftFilters.type = activeType;
-              state.draftFilters.subcategory = catName;
-              state.draftFilters.skuFilter = 'ALL';
-              renderSiblingCategories(activeType, catName);
-              const draftCatProducts = state.products.filter(
-                (p) => p.category === activeType && p.subcategory === catName && !isProductHiddenOnStorefront(p)
-              );
-              populateSkuDropdown(draftCatProducts, 'ALL');
-              updateDrawerPreview();
-            });
-            els.siblingCategoriesList.appendChild(btn);
+            const opt = document.createElement('option');
+            opt.value = catName;
+            opt.textContent = `${catName} (${count})`;
+            els.siblingCategoriesSelect.appendChild(opt);
           });
+
+          if (activeSubcat) {
+            state.draftFilters.subcategory = activeSubcat;
+            els.siblingCategoriesSelect.value = activeSubcat;
+          }
+        }
+
+        function formatSkuChipLabel(skuValue) {
+          if (!skuValue || skuValue === 'ALL') return '';
+          if (skuValue.startsWith('PREFIX:')) return `SKU: ${skuValue.slice('PREFIX:'.length)}*`;
+          if (skuValue.startsWith('QUERY:')) return `SKU contains: ${skuValue.slice('QUERY:'.length)}`;
+          return `SKU: ${skuValue}`;
         }
 
         function populateSkuDropdown(categoryProducts, selectedSku) {
           if (!els.skuFilterSelect) return;
           const prevSku = selectedSku !== undefined ? selectedSku : (state.draftFilters.skuFilter || 'ALL');
+
           els.skuFilterSelect.innerHTML = '';
           const allOpt = document.createElement('option');
           allOpt.value = 'ALL';
-          allOpt.textContent = 'All SKUs';
+          allOpt.textContent = 'All SKU Codes';
           els.skuFilterSelect.appendChild(allOpt);
 
           const seenSkus = new Set();
           categoryProducts
+            .filter((p) => Boolean(p && p.sku))
             .slice()
             .sort((a, b) => a.sku.localeCompare(b.sku))
             .forEach((p) => {
@@ -2151,7 +2163,7 @@
               seenSkus.add(p.sku);
               const opt = document.createElement('option');
               opt.value = p.sku;
-              opt.textContent = p.sku;
+              opt.textContent = `${p.sku} — ${p.title}`;
               els.skuFilterSelect.appendChild(opt);
             });
 
@@ -2211,7 +2223,7 @@
           if (!els.activeFiltersStrip) return;
           const chips = [];
           if (state.skuFilter !== 'ALL') {
-            chips.push({ key: 'sku', label: `SKU: ${state.skuFilter}` });
+            chips.push({ key: 'sku', label: formatSkuChipLabel(state.skuFilter) });
           }
           if (state.activeType === 'blouse' && state.sizeFilter !== 'ALL') {
             chips.push({ key: 'size', label: `Size: ${state.sizeFilter}` });
@@ -2235,7 +2247,9 @@
               'inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-[#431067] bg-sand hover:bg-stonewarm/60 border border-stonewarm rounded-full transition-colors';
             btn.innerHTML = `<span>${escapeHtml(chip.label)}</span><i class="fa-solid fa-xmark text-[10px]" aria-hidden="true"></i>`;
             btn.addEventListener('click', () => {
-              if (chip.key === 'sku') state.skuFilter = 'ALL';
+              if (chip.key === 'sku') {
+                state.skuFilter = 'ALL';
+              }
               if (chip.key === 'size') state.sizeFilter = 'ALL';
               if (chip.key === 'inStock') state.inStockOnly = false;
               renderCategoryPage();
@@ -2870,6 +2884,22 @@
               updateDrawerPreview();
             });
           });
+
+          if (els.siblingCategoriesSelect) {
+            els.siblingCategoriesSelect.addEventListener('change', (e) => {
+              const nextSubcat = e.target.value || '';
+              state.draftFilters.subcategory = nextSubcat;
+              state.draftFilters.skuFilter = 'ALL';
+              const draftCatProducts = state.products.filter(
+                (p) =>
+                  p.category === state.draftFilters.type &&
+                  p.subcategory === nextSubcat &&
+                  !isProductHiddenOnStorefront(p)
+              );
+              populateSkuDropdown(draftCatProducts, 'ALL');
+              updateDrawerPreview();
+            });
+          }
 
           if (els.skuFilterSelect) {
             els.skuFilterSelect.addEventListener('change', (e) => {

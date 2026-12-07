@@ -635,6 +635,47 @@
             </select>
           </div>
 
+          <!-- SKU Code Filter -->
+          <div id="sku-filter-section" class="space-y-2.5 pt-4 border-t border-stonewarm/70">
+            <div class="flex items-center justify-between gap-2">
+              <label for="sku-quick-input" class="block text-xs font-semibold uppercase tracking-[0.14em] text-[#431067]">
+                SKU Code
+              </label>
+              <span class="text-[11px] text-stone-500">Type or pick SKU</span>
+            </div>
+            <div class="relative">
+              <i
+                class="fa-solid fa-barcode absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-xs pointer-events-none"
+                aria-hidden="true"
+              ></i>
+              <input
+                id="sku-quick-input"
+                type="text"
+                inputmode="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Type SKU code (e.g. NC-SAR-101)…"
+                aria-label="Filter by SKU code text"
+                class="w-full pl-8 pr-8 py-2 text-sm font-mono uppercase bg-white border border-stonewarm rounded-lg text-stone-900 placeholder:normal-case placeholder:font-sans placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] transition-colors"
+              />
+              <button
+                id="clear-sku-quick-btn"
+                type="button"
+                aria-label="Clear SKU filter input"
+                class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1"
+              >
+                <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
+              </button>
+            </div>
+            <select
+              id="sku-filter-select"
+              aria-label="Filter by SKU code"
+              class="w-full px-3 py-2.5 text-sm font-mono bg-white border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] transition-colors"
+            >
+              <option value="ALL">All SKU Codes</option>
+            </select>
+          </div>
+
           <!-- Blouse Size Filter Chips -->
           <div id="size-filter-group" class="space-y-2.5 pt-4 border-t border-stonewarm/70" role="group" aria-label="Filter by blouse size">
             <span class="block text-xs font-semibold uppercase tracking-[0.14em] text-[#431067]">Blouse Size</span>
@@ -1067,6 +1108,7 @@
           draftFilters: {
             categoryFilter: 'ALL',
             subcategoryFilter: 'ALL',
+            skuFilter: 'ALL',
             sizeFilter: 'ALL',
             inStockOnly: false,
           },
@@ -1091,6 +1133,8 @@
           drawerResetFiltersBtn: document.getElementById('drawer-reset-filters-btn'),
           applyFiltersBtn: document.getElementById('apply-filters-btn'),
           applyFiltersCount: document.getElementById('apply-filters-count'),
+          skuQuickInput: document.getElementById('sku-quick-input'),
+          clearSkuQuickBtn: document.getElementById('clear-sku-quick-btn'),
           skuFilterSelect: document.getElementById('sku-filter-select'),
           subcategoryFilterSelect: document.getElementById('subcategory-filter-select'),
           categoryFilterBtns: document.querySelectorAll('.category-filter-btn'),
@@ -1760,13 +1804,52 @@
           renderProductGrid();
         }
 
-        function populateFilterDropdowns(targetType, selectedSub) {
+        function formatSkuChipLabel(skuValue) {
+          if (!skuValue || skuValue === 'ALL') return '';
+          if (skuValue === 'PREFIX:NC-SAR-') return 'SKU: Saree SKUs (NC-SAR-*)';
+          if (skuValue === 'PREFIX:NC-BLS-') return 'SKU: Blouse SKUs (NC-BLS-*)';
+          if (skuValue.startsWith('PREFIX:')) return `SKU: ${skuValue.slice('PREFIX:'.length)}*`;
+          if (skuValue.startsWith('QUERY:')) return `SKU contains: ${skuValue.slice('QUERY:'.length)}`;
+          return `SKU: ${skuValue}`;
+        }
+
+        function syncSkuQuickInputFromValue(skuValue) {
+          if (!els.skuQuickInput) return;
+          const nextQuery = skuValue && skuValue.startsWith('QUERY:') ? skuValue.slice('QUERY:'.length) : '';
+          if (els.skuQuickInput.value !== nextQuery) {
+            els.skuQuickInput.value = nextQuery;
+          }
+          if (els.clearSkuQuickBtn) {
+            if (nextQuery) els.clearSkuQuickBtn.classList.remove('hidden');
+            else els.clearSkuQuickBtn.classList.add('hidden');
+          }
+        }
+
+        function populateFilterDropdowns(targetType, selectedSub, selectedSku, skuFilterQuery) {
           const activeType = targetType || state.categoryFilter;
           const activeSub = selectedSub !== undefined ? selectedSub : state.subcategoryFilter;
+          const activeSku =
+            selectedSku !== undefined
+              ? selectedSku
+              : state.isFilterDrawerOpen
+                ? state.draftFilters.skuFilter
+                : state.skuFilter;
 
           // SKU Code Filter Dropdown
           if (els.skuFilterSelect) {
-            const prevSku = state.skuFilter || 'ALL';
+            const prevSku = activeSku || 'ALL';
+            const quickQuery = String(
+              skuFilterQuery !== undefined
+                ? skuFilterQuery
+                : prevSku.startsWith('QUERY:')
+                  ? prevSku.slice('QUERY:'.length)
+                  : els.skuQuickInput
+                    ? els.skuQuickInput.value
+                    : ''
+            )
+              .trim()
+              .toUpperCase();
+
             els.skuFilterSelect.innerHTML = '';
 
             const allOpt = document.createElement('option');
@@ -1774,25 +1857,46 @@
             allOpt.textContent = 'All SKU Codes';
             els.skuFilterSelect.appendChild(allOpt);
 
-            const sareeGroupOpt = document.createElement('option');
-            sareeGroupOpt.value = 'PREFIX:NC-SAR-';
-            sareeGroupOpt.textContent = 'Saree SKUs (NC-SAR-*)';
-            els.skuFilterSelect.appendChild(sareeGroupOpt);
+            if (quickQuery) {
+              const queryOpt = document.createElement('option');
+              queryOpt.value = `QUERY:${quickQuery}`;
+              queryOpt.textContent = `SKUs matching "${quickQuery}"`;
+              els.skuFilterSelect.appendChild(queryOpt);
+            }
 
-            const blouseGroupOpt = document.createElement('option');
-            blouseGroupOpt.value = 'PREFIX:NC-BLS-';
-            blouseGroupOpt.textContent = 'Blouse SKUs (NC-BLS-*)';
-            els.skuFilterSelect.appendChild(blouseGroupOpt);
+            if (activeType === 'ALL' || activeType === 'saree') {
+              const sareeGroupOpt = document.createElement('option');
+              sareeGroupOpt.value = 'PREFIX:NC-SAR-';
+              sareeGroupOpt.textContent = 'Saree SKUs (NC-SAR-*)';
+              els.skuFilterSelect.appendChild(sareeGroupOpt);
+            }
+
+            if (activeType === 'ALL' || activeType === 'blouse') {
+              const blouseGroupOpt = document.createElement('option');
+              blouseGroupOpt.value = 'PREFIX:NC-BLS-';
+              blouseGroupOpt.textContent = 'Blouse SKUs (NC-BLS-*)';
+              els.skuFilterSelect.appendChild(blouseGroupOpt);
+            }
 
             const relevantProducts = state.products
-              .filter((p) => !isProductHiddenOnStorefront(p) && (activeType === 'ALL' || p.category === activeType))
+              .filter((p) => {
+                if (isProductHiddenOnStorefront(p)) return false;
+                if (activeType !== 'ALL' && p.category !== activeType) return false;
+                if (quickQuery) {
+                  return p.sku.toUpperCase().includes(quickQuery) || p.title.toUpperCase().includes(quickQuery);
+                }
+                return true;
+              })
               .slice()
               .sort((a, b) => a.sku.localeCompare(b.sku));
 
             if (relevantProducts.length > 0) {
               const optGroup = document.createElement('optgroup');
-              optGroup.label = 'Individual SKU Codes';
+              optGroup.label = quickQuery ? `Matching SKU Codes (${relevantProducts.length})` : 'Individual SKU Codes';
+              const seenSkus = new Set();
               relevantProducts.forEach((p) => {
+                if (!p.sku || seenSkus.has(p.sku)) return;
+                seenSkus.add(p.sku);
                 const opt = document.createElement('option');
                 opt.value = p.sku;
                 opt.textContent = `${p.sku} — ${p.title}`;
@@ -1801,9 +1905,26 @@
               els.skuFilterSelect.appendChild(optGroup);
             }
 
-            const hasPrev = Array.from(els.skuFilterSelect.options).some((o) => o.value === prevSku);
-            state.skuFilter = hasPrev ? prevSku : 'ALL';
-            els.skuFilterSelect.value = state.skuFilter;
+            let resolvedSku = 'ALL';
+            if (prevSku && prevSku !== 'ALL') {
+              const hasPrev = Array.from(els.skuFilterSelect.options).some((o) => o.value === prevSku);
+              if (hasPrev) {
+                resolvedSku = prevSku;
+              } else if (state.products.length === 0) {
+                const pendingOpt = document.createElement('option');
+                pendingOpt.value = prevSku;
+                pendingOpt.textContent = prevSku;
+                els.skuFilterSelect.appendChild(pendingOpt);
+                resolvedSku = prevSku;
+              }
+            }
+
+            if (state.isFilterDrawerOpen) {
+              state.draftFilters.skuFilter = resolvedSku;
+            } else {
+              state.skuFilter = resolvedSku;
+            }
+            els.skuFilterSelect.value = resolvedSku;
           }
 
           // Sub-Category Filter Dropdown
@@ -1850,10 +1971,14 @@
           reconcileBagWithProducts();
           syncDefaultSelectedSizes();
           if (state.isFilterDrawerOpen) {
-            populateFilterDropdowns(state.draftFilters.categoryFilter, state.draftFilters.subcategoryFilter);
+            populateFilterDropdowns(
+              state.draftFilters.categoryFilter,
+              state.draftFilters.subcategoryFilter,
+              state.draftFilters.skuFilter
+            );
             updateDrawerPreview();
           } else {
-            populateFilterDropdowns(state.categoryFilter, state.subcategoryFilter);
+            populateFilterDropdowns(state.categoryFilter, state.subcategoryFilter, state.skuFilter);
           }
           renderLoading(false);
           updateActiveFiltersUI();
@@ -2144,10 +2269,13 @@
             if (cfg.categoryFilter !== 'ALL' && product.category !== cfg.categoryFilter) return false;
             if (cfg.subcategoryFilter !== 'ALL' && product.subcategory !== cfg.subcategoryFilter) return false;
 
-            if (cfg.skuFilter !== 'ALL') {
+            if (cfg.skuFilter && cfg.skuFilter !== 'ALL') {
               if (cfg.skuFilter.startsWith('PREFIX:')) {
                 const prefix = cfg.skuFilter.slice('PREFIX:'.length).toUpperCase();
                 if (!product.sku.toUpperCase().startsWith(prefix)) return false;
+              } else if (cfg.skuFilter.startsWith('QUERY:')) {
+                const skuQ = cfg.skuFilter.slice('QUERY:'.length).trim().toUpperCase();
+                if (skuQ && !product.sku.toUpperCase().includes(skuQ)) return false;
               } else if (product.sku.toUpperCase() !== cfg.skuFilter.toUpperCase()) {
                 return false;
               }
@@ -2816,11 +2944,17 @@
           state.draftFilters = {
             categoryFilter: state.categoryFilter,
             subcategoryFilter: state.subcategoryFilter,
+            skuFilter: state.skuFilter,
             sizeFilter: state.sizeFilter,
             inStockOnly: state.inStockOnly,
           };
+          syncSkuQuickInputFromValue(state.draftFilters.skuFilter);
           updateDrawerCategoryUI(state.draftFilters.categoryFilter);
-          populateFilterDropdowns(state.draftFilters.categoryFilter, state.draftFilters.subcategoryFilter);
+          populateFilterDropdowns(
+            state.draftFilters.categoryFilter,
+            state.draftFilters.subcategoryFilter,
+            state.draftFilters.skuFilter
+          );
           updateSizeFilterUI(state.draftFilters.sizeFilter);
           if (els.inStockToggle) {
             els.inStockToggle.checked = Boolean(state.draftFilters.inStockOnly);
@@ -2831,6 +2965,7 @@
         function updateActiveFiltersUI() {
           const count =
             (state.subcategoryFilter !== 'ALL' ? 1 : 0) +
+            (state.skuFilter !== 'ALL' ? 1 : 0) +
             (state.sizeFilter !== 'ALL' ? 1 : 0) +
             (state.inStockOnly ? 1 : 0) +
             (state.categoryFilter !== 'ALL' ? 1 : 0);
@@ -2848,6 +2983,9 @@
           const chips = [];
           if (state.subcategoryFilter !== 'ALL') {
             chips.push({ key: 'subcategory', label: `Category: ${state.subcategoryFilter}` });
+          }
+          if (state.skuFilter !== 'ALL') {
+            chips.push({ key: 'sku', label: formatSkuChipLabel(state.skuFilter) });
           }
           if (state.sizeFilter !== 'ALL') {
             chips.push({ key: 'size', label: `Size: ${state.sizeFilter}` });
@@ -2872,9 +3010,13 @@
             btn.innerHTML = `<span>${escapeHtml(chip.label)}</span><i class="fa-solid fa-xmark text-[10px]" aria-hidden="true"></i>`;
             btn.addEventListener('click', () => {
               if (chip.key === 'subcategory') state.subcategoryFilter = 'ALL';
+              if (chip.key === 'sku') {
+                state.skuFilter = 'ALL';
+                syncSkuQuickInputFromValue('ALL');
+              }
               if (chip.key === 'size') state.sizeFilter = 'ALL';
               if (chip.key === 'inStock') state.inStockOnly = false;
-              populateFilterDropdowns(state.categoryFilter, state.subcategoryFilter);
+              populateFilterDropdowns(state.categoryFilter, state.subcategoryFilter, state.skuFilter);
               updateActiveFiltersUI();
               renderProductGrid();
             });
@@ -2924,7 +3066,8 @@
           filterCloseTimer = setTimeout(() => {
             els.filterDrawer.classList.add('hidden');
             els.filterDrawer.classList.remove('flex');
-            populateFilterDropdowns(state.categoryFilter, state.subcategoryFilter);
+            syncSkuQuickInputFromValue(state.skuFilter);
+            populateFilterDropdowns(state.categoryFilter, state.subcategoryFilter, state.skuFilter);
           }, 200);
           if (els.openFilterBtn) els.openFilterBtn.focus();
         }
@@ -2932,6 +3075,7 @@
         function applyDraftFilters() {
           state.categoryFilter = state.draftFilters.categoryFilter;
           state.subcategoryFilter = state.draftFilters.subcategoryFilter;
+          state.skuFilter = state.draftFilters.skuFilter || 'ALL';
           state.sizeFilter = state.categoryFilter === 'saree' ? 'ALL' : state.draftFilters.sizeFilter;
           state.inStockOnly = Boolean(state.draftFilters.inStockOnly);
 
@@ -2986,16 +3130,68 @@
             btn.addEventListener('click', () => {
               state.draftFilters.categoryFilter = btn.getAttribute('data-drawer-category') || 'ALL';
               state.draftFilters.subcategoryFilter = 'ALL';
+              state.draftFilters.skuFilter = 'ALL';
+              syncSkuQuickInputFromValue('ALL');
               updateDrawerCategoryUI(state.draftFilters.categoryFilter);
-              populateFilterDropdowns(state.draftFilters.categoryFilter, 'ALL');
+              populateFilterDropdowns(state.draftFilters.categoryFilter, 'ALL', 'ALL', '');
               updateDrawerPreview();
             });
           });
 
+          if (els.skuQuickInput) {
+            els.skuQuickInput.addEventListener('input', (e) => {
+              const rawVal = String(e.target.value || '').trim().toUpperCase();
+              if (els.clearSkuQuickBtn) {
+                if (rawVal) els.clearSkuQuickBtn.classList.remove('hidden');
+                else els.clearSkuQuickBtn.classList.add('hidden');
+              }
+              state.draftFilters.skuFilter = rawVal ? `QUERY:${rawVal}` : 'ALL';
+              populateFilterDropdowns(
+                state.draftFilters.categoryFilter,
+                state.draftFilters.subcategoryFilter,
+                state.draftFilters.skuFilter,
+                rawVal
+              );
+              updateDrawerPreview();
+            });
+          }
+
+          if (els.clearSkuQuickBtn) {
+            els.clearSkuQuickBtn.addEventListener('click', () => {
+              state.draftFilters.skuFilter = 'ALL';
+              syncSkuQuickInputFromValue('ALL');
+              populateFilterDropdowns(
+                state.draftFilters.categoryFilter,
+                state.draftFilters.subcategoryFilter,
+                'ALL',
+                ''
+              );
+              updateDrawerPreview();
+              if (els.skuQuickInput) els.skuQuickInput.focus();
+            });
+          }
+
           if (els.skuFilterSelect) {
             els.skuFilterSelect.addEventListener('change', (e) => {
-              state.skuFilter = e.target.value || 'ALL';
-              renderProductGrid();
+              const nextVal = e.target.value || 'ALL';
+              if (state.isFilterDrawerOpen) {
+                state.draftFilters.skuFilter = nextVal;
+                if (!nextVal.startsWith('QUERY:')) {
+                  syncSkuQuickInputFromValue('ALL');
+                  populateFilterDropdowns(
+                    state.draftFilters.categoryFilter,
+                    state.draftFilters.subcategoryFilter,
+                    nextVal,
+                    ''
+                  );
+                }
+                updateDrawerPreview();
+              } else {
+                state.skuFilter = nextVal;
+                syncSkuQuickInputFromValue(nextVal);
+                updateActiveFiltersUI();
+                renderProductGrid();
+              }
             });
           }
 
@@ -3014,7 +3210,7 @@
                 state.sizeFilter = 'ALL';
               }
               updateCategoryFilterUI();
-              populateFilterDropdowns(state.categoryFilter, 'ALL');
+              populateFilterDropdowns(state.categoryFilter, 'ALL', state.skuFilter);
               updateActiveFiltersUI();
               renderProductGrid();
             });
@@ -3031,7 +3227,7 @@
                   state.sizeFilter = 'ALL';
                 }
                 updateCategoryFilterUI();
-                populateFilterDropdowns(state.categoryFilter, 'ALL');
+                populateFilterDropdowns(state.categoryFilter, 'ALL', state.skuFilter);
                 updateActiveFiltersUI();
                 renderProductGrid();
               }
@@ -3058,11 +3254,13 @@
               state.draftFilters = {
                 categoryFilter: 'ALL',
                 subcategoryFilter: 'ALL',
+                skuFilter: 'ALL',
                 sizeFilter: 'ALL',
                 inStockOnly: false,
               };
+              syncSkuQuickInputFromValue('ALL');
               updateDrawerCategoryUI('ALL');
-              populateFilterDropdowns('ALL', 'ALL');
+              populateFilterDropdowns('ALL', 'ALL', 'ALL', '');
               updateSizeFilterUI('ALL');
               if (els.inStockToggle) els.inStockToggle.checked = false;
               updateDrawerPreview();
@@ -3082,10 +3280,11 @@
             state.inStockOnly = false;
             els.searchInput.value = '';
             els.clearSearchBtn.classList.add('hidden');
+            syncSkuQuickInputFromValue('ALL');
             if (els.inStockToggle) els.inStockToggle.checked = false;
             updateCategoryFilterUI();
             updateSizeFilterUI('ALL');
-            populateFilterDropdowns('ALL', 'ALL');
+            populateFilterDropdowns('ALL', 'ALL', 'ALL', '');
             updateActiveFiltersUI();
             renderProductGrid();
           });
