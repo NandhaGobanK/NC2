@@ -83,6 +83,9 @@
     <!-- Supabase JS Client v2 CDN -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+    <!-- Mermaid.js CDN for Visual Flowchart -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+
     <style>
       body {
         background-color: #FAF7FC;
@@ -247,170 +250,161 @@
       </section>
 
       <!-- Main Guide Content -->
-      <section class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12 space-y-10 sm:space-y-12 overflow-x-hidden">
-        <!-- Editorial Intro -->
-        <header class="max-w-3xl space-y-3">
+      <section class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8 sm:space-y-10 overflow-x-hidden">
+        <!-- Concise Guide Header -->
+        <header class="max-w-2xl space-y-2">
           <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#431067]">
-            Neydhal Clothing · Customer Order &amp; Payment Manual
+            Neydhal Clothing · Payment Guide
           </p>
-          <h1 class="font-display text-2xl sm:text-5xl font-semibold text-stone-900 leading-tight text-balance">
-            How to Order, Pay via UPI &amp; Share Payment Proof
+          <h1 class="font-display text-2xl sm:text-4xl font-semibold text-stone-900 leading-tight text-balance">
+            UPI Payment &amp; Screenshot Guide
           </h1>
-          <p class="text-sm sm:text-base text-stone-600 leading-relaxed">
-            Learn how placing an order works on our website, how our staff shares your WhatsApp UPI payment link, and how to capture your payment screenshot and 12-digit Transaction ID (UTR / Ref. No.) for verification.
+          <p class="text-sm text-stone-600">
+            Follow these 6 brief steps to pay via your WhatsApp UPI link and confirm your order.
           </p>
         </header>
 
-        <!-- How to Place Order & Receive Payment Details -->
-        <section aria-labelledby="ordering-process-heading" class="space-y-6">
-          <div class="border-b border-stonewarm pb-3">
-            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#431067]">Website Order &amp; WhatsApp Payment Flow</p>
-            <h2 id="ordering-process-heading" class="font-display text-2xl sm:text-3xl font-semibold text-stone-900 mt-1">
-              How to Place an Order &amp; Receive Payment Details
+        <!-- Step-by-Step Visual Card Layout -->
+        <section aria-labelledby="steps-overview-heading" class="space-y-4">
+          <div class="flex items-baseline justify-between gap-4 border-b border-stonewarm pb-2.5">
+            <h2 id="steps-overview-heading" class="font-display text-xl sm:text-2xl font-semibold text-stone-900">
+              Step-by-Step Process
             </h2>
-            <p class="text-xs sm:text-sm text-stone-600 mt-1">
-              We verify stock availability personally before collecting payment—no automated card/gateway deduction happens on checkout.
+            <span class="text-xs text-stone-500 tabular-nums">6 Steps</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Step 1 -->
+            <article class="bg-white border border-stonewarm rounded-xl p-5 shadow-sm flex flex-col justify-between gap-4">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2 text-xs text-stone-500">
+                  <span class="font-bold uppercase tracking-[0.12em] text-[#431067] tabular-nums">Step 01</span>
+                  <i class="fa-solid fa-bag-shopping text-[#431067]" aria-hidden="true"></i>
+                </div>
+                <h3 class="font-display text-lg font-semibold text-stone-900">Place Order</h3>
+                <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                  Pick your sarees or blouses and submit your delivery details and WhatsApp number.
+                </p>
+              </div>
+              <div class="pt-3 border-t border-stonewarm/60 flex items-center justify-between text-xs text-stone-500">
+                <span>No card charge on checkout</span>
+                <a href="collection.html" class="font-semibold text-[#431067] hover:underline">Collection →</a>
+              </div>
+            </article>
+
+            <!-- Step 2 -->
+            <article class="bg-white border border-stonewarm rounded-xl p-5 shadow-sm flex flex-col justify-between gap-4">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2 text-xs text-stone-500">
+                  <span class="font-bold uppercase tracking-[0.12em] text-[#431067] tabular-nums">Step 02</span>
+                  <i class="fa-brands fa-whatsapp text-[#431067]" aria-hidden="true"></i>
+                </div>
+                <h3 class="font-display text-lg font-semibold text-stone-900">Get UPI Link</h3>
+                <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                  Our staff checks stock and sends your official UPI payment link on WhatsApp.
+                </p>
+              </div>
+              <div class="pt-3 border-t border-stonewarm/60 text-xs text-stone-500">
+                Sent directly in your order chat
+              </div>
+            </article>
+
+            <!-- Step 3 -->
+            <article class="bg-white border border-stonewarm rounded-xl p-5 shadow-sm flex flex-col justify-between gap-4">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2 text-xs text-stone-500">
+                  <span class="font-bold uppercase tracking-[0.12em] text-[#431067] tabular-nums">Step 03</span>
+                  <i class="fa-solid fa-indian-rupee-sign text-[#431067]" aria-hidden="true"></i>
+                </div>
+                <h3 class="font-display text-lg font-semibold text-stone-900">Pay via UPI</h3>
+                <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                  Tap the link, verify the store name and amount, and enter your UPI PIN.
+                </p>
+              </div>
+              <div class="pt-3 border-t border-stonewarm/60 text-xs text-stone-500">
+                PhonePe · Google Pay · Paytm
+              </div>
+            </article>
+
+            <!-- Step 4 -->
+            <article class="bg-white border border-stonewarm rounded-xl p-5 shadow-sm flex flex-col justify-between gap-4">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2 text-xs text-stone-500">
+                  <span class="font-bold uppercase tracking-[0.12em] text-[#431067] tabular-nums">Step 04</span>
+                  <i class="fa-solid fa-chevron-down text-[#431067]" aria-hidden="true"></i>
+                </div>
+                <h3 class="font-display text-lg font-semibold text-stone-900">Expand Receipt</h3>
+                <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                  Wait for the green <strong>Successful / Completed</strong> screen and expand <em>Transfer Details</em>.
+                </p>
+              </div>
+              <div class="pt-3 border-t border-stonewarm/60 text-xs text-stone-500">
+                Reveals your 12-digit bank reference
+              </div>
+            </article>
+
+            <!-- Step 5 -->
+            <article class="bg-white border border-stonewarm rounded-xl p-5 shadow-sm flex flex-col justify-between gap-4">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2 text-xs text-stone-500">
+                  <span class="font-bold uppercase tracking-[0.12em] text-[#431067] tabular-nums">Step 05</span>
+                  <i class="fa-solid fa-mobile-screen text-[#431067]" aria-hidden="true"></i>
+                </div>
+                <h3 class="font-display text-lg font-semibold text-stone-900">Screenshot &amp; Copy ID</h3>
+                <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                  Take an uncropped full screenshot and copy the 12-digit UTR / UPI Transaction ID / Ref. No.
+                </p>
+              </div>
+              <div class="pt-3 border-t border-stonewarm/60 text-xs text-stone-500 tabular-nums">
+                Android: Power + Vol Down · iPhone: Side + Vol Up
+              </div>
+            </article>
+
+            <!-- Step 6 -->
+            <article class="bg-white border border-stonewarm rounded-xl p-5 shadow-sm flex flex-col justify-between gap-4">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2 text-xs text-stone-500">
+                  <span class="font-bold uppercase tracking-[0.12em] text-[#431067] tabular-nums">Step 06</span>
+                  <i class="fa-solid fa-circle-check text-[#431067]" aria-hidden="true"></i>
+                </div>
+                <h3 class="font-display text-lg font-semibold text-stone-900">Send on WhatsApp</h3>
+                <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                  Share the screenshot, Order Number, and 12-digit ID in WhatsApp to confirm dispatch.
+                </p>
+              </div>
+              <div class="pt-3 border-t border-stonewarm/60 flex items-center justify-between text-xs text-stone-500">
+                <span>Verified against bank records</span>
+                <a href="#whatsapp-helper-heading" class="font-semibold text-[#431067] hover:underline">Send Proof ↓</a>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Visual Mermaid.js Flowchart -->
+        <section aria-labelledby="flowchart-heading" class="bg-white border border-stonewarm rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
+          <div class="border-b border-stonewarm/70 pb-3.5">
+            <h2 id="flowchart-heading" class="font-display text-xl sm:text-2xl font-semibold text-stone-900">
+              Payment Process Flowchart
+            </h2>
+            <p class="text-xs text-stone-500 mt-0.5">
+              End-to-end order, UPI payment, and verification path.
             </p>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
-            <article class="bg-white border border-stonewarm rounded-xl p-5 shadow-sm space-y-2">
-              <p class="text-xs font-bold tracking-[0.12em] uppercase text-[#431067] tabular-nums">Step 1 · Place Order on Website</p>
-              <h3 class="font-display text-lg font-semibold text-stone-900">Select Item &amp; Submit Details</h3>
-              <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                Browse our <a href="collection.html" class="font-semibold text-[#431067] underline underline-offset-2">Collection</a>, open any product, select your quantity, and click <strong>Place Order</strong>. Enter your name, active WhatsApp number, and complete delivery address to submit your order request.
-              </p>
-            </article>
-
-            <article class="bg-white border border-stonewarm rounded-xl p-5 shadow-sm space-y-2">
-              <p class="text-xs font-bold tracking-[0.12em] uppercase text-[#431067] tabular-nums">Step 2 · Staff Contacts on WhatsApp</p>
-              <h3 class="font-display text-lg font-semibold text-stone-900">Receive Your Official UPI Link</h3>
-              <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                Once your order is received, <strong>our staff will contact you on WhatsApp and share your payment details along with a direct UPI payment link</strong>. Simply tap that UPI link to pay securely using PhonePe, Google Pay, Paytm, or any UPI app.
-              </p>
-            </article>
-
-            <article class="bg-white border border-stonewarm rounded-xl p-5 shadow-sm space-y-2">
-              <p class="text-xs font-bold tracking-[0.12em] uppercase text-[#431067] tabular-nums">Step 3 · Verify &amp; Confirm</p>
-              <h3 class="font-display text-lg font-semibold text-stone-900">Share Screenshot &amp; 12-Digit ID</h3>
-              <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                Right after paying via the UPI link, send your uncropped receipt screenshot and 12-digit Transaction ID / UTR in the same WhatsApp chat so our team can verify payment and confirm your order for dispatch.
-              </p>
-            </article>
-          </div>
-
-          <!-- Strict Payment Verification & Order Cancellation Policy -->
-          <div
-            role="note"
-            aria-labelledby="strict-payment-policy-heading"
-            class="bg-rose-50/90 border-2 border-rose-300 rounded-2xl p-4 sm:p-6 shadow-sm space-y-3"
-          >
-            <div class="flex flex-col sm:flex-row sm:items-start gap-3">
-              <div class="w-9 h-9 rounded-lg bg-rose-700 text-white flex items-center justify-center shrink-0 sm:mt-0.5">
-                <i class="fa-solid fa-shield-halved text-sm" aria-hidden="true"></i>
-              </div>
-              <div class="space-y-2 min-w-0 flex-1">
-                <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-rose-800">Mandatory Store Policy</p>
-                <h3 id="strict-payment-policy-heading" class="font-display text-xl sm:text-2xl font-semibold text-stone-900">
-                  Strict Payment Verification &amp; Order Cancellation Policy
-                </h3>
-                <ul class="space-y-2 text-xs sm:text-sm text-stone-800 leading-relaxed">
-                  <li class="flex items-start gap-2.5">
-                    <i class="fa-solid fa-circle-exclamation text-rose-700 mt-1 shrink-0 text-xs" aria-hidden="true"></i>
-                    <span>
-                      <strong>Confirmation Only After Verification:</strong> Submitting an order request on the website does not guarantee confirmation. Your order will be <strong>confirmed and processed only after our team verifies your UPI payment</strong> against our bank records.
-                    </span>
-                  </li>
-                  <li class="flex items-start gap-2.5">
-                    <i class="fa-solid fa-ban text-rose-700 mt-1 shrink-0 text-xs" aria-hidden="true"></i>
-                    <span>
-                      <strong>Right to Cancel for Discrepancies or Tampered Proof:</strong> <strong>Our staff and store owners reserve the full right to cancel any order immediately</strong> if any discrepancy in payment is found, if an <strong>already-made / previously used payment receipt or UTR</strong> is shared again, or if <strong>edited, altered, or cropped images</strong> are submitted.
-                    </span>
-                  </li>
-                </ul>
-              </div>
-            </div>
+          <div class="bg-ivory/70 border border-stonewarm/70 rounded-xl p-3 sm:p-5 overflow-x-auto">
+            <div id="mermaid-diagram" class="flex justify-center min-w-0"></div>
           </div>
         </section>
 
-        <!-- 4-Step Workflow Overview -->
-        <section aria-labelledby="steps-overview-heading" class="space-y-5">
-          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-stonewarm pb-3">
+        <!-- Visual App Receipt Examples (PhonePe / Google Pay / Paytm) -->
+        <section aria-labelledby="app-guides-heading" class="space-y-5">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-stonewarm pb-3.5">
             <div>
-              <h2 id="steps-overview-heading" class="font-display text-2xl sm:text-3xl font-semibold text-stone-900">
-                Quick 4-Step Payment Proof Checklist
+              <h2 id="app-guides-heading" class="font-display text-xl sm:text-2xl font-semibold text-stone-900">
+                Where to Find Your 12-Digit ID
               </h2>
-              <p class="text-xs sm:text-sm text-stone-600 mt-1">
-                Follow these steps in order right after tapping the UPI payment link shared by our staff on WhatsApp.
-              </p>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-            <article class="bg-white border border-stonewarm rounded-xl p-5 shadow-sm flex flex-col justify-between gap-3">
-              <div class="space-y-2">
-                <p class="text-xs font-bold tracking-[0.12em] uppercase text-[#431067] tabular-nums">01. Pay via UPI</p>
-                <h3 class="font-display text-lg font-semibold text-stone-900">Confirm Store Details</h3>
-                <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                  Tap the UPI link in WhatsApp (or pay to our UPI ID), verify the payee name and amount, and enter your UPI PIN.
-                </p>
-              </div>
-              <div class="pt-2 border-t border-stonewarm/60 text-[11px] text-stone-500">
-                Works with PhonePe · Google Pay · Paytm
-              </div>
-            </article>
-
-            <article class="bg-white border border-stonewarm rounded-xl p-5 shadow-sm flex flex-col justify-between gap-3">
-              <div class="space-y-2">
-                <p class="text-xs font-bold tracking-[0.12em] uppercase text-[#431067] tabular-nums">02. Open Full Receipt</p>
-                <h3 class="font-display text-lg font-semibold text-stone-900">Expand Transfer Details</h3>
-                <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                  Stay on the green confirmation screen. In PhonePe or GPay, tap the arrow to expand bank transfer details so the ID appears.
-                </p>
-              </div>
-              <div class="pt-2 border-t border-stonewarm/60 text-[11px] text-stone-500">
-                Wait until status shows Completed / Successful
-              </div>
-            </article>
-
-            <article class="bg-white border border-stonewarm rounded-xl p-5 shadow-sm flex flex-col justify-between gap-3">
-              <div class="space-y-2">
-                <p class="text-xs font-bold tracking-[0.12em] uppercase text-[#431067] tabular-nums">03. Screenshot &amp; Copy</p>
-                <h3 class="font-display text-lg font-semibold text-stone-900">Capture the 12-Digit ID</h3>
-                <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                  Take a full-screen screenshot showing the amount, date, and the 12-digit <strong>UTR</strong>, <strong>UPI transaction ID</strong>, or <strong>Ref. No.</strong>
-                </p>
-              </div>
-              <div class="pt-2 border-t border-stonewarm/60 text-[11px] text-stone-500 font-mono tabular-nums">
-                Example: 668033855256
-              </div>
-            </article>
-
-            <article class="bg-white border border-stonewarm rounded-xl p-5 shadow-sm flex flex-col justify-between gap-3">
-              <div class="space-y-2">
-                <p class="text-xs font-bold tracking-[0.12em] uppercase text-[#431067] tabular-nums">04. Share on WhatsApp</p>
-                <h3 class="font-display text-lg font-semibold text-stone-900">Send Proof &amp; Order No.</h3>
-                <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                  Send the receipt screenshot along with your Order Number and copied Transaction ID in the store WhatsApp chat.
-                </p>
-              </div>
-              <div class="pt-2 border-t border-stonewarm/60 text-[11px] text-stone-500">
-                Enables instant dispatch confirmation
-              </div>
-            </article>
-          </div>
-        </section>
-
-        <!-- Interactive Visual App Guide (PhonePe / Google Pay / Paytm) -->
-        <section aria-labelledby="app-guides-heading" class="space-y-6">
-          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-stonewarm pb-4">
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#431067]">App-by-App Screenshot Examples</p>
-              <h2 id="app-guides-heading" class="font-display text-2xl sm:text-3xl font-semibold text-stone-900 mt-1">
-                Where to Find Your Transaction ID
-              </h2>
-              <p class="text-xs sm:text-sm text-stone-600 mt-1">
-                Select your payment app below or tap any receipt image to view it full-size. Look inside the red box shown in each example.
+              <p class="text-xs sm:text-sm text-stone-600 mt-0.5">
+                Tap any receipt to enlarge and look inside the red box.
               </p>
             </div>
 
@@ -451,21 +445,18 @@
             </div>
           </div>
 
-          <div id="app-guide-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+          <div id="app-guide-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
             <!-- PhonePe Card -->
             <article
               data-app-card="phonepe"
               class="bg-white border border-stonewarm rounded-2xl overflow-hidden shadow-sm flex flex-col min-w-0"
             >
-              <div class="p-4 sm:p-5 border-b border-stonewarm/70 space-y-1">
-                <div class="flex items-center justify-between gap-2 text-xs text-stone-500">
-                  <span class="font-semibold text-[#431067] uppercase tracking-wider">PhonePe</span>
-                  <span>Look for: <strong class="text-stone-900">UTR</strong></span>
-                </div>
-                <h3 class="font-display text-xl font-semibold text-stone-900">PhonePe Receipt &amp; UTR</h3>
+              <div class="px-5 py-4 border-b border-stonewarm/70 flex items-center justify-between gap-2">
+                <h3 class="font-display text-lg font-semibold text-stone-900">PhonePe</h3>
+                <span class="text-xs text-stone-500">Find: <strong class="text-[#431067]">UTR</strong></span>
               </div>
 
-              <div class="bg-[#FAF7FC] p-3 sm:p-4 border-b border-stonewarm/70 flex flex-col items-center gap-3">
+              <div class="bg-[#FAF7FC] p-3 border-b border-stonewarm/70 flex flex-col items-center">
                 <button
                   type="button"
                   data-zoom-image="/assets/aistudio/Phonepe_6d38e6b0.jpeg"
@@ -479,31 +470,20 @@
                     alt="PhonePe Transaction Successful receipt highlighting the 12-digit UTR number under Transfer Details"
                     referrerpolicy="no-referrer"
                     loading="lazy"
-                    class="w-full h-[300px] sm:h-[380px] object-contain mx-auto transition-transform duration-200 group-hover:scale-[1.01]"
+                    class="w-full h-[280px] sm:h-[340px] object-contain mx-auto transition-transform duration-200 group-hover:scale-[1.01]"
                   />
-                  <span class="mt-2 mb-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/95 text-[#431067] text-xs font-semibold shadow-sm border border-stonewarm">
+                  <span class="mt-2 mb-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/95 text-[#431067] text-xs font-semibold shadow-sm border border-stonewarm">
                     <i class="fa-solid fa-magnifying-glass-plus text-[11px]" aria-hidden="true"></i>
-                    <span>Tap to View Full Size</span>
+                    <span>Tap to Enlarge</span>
                   </span>
                 </button>
               </div>
 
-              <div class="p-5 space-y-3 text-xs sm:text-sm text-stone-700 leading-relaxed flex-1">
-                <ol class="space-y-2.5 list-decimal pl-4">
-                  <li>
-                    Wait for the green <strong>Transaction Successful</strong> banner at the top with date and time.
-                  </li>
-                  <li>
-                    Tap <strong>Transfer Details</strong> (with the chevron arrow) if collapsed so the bank debit box opens.
-                  </li>
-                  <li>
-                    Find <strong>UTR:</strong> inside the red highlight box (12 digits, e.g. <span class="font-mono font-semibold text-[#431067] tabular-nums">668033855256</span>) under <em>Debited from</em>.
-                  </li>
-                  <li>
-                    Take a screenshot showing this entire screen, and tap the copy icon beside the UTR number (or tap <strong>Share Receipt</strong>) to send it on WhatsApp.
-                  </li>
-                </ol>
-              </div>
+              <ol class="p-5 space-y-2 list-decimal pl-9 text-xs sm:text-sm text-stone-700">
+                <li>Confirm <strong>Transaction Successful</strong> banner.</li>
+                <li>Tap <strong>Transfer Details</strong> arrow to expand.</li>
+                <li>Copy 12-digit <strong>UTR</strong> (<span class="font-mono text-[#431067] tabular-nums">668033855256</span>) &amp; screenshot.</li>
+              </ol>
             </article>
 
             <!-- Google Pay Card -->
@@ -511,15 +491,12 @@
               data-app-card="gpay"
               class="bg-white border border-stonewarm rounded-2xl overflow-hidden shadow-sm flex flex-col min-w-0"
             >
-              <div class="p-4 sm:p-5 border-b border-stonewarm/70 space-y-1">
-                <div class="flex items-center justify-between gap-2 text-xs text-stone-500">
-                  <span class="font-semibold text-[#431067] uppercase tracking-wider">Google Pay (GPay)</span>
-                  <span>Look for: <strong class="text-stone-900">UPI transaction ID</strong></span>
-                </div>
-                <h3 class="font-display text-xl font-semibold text-stone-900">Google Pay Receipt &amp; UPI ID</h3>
+              <div class="px-5 py-4 border-b border-stonewarm/70 flex items-center justify-between gap-2">
+                <h3 class="font-display text-lg font-semibold text-stone-900">Google Pay</h3>
+                <span class="text-xs text-stone-500">Find: <strong class="text-[#431067]">UPI transaction ID</strong></span>
               </div>
 
-              <div class="bg-[#FAF7FC] p-3 sm:p-4 border-b border-stonewarm/70 flex flex-col items-center gap-3">
+              <div class="bg-[#FAF7FC] p-3 border-b border-stonewarm/70 flex flex-col items-center">
                 <button
                   type="button"
                   data-zoom-image="/assets/aistudio/GooglePay_3d1a4bdf.jpeg"
@@ -533,31 +510,20 @@
                     alt="Google Pay Completed receipt highlighting the 12-digit UPI transaction ID inside the bank details box"
                     referrerpolicy="no-referrer"
                     loading="lazy"
-                    class="w-full h-[300px] sm:h-[380px] object-contain mx-auto transition-transform duration-200 group-hover:scale-[1.01]"
+                    class="w-full h-[280px] sm:h-[340px] object-contain mx-auto transition-transform duration-200 group-hover:scale-[1.01]"
                   />
-                  <span class="mt-2 mb-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/95 text-[#431067] text-xs font-semibold shadow-sm border border-stonewarm">
+                  <span class="mt-2 mb-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/95 text-[#431067] text-xs font-semibold shadow-sm border border-stonewarm">
                     <i class="fa-solid fa-magnifying-glass-plus text-[11px]" aria-hidden="true"></i>
-                    <span>Tap to View Full Size</span>
+                    <span>Tap to Enlarge</span>
                   </span>
                 </button>
               </div>
 
-              <div class="p-5 space-y-3 text-xs sm:text-sm text-stone-700 leading-relaxed flex-1">
-                <ol class="space-y-2.5 list-decimal pl-4">
-                  <li>
-                    Open the completed payment page showing the amount, green checkmark <strong>Completed</strong>, and timestamp.
-                  </li>
-                  <li>
-                    Tap the bank card box (for example, your bank name and last 4 digits) if it is collapsed.
-                  </li>
-                  <li>
-                    Locate <strong>UPI transaction ID</strong> in the red box (12 digits, e.g. <span class="font-mono font-semibold text-[#431067] tabular-nums">666794673924</span>).
-                  </li>
-                  <li>
-                    Take a full screenshot including the <strong>Completed</strong> status and <strong>UPI transaction ID</strong> (use the numeric UPI transaction ID, not the Google transaction ID).
-                  </li>
-                </ol>
-              </div>
+              <ol class="p-5 space-y-2 list-decimal pl-9 text-xs sm:text-sm text-stone-700">
+                <li>Wait for green <strong>Completed</strong> status.</li>
+                <li>Tap your bank box if collapsed.</li>
+                <li>Copy 12-digit <strong>UPI transaction ID</strong> (<span class="font-mono text-[#431067] tabular-nums">666794673924</span>) &amp; screenshot.</li>
+              </ol>
             </article>
 
             <!-- Paytm Card -->
@@ -565,15 +531,12 @@
               data-app-card="paytm"
               class="bg-white border border-stonewarm rounded-2xl overflow-hidden shadow-sm flex flex-col min-w-0"
             >
-              <div class="p-4 sm:p-5 border-b border-stonewarm/70 space-y-1">
-                <div class="flex items-center justify-between gap-2 text-xs text-stone-500">
-                  <span class="font-semibold text-[#431067] uppercase tracking-wider">Paytm</span>
-                  <span>Look for: <strong class="text-stone-900">Ref. No.</strong></span>
-                </div>
-                <h3 class="font-display text-xl font-semibold text-stone-900">Paytm Receipt &amp; Ref. No.</h3>
+              <div class="px-5 py-4 border-b border-stonewarm/70 flex items-center justify-between gap-2">
+                <h3 class="font-display text-lg font-semibold text-stone-900">Paytm</h3>
+                <span class="text-xs text-stone-500">Find: <strong class="text-[#431067]">Ref. No.</strong></span>
               </div>
 
-              <div class="bg-[#FAF7FC] p-3 sm:p-4 border-b border-stonewarm/70 flex flex-col items-center gap-3">
+              <div class="bg-[#FAF7FC] p-3 border-b border-stonewarm/70 flex flex-col items-center">
                 <button
                   type="button"
                   data-zoom-image="/assets/aistudio/Paytm_44207adf.jpeg"
@@ -587,100 +550,80 @@
                     alt="Paytm payment receipt highlighting the 12-digit Ref. No. right below the paid amount and green checkmark"
                     referrerpolicy="no-referrer"
                     loading="lazy"
-                    class="w-full h-[300px] sm:h-[380px] object-contain mx-auto transition-transform duration-200 group-hover:scale-[1.01]"
+                    class="w-full h-[280px] sm:h-[340px] object-contain mx-auto transition-transform duration-200 group-hover:scale-[1.01]"
                   />
-                  <span class="mt-2 mb-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/95 text-[#431067] text-xs font-semibold shadow-sm border border-stonewarm">
+                  <span class="mt-2 mb-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/95 text-[#431067] text-xs font-semibold shadow-sm border border-stonewarm">
                     <i class="fa-solid fa-magnifying-glass-plus text-[11px]" aria-hidden="true"></i>
-                    <span>Tap to View Full Size</span>
+                    <span>Tap to Enlarge</span>
                   </span>
                 </button>
               </div>
 
-              <div class="p-5 space-y-3 text-xs sm:text-sm text-stone-700 leading-relaxed flex-1">
-                <ol class="space-y-2.5 list-decimal pl-4">
-                  <li>
-                    On the Paytm receipt screen, check that the paid amount shows the green verified checkmark.
-                  </li>
-                  <li>
-                    Look directly beside the date and time for <strong>Ref. No:</strong> inside the red box (12 digits, e.g. <span class="font-mono font-semibold text-[#431067] tabular-nums">219172152537</span>).
-                  </li>
-                  <li>
-                    Tap the small copy icon next to <strong>Ref. No.</strong> to copy the number cleanly.
-                  </li>
-                  <li>
-                    Take a screenshot showing the store UPI ID, amount, checkmark, and <strong>Ref. No.</strong> — or tap the green <strong>Share</strong> WhatsApp button directly.
-                  </li>
-                </ol>
-              </div>
+              <ol class="p-5 space-y-2 list-decimal pl-9 text-xs sm:text-sm text-stone-700">
+                <li>Check the green verified checkmark.</li>
+                <li>Find <strong>Ref. No:</strong> below the amount (<span class="font-mono text-[#431067] tabular-nums">219172152537</span>).</li>
+                <li>Tap <strong>Copy</strong> or <strong>Share</strong> to send on WhatsApp.</li>
+              </ol>
             </article>
           </div>
         </section>
 
-        <!-- How to Take Screenshot & Common Mistakes -->
-        <section aria-labelledby="checklist-heading" class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div class="bg-white border border-stonewarm rounded-2xl p-4 sm:p-6 shadow-sm space-y-4 min-w-0">
-            <h2 id="checklist-heading" class="font-display text-xl sm:text-2xl font-semibold text-stone-900">
-              How to Take a Screenshot on Your Phone
+        <!-- Brief Verification Rules -->
+        <section aria-labelledby="checklist-heading" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+          <div class="bg-white border border-stonewarm rounded-2xl p-5 shadow-sm space-y-3 min-w-0">
+            <h2 id="checklist-heading" class="font-display text-lg sm:text-xl font-semibold text-stone-900">
+              Screenshot Checklist
             </h2>
-            <dl class="space-y-3 text-xs sm:text-sm text-stone-700">
-              <div class="pb-3 border-b border-stonewarm/60">
-                <dt class="font-semibold text-[#431067]">Android Phones</dt>
-                <dd class="mt-1 leading-relaxed">
-                  Press <strong>Power + Volume Down</strong> buttons together for 1 second, or swipe down with three fingers (on supported models).
-                </dd>
-              </div>
-              <div class="pb-3 border-b border-stonewarm/60">
-                <dt class="font-semibold text-[#431067]">iPhone (Face ID models)</dt>
-                <dd class="mt-1 leading-relaxed">
-                  Press the <strong>Side button + Volume Up</strong> button at the same time and release immediately.
-                </dd>
-              </div>
-              <div>
-                <dt class="font-semibold text-[#431067]">Or Use In-App Receipt Share</dt>
-                <dd class="mt-1 leading-relaxed">
-                  In <strong>PhonePe</strong> (<em>Share Receipt</em>) or <strong>Paytm</strong> (green <em>Share</em> button), you can send the full official receipt directly into our WhatsApp chat without manual cropping.
-                </dd>
-              </div>
-            </dl>
+            <ul class="space-y-2 text-xs sm:text-sm text-stone-700">
+              <li class="flex items-start gap-2.5">
+                <i class="fa-solid fa-circle-check text-emerald-700 mt-0.5 shrink-0" aria-hidden="true"></i>
+                <span>Green <strong>Successful / Completed</strong> status (not Pending).</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <i class="fa-solid fa-circle-check text-emerald-700 mt-0.5 shrink-0" aria-hidden="true"></i>
+                <span>Full uncropped <strong>Amount (₹)</strong>, <strong>Date/Time</strong>, and <strong>12-digit ID</strong>.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <i class="fa-solid fa-circle-check text-emerald-700 mt-0.5 shrink-0" aria-hidden="true"></i>
+                <span>Or use PhonePe / Paytm <strong>Share Receipt</strong> directly.</span>
+              </li>
+            </ul>
           </div>
 
-          <div class="bg-sand/60 border border-stonewarm rounded-2xl p-4 sm:p-6 space-y-4 min-w-0">
-            <h2 class="font-display text-xl sm:text-2xl font-semibold text-stone-900">
-              What Must Be Visible (Avoid Dispatch Delays)
+          <div
+            role="note"
+            aria-labelledby="strict-payment-policy-heading"
+            class="bg-rose-50/80 border border-rose-300 rounded-2xl p-5 space-y-3 min-w-0"
+          >
+            <h2 id="strict-payment-policy-heading" class="font-display text-lg sm:text-xl font-semibold text-stone-900">
+              Strict Payment Verification &amp; Order Cancellation Policy
             </h2>
-            <ul class="space-y-2.5 text-xs sm:text-sm text-stone-700">
+            <ul class="space-y-2.5 text-xs sm:text-sm text-stone-800 leading-relaxed">
               <li class="flex items-start gap-2.5">
-                <i class="fa-solid fa-circle-check text-emerald-700 mt-0.5 shrink-0" aria-hidden="true"></i>
-                <span>Green <strong>Successful / Completed</strong> status — do not send screenshots while status still shows <em>Pending</em> or <em>Processing</em>.</span>
+                <i class="fa-solid fa-circle-exclamation text-rose-700 mt-1 shrink-0 text-xs" aria-hidden="true"></i>
+                <span>
+                  <strong>Confirmation Only After Verification:</strong> Submitting an order request on the website does not guarantee confirmation. Your order will be <strong>confirmed and processed only after our team verifies your UPI payment</strong> against our bank records.
+                </span>
               </li>
               <li class="flex items-start gap-2.5">
-                <i class="fa-solid fa-circle-check text-emerald-700 mt-0.5 shrink-0" aria-hidden="true"></i>
-                <span>Exact <strong>Order Amount (₹)</strong>, <strong>Date &amp; Time</strong>, and <strong>Recipient / UPI ID</strong> clearly uncropped.</span>
-              </li>
-              <li class="flex items-start gap-2.5">
-                <i class="fa-solid fa-circle-check text-emerald-700 mt-0.5 shrink-0" aria-hidden="true"></i>
-                <span>Full <strong>12-digit UTR / UPI transaction ID / Ref. No.</strong> visible inside the screenshot and typed/pasted in text.</span>
-              </li>
-              <li class="flex items-start gap-2.5">
-                <i class="fa-solid fa-circle-xmark text-rose-700 mt-0.5 shrink-0" aria-hidden="true"></i>
-                <span>Do not share bank SMS alerts alone or crop out the Transfer Details / Bank Reference section.</span>
+                <i class="fa-solid fa-ban text-rose-700 mt-1 shrink-0 text-xs" aria-hidden="true"></i>
+                <span>
+                  <strong>Right to Cancel for Discrepancies or Tampered Proof:</strong> <strong>Our staff and store owners reserve the full right to cancel any order immediately</strong> if any discrepancy in payment is found, if an <strong>already-made / previously used payment receipt or UTR</strong> is shared again, or if <strong>edited, altered, or cropped images</strong> are submitted.
+                </span>
               </li>
             </ul>
           </div>
         </section>
 
         <!-- Interactive WhatsApp Payment Proof Helper -->
-        <section aria-labelledby="whatsapp-helper-heading" class="bg-white border border-stonewarm rounded-2xl p-4 sm:p-8 shadow-sm space-y-6 min-w-0">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stonewarm/70 pb-4">
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#431067]">Ready to Confirm Payment?</p>
-              <h2 id="whatsapp-helper-heading" class="font-display text-2xl font-semibold text-stone-900 mt-0.5">
-                Send Order Number &amp; Transaction ID on WhatsApp
-              </h2>
-              <p class="text-xs sm:text-sm text-stone-600 mt-1">
-                Optionally enter your details below to pre-fill your WhatsApp message, then attach your receipt screenshot in the WhatsApp chat.
-              </p>
-            </div>
+        <section aria-labelledby="whatsapp-helper-heading" class="bg-white border border-stonewarm rounded-2xl p-5 sm:p-6 shadow-sm space-y-5 min-w-0">
+          <div class="border-b border-stonewarm/70 pb-3">
+            <h2 id="whatsapp-helper-heading" class="font-display text-xl sm:text-2xl font-semibold text-stone-900">
+              Send Proof on WhatsApp
+            </h2>
+            <p class="text-xs sm:text-sm text-stone-600 mt-0.5">
+              Pre-fill your message below, then attach your screenshot in WhatsApp.
+            </p>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -725,13 +668,13 @@
             </div>
           </div>
 
-          <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
+          <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
             <a
               id="send-proof-wa-btn"
               href="https://wa.me/919876543210"
               target="_blank"
               rel="noopener noreferrer"
-              class="w-full sm:w-auto max-w-full inline-flex items-center justify-center gap-2 px-4 sm:px-6 py-3 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors text-center leading-snug focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2"
+              class="w-full sm:w-auto max-w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors text-center leading-snug focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2"
             >
               <i class="fa-brands fa-whatsapp text-base text-gold-soft shrink-0" aria-hidden="true"></i>
               <span>Open Store WhatsApp &amp; Attach Screenshot</span>
@@ -740,7 +683,7 @@
             <button
               id="copy-proof-text-btn"
               type="button"
-              class="w-full sm:w-auto max-w-full inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-3 text-xs sm:text-sm font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-[#431067]/25 rounded-lg transition-colors text-center leading-snug"
+              class="w-full sm:w-auto max-w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-xs sm:text-sm font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-[#431067]/25 rounded-lg transition-colors text-center leading-snug"
             >
               <i class="fa-regular fa-copy text-xs shrink-0" aria-hidden="true"></i>
               <span>Copy Message Text</span>
@@ -806,23 +749,26 @@
             />
             <span class="font-display text-lg font-semibold text-white">Neydhal Clothing</span>
           </div>
-          <a
-            href="payment-guide.html"
-            class="text-xs font-medium text-ivory/90 hover:text-white underline underline-offset-4 decoration-gold-soft/70 whitespace-nowrap"
-          >
-            UPI Payment &amp; Screenshot Guide
-          </a>
         </div>
         <div class="flex flex-col items-center sm:items-end gap-3 text-xs text-ivory/85">
           <div id="footer-social-links" class="flex items-center gap-2.5" aria-label="Social Media &amp; Contact Handles"></div>
-          <button
-            type="button"
-            aria-label="Scroll back to top"
-            class="back-to-top-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
-          >
-            <i class="fa-solid fa-arrow-up text-[11px]" aria-hidden="true"></i>
-            <span>Back to Top</span>
-          </button>
+          <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2.5">
+            <a
+              href="payment-guide.html"
+              class="md:hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#561883] hover:bg-[#651E98] border border-white/25 rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+            >
+              <i class="fa-solid fa-book-open text-[11px] text-gold-soft" aria-hidden="true"></i>
+              <span>UPI Payment &amp; Screenshot Guide</span>
+            </a>
+            <button
+              type="button"
+              aria-label="Scroll back to top"
+              class="back-to-top-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+            >
+              <i class="fa-solid fa-arrow-up text-[11px]" aria-hidden="true"></i>
+              <span>Back to Top</span>
+            </button>
+          </div>
         </div>
       </div>
     </footer>
@@ -886,7 +832,66 @@
           copyProofTextBtn: document.getElementById('copy-proof-text-btn'),
           toastBanner: document.getElementById('toast-banner'),
           toastMessage: document.getElementById('toast-message'),
+          mermaidDiagram: document.getElementById('mermaid-diagram'),
         };
+
+        const MERMAID_FLOWCHART_CODE = [
+          'flowchart TD',
+          '    S1["1. Place Order<br/>Submit items and WhatsApp no."] --> S2["2. Get UPI Link<br/>Staff sends official link on WhatsApp"]',
+          '    S2 --> S3["3. Pay via UPI<br/>PhonePe, Google Pay, or Paytm"]',
+          '    S3 --> S4["4. Expand Receipt<br/>Open Transfer / Bank Details"]',
+          '    S4 --> S5["5. Screenshot and Copy ID<br/>Full screen + 12-digit UTR / Ref No."]',
+          '    S5 --> S6["6. Send on WhatsApp<br/>Share screenshot, Order No. and ID"]',
+          '    S6 --> V{"Verified Against<br/>Bank Records?"}',
+          '    V -->|Yes| OK(["Order Confirmed and Dispatched"])',
+          '    V -->|Mismatch / Cropped / Reused| NO(["Order Cancelled"])',
+          '    classDef stepNode fill:#FFFFFF,stroke:#431067,stroke-width:1.5px,color:#1B1224;',
+          '    classDef decisionNode fill:#F3ECF8,stroke:#B8863B,stroke-width:1.5px,color:#431067;',
+          '    classDef successNode fill:#ECFDF5,stroke:#047857,stroke-width:1.5px,color:#065F46;',
+          '    classDef cancelNode fill:#FFF1F2,stroke:#BE123C,stroke-width:1.5px,color:#9F1239;',
+          '    class S1,S2,S3,S4,S5,S6 stepNode;',
+          '    class V decisionNode;',
+          '    class OK successNode;',
+          '    class NO cancelNode;',
+        ].join('\n');
+
+        async function renderPaymentFlowchart() {
+          if (!els.mermaidDiagram) return;
+
+          if (window.mermaid && typeof window.mermaid.render === 'function') {
+            try {
+              window.mermaid.initialize({
+                startOnLoad: false,
+                theme: 'base',
+                securityLevel: 'strict',
+                flowchart: {
+                  useMaxWidth: true,
+                  htmlLabels: true,
+                  curve: 'basis',
+                  nodeSpacing: 32,
+                  rankSpacing: 36,
+                },
+                themeVariables: {
+                  fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
+                  fontSize: '13px',
+                  lineColor: '#5D1B8C',
+                  primaryColor: '#FFFFFF',
+                  primaryBorderColor: '#431067',
+                  primaryTextColor: '#1B1224',
+                  secondaryColor: '#F3ECF8',
+                  tertiaryColor: '#FAF7FC',
+                },
+              });
+              const { svg } = await window.mermaid.render('payment-process-flowchart', MERMAID_FLOWCHART_CODE);
+              els.mermaidDiagram.innerHTML = svg;
+              const svgEl = els.mermaidDiagram.querySelector('svg');
+              if (svgEl) {
+                svgEl.style.maxWidth = '100%';
+                svgEl.style.height = 'auto';
+              }
+            } catch (_) {}
+          }
+        }
 
         let toastTimer = null;
         function showToast(msg) {
@@ -1004,9 +1009,9 @@
 
           if (els.appGuideGrid) {
             if (valid === 'all') {
-              els.appGuideGrid.className = 'grid grid-cols-1 lg:grid-cols-3 gap-6 items-start';
+              els.appGuideGrid.className = 'grid grid-cols-1 lg:grid-cols-3 gap-5 items-start';
             } else {
-              els.appGuideGrid.className = 'grid grid-cols-1 max-w-xl mx-auto gap-6';
+              els.appGuideGrid.className = 'grid grid-cols-1 max-w-xl mx-auto gap-5';
             }
           }
         }
@@ -1205,6 +1210,7 @@
         hydrateFromLocalStorage();
         initEvents();
         applyInitialQueryParams();
+        renderPaymentFlowchart();
         hydrateFromServer();
       })();
     </script>
