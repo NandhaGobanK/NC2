@@ -2332,6 +2332,24 @@
                 Restore Default Catalog
               </button>
             </div>
+            <div class="pt-3 mt-1 border-t border-stonewarm/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="space-y-0.5">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-semibold text-stone-900">Cloudflare R2 Media &amp; Snapshot CDN</span>
+                  <span id="r2-status-badge" class="text-[11px] font-medium px-2 py-0.5 rounded bg-sand text-stone-600">Checking R2…</span>
+                </div>
+                <p id="r2-status-text" class="text-[11px] text-stone-600 leading-relaxed">
+                  Uploaded product &amp; category images offload to Cloudflare R2 so catalog loads skip database egress.
+                </p>
+              </div>
+              <button
+                id="r2-migrate-existing-btn"
+                type="button"
+                class="shrink-0 px-3 py-1.5 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-[#431067]/25 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Migrate Existing Images to R2
+              </button>
+            </div>
           </div>
 
           <!-- Social Media Updates Card -->
@@ -4444,7 +4462,7 @@
 
         const SYNC_CHANNEL_NAME = 'ananta_couture_sync';
         const ADMIN_PAGE_LIMIT = 24;
-        const ADMIN_PROBE_COOLDOWN_MS = 5 * 1000;
+        const ADMIN_PROBE_COOLDOWN_MS = 20 * 1000;
         const SB_PRODUCT_LIST_COLUMNS =
           'id,sku,category,subcategory,title,fabric,price,discount_price,discount_percent,stock_quantity,size_stock,size_prices,sizes,image_url,out_of_stock';
         const SB_PRODUCT_DETAIL_COLUMNS = `${SB_PRODUCT_LIST_COLUMNS},description`;
@@ -4800,6 +4818,10 @@
           loadingMoreAdminOrders: false,
           createProductInFlight: false,
           lastAdminProbeClientAt: 0,
+          r2Configured: false,
+          r2PublicBaseUrl: '',
+          r2Stats: null,
+          r2MigrateInFlight: false,
         };
 
         const els = {
@@ -5079,6 +5101,9 @@
           dbModeLabel: document.getElementById('db-mode-label'),
           supabaseStatusAlert: document.getElementById('supabase-status-alert'),
           resetDemoBtn: document.getElementById('reset-demo-btn'),
+          r2StatusBadge: document.getElementById('r2-status-badge'),
+          r2StatusText: document.getElementById('r2-status-text'),
+          r2MigrateExistingBtn: document.getElementById('r2-migrate-existing-btn'),
           noticePreviewText: document.getElementById('notice-preview-text'),
           noticeListContainer: document.getElementById('notice-list-container'),
           addNoticeForm: document.getElementById('add-notice-form'),
@@ -5717,6 +5742,83 @@
             };
             reader.readAsDataURL(file);
           });
+        }
+
+        function renderR2StatusUI() {
+          if (els.r2StatusBadge) {
+            if (state.r2Configured) {
+              els.r2StatusBadge.textContent = 'R2 Connected';
+              els.r2StatusBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200';
+            } else if (state.isServerSupabase) {
+              els.r2StatusBadge.textContent = 'R2 Optional / Not Set';
+              els.r2StatusBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200';
+            } else {
+              els.r2StatusBadge.textContent = 'Local Mode';
+              els.r2StatusBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded bg-sand text-stone-600';
+            }
+          }
+          if (els.r2StatusText) {
+            if (state.r2Configured) {
+              const s = state.r2Stats;
+              if (s && (s.base64Products > 0 || s.base64Categories > 0 || s.base64Orders > 0)) {
+                els.r2StatusText.textContent = `Remaining inline images in DB: ${s.base64Products} product(s), ${s.base64Categories} category image(s), ${s.base64Orders} order(s). Click Migrate to move them to R2.`;
+              } else if (s) {
+                els.r2StatusText.textContent = 'All catalog images & snapshots are hosted on Cloudflare R2 with zero database image egress.';
+              } else {
+                els.r2StatusText.textContent = state.r2PublicBaseUrl
+                  ? `Connected (${state.r2PublicBaseUrl}). New uploads offload automatically.`
+                  : 'Connected. New uploads offload automatically to Cloudflare R2.';
+              }
+            } else {
+              els.r2StatusText.textContent = 'Add R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME, and R2_PUBLIC_BASE_URL in Vercel to serve images from Cloudflare R2.';
+            }
+          }
+          if (els.r2MigrateExistingBtn) {
+            els.r2MigrateExistingBtn.disabled = Boolean(state.r2MigrateInFlight || !state.isServerSupabase || !state.r2Configured);
+            els.r2MigrateExistingBtn.textContent = state.r2MigrateInFlight
+              ? 'Migrating to R2…'
+              : 'Migrate Existing Images to R2';
+          }
+        }
+
+        async function refreshR2Status(scan = false) {
+          if (!state.isAuthenticated) return null;
+          try {
+            const url = scan ? '/api/admin/r2/status?scan=1' : '/api/admin/r2/status';
+            const res = await adminApiRequest(url);
+            state.r2Configured = Boolean(res && res.configured);
+            state.r2PublicBaseUrl = String((res && res.publicBaseUrl) || '').trim();
+            if (res && res.stats) {
+              state.r2Stats = res.stats;
+            }
+            renderR2StatusUI();
+            return res;
+          } catch (_) {
+            renderR2StatusUI();
+            return null;
+          }
+        }
+
+        async function uploadImageDataUrlToR2(dataUrl, scope = 'product', entityId = '') {
+          const clean = String(dataUrl || '').trim();
+          if (!clean || !clean.startsWith('data:image/')) return clean;
+          if (!state.isServerSupabase || !state.r2Configured) return clean;
+          try {
+            const res = await adminApiRequest('/api/admin/r2/upload', {
+              method: 'POST',
+              body: {
+                dataUrl: clean,
+                scope: scope === 'category' ? 'category' : 'product',
+                entityId: entityId || `${scope}-${Date.now()}`,
+              },
+            });
+            if (res && res.ok && res.url) {
+              return String(res.url).trim();
+            }
+          } catch (err) {
+            console.warn('R2 direct upload fell back to inline save:', err);
+          }
+          return clean;
         }
 
         function renderThumbPreview(previewEl, src) {
@@ -13907,6 +14009,11 @@
             els.connectSupabaseBtn.addEventListener('click', async () => {
               await loadProducts();
               if (!state.isAuthenticated) return;
+              if (state.isServerSupabase) {
+                await refreshR2Status(true);
+              } else {
+                renderR2StatusUI();
+              }
               notifyCustomerStorefront();
               showToast(
                 state.isServerSupabase
@@ -13941,6 +14048,9 @@
                   body: payload,
                 });
                 await loadProducts();
+                if (state.isServerSupabase) {
+                  await refreshR2Status(true);
+                }
                 notifyCustomerStorefront();
                 const imp = res.imported || {};
                 showToast(
@@ -13967,6 +14077,32 @@
                 showToast('Copied Supabase SQL setup script to clipboard');
               } catch (err) {
                 showToast(err.message || 'Could not copy SQL script');
+              }
+            });
+          }
+
+          if (els.r2MigrateExistingBtn) {
+            els.r2MigrateExistingBtn.addEventListener('click', async () => {
+              if (state.r2MigrateInFlight) return;
+              state.r2MigrateInFlight = true;
+              renderR2StatusUI();
+              try {
+                const res = await adminApiRequest('/api/admin/r2/migrate-existing', {
+                  method: 'POST',
+                  body: {},
+                });
+                await loadProducts();
+                await refreshR2Status(true);
+                notifyCustomerStorefront();
+                const movedTotal = (res.migratedProducts || 0) + (res.migratedCategories || 0);
+                showToast(
+                  `R2 migration complete: ${res.migratedProducts || 0} products, ${res.migratedCategories || 0} categories${res.cleanedOrders ? `, ${res.cleanedOrders} orders cleaned` : ''}${movedTotal === 0 && !res.cleanedOrders ? ' (already on R2)' : ''}`
+                );
+              } catch (err) {
+                showToast(err.message || 'Could not migrate existing images to R2');
+              } finally {
+                state.r2MigrateInFlight = false;
+                renderR2StatusUI();
               }
             });
           }
@@ -14006,10 +14142,18 @@
                 const file = e.target.files && e.target.files[0];
                 if (!file) return;
                 try {
-                  const dataUrl = await readAndCompressImageFile(file);
-                  if (urlEl) urlEl.value = dataUrl;
-                  renderThumbPreview(previewEl, dataUrl);
-                  showToast('Picture ready — click Add Category to create card');
+                  const compressed = await readAndCompressImageFile(file);
+                  const entityHint = fileEl === els.newSareeCatFile
+                    ? (els.newSareeCategoryInput?.value.trim() || `saree-cat-${Date.now()}`)
+                    : (els.newBlouseCategoryInput?.value.trim() || `blouse-cat-${Date.now()}`);
+                  const finalImg = await uploadImageDataUrlToR2(compressed, 'category', entityHint);
+                  if (urlEl) urlEl.value = finalImg;
+                  renderThumbPreview(previewEl, finalImg);
+                  showToast(
+                    finalImg.startsWith('http')
+                      ? 'Picture uploaded to R2 — click Add Category to create card'
+                      : 'Picture ready — click Add Category to create card'
+                  );
                 } catch (err) {
                   showToast(err.message || 'Could not process image');
                 }
@@ -14062,18 +14206,22 @@
               const file = e.target.files && e.target.files[0];
               if (!file) return;
               try {
-                const dataUrl = await readAndCompressImageFile(file);
+                const compressed = await readAndCompressImageFile(file);
                 const key = getCategoryImageKey(state.openedCategory.type, state.openedCategory.name);
-                state.categoryImages[key] = dataUrl;
+                const finalImg = await uploadImageDataUrlToR2(compressed, 'category', key);
+                state.categoryImages[key] = finalImg;
                 if (state.isServerSupabase) {
-                  await adminApiRequest('/api/admin/categories/image', {
+                  const imgRes = await adminApiRequest('/api/admin/categories/image', {
                     method: 'PUT',
                     body: {
                       type: state.openedCategory.type,
                       name: state.openedCategory.name,
-                      imageUrl: dataUrl,
+                      imageUrl: finalImg,
                     },
                   });
+                  if (imgRes && imgRes.imageUrl) {
+                    state.categoryImages[key] = imgRes.imageUrl;
+                  }
                 }
                 if (saveLocalCategoryImages(state.categoryImages) || state.isServerSupabase) {
                   notifyCustomerStorefront();
@@ -14110,9 +14258,11 @@
               const file = e.target.files && e.target.files[0];
               if (!file) return;
               try {
-                const dataUrl = await readAndCompressImageFile(file);
-                if (els.catNewImage) els.catNewImage.value = dataUrl;
-                renderThumbPreview(els.catNewImagePreview, dataUrl);
+                const compressed = await readAndCompressImageFile(file);
+                const prodEntity = els.catNewSku?.value.trim() || els.catNewTitle?.value.trim() || `prod-${Date.now()}`;
+                const finalImg = await uploadImageDataUrlToR2(compressed, 'product', prodEntity);
+                if (els.catNewImage) els.catNewImage.value = finalImg;
+                renderThumbPreview(els.catNewImagePreview, finalImg);
               } catch (err) {
                 showToast(err.message || 'Could not process product image');
               }
@@ -14459,9 +14609,11 @@
               const file = e.target.files && e.target.files[0];
               if (!file) return;
               try {
-                const dataUrl = await readAndCompressImageFile(file);
-                if (els.editProductImage) els.editProductImage.value = dataUrl;
-                renderThumbPreview(els.editProductImagePreview, dataUrl);
+                const compressed = await readAndCompressImageFile(file);
+                const prodEntity = state.activeEditProductId || els.editProductSku?.value.trim() || `prod-${Date.now()}`;
+                const finalImg = await uploadImageDataUrlToR2(compressed, 'product', prodEntity);
+                if (els.editProductImage) els.editProductImage.value = finalImg;
+                renderThumbPreview(els.editProductImagePreview, finalImg);
               } catch (err) {
                 showToast(err.message || 'Could not process product image');
               } finally {
@@ -15183,7 +15335,7 @@
             } else {
               loadOrders();
             }
-          }, 12000);
+          }, 45000);
         }
 
         function stopBackgroundSyncTimer() {
@@ -15215,9 +15367,10 @@
               syncWebPushSubscription({ silent: true });
             }
             if (state.isServerSupabase) {
-              syncFromSupabase({ silent: true, force: true, fresh: true });
+              syncFromSupabase({ silent: true, force: true, fresh: true }).then(() => refreshR2Status(false));
             } else {
               loadOrders();
+              renderR2StatusUI();
             }
           }
         }
@@ -15438,7 +15591,13 @@
           updateDbModeIndicator(false);
           syncCategoryFormUI();
           bindEvents();
-          loadProducts();
+          loadProducts().then(() => {
+            if (state.isServerSupabase) {
+              refreshR2Status(true);
+            } else {
+              renderR2StatusUI();
+            }
+          });
           loadAdminAccounts();
         }
 

@@ -35,15 +35,15 @@
       ]
     },
     {
-      "source": "/(index\\.html|collection\\.html|products\\.html|product\\.html|place-order\\.html|payment-guide\\.html)?",
+      "source": "/(admin-alert-sw\\.js|admin-manifest\\.webmanifest|admin-auth-gate\\.js)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=60, s-maxage=1800, stale-while-revalidate=86400" }
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
       ]
     },
     {
-      "source": "/api/store/(bootstrap|products.*)",
+      "source": "/(index\\.html|collection\\.html|products\\.html|product\\.html|place-order\\.html|payment-guide\\.html)?",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=30, s-maxage=60, stale-while-revalidate=300" }
+        { "key": "Cache-Control", "value": "public, max-age=60, s-maxage=1800, stale-while-revalidate=86400" }
       ]
     }
   ]
