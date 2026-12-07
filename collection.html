@@ -112,23 +112,27 @@
         text-wrap: balance;
       }
 
-      @keyframes notice-marquee {
-        0% {
-          transform: translateX(0);
-        }
-        100% {
-          transform: translateX(-50%);
-        }
+      .notice-marquee-viewport {
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-x;
+        cursor: grab;
+      }
+
+      .notice-marquee-viewport::-webkit-scrollbar {
+        display: none;
+      }
+
+      .notice-marquee-viewport.is-dragging {
+        cursor: grabbing;
       }
 
       .notice-marquee-track {
         display: flex;
         width: max-content;
-        animation: notice-marquee 30s linear infinite;
-      }
-
-      .notice-marquee-track:hover {
-        animation-play-state: paused;
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -162,7 +166,7 @@
         </a>
 
         <!-- Zone 2: Clean Single-Line Nav Links -->
-        <nav aria-label="Primary Navigation" class="hidden md:flex items-center gap-7 text-sm font-medium text-white/85">
+        <nav aria-label="Primary Navigation" class="hidden lg:flex items-center gap-7 text-sm font-medium text-white/85">
           <a
             href="index.html"
             class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
@@ -206,13 +210,29 @@
         aria-label="Store Notice Board"
         class="border-b border-[#5D1B8C] bg-[#431067] text-white"
       >
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center gap-3">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex items-center gap-2 sm:gap-3">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#561883] border border-gold-soft/40 text-[11px] font-bold uppercase tracking-[0.14em] text-gold-soft whitespace-nowrap shrink-0">
             <i class="fa-solid fa-bullhorn text-[10px]" aria-hidden="true"></i>
             <span>Notice</span>
           </span>
 
-          <div class="flex-1 min-w-0 overflow-hidden" role="region" aria-label="Running Announcements">
+          <button
+            id="notice-scroll-left-btn"
+            type="button"
+            aria-label="Scroll notice left"
+            title="Scroll notice left"
+            class="w-6 h-6 sm:w-7 sm:h-7 rounded-md inline-flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 active:scale-95 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-chevron-left text-[10px]" aria-hidden="true"></i>
+          </button>
+
+          <div
+            id="notice-marquee-viewport"
+            tabindex="0"
+            role="region"
+            aria-label="Running Announcements — swipe, drag, or scroll to read"
+            class="notice-marquee-viewport flex-1 min-w-0 select-none rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
             <div id="notice-marquee-track" class="notice-marquee-track text-xs sm:text-sm font-medium text-white/95">
               <div class="flex items-center gap-8 pr-8 whitespace-nowrap">
                 <span>Neydhal Clothing Festive &amp; Bridal Edit: Handloom Kanjivaram, Banarasi &amp; Organza Sarees now live</span>
@@ -224,6 +244,16 @@
               </div>
             </div>
           </div>
+
+          <button
+            id="notice-scroll-right-btn"
+            type="button"
+            aria-label="Scroll notice right"
+            title="Scroll notice right"
+            class="w-6 h-6 sm:w-7 sm:h-7 rounded-md inline-flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 active:scale-95 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-chevron-right text-[10px]" aria-hidden="true"></i>
+          </button>
 
           <button
             id="close-notice-btn"
@@ -411,7 +441,7 @@
 
     <!-- Quiet Editorial Footer -->
     <footer class="border-t border-[#5D1B8C] bg-[#431067] text-ivory">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div class="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">
           <div class="inline-flex items-center gap-2">
             <img
@@ -695,13 +725,69 @@
       </div>
     </div>
 
+    <!-- Android-style Bottom Navigation Bar (Mobile & Tablet Only) -->
+    <nav
+      id="mobile-bottom-nav"
+      aria-label="Mobile Navigation"
+      class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-stonewarm shadow-[0_-4px_20px_rgba(67,16,103,0.08)] pb-[env(safe-area-inset-bottom)]"
+    >
+      <div class="grid grid-cols-4 items-stretch max-w-xl mx-auto px-2 h-16">
+        <a
+          href="index.html"
+          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-medium text-stone-600 hover:text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+        >
+          <span class="inline-flex items-center justify-center w-12 h-7 rounded-full bg-transparent text-stone-500 group-hover:text-[#431067] transition-colors">
+            <i class="fa-solid fa-house text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Categories</span>
+        </a>
+
+        <a
+          href="collection.html"
+          aria-current="page"
+          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-semibold text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+        >
+          <span class="inline-flex items-center justify-center w-12 h-7 rounded-full bg-[#F3ECF8] text-[#431067] transition-colors">
+            <i class="fa-solid fa-store text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Collection</span>
+        </a>
+
+        <a
+          href="payment-guide.html"
+          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-medium text-stone-600 hover:text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+        >
+          <span class="inline-flex items-center justify-center w-12 h-7 rounded-full bg-transparent text-stone-500 group-hover:text-[#431067] transition-colors">
+            <i class="fa-solid fa-book-open text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Guide</span>
+        </a>
+
+        <button
+          id="bottom-nav-bag-btn"
+          type="button"
+          aria-label="Open Shopping Bag"
+          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-medium text-stone-600 hover:text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+        >
+          <span class="relative inline-flex items-center justify-center w-12 h-7 rounded-full bg-transparent text-stone-500 group-hover:text-[#431067] transition-colors">
+            <i class="fa-solid fa-bag-shopping text-sm" aria-hidden="true"></i>
+            <span
+              id="bottom-bag-count"
+              class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-gold-soft text-[#2F094B] text-[9px] font-bold leading-4 text-center tabular-nums shadow-sm"
+            >0</span>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Bag</span>
+        </button>
+      </div>
+    </nav>
+
     <!-- Floating Upward Navigation Button -->
     <button
       id="floating-back-to-top-btn"
       type="button"
       aria-label="Scroll back to top"
       title="Back to Top"
-      class="back-to-top-btn fixed bottom-5 right-5 z-40 w-11 h-11 rounded-full bg-[#431067] hover:bg-[#2F094B] text-white border border-gold-soft/60 shadow-lg flex items-center justify-center opacity-0 pointer-events-none translate-y-2 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+      class="back-to-top-btn fixed bottom-20 lg:bottom-5 right-5 z-40 w-11 h-11 rounded-full bg-[#431067] hover:bg-[#2F094B] text-white border border-gold-soft/60 shadow-lg flex items-center justify-center opacity-0 pointer-events-none translate-y-2 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
     >
       <i class="fa-solid fa-arrow-up text-sm" aria-hidden="true"></i>
     </button>
@@ -711,7 +797,7 @@
       id="toast-banner"
       role="status"
       aria-live="polite"
-      class="pointer-events-none fixed bottom-20 right-5 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-[#431067] text-white text-sm px-4 py-2.5 rounded-lg shadow-lg border border-gold-soft/40 flex items-center gap-2.5"
+      class="pointer-events-none fixed bottom-24 lg:bottom-6 right-4 sm:right-5 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-[#431067] text-white text-sm px-4 py-2.5 rounded-lg shadow-lg border border-gold-soft/40 flex items-center gap-2.5"
     >
       <i class="fa-solid fa-circle-check text-gold-soft" aria-hidden="true"></i>
       <span id="toast-message">Reserved</span>
@@ -1016,6 +1102,8 @@
           footerSocialLinks: document.getElementById('footer-social-links'),
           openBagBtn: document.getElementById('open-bag-btn'),
           headerBagCount: document.getElementById('header-bag-count'),
+          bottomNavBagBtn: document.getElementById('bottom-nav-bag-btn'),
+          bottomBagCount: document.getElementById('bottom-bag-count'),
           bagDrawer: document.getElementById('bag-drawer'),
           closeBagBtn: document.getElementById('close-bag-btn'),
           bagDrawerSubtitle: document.getElementById('bag-drawer-subtitle'),
@@ -2507,6 +2595,10 @@
         function renderBagUI() {
           const totalUnits = state.bag.reduce((sum, item) => sum + item.quantity, 0);
           if (els.headerBagCount) els.headerBagCount.textContent = String(totalUnits);
+          if (els.bottomBagCount) {
+            els.bottomBagCount.textContent = totalUnits > 99 ? '99+' : String(totalUnits);
+            els.bottomBagCount.classList.toggle('hidden', totalUnits === 0);
+          }
           if (els.bagDrawerSubtitle) {
             els.bagDrawerSubtitle.textContent = `${totalUnits} ${totalUnits === 1 ? 'item' : 'items'} selected`;
           }
@@ -3029,7 +3121,187 @@
             );
           }
 
+          (function setupScrollableNoticeMarquee() {
+            const viewport = document.getElementById('notice-marquee-viewport');
+            const track = els.noticeMarqueeTrack || document.getElementById('notice-marquee-track');
+            const leftBtn = document.getElementById('notice-scroll-left-btn');
+            const rightBtn = document.getElementById('notice-scroll-right-btn');
+            if (!viewport || !track) return;
+
+            const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            let isHovered = false;
+            let isTouching = false;
+            let isDragging = false;
+            let dragStartX = 0;
+            let dragStartScroll = 0;
+            let pauseUntil = 0;
+            let exactScrollLeft = 0;
+            let lastTs = 0;
+
+            const getHalfWidth = () => {
+              const firstGroup = track.firstElementChild;
+              if (firstGroup && firstGroup.offsetWidth > 0) return firstGroup.offsetWidth;
+              return track.scrollWidth > 0 ? track.scrollWidth / 2 : 0;
+            };
+
+            const pauseAuto = (ms = 2200) => {
+              pauseUntil = Math.max(pauseUntil, Date.now() + ms);
+            };
+
+            const scrollByStep = (direction) => {
+              const half = getHalfWidth();
+              const step = Math.max(140, Math.round(viewport.clientWidth * 0.48));
+              pauseAuto(2600);
+              if (direction < 0 && viewport.scrollLeft <= 2 && half > 0) {
+                viewport.scrollLeft = half;
+              } else if (direction > 0 && half > 0 && viewport.scrollLeft >= half - 2) {
+                viewport.scrollLeft = viewport.scrollLeft - half;
+              }
+              viewport.scrollBy({ left: direction * step, behavior: reducedMotion ? 'auto' : 'smooth' });
+              setTimeout(() => {
+                exactScrollLeft = viewport.scrollLeft;
+              }, 360);
+            };
+
+            leftBtn?.addEventListener('click', () => scrollByStep(-1));
+            rightBtn?.addEventListener('click', () => scrollByStep(1));
+
+            viewport.addEventListener('mouseenter', () => {
+              isHovered = true;
+            });
+            viewport.addEventListener('mouseleave', () => {
+              isHovered = false;
+              exactScrollLeft = viewport.scrollLeft;
+            });
+
+            viewport.addEventListener(
+              'touchstart',
+              () => {
+                isTouching = true;
+                pauseAuto(2500);
+              },
+              { passive: true }
+            );
+            viewport.addEventListener(
+              'touchend',
+              () => {
+                isTouching = false;
+                exactScrollLeft = viewport.scrollLeft;
+                pauseAuto(2200);
+              },
+              { passive: true }
+            );
+            viewport.addEventListener(
+              'touchcancel',
+              () => {
+                isTouching = false;
+                exactScrollLeft = viewport.scrollLeft;
+              },
+              { passive: true }
+            );
+
+            viewport.addEventListener(
+              'wheel',
+              (e) => {
+                const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+                if (!delta) return;
+                e.preventDefault();
+                pauseAuto(2200);
+                const half = getHalfWidth();
+                let next = viewport.scrollLeft + delta;
+                if (half > 0) {
+                  if (next < 0) next += half;
+                  else if (next >= half) next -= half;
+                }
+                viewport.scrollLeft = next;
+                exactScrollLeft = viewport.scrollLeft;
+              },
+              { passive: false }
+            );
+
+            viewport.addEventListener('pointerdown', (e) => {
+              if (e.pointerType !== 'mouse' || e.button !== 0) return;
+              isDragging = true;
+              dragStartX = e.clientX;
+              dragStartScroll = viewport.scrollLeft;
+              viewport.classList.add('is-dragging');
+              pauseAuto(2200);
+            });
+
+            window.addEventListener('pointermove', (e) => {
+              if (!isDragging) return;
+              const dx = e.clientX - dragStartX;
+              const half = getHalfWidth();
+              let next = dragStartScroll - dx;
+              if (half > 0) {
+                while (next < 0) next += half;
+                while (next >= half) next -= half;
+              }
+              viewport.scrollLeft = next;
+              exactScrollLeft = viewport.scrollLeft;
+            });
+
+            const endDrag = () => {
+              if (!isDragging) return;
+              isDragging = false;
+              viewport.classList.remove('is-dragging');
+              exactScrollLeft = viewport.scrollLeft;
+              pauseAuto(2200);
+            };
+            window.addEventListener('pointerup', endDrag);
+            window.addEventListener('pointercancel', endDrag);
+
+            viewport.addEventListener('keydown', (e) => {
+              if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                scrollByStep(-1);
+              } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                scrollByStep(1);
+              }
+            });
+
+            viewport.addEventListener(
+              'scroll',
+              () => {
+                const half = getHalfWidth();
+                if (half > 0 && viewport.scrollLeft >= half && !isDragging) {
+                  viewport.scrollLeft -= half;
+                }
+                if (isTouching || isHovered || Date.now() < pauseUntil) {
+                  exactScrollLeft = viewport.scrollLeft;
+                }
+              },
+              { passive: true }
+            );
+
+            if (!reducedMotion) {
+              const step = (ts) => {
+                if (!lastTs) lastTs = ts;
+                const dt = Math.min(64, Math.max(0, ts - lastTs));
+                lastTs = ts;
+                const boardHidden = els.runningNoticeBoard && els.runningNoticeBoard.classList.contains('hidden');
+                if (!boardHidden && !isHovered && !isTouching && !isDragging && Date.now() >= pauseUntil) {
+                  const half = getHalfWidth();
+                  if (half > 0) {
+                    if (Math.abs(exactScrollLeft - viewport.scrollLeft) > 2) {
+                      exactScrollLeft = viewport.scrollLeft;
+                    }
+                    exactScrollLeft += (40 * dt) / 1000;
+                    if (exactScrollLeft >= half) {
+                      exactScrollLeft -= half;
+                    }
+                    viewport.scrollLeft = exactScrollLeft;
+                  }
+                }
+                window.requestAnimationFrame(step);
+              };
+              window.requestAnimationFrame(step);
+            }
+          })();
+
           els.openBagBtn.addEventListener('click', openBagDrawer);
+          if (els.bottomNavBagBtn) els.bottomNavBagBtn.addEventListener('click', openBagDrawer);
           els.closeBagBtn.addEventListener('click', closeBagDrawer);
           els.bagDrawer.addEventListener('click', (e) => {
             if (e.target === els.bagDrawer) closeBagDrawer();
@@ -3191,6 +3463,9 @@
           bindEvents();
           connectStoreLiveSync();
           loadProducts(false);
+          if (urlParams.get('openBag') === '1') {
+            openBagDrawer();
+          }
         }
 
         document.addEventListener('DOMContentLoaded', init);

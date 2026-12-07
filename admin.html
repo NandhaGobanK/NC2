@@ -297,7 +297,7 @@
       <div class="flex flex-col gap-3 pb-4 border-b border-stonewarm">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div
-            class="inline-flex flex-wrap items-center p-1 bg-sand border border-stonewarm rounded-xl self-start gap-1 max-w-full"
+            class="hidden lg:inline-flex flex-wrap items-center p-1 bg-sand border border-stonewarm rounded-xl self-start gap-1 max-w-full"
             role="tablist"
             aria-label="Admin Console Sections"
           >
@@ -3269,7 +3269,7 @@
     </main>
 
     <footer id="admin-footer" class="hidden border-t border-[#5D1B8C] bg-[#431067] text-ivory mt-10">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
         <span class="inline-flex items-center gap-2.5 font-display text-base font-semibold text-white">
           <img
             src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
@@ -3291,13 +3291,100 @@
       </div>
     </footer>
 
+    <!-- Android-style Bottom Navigation Bar (Mobile & Tablet Only) -->
+    <nav
+      id="admin-bottom-nav"
+      aria-label="Mobile Admin Navigation"
+      class="hidden lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-stonewarm shadow-[0_-4px_20px_rgba(67,16,103,0.08)] pb-[env(safe-area-inset-bottom)]"
+    >
+      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto px-1 h-16" role="tablist" aria-label="Mobile Admin Sections">
+        <button
+          id="mobile-tab-btn-orders"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          data-admin-tab="orders"
+          class="admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-semibold text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+        >
+          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-12 h-7 rounded-full bg-[#F3ECF8] text-[#431067] transition-colors">
+            <i class="fa-solid fa-receipt text-sm" aria-hidden="true"></i>
+            <span
+              id="mobile-orders-tab-badge"
+              class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-gold-soft text-[#2F094B] text-[9px] font-bold leading-4 text-center tabular-nums shadow-sm"
+            >0</span>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Orders</span>
+        </button>
+
+        <button
+          id="mobile-tab-btn-inventory"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-admin-tab="inventory"
+          class="admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-medium text-stone-600 hover:text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+        >
+          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-12 h-7 rounded-full bg-transparent text-stone-500 group-hover:text-[#431067] transition-colors">
+            <i class="fa-solid fa-boxes-stacked text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Inventory</span>
+        </button>
+
+        <button
+          id="mobile-tab-btn-analytics"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-admin-tab="analytics"
+          class="admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-medium text-stone-600 hover:text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+        >
+          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-12 h-7 rounded-full bg-transparent text-stone-500 group-hover:text-[#431067] transition-colors">
+            <i class="fa-solid fa-chart-column text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Analytics</span>
+        </button>
+
+        <button
+          id="mobile-tab-btn-notifications"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-admin-tab="notifications"
+          class="admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-medium text-stone-600 hover:text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+        >
+          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-12 h-7 rounded-full bg-transparent text-stone-500 group-hover:text-[#431067] transition-colors">
+            <i class="fa-solid fa-bell text-sm" aria-hidden="true"></i>
+            <span
+              id="mobile-notifications-tab-badge"
+              class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-gold-soft text-[#2F094B] text-[9px] font-bold leading-4 text-center tabular-nums shadow-sm"
+            >0</span>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Alerts</span>
+        </button>
+
+        <button
+          id="mobile-tab-btn-settings"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-admin-tab="settings"
+          class="admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-medium text-stone-600 hover:text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+        >
+          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-12 h-7 rounded-full bg-transparent text-stone-500 group-hover:text-[#431067] transition-colors">
+            <i class="fa-solid fa-sliders text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Settings</span>
+        </button>
+      </div>
+    </nav>
+
     <!-- Floating Upward Navigation Button -->
     <button
       id="floating-back-to-top-btn"
       type="button"
       aria-label="Scroll back to top"
       title="Back to Top"
-      class="back-to-top-btn fixed bottom-5 right-5 z-40 w-11 h-11 rounded-full bg-[#431067] hover:bg-[#2F094B] text-white border border-gold-soft/60 shadow-lg flex items-center justify-center opacity-0 pointer-events-none translate-y-2 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+      class="back-to-top-btn fixed bottom-20 lg:bottom-5 right-5 z-40 w-11 h-11 rounded-full bg-[#431067] hover:bg-[#2F094B] text-white border border-gold-soft/60 shadow-lg flex items-center justify-center opacity-0 pointer-events-none translate-y-2 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
     >
       <i class="fa-solid fa-arrow-up text-sm" aria-hidden="true"></i>
     </button>
@@ -4319,7 +4406,7 @@
       id="toast-banner"
       role="status"
       aria-live="polite"
-      class="pointer-events-none fixed bottom-20 right-5 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-[#431067] text-white text-sm px-4 py-2.5 rounded-lg shadow-lg border border-gold-soft/40 flex items-center gap-2.5"
+      class="pointer-events-none fixed bottom-24 lg:bottom-6 right-4 sm:right-5 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-[#431067] text-white text-sm px-4 py-2.5 rounded-lg shadow-lg border border-gold-soft/40 flex items-center gap-2.5"
     >
       <i class="fa-solid fa-circle-check text-gold-soft" aria-hidden="true"></i>
       <span id="toast-message">Saved</span>
@@ -4720,6 +4807,7 @@
           adminHeader: document.getElementById('admin-header'),
           adminMain: document.getElementById('admin-main'),
           adminFooter: document.getElementById('admin-footer'),
+          adminBottomNav: document.getElementById('admin-bottom-nav'),
           headerPwaInstallBtn: document.getElementById('header-pwa-install-btn'),
           headerAlertSoundBtn: document.getElementById('header-alert-sound-btn'),
           headerAlertSoundIcon: document.getElementById('header-alert-sound-icon'),
@@ -4762,6 +4850,7 @@
           defineResetPasscodeConfirmInput: document.getElementById('define-reset-passcode-confirm-input'),
           resetPasscodeUpdatedLabel: document.getElementById('reset-passcode-updated-label'),
           tabBtns: document.querySelectorAll('.admin-tab-btn'),
+          bottomTabBtns: document.querySelectorAll('.admin-bottom-tab-btn'),
           navLinks: document.querySelectorAll('.admin-nav-link'),
           inventorySubnav: document.getElementById('inventory-subnav'),
           inventorySubnavBtns: document.querySelectorAll('.inventory-subnav-btn'),
@@ -4798,6 +4887,8 @@
           analyticsRankingMobileList: document.getElementById('analytics-ranking-mobile-list'),
           ordersTabBadge: document.getElementById('orders-tab-badge'),
           notificationsTabBadge: document.getElementById('notifications-tab-badge'),
+          mobileOrdersTabBadge: document.getElementById('mobile-orders-tab-badge'),
+          mobileNotificationsTabBadge: document.getElementById('mobile-notifications-tab-badge'),
           notifKpiOrders: document.getElementById('notif-kpi-orders'),
           notifKpiRestock: document.getElementById('notif-kpi-restock'),
           notifKpiUnread: document.getElementById('notif-kpi-unread'),
@@ -6007,6 +6098,22 @@
               ? 'admin-tab-btn inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold rounded-lg bg-[#431067] text-white shadow-sm transition-colors whitespace-nowrap shrink-0'
               : 'admin-tab-btn inline-flex items-center gap-2 px-5 py-2 text-sm font-medium rounded-lg text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0';
           });
+
+          if (els.bottomTabBtns) {
+            els.bottomTabBtns.forEach((btn) => {
+              const isTab = btn.getAttribute('data-admin-tab') === target;
+              btn.setAttribute('aria-selected', isTab ? 'true' : 'false');
+              btn.className = isTab
+                ? 'admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-semibold text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]'
+                : 'admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-medium text-stone-600 hover:text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]';
+              const pill = btn.querySelector('.admin-bottom-pill');
+              if (pill) {
+                pill.className = isTab
+                  ? 'admin-bottom-pill relative inline-flex items-center justify-center w-12 h-7 rounded-full bg-[#F3ECF8] text-[#431067] transition-colors'
+                  : 'admin-bottom-pill relative inline-flex items-center justify-center w-12 h-7 rounded-full bg-transparent text-stone-500 group-hover:text-[#431067] transition-colors';
+              }
+            });
+          }
 
           if (target === 'inventory') {
             setInventorySubtab(scrollTargetSelector || state.activeInventorySubtab || '#overview');
@@ -7262,6 +7369,10 @@
           if (els.notificationsTabBadge) {
             els.notificationsTabBadge.textContent = String(totalBadgeCount);
             els.notificationsTabBadge.classList.toggle('hidden', totalBadgeCount === 0);
+          }
+          if (els.mobileNotificationsTabBadge) {
+            els.mobileNotificationsTabBadge.textContent = totalBadgeCount > 99 ? '99+' : String(totalBadgeCount);
+            els.mobileNotificationsTabBadge.classList.toggle('hidden', totalBadgeCount === 0);
           }
           if (els.notifKpiOrders) els.notifKpiOrders.textContent = String(orderAlerts.length);
           if (els.notifKpiRestock) els.notifKpiRestock.textContent = String(restockAlerts.length);
@@ -8991,6 +9102,9 @@
 
           if (els.ordersTabBadge) {
             els.ordersTabBadge.classList.add('hidden');
+          }
+          if (els.mobileOrdersTabBadge) {
+            els.mobileOrdersTabBadge.classList.add('hidden');
           }
           renderNotificationsUI();
 
@@ -12625,6 +12739,15 @@
             });
           });
 
+          if (els.bottomTabBtns) {
+            els.bottomTabBtns.forEach((btn) => {
+              btn.addEventListener('click', () => {
+                switchAdminTab(btn.getAttribute('data-admin-tab'));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              });
+            });
+          }
+
           if (els.notifFilterBtns) {
             els.notifFilterBtns.forEach((btn) => {
               btn.addEventListener('click', () => {
@@ -15077,6 +15200,7 @@
           if (els.adminHeader) els.adminHeader.classList.remove('hidden');
           if (els.adminMain) els.adminMain.classList.remove('hidden');
           if (els.adminFooter) els.adminFooter.classList.remove('hidden');
+          if (els.adminBottomNav) els.adminBottomNav.classList.remove('hidden');
           if (els.headerAdminUsername) els.headerAdminUsername.textContent = username || 'Admin';
 
           startBackgroundSyncTimer();
@@ -15105,6 +15229,7 @@
           if (els.adminHeader) els.adminHeader.classList.add('hidden');
           if (els.adminMain) els.adminMain.classList.add('hidden');
           if (els.adminFooter) els.adminFooter.classList.add('hidden');
+          if (els.adminBottomNav) els.adminBottomNav.classList.add('hidden');
           if (els.adminAuthGate) els.adminAuthGate.classList.remove('hidden');
           setGateMessages('', '');
           showGateMode(mode || 'login');
