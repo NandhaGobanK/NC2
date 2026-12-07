@@ -513,7 +513,8 @@ function clearSessionCookie(req: express.Request, res: express.Response): void {
 
 function isSameOriginStateChange(req: express.Request): boolean {
   const origin = req.get('origin');
-  const host = req.get('x-forwarded-host') || req.get('host');
+  const rawHost = req.get('x-forwarded-host') || req.get('host') || '';
+  const host = rawHost.split(',')[0].trim();
   if (origin && host) {
     try {
       const originHost = new URL(origin).host;
@@ -1164,6 +1165,8 @@ function validateIncomingPushSubscription(
   return { endpoint, keys: { p256dh, auth } };
 }
 
+let vapidInitInFlight: Promise<WebPushVapidConfig> | null = null;
+
 async function getOrInitVapidConfig(): Promise<WebPushVapidConfig> {
   const envPublic = stripWrappingQuotes(process.env.VAPID_PUBLIC_KEY || '');
   const envPrivate = stripWrappingQuotes(process.env.VAPID_PRIVATE_KEY || '');
@@ -1184,81 +1187,95 @@ async function getOrInitVapidConfig(): Promise<WebPushVapidConfig> {
     return cachedVapidConfig;
   }
 
-  if (supabaseAdmin) {
-    try {
-      const settingsRow = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
-      const existingMap =
-        settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
-          ? (settingsRow.delivery_state_prices as Record<string, unknown>)
-          : {};
-      const embedded =
-        existingMap.__webPushVapid && typeof existingMap.__webPushVapid === 'object'
-          ? (existingMap.__webPushVapid as Record<string, unknown>)
-          : null;
-      const pub = embedded && typeof embedded.publicKey === 'string' ? embedded.publicKey.trim() : '';
-      const priv = embedded && typeof embedded.privateKey === 'string' ? embedded.privateKey.trim() : '';
-      if (pub && priv) {
+  if (vapidInitInFlight) {
+    return vapidInitInFlight;
+  }
+
+  const run = (async (): Promise<WebPushVapidConfig> => {
+    if (supabaseAdmin) {
+      try {
+        const settingsRow = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
+        const existingMap =
+          settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+            ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+            : {};
+        const embedded =
+          existingMap.__webPushVapid && typeof existingMap.__webPushVapid === 'object'
+            ? (existingMap.__webPushVapid as Record<string, unknown>)
+            : null;
+        const pub = embedded && typeof embedded.publicKey === 'string' ? embedded.publicKey.trim() : '';
+        const priv = embedded && typeof embedded.privateKey === 'string' ? embedded.privateKey.trim() : '';
+        if (pub && priv) {
+          const cfg: WebPushVapidConfig = {
+            publicKey: pub,
+            privateKey: priv,
+            subject: normalizeVapidSubject(String(embedded?.subject || subject)),
+            source: 'supabase',
+          };
+          cachedVapidConfig = cfg;
+          writeLocalWebPushFile({ vapid: { publicKey: cfg.publicKey, privateKey: cfg.privateKey, subject: cfg.subject } });
+          return cfg;
+        }
+
+        const localExisting = readLocalWebPushFile().vapid;
+        const generated = localExisting || webpush.generateVAPIDKeys();
         const cfg: WebPushVapidConfig = {
-          publicKey: pub,
-          privateKey: priv,
-          subject: normalizeVapidSubject(String(embedded?.subject || subject)),
+          publicKey: generated.publicKey,
+          privateKey: generated.privateKey,
+          subject,
           source: 'supabase',
         };
+        const nextMap = {
+          ...existingMap,
+          __webPushVapid: {
+            publicKey: cfg.publicKey,
+            privateKey: cfg.privateKey,
+            subject: cfg.subject,
+          },
+        };
+        const { error: updateErr } = await supabaseAdmin
+          .from('store_settings')
+          .update({ delivery_state_prices: nextMap })
+          .eq('id', 'default');
+        if (updateErr) {
+          console.warn('[WebPush] Could not persist VAPID keys to store_settings:', updateErr.message || updateErr);
+        }
         cachedVapidConfig = cfg;
         writeLocalWebPushFile({ vapid: { publicKey: cfg.publicKey, privateKey: cfg.privateKey, subject: cfg.subject } });
         return cfg;
+      } catch (err) {
+        console.warn('[WebPush] Supabase VAPID lookup fallback:', err);
       }
-
-      const localExisting = readLocalWebPushFile().vapid;
-      const generated = localExisting || webpush.generateVAPIDKeys();
-      const cfg: WebPushVapidConfig = {
-        publicKey: generated.publicKey,
-        privateKey: generated.privateKey,
-        subject,
-        source: 'supabase',
-      };
-      const nextMap = {
-        ...existingMap,
-        __webPushVapid: {
-          publicKey: cfg.publicKey,
-          privateKey: cfg.privateKey,
-          subject: cfg.subject,
-        },
-      };
-      await supabaseAdmin
-        .from('store_settings')
-        .update({ delivery_state_prices: nextMap })
-        .eq('id', 'default');
-      cachedVapidConfig = cfg;
-      writeLocalWebPushFile({ vapid: { publicKey: cfg.publicKey, privateKey: cfg.privateKey, subject: cfg.subject } });
-      return cfg;
-    } catch {
-      // Fallback below to local/memory key generation
     }
-  }
 
-  const localData = readLocalWebPushFile();
-  if (localData.vapid) {
+    const localData = readLocalWebPushFile();
+    if (localData.vapid) {
+      const cfg: WebPushVapidConfig = {
+        publicKey: localData.vapid.publicKey,
+        privateKey: localData.vapid.privateKey,
+        subject: normalizeVapidSubject(localData.vapid.subject || subject),
+        source: 'local',
+      };
+      cachedVapidConfig = cfg;
+      return cfg;
+    }
+
+    const generated = webpush.generateVAPIDKeys();
     const cfg: WebPushVapidConfig = {
-      publicKey: localData.vapid.publicKey,
-      privateKey: localData.vapid.privateKey,
-      subject: normalizeVapidSubject(localData.vapid.subject || subject),
+      publicKey: generated.publicKey,
+      privateKey: generated.privateKey,
+      subject,
       source: 'local',
     };
     cachedVapidConfig = cfg;
+    writeLocalWebPushFile({ vapid: { publicKey: cfg.publicKey, privateKey: cfg.privateKey, subject: cfg.subject } });
     return cfg;
-  }
+  })().finally(() => {
+    vapidInitInFlight = null;
+  });
 
-  const generated = webpush.generateVAPIDKeys();
-  const cfg: WebPushVapidConfig = {
-    publicKey: generated.publicKey,
-    privateKey: generated.privateKey,
-    subject,
-    source: 'local',
-  };
-  cachedVapidConfig = cfg;
-  writeLocalWebPushFile({ vapid: { publicKey: cfg.publicKey, privateKey: cfg.privateKey, subject: cfg.subject } });
-  return cfg;
+  vapidInitInFlight = run;
+  return run;
 }
 
 async function readAllPushSubscriptions(): Promise<StoredPushSubscription[]> {
@@ -1431,7 +1448,10 @@ async function sendAdminWebPush(
   payload: Record<string, unknown>,
   targetEndpoints?: string[]
 ): Promise<{ attempted: number; sent: number; failed: number; pruned: number }> {
-  const subs = await readAllPushSubscriptions();
+  const [subs, vapid] = await Promise.all([
+    readAllPushSubscriptions(),
+    getOrInitVapidConfig(),
+  ]);
   const filtered =
     Array.isArray(targetEndpoints) && targetEndpoints.length > 0
       ? subs.filter((s) => targetEndpoints.includes(s.endpoint))
@@ -1440,7 +1460,6 @@ async function sendAdminWebPush(
     return { attempted: 0, sent: 0, failed: 0, pruned: 0 };
   }
 
-  const vapid = await getOrInitVapidConfig();
   const bodyStr = JSON.stringify(payload);
   const expiredEndpoints: string[] = [];
   let sent = 0;
@@ -1472,7 +1491,14 @@ async function sendAdminWebPush(
           err && typeof err === 'object' && 'statusCode' in err
             ? Number((err as { statusCode?: unknown }).statusCode)
             : 0;
-        if (statusCode === 404 || statusCode === 410) {
+        const errBody =
+          err && typeof err === 'object' && 'body' in err
+            ? String((err as { body?: unknown }).body || '')
+            : '';
+        console.warn(
+          `[WebPush] Delivery failed (status=${statusCode || 'unknown'}): ${errBody || (err instanceof Error ? err.message : String(err))}`
+        );
+        if (statusCode === 404 || statusCode === 410 || statusCode === 403) {
           expiredEndpoints.push(sub.endpoint);
         }
       }
@@ -1991,13 +2017,19 @@ export function createApiApp(): express.Express {
   ): Promise<void> {
     if (!supabaseAdmin) return;
     writeVisibilityFallbackFile(nextVis);
+    let freshSettings = currentSettings;
+    try {
+      freshSettings = (await fetchStoreSettingsRow(supabaseAdmin, 'admin')) as Record<string, unknown>;
+    } catch {
+      // fall back to passed settings row if transient read fails
+    }
     const existingMap =
-      currentSettings.delivery_state_prices && typeof currentSettings.delivery_state_prices === 'object'
-        ? (currentSettings.delivery_state_prices as Record<string, unknown>)
+      freshSettings.delivery_state_prices && typeof freshSettings.delivery_state_prices === 'object'
+        ? (freshSettings.delivery_state_prices as Record<string, unknown>)
         : {};
     const nextMap = { ...existingMap, __visibility: nextVis };
     rawSettingsCache = {
-      row: { ...currentSettings, delivery_state_prices: nextMap },
+      row: { ...freshSettings, delivery_state_prices: nextMap },
       cachedAt: Date.now(),
     };
     const { error } = await supabaseAdmin
@@ -3067,7 +3099,7 @@ export function createApiApp(): express.Express {
         sendAdminWebPush(webPushPayload).catch((pushErr) => {
           console.warn('Web push order notification failed:', pushErr);
         }),
-        new Promise<void>((resolve) => setTimeout(resolve, 600)),
+        new Promise<void>((resolve) => setTimeout(resolve, 8000)),
       ]);
 
       res.status(201).json({
@@ -4699,18 +4731,24 @@ export function createApiApp(): express.Express {
   });
 
   // Web Push Notifications (Background / Closed-Browser Alerts)
-  app.get('/api/admin/push/config', requireAdmin, async (_req, res) => {
+  app.get('/api/admin/push/config', requireAdmin, async (req, res) => {
     try {
       const [vapid, subs] = await Promise.all([
         getOrInitVapidConfig(),
         readAllPushSubscriptions(),
       ]);
+      const requestedEndpoint =
+        typeof req.query?.endpoint === 'string' ? req.query.endpoint.trim() : '';
+      const endpointRegistered = requestedEndpoint
+        ? subs.some((s) => s.endpoint === requestedEndpoint)
+        : undefined;
       res.json({
         ok: true,
         supported: true,
         configured: Boolean(vapid.publicKey && vapid.privateKey),
         publicKey: vapid.publicKey,
         subscriptionCount: subs.length,
+        ...(endpointRegistered !== undefined ? { endpointRegistered } : {}),
         vapidSource: vapid.source,
       });
     } catch (err) {

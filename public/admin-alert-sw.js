@@ -1,5 +1,6 @@
 /* Service worker dedicated to OS-level Web Push & background admin notifications (no fetch interception). */
-const DEFAULT_ICON = '/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png';
+const DEFAULT_ICON = '/pwa-192x192.png';
+const DEFAULT_BADGE = '/push-badge-96x96.png';
 
 function sanitizeAdminPath(rawUrl) {
   if (typeof rawUrl !== 'string' || !rawUrl.trim()) {
@@ -63,7 +64,7 @@ self.addEventListener('push', (event) => {
   const options = {
     body,
     icon: DEFAULT_ICON,
-    badge: DEFAULT_ICON,
+    badge: DEFAULT_BADGE,
     tag,
     renotify: payload.renotify === true,
     requireInteraction: notifData.category !== 'restock',
@@ -72,7 +73,13 @@ self.addEventListener('push', (event) => {
     data: notifData,
   };
 
-  const showPromise = self.registration.showNotification(title, options);
+  const showPromise = self.registration.showNotification(title, options).catch(() =>
+    self.registration.showNotification(title, {
+      body,
+      tag,
+      data: notifData,
+    })
+  );
   const notifyClientsPromise = self.clients
     .matchAll({ type: 'window', includeUncontrolled: true })
     .then((clientList) => {

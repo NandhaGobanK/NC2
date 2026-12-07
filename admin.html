@@ -10,9 +10,9 @@
     />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#431067" />
-    <link rel="icon" type="image/png" href="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" />
-    <link rel="shortcut icon" type="image/png" href="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" />
-    <link rel="apple-touch-icon" href="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" />
+    <link rel="icon" type="image/png" href="/pwa-192x192.png" />
+    <link rel="shortcut icon" type="image/png" href="/pwa-192x192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:site_name" content="Neydhal Clothing" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="/admin.html" />
@@ -36,6 +36,7 @@
     <meta name="twitter:image" content="/assets/aistudio/neydhal-whatsapp-thumb.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="NC Admin" />
     <meta name="mobile-web-app-capable" content="yes" />
     <link rel="manifest" href="/admin-manifest.webmanifest" />
 
@@ -258,7 +259,16 @@
             <i class="fa-solid fa-bell-concierge text-gold-soft text-[11px]" aria-hidden="true"></i>
             <span>Live Order &amp; Stock Alerts</span>
           </span>
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+            <button
+              id="header-pwa-install-btn"
+              type="button"
+              title="Install Admin App on your mobile or desktop for instant push alerts"
+              class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 border border-gold-soft/50 text-[11px] sm:text-xs font-medium text-white transition-colors shrink-0"
+            >
+              <i class="fa-solid fa-mobile-screen-button text-gold-soft text-[11px]" aria-hidden="true"></i>
+              <span>Install App</span>
+            </button>
             <button
               id="header-alert-sound-btn"
               type="button"
@@ -271,11 +281,11 @@
             <button
               id="header-desktop-alert-btn"
               type="button"
-              title="Browser floating alert status"
+              title="Web Push &amp; order alert status"
               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#561883] hover:bg-[#67219A] border border-white/20 text-[11px] sm:text-xs font-medium text-ivory transition-colors shrink-0"
             >
               <i class="fa-solid fa-bell text-gold-soft text-[11px]" aria-hidden="true"></i>
-              <span id="header-desktop-alert-label">Enable Popups</span>
+              <span id="header-desktop-alert-label">Enable Push</span>
             </button>
           </div>
         </div>
@@ -4710,6 +4720,7 @@
           adminHeader: document.getElementById('admin-header'),
           adminMain: document.getElementById('admin-main'),
           adminFooter: document.getElementById('admin-footer'),
+          headerPwaInstallBtn: document.getElementById('header-pwa-install-btn'),
           headerAlertSoundBtn: document.getElementById('header-alert-sound-btn'),
           headerAlertSoundIcon: document.getElementById('header-alert-sound-icon'),
           headerAlertSoundLabel: document.getElementById('header-alert-sound-label'),
@@ -6244,24 +6255,42 @@
               return false;
             }
 
-            const cfg = await adminApiRequest('/api/admin/push/config');
+            let sub = await readyReg.pushManager.getSubscription();
+            const endpointQuery = sub && sub.endpoint ? `?endpoint=${encodeURIComponent(sub.endpoint)}` : '';
+            const cfg = await adminApiRequest(`/api/admin/push/config${endpointQuery}`);
             if (!cfg || !cfg.publicKey) {
               throw new Error('Server push configuration unavailable.');
             }
 
-            let sub = await readyReg.pushManager.getSubscription();
+            const expectedKey = String(cfg.publicKey).trim();
             if (sub && sub.options && sub.options.applicationServerKey) {
               const currentKey = uint8ArrayToUrlBase64(sub.options.applicationServerKey);
-              if (currentKey && currentKey !== String(cfg.publicKey).trim()) {
+              if (currentKey && currentKey !== expectedKey) {
                 await sub.unsubscribe().catch(() => {});
                 sub = null;
               }
             }
             if (!sub) {
-              sub = await readyReg.pushManager.subscribe({
-                userVisibleOnly: true,
-                applicationServerKey: urlBase64ToUint8Array(cfg.publicKey),
-              });
+              const appServerKey = urlBase64ToUint8Array(expectedKey);
+              try {
+                sub = await readyReg.pushManager.subscribe({
+                  userVisibleOnly: true,
+                  applicationServerKey: appServerKey,
+                });
+              } catch (subErr) {
+                if (subErr && (subErr.name === 'InvalidStateError' || /applicationServerKey|gcm_sender_id/i.test(subErr.message || ''))) {
+                  const staleSub = await readyReg.pushManager.getSubscription().catch(() => null);
+                  if (staleSub) {
+                    await staleSub.unsubscribe().catch(() => {});
+                  }
+                  sub = await readyReg.pushManager.subscribe({
+                    userVisibleOnly: true,
+                    applicationServerKey: appServerKey,
+                  });
+                } else {
+                  throw subErr;
+                }
+              }
             }
 
             const subJson = typeof sub.toJSON === 'function' ? sub.toJSON() : JSON.parse(JSON.stringify(sub));
@@ -6330,7 +6359,33 @@
           });
         }
 
+        function setupPwaInstallPrompt() {
+          const isStandalone =
+            (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+            window.navigator.standalone === true;
+          state.pwaInstalled = isStandalone;
+          const updateInstallBtnVisibility = () => {
+            if (!els.headerPwaInstallBtn) return;
+            const canPrompt = Boolean(state.deferredInstallPrompt);
+            const showForIos = isIosBrowserNotStandalone();
+            els.headerPwaInstallBtn.classList.toggle('hidden', state.pwaInstalled || (!canPrompt && !showForIos));
+          };
+          window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            state.deferredInstallPrompt = e;
+            updateInstallBtnVisibility();
+          });
+          window.addEventListener('appinstalled', () => {
+            state.pwaInstalled = true;
+            state.deferredInstallPrompt = null;
+            updateInstallBtnVisibility();
+            showToast('Admin app installed! Tap "Enable Push" to receive order alerts.');
+          });
+          updateInstallBtnVisibility();
+        }
+
         function registerAlertServiceWorker() {
+          setupPwaInstallPrompt();
           if (!('serviceWorker' in navigator)) {
             state.webPushSupported = false;
             renderAlertControlStates();
@@ -6341,21 +6396,15 @@
             .register('/admin-alert-sw.js')
             .then(async (reg) => {
               state.alertSwReg = reg;
-              if (reg.pushManager && typeof reg.pushManager.getSubscription === 'function') {
-                try {
-                  const sub = await reg.pushManager.getSubscription();
-                  if (sub) {
-                    state.webPushSubscribed = true;
-                    state.webPushEndpoint = sub.endpoint || '';
-                  }
-                } catch (_) {}
-              }
+              const readyReg = await navigator.serviceWorker.ready.catch(() => reg);
+              state.alertSwReg = readyReg || reg;
               renderAlertControlStates();
               if (state.isAuthenticated && 'Notification' in window && Notification.permission === 'granted') {
-                syncWebPushSubscription({ silent: true });
+                await syncWebPushSubscription({ silent: true });
               }
             })
-            .catch(() => {
+            .catch((err) => {
+              state.webPushError = (err && err.message) || 'Service worker registration failed.';
               renderAlertControlStates();
             });
 
@@ -6579,13 +6628,13 @@
           }, 1400);
         }
 
-        function showDesktopSystemNotification(notif) {
+        async function showDesktopSystemNotification(notif) {
           if (!('Notification' in window) || Notification.permission !== 'granted') return;
           const title = String(notif.title || 'Neydhal Clothing · Admin Alert');
           const options = {
             body: String(notif.message || 'Open Admin Console to view details.'),
-            icon: '/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png',
-            badge: '/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png',
+            icon: '/pwa-192x192.png',
+            badge: '/push-badge-96x96.png',
             tag: getNotificationCanonicalTag(notif),
             renotify: false,
             requireInteraction: notif.category !== 'restock',
@@ -6599,25 +6648,17 @@
             },
           };
 
-          if (state.alertSwReg && typeof state.alertSwReg.showNotification === 'function') {
-            state.alertSwReg.showNotification(title, options).catch(() => {
-              try {
-                const n = new Notification(title, options);
-                n.onclick = () => {
-                  try {
-                    window.focus();
-                  } catch (_) {}
-                  stopTabTitleFlash();
-                  if (notif.orderId || notif.productId) {
-                    addressNotification(notif);
-                  } else {
-                    switchAdminTab('notifications');
-                  }
-                  n.close();
-                };
-              } catch (_) {}
-            });
-            return;
+          if ('serviceWorker' in navigator) {
+            try {
+              const swReg =
+                (state.alertSwReg && typeof state.alertSwReg.showNotification === 'function' ? state.alertSwReg : null) ||
+                (await navigator.serviceWorker.ready.catch(() => null));
+              if (swReg && typeof swReg.showNotification === 'function') {
+                state.alertSwReg = swReg;
+                await swReg.showNotification(title, options);
+                return;
+              }
+            } catch (_) {}
           }
 
           try {
@@ -6812,11 +6853,9 @@
 
           playAdminAlertSound(notif.category === 'restock' ? 'restock' : 'order');
           pushFloatingAlertCard(notif);
-          // When Web Push is active and this event is already sent via server Web Push,
-          // avoid firing a second OS notification from the foreground tab.
-          if (forceTest || !state.webPushSubscribed || !isServerWebPushedEvent(notif)) {
-            showDesktopSystemNotification(notif);
-          }
+          // Show via ServiceWorker with canonical tag & renotify:false so foreground tabs
+          // always display OS notifications while deduplicating cleanly with Web Push.
+          showDesktopSystemNotification(notif);
           if (document.hidden) {
             startTabTitleFlash(notif.badge || (notif.category === 'restock' ? 'Restock Alert' : 'New Order'));
           }
@@ -12632,6 +12671,23 @@
               setAlertSoundEnabled(next);
               if (next) playAdminAlertSound('order');
               showToast(next ? 'Alert sounds enabled' : 'Alert sounds muted');
+            });
+          }
+          if (els.headerPwaInstallBtn) {
+            els.headerPwaInstallBtn.addEventListener('click', async () => {
+              if (state.deferredInstallPrompt) {
+                await state.deferredInstallPrompt.prompt();
+                const choice = await state.deferredInstallPrompt.userChoice.catch(() => null);
+                if (choice && choice.outcome === 'accepted') {
+                  state.pwaInstalled = true;
+                  state.deferredInstallPrompt = null;
+                  els.headerPwaInstallBtn.classList.add('hidden');
+                }
+                return;
+              }
+              if (isIosBrowserNotStandalone()) {
+                showToast('Tap Share in Safari, then tap "Add to Home Screen" to install Neydhal Admin.');
+              }
             });
           }
           if (els.headerDesktopAlertBtn) {

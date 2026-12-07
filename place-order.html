@@ -1711,6 +1711,7 @@
           const formattedAddress = `Door/Flat: ${doorNumber}, ${streetName}, ${townVillage}, ${cityName}, ${deliveryState} - ${pincode}`;
 
           let orderRecord = null;
+          let orderDbToken = null;
           let finalOrderNumber = '';
           let finalTotalPayable = totalPayable;
           let finalDeliveryCharge = deliveryCharge;
@@ -1749,6 +1750,7 @@
                   state.isServerSupabase = true;
                   state.isSupabaseActive = true;
                   orderRecord = orderPayload.order;
+                  orderDbToken = orderPayload.dbToken || null;
                   finalOrderNumber = orderRecord.orderNumber;
                   finalTotalPayable = orderRecord.subtotal;
                   finalDeliveryCharge = orderRecord.deliveryCharge;
@@ -1809,12 +1811,14 @@
             } catch (_) {}
 
             if (syncChannel) {
-              syncChannel.postMessage({
-                type: 'ORDERS_UPDATED',
-                order: state.isServerSupabase && orderRecord ? orderRecord : null,
-                dbToken: state.isServerSupabase ? orderPayload?.dbToken || null : null,
-                timestamp: Date.now(),
-              });
+              try {
+                syncChannel.postMessage({
+                  type: 'ORDERS_UPDATED',
+                  order: state.isServerSupabase && orderRecord ? orderRecord : null,
+                  dbToken: state.isServerSupabase ? orderDbToken : null,
+                  timestamp: Date.now(),
+                });
+              } catch (_) {}
             }
 
             state.orderPlaced = true;
@@ -1835,6 +1839,9 @@
             state.pendingCheckout = null;
             window.scrollTo({ top: 0, behavior: 'smooth' });
             showToast(`Order ${finalOrderNumber} placed!`);
+          } catch (submitErr) {
+            console.error('Order confirmation rendering failed:', submitErr);
+            showToast('Order placed, but could not display confirmation screen. Please refresh.');
           } finally {
             state.isSubmittingOrder = false;
             setOrderSubmitLoading(false);
