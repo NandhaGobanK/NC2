@@ -2163,7 +2163,7 @@
               seenSkus.add(p.sku);
               const opt = document.createElement('option');
               opt.value = p.sku;
-              opt.textContent = `${p.sku} — ${p.title}`;
+              opt.textContent = p.sku;
               els.skuFilterSelect.appendChild(opt);
             });
 
