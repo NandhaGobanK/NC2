@@ -178,7 +178,7 @@
             data-nav-category="ALL"
             class="nav-category-link text-white underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
           >
-            Categories
+            Home
           </a>
           <a
             href="collection.html"
@@ -292,7 +292,7 @@
         <!-- Heading & Type Tabs + Collection Link -->
         <div class="order-2 sm:order-1 flex flex-col lg:flex-row lg:items-end justify-between gap-2 lg:gap-5">
           <div>
-            <p class="hidden sm:block text-xs font-semibold uppercase tracking-[0.16em] text-[#431067] mb-1.5">Neydhal Clothing · Category Directory</p>
+            <p class="hidden sm:block text-xs font-semibold uppercase tracking-[0.16em] text-[#431067] mb-1.5">Neydhal Clothing · Home</p>
             <h1 class="font-display text-lg sm:text-4xl font-semibold text-stone-900 leading-tight text-balance">
               Shop by Category or SKU Code
             </h1>
@@ -587,7 +587,7 @@
           <span class="inline-flex items-center justify-center w-11 h-7 rounded-full bg-[#F3ECF8] text-[#431067] transition-colors">
             <i class="fa-solid fa-house text-sm" aria-hidden="true"></i>
           </span>
-          <span class="whitespace-nowrap leading-tight">Categories</span>
+          <span class="whitespace-nowrap leading-tight">Home</span>
         </a>
 
         <a
@@ -2083,7 +2083,7 @@
               seen.add(p.sku);
               const opt = document.createElement('option');
               opt.value = p.sku;
-              opt.textContent = `${p.sku} — ${p.title}`;
+              opt.textContent = p.sku;
               optGroup.appendChild(opt);
             });
             els.skuFilterSelect.appendChild(optGroup);
