@@ -1725,6 +1725,484 @@ async function sendAdminWebPush(
   };
 }
 
+type CustomerNotificationCategory = 'new_stock' | 'restock' | 'notice';
+
+interface CustomerNotificationItem {
+  id: string;
+  category: CustomerNotificationCategory;
+  title: string;
+  message: string;
+  productId: string | null;
+  productSku: string | null;
+  productImage: string | null;
+  targetUrl: string;
+  createdAt: string;
+}
+
+interface StoredCustomerPushSubscription {
+  id: string;
+  endpoint: string;
+  keys: {
+    p256dh: string;
+    auth: string;
+  };
+  userAgent: string;
+  updatedAt: string;
+}
+
+const CUSTOMER_FALLBACK_DIR = isVercel ? path.resolve('/tmp', 'neydhal-data') : DATA_DIR;
+const CUSTOMER_NOTIFICATIONS_FILE = path.resolve(CUSTOMER_FALLBACK_DIR, 'customer-notifications.json');
+const CUSTOMER_WEB_PUSH_FILE = path.resolve(CUSTOMER_FALLBACK_DIR, 'customer-web-push.json');
+let cachedCustomerNotificationsFallback: CustomerNotificationItem[] = [];
+let cachedCustomerPushSubsFallback: StoredCustomerPushSubscription[] = [];
+
+function sanitizeCustomerTargetUrl(raw: unknown): string {
+  const s = String(raw || '').trim();
+  if (!s) return '/index.html#customer-notifications-section';
+  if (s.startsWith('/') && !s.startsWith('//') && !s.startsWith('/admin')) {
+    return s.slice(0, 300);
+  }
+  return '/index.html#customer-notifications-section';
+}
+
+function sanitizeCustomerNotificationImage(raw: unknown): string | null {
+  const s = String(raw || '').trim();
+  if (!s || s.startsWith('data:image/')) return null;
+  if (s.startsWith('/') && !s.startsWith('//')) return s.slice(0, 400);
+  try {
+    const parsed = new URL(s);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return s.slice(0, 500);
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function sanitizeCustomerNotifications(raw: unknown): CustomerNotificationItem[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const list: CustomerNotificationItem[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const rawCat = String(rec.category || '').trim().toLowerCase();
+    const category: CustomerNotificationCategory =
+      rawCat === 'new_stock' || rawCat === 'restock' || rawCat === 'notice' ? rawCat : 'notice';
+    const title = String(rec.title || '').trim().slice(0, 140);
+    const message = String(rec.message || '').trim().slice(0, 360);
+    if (!title || !message) continue;
+    const id = String(rec.id || '').trim() || `cnotif-${crypto.randomBytes(6).toString('hex')}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const createdAtRaw = String(rec.createdAt || rec.created_at || new Date().toISOString());
+    const createdAtMs = new Date(createdAtRaw).getTime();
+    list.push({
+      id,
+      category,
+      title,
+      message,
+      productId: rec.productId ? String(rec.productId).slice(0, 120) : rec.product_id ? String(rec.product_id).slice(0, 120) : null,
+      productSku: rec.productSku ? String(rec.productSku).slice(0, 80) : rec.product_sku ? String(rec.product_sku).slice(0, 80) : null,
+      productImage: sanitizeCustomerNotificationImage(rec.productImage ?? rec.product_image),
+      targetUrl: sanitizeCustomerTargetUrl(rec.targetUrl ?? rec.target_url),
+      createdAt: Number.isFinite(createdAtMs) ? new Date(createdAtMs).toISOString() : new Date().toISOString(),
+    });
+  }
+  list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  return list.slice(0, 50);
+}
+
+function readLocalCustomerNotificationsFile(): CustomerNotificationItem[] {
+  try {
+    if (!fs.existsSync(CUSTOMER_NOTIFICATIONS_FILE)) {
+      return cachedCustomerNotificationsFallback;
+    }
+    const parsed = JSON.parse(fs.readFileSync(CUSTOMER_NOTIFICATIONS_FILE, 'utf8'));
+    const clean = sanitizeCustomerNotifications(parsed);
+    cachedCustomerNotificationsFallback = clean;
+    return clean;
+  } catch {
+    return cachedCustomerNotificationsFallback;
+  }
+}
+
+function writeLocalCustomerNotificationsFile(items: CustomerNotificationItem[]): void {
+  const clean = sanitizeCustomerNotifications(items);
+  cachedCustomerNotificationsFallback = clean;
+  try {
+    if (!fs.existsSync(CUSTOMER_FALLBACK_DIR)) {
+      fs.mkdirSync(CUSTOMER_FALLBACK_DIR, { recursive: true });
+    }
+    const tmp = `${CUSTOMER_NOTIFICATIONS_FILE}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(clean, null, 2), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmp, CUSTOMER_NOTIFICATIONS_FILE);
+  } catch {
+    // keep in-memory fallback
+  }
+}
+
+async function readCustomerNotifications(
+  client: SupabaseClient | null,
+  settingsRow?: Record<string, unknown> | null
+): Promise<CustomerNotificationItem[]> {
+  if (!client) {
+    return readLocalCustomerNotificationsFile();
+  }
+  try {
+    const { data, error } = await client
+      .from('customer_notifications')
+      .select('id, category, title, message, product_id, product_sku, product_image, target_url, created_at')
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (!error) {
+      return sanitizeCustomerNotifications(data || []);
+    }
+    const diag = getSupabaseDiagnostic(error);
+    if (!diag.schemaMissing) {
+      console.warn('[CustomerNotif] Table read fallback:', diag.friendlyMessage);
+    }
+  } catch {
+    // Fall back to store_settings metadata below
+  }
+
+  try {
+    const row = settingsRow || ((await fetchStoreSettingsRow(client, 'public')) as Record<string, unknown>);
+    const existingMap =
+      row.delivery_state_prices && typeof row.delivery_state_prices === 'object'
+        ? (row.delivery_state_prices as Record<string, unknown>)
+        : {};
+    const fromSettings = sanitizeCustomerNotifications(existingMap.__customerNotifications);
+    if (fromSettings.length > 0) return fromSettings;
+  } catch {
+    // Fall back to local file
+  }
+  return readLocalCustomerNotificationsFile();
+}
+
+async function appendCustomerNotification(
+  client: SupabaseClient | null,
+  input: Omit<CustomerNotificationItem, 'id' | 'createdAt'> & { id?: string; createdAt?: string }
+): Promise<CustomerNotificationItem> {
+  const item: CustomerNotificationItem = {
+    id: input.id || `cnotif-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+    category: input.category,
+    title: String(input.title || '').trim().slice(0, 140),
+    message: String(input.message || '').trim().slice(0, 360),
+    productId: input.productId ? String(input.productId).slice(0, 120) : null,
+    productSku: input.productSku ? String(input.productSku).slice(0, 80) : null,
+    productImage: sanitizeCustomerNotificationImage(input.productImage),
+    targetUrl: sanitizeCustomerTargetUrl(input.targetUrl),
+    createdAt: input.createdAt || new Date().toISOString(),
+  };
+
+  if (client) {
+    try {
+      const { error } = await client.from('customer_notifications').insert({
+        id: item.id,
+        category: item.category,
+        title: item.title,
+        message: item.message,
+        product_id: item.productId,
+        product_sku: item.productSku,
+        product_image: item.productImage,
+        target_url: item.targetUrl,
+        created_at: item.createdAt,
+      });
+      if (!error) {
+        const localNext = [item, ...readLocalCustomerNotificationsFile().filter((n) => n.id !== item.id)].slice(0, 50);
+        writeLocalCustomerNotificationsFile(localNext);
+        return item;
+      }
+      const diag = getSupabaseDiagnostic(error);
+      if (!diag.schemaMissing) {
+        console.warn('[CustomerNotif] Table insert fallback:', diag.friendlyMessage);
+      }
+    } catch {
+      // Fall back to store_settings metadata below
+    }
+
+    try {
+      const settingsRow = (await fetchStoreSettingsRow(client, 'admin')) as Record<string, unknown>;
+      const existingMap =
+        settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+          ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+          : {};
+      const prevList = sanitizeCustomerNotifications(existingMap.__customerNotifications);
+      const nextList = [item, ...prevList.filter((n) => n.id !== item.id)].slice(0, 50);
+      await client
+        .from('store_settings')
+        .update({
+          delivery_state_prices: {
+            ...existingMap,
+            __customerNotifications: nextList,
+          },
+        })
+        .eq('id', 'default');
+      writeLocalCustomerNotificationsFile(nextList);
+      return item;
+    } catch {
+      // Fall back to local file
+    }
+  }
+
+  const nextLocal = [item, ...readLocalCustomerNotificationsFile().filter((n) => n.id !== item.id)].slice(0, 50);
+  writeLocalCustomerNotificationsFile(nextLocal);
+  return item;
+}
+
+function sanitizeCustomerPushSubscriptions(raw: unknown): StoredCustomerPushSubscription[] {
+  if (!Array.isArray(raw)) return [];
+  const dedup = new Map<string, StoredCustomerPushSubscription>();
+  raw.forEach((item) => {
+    if (!item || typeof item !== 'object') return;
+    const rec = item as Record<string, unknown>;
+    const endpoint = String(rec.endpoint || '').trim();
+    const keysObj =
+      rec.keys && typeof rec.keys === 'object' ? (rec.keys as Record<string, unknown>) : {};
+    const p256dh = String(keysObj.p256dh || rec.p256dh || '').trim();
+    const auth = String(keysObj.auth || rec.auth || '').trim();
+    if (!endpoint || !p256dh || !auth) return;
+    dedup.set(endpoint, {
+      id: String(rec.id || `c${makePushSubscriptionId(endpoint)}`),
+      endpoint,
+      keys: { p256dh, auth },
+      userAgent: String(rec.userAgent || rec.user_agent || ''),
+      updatedAt: String(rec.updatedAt || rec.updated_at || new Date().toISOString()),
+    });
+  });
+  return Array.from(dedup.values()).slice(0, 1000);
+}
+
+function readLocalCustomerWebPushFile(): StoredCustomerPushSubscription[] {
+  try {
+    if (!fs.existsSync(CUSTOMER_WEB_PUSH_FILE)) {
+      return cachedCustomerPushSubsFallback;
+    }
+    const parsed = JSON.parse(fs.readFileSync(CUSTOMER_WEB_PUSH_FILE, 'utf8'));
+    const subs = sanitizeCustomerPushSubscriptions(parsed);
+    cachedCustomerPushSubsFallback = subs;
+    return subs;
+  } catch {
+    return cachedCustomerPushSubsFallback;
+  }
+}
+
+function writeLocalCustomerWebPushFile(subs: StoredCustomerPushSubscription[]): void {
+  const clean = sanitizeCustomerPushSubscriptions(subs);
+  cachedCustomerPushSubsFallback = clean;
+  try {
+    if (!fs.existsSync(CUSTOMER_FALLBACK_DIR)) {
+      fs.mkdirSync(CUSTOMER_FALLBACK_DIR, { recursive: true });
+    }
+    const tmp = `${CUSTOMER_WEB_PUSH_FILE}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(clean, null, 2), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmp, CUSTOMER_WEB_PUSH_FILE);
+  } catch {
+    // keep in-memory fallback
+  }
+}
+
+async function readAllCustomerPushSubscriptions(): Promise<StoredCustomerPushSubscription[]> {
+  if (!supabaseAdmin) {
+    return readLocalCustomerWebPushFile();
+  }
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('customer_push_subscriptions')
+      .select('id, endpoint, p256dh, auth, user_agent, updated_at')
+      .order('updated_at', { ascending: false })
+      .limit(1000);
+    if (!error) {
+      return sanitizeCustomerPushSubscriptions(data || []);
+    }
+    const diag = getSupabaseDiagnostic(error);
+    if (!diag.schemaMissing) {
+      console.warn('[CustomerPush] Table read fallback:', diag.friendlyMessage);
+    }
+  } catch {
+    // Fallback to store_settings metadata below
+  }
+
+  try {
+    const settingsRow = (await fetchStoreSettingsRow(supabaseAdmin, 'admin')) as Record<string, unknown>;
+    const existingMap =
+      settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+        ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+        : {};
+    return sanitizeCustomerPushSubscriptions(existingMap.__customerPushSubscriptions);
+  } catch {
+    return readLocalCustomerWebPushFile();
+  }
+}
+
+async function upsertCustomerPushSubscription(
+  sub: { endpoint: string; keys: { p256dh: string; auth: string } },
+  userAgent: string
+): Promise<void> {
+  const id = `c${makePushSubscriptionId(sub.endpoint)}`;
+  const nowIso = new Date().toISOString();
+  const cleanUa = String(userAgent || '').slice(0, 240);
+
+  if (supabaseAdmin) {
+    try {
+      const { error } = await supabaseAdmin.from('customer_push_subscriptions').upsert(
+        {
+          id,
+          endpoint: sub.endpoint,
+          p256dh: sub.keys.p256dh,
+          auth: sub.keys.auth,
+          user_agent: cleanUa,
+          updated_at: nowIso,
+        },
+        { onConflict: 'endpoint' }
+      );
+      if (!error) return;
+      const diag = getSupabaseDiagnostic(error);
+      if (!diag.schemaMissing) throw error;
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      if (!diag.schemaMissing) {
+        console.warn('[CustomerPush] Table upsert fallback:', diag.friendlyMessage);
+      }
+    }
+
+    try {
+      const settingsRow = (await fetchStoreSettingsRow(supabaseAdmin, 'admin')) as Record<string, unknown>;
+      const existingMap =
+        settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+          ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+          : {};
+      const prevList = sanitizeCustomerPushSubscriptions(existingMap.__customerPushSubscriptions);
+      const nextEntry: StoredCustomerPushSubscription = {
+        id,
+        endpoint: sub.endpoint,
+        keys: sub.keys,
+        userAgent: cleanUa,
+        updatedAt: nowIso,
+      };
+      const nextList = [nextEntry, ...prevList.filter((item) => item.endpoint !== sub.endpoint)].slice(0, 250);
+      await supabaseAdmin
+        .from('store_settings')
+        .update({
+          delivery_state_prices: {
+            ...existingMap,
+            __customerPushSubscriptions: nextList,
+          },
+        })
+        .eq('id', 'default');
+      return;
+    } catch {
+      // Fall through to local file
+    }
+  }
+
+  const prev = readLocalCustomerWebPushFile();
+  const nextEntry: StoredCustomerPushSubscription = {
+    id,
+    endpoint: sub.endpoint,
+    keys: sub.keys,
+    userAgent: cleanUa,
+    updatedAt: nowIso,
+  };
+  writeLocalCustomerWebPushFile([nextEntry, ...prev.filter((item) => item.endpoint !== sub.endpoint)]);
+}
+
+async function deleteCustomerPushSubscriptionsByEndpoints(endpoints: string[]): Promise<void> {
+  const cleanSet = new Set(endpoints.map((e) => String(e || '').trim()).filter(Boolean));
+  if (cleanSet.size === 0) return;
+
+  if (supabaseAdmin) {
+    try {
+      const { error } = await supabaseAdmin
+        .from('customer_push_subscriptions')
+        .delete()
+        .in('endpoint', Array.from(cleanSet));
+      if (!error) return;
+      const diag = getSupabaseDiagnostic(error);
+      if (!diag.schemaMissing) throw error;
+    } catch {
+      // Fallback to store_settings metadata below
+    }
+
+    try {
+      const settingsRow = (await fetchStoreSettingsRow(supabaseAdmin, 'admin')) as Record<string, unknown>;
+      const existingMap =
+        settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+          ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+          : {};
+      const prevList = sanitizeCustomerPushSubscriptions(existingMap.__customerPushSubscriptions);
+      const nextList = prevList.filter((item) => !cleanSet.has(item.endpoint));
+      await supabaseAdmin
+        .from('store_settings')
+        .update({
+          delivery_state_prices: {
+            ...existingMap,
+            __customerPushSubscriptions: nextList,
+          },
+        })
+        .eq('id', 'default');
+      return;
+    } catch {
+      // Fall through to local file
+    }
+  }
+
+  const prev = readLocalCustomerWebPushFile();
+  writeLocalCustomerWebPushFile(prev.filter((item) => !cleanSet.has(item.endpoint)));
+}
+
+async function sendCustomerWebPush(payload: Record<string, unknown>): Promise<void> {
+  const [subs, vapid] = await Promise.all([
+    readAllCustomerPushSubscriptions(),
+    getOrInitVapidConfig(),
+  ]);
+  if (subs.length === 0) return;
+
+  const bodyStr = JSON.stringify(payload);
+  const expiredEndpoints: string[] = [];
+  const batchSize = 50;
+
+  for (let i = 0; i < subs.length; i += batchSize) {
+    const batch = subs.slice(i, i + batchSize);
+    await Promise.allSettled(
+      batch.map(async (sub) => {
+        try {
+          await webpush.sendNotification(
+            {
+              endpoint: sub.endpoint,
+              keys: sub.keys,
+            },
+            bodyStr,
+            {
+              TTL: 60 * 60 * 12,
+              urgency: 'normal',
+              vapidDetails: {
+                subject: vapid.subject,
+                publicKey: vapid.publicKey,
+                privateKey: vapid.privateKey,
+              },
+            }
+          );
+        } catch (err) {
+          const statusCode =
+            err && typeof err === 'object' && 'statusCode' in err
+              ? Number((err as { statusCode?: unknown }).statusCode)
+              : 0;
+          if (statusCode === 404 || statusCode === 410 || statusCode === 403) {
+            expiredEndpoints.push(sub.endpoint);
+          }
+        }
+      })
+    );
+  }
+
+  if (expiredEndpoints.length > 0) {
+    await deleteCustomerPushSubscriptionsByEndpoints(expiredEndpoints).catch(() => {});
+  }
+}
+
 function extractSocialLinksFromSettingsRow(row: Record<string, unknown>): StoreSocialLinks {
   const waFallback = String(row.whatsapp_number || '919876543210').replace(/[^\d]/g, '') || '919876543210';
   const colVal = row.social_links && typeof row.social_links === 'object' ? (row.social_links as Record<string, unknown>) : null;
@@ -1900,6 +2378,7 @@ export function createApiApp(): express.Express {
     categoryImages: Record<string, string>;
     hiddenCategories: string[];
     notices: string[];
+    customerNotifications?: CustomerNotificationItem[];
     settings: {
       whatsappNumber: string;
       payeeName: string;
@@ -2163,6 +2642,65 @@ export function createApiApp(): express.Express {
       adminFpNeedsReseed = true;
     }
     broadcastSse(adminSseClients, { type: eventType, storeVersion, adminVersion, ...(extraPayload || {}) });
+  }
+
+  async function emitCustomerStoreNotification(
+    input: Omit<CustomerNotificationItem, 'id' | 'createdAt'> & { tag?: string; badge?: string }
+  ): Promise<CustomerNotificationItem> {
+    const saved = await appendCustomerNotification(supabaseAdmin, {
+      category: input.category,
+      title: input.title,
+      message: input.message,
+      productId: input.productId,
+      productSku: input.productSku,
+      productImage: input.productImage,
+      targetUrl: input.targetUrl,
+    });
+
+    storeVersion += 1;
+    storeQueryCache.clear();
+    if (storeBootstrapCache) {
+      const prevNotifs = Array.isArray(storeBootstrapCache.data.customerNotifications)
+        ? storeBootstrapCache.data.customerNotifications
+        : [];
+      const nextNotifs = [saved, ...prevNotifs.filter((n) => n.id !== saved.id)].slice(0, 50);
+      rebuildStoreCacheFromData({
+        ...storeBootstrapCache.data,
+        customerNotifications: nextNotifs,
+      });
+    }
+
+    broadcastSse(storeSseClients, {
+      type: 'customer-notification',
+      storeVersion,
+      notification: saved,
+    });
+
+    if (isR2Configured() && supabaseAdmin) {
+      void scheduleR2CatalogRefresh(storeBootstrapCache?.data);
+    }
+
+    const badgeText =
+      input.badge ||
+      (saved.category === 'new_stock'
+        ? 'New Stock'
+        : saved.category === 'restock'
+          ? 'Restock'
+          : 'Notice Board');
+
+    void sendCustomerWebPush({
+      id: saved.id,
+      category: saved.category,
+      badge: badgeText,
+      title: saved.title,
+      body: saved.message,
+      image: saved.productImage || undefined,
+      tag: input.tag || `nc-cust-${saved.category}-${saved.id}`,
+      url: saved.targetUrl,
+      notification: saved,
+    }).catch(() => {});
+
+    return saved;
   }
 
   function applyProductWriteThrough(
@@ -2440,6 +2978,7 @@ export function createApiApp(): express.Express {
         categoryImages: parsed.categoryImages || {},
         hiddenCategories: Array.isArray(parsed.hiddenCategories) ? parsed.hiddenCategories : [],
         notices: Array.isArray(parsed.notices) ? parsed.notices : [],
+        customerNotifications: sanitizeCustomerNotifications(parsed.customerNotifications),
         settings: parsed.settings,
       };
       rebuildStoreCacheFromData(cleanData);
@@ -2474,7 +3013,7 @@ export function createApiApp(): express.Express {
         }
       }
 
-      const [productsRes, catData, noticesRes, settingsRow] = await Promise.all([
+      const [productsRes, catData, noticesRes, settingsRow, tableCustomerNotifs] = await Promise.all([
         supabaseAdmin
           .from('products')
           .select(PRODUCT_LIST_COLUMNS, { count: 'exact' })
@@ -2488,6 +3027,7 @@ export function createApiApp(): express.Express {
           .order('sort_order', { ascending: true })
           .limit(20),
         fetchStoreSettingsRow(supabaseAdmin, 'public'),
+        readCustomerNotifications(supabaseAdmin),
       ]);
 
       if (productsRes.error) throw productsRes.error;
@@ -2508,6 +3048,17 @@ export function createApiApp(): express.Express {
       const notices = (noticesRes.data || [])
         .map((n) => String(n.message || '').trim())
         .filter(Boolean);
+
+      const settingsMap =
+        settingsRow &&
+        typeof (settingsRow as Record<string, unknown>).delivery_state_prices === 'object' &&
+        (settingsRow as Record<string, unknown>).delivery_state_prices !== null
+          ? ((settingsRow as Record<string, unknown>).delivery_state_prices as Record<string, unknown>)
+          : {};
+      const customerNotifications =
+        tableCustomerNotifs.length > 0
+          ? tableCustomerNotifs
+          : sanitizeCustomerNotifications(settingsMap.__customerNotifications);
 
       lastStoreDbFp = {
         pCount: productsTotal,
@@ -2533,6 +3084,7 @@ export function createApiApp(): express.Express {
         categoryImages: catData.categoryImages,
         hiddenCategories: visibility.hiddenCategories,
         notices,
+        customerNotifications,
         settings: {
           whatsappNumber: String(settingsRow.whatsapp_number || '919876543210'),
           payeeName: String(settingsRow.payee_name || 'Neydhal Clothing'),
@@ -2923,6 +3475,94 @@ export function createApiApp(): express.Express {
         supabaseSchemaMissing: diag.schemaMissing,
         supabaseWarning: diag.friendlyMessage,
       });
+    }
+  });
+
+  app.get('/api/store/notifications', async (req, res) => {
+    try {
+      const fresh = req.query.fresh === '1';
+      let notifications: CustomerNotificationItem[] = [];
+      if (!fresh && storeBootstrapCache && Array.isArray(storeBootstrapCache.data.customerNotifications)) {
+        notifications = storeBootstrapCache.data.customerNotifications;
+      } else {
+        notifications = await readCustomerNotifications(supabaseAdmin);
+      }
+      res.setHeader(
+        'Cache-Control',
+        fresh ? 'no-cache' : 'public, max-age=15, s-maxage=30, stale-while-revalidate=300'
+      );
+      res.json({
+        ok: true,
+        version: storeVersion,
+        notifications,
+      });
+    } catch (err) {
+      console.warn('[CustomerNotif] GET failed:', err);
+      res.json({ ok: true, version: storeVersion, notifications: readLocalCustomerNotificationsFile() });
+    }
+  });
+
+  app.get('/api/store/push/config', async (req, res) => {
+    try {
+      const requestedEndpoint =
+        typeof req.query?.endpoint === 'string' ? req.query.endpoint.trim() : '';
+      const [vapid, subs] = await Promise.all([
+        getOrInitVapidConfig(),
+        requestedEndpoint ? readAllCustomerPushSubscriptions() : Promise.resolve([]),
+      ]);
+      const endpointRegistered = requestedEndpoint
+        ? subs.some((s) => s.endpoint === requestedEndpoint)
+        : undefined;
+      res.setHeader('Cache-Control', 'private, no-cache');
+      res.json({
+        ok: true,
+        supported: true,
+        configured: Boolean(vapid.publicKey && vapid.privateKey),
+        publicKey: vapid.publicKey,
+        ...(endpointRegistered !== undefined ? { endpointRegistered } : {}),
+      });
+    } catch (err) {
+      console.error('Customer Web Push config fetch failed:', err);
+      res.status(500).json({ error: 'Could not load customer notification push configuration.' });
+    }
+  });
+
+  app.post('/api/store/push/subscribe', async (req, res) => {
+    if (!isSameOriginStateChange(req)) {
+      res.status(403).json({ error: 'Invalid request origin or missing request header.' });
+      return;
+    }
+    try {
+      const validSub = validateIncomingPushSubscription(req.body?.subscription);
+      if (!validSub) {
+        res.status(400).json({ error: 'Invalid browser push subscription payload.' });
+        return;
+      }
+      const userAgent = String(req.get('user-agent') || '');
+      await upsertCustomerPushSubscription(validSub, userAgent);
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('Customer Web Push subscribe failed:', err);
+      res.status(500).json({ error: 'Could not save customer push subscription.' });
+    }
+  });
+
+  app.post('/api/store/push/unsubscribe', async (req, res) => {
+    if (!isSameOriginStateChange(req)) {
+      res.status(403).json({ error: 'Invalid request origin or missing request header.' });
+      return;
+    }
+    try {
+      const endpoint = typeof req.body?.endpoint === 'string' ? req.body.endpoint.trim() : '';
+      if (!endpoint) {
+        res.status(400).json({ error: 'Subscription endpoint is required.' });
+        return;
+      }
+      await deleteCustomerPushSubscriptionsByEndpoints([endpoint]);
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('Customer Web Push unsubscribe failed:', err);
+      res.status(500).json({ error: 'Could not remove customer push subscription.' });
     }
   });
 
@@ -4146,6 +4786,25 @@ export function createApiApp(): express.Express {
         toTsMs((productInsertRes.data as Record<string, unknown>).updated_at) ||
         toTsMs((productInsertRes.data as Record<string, unknown>).created_at);
       applyProductWriteThrough('upsert', savedProduct, updatedMs);
+      if (body.hidden !== true && !savedProduct.out_of_stock && Number(savedProduct.stock_quantity || 0) > 0) {
+        const effPrice =
+          savedProduct.discount_price !== null &&
+          savedProduct.discount_price > 0 &&
+          savedProduct.discount_price < savedProduct.price
+            ? savedProduct.discount_price
+            : savedProduct.price;
+        await emitCustomerStoreNotification({
+          category: 'new_stock',
+          badge: 'New Arrival',
+          title: `New Stock · ${savedProduct.title}`,
+          message: `Fresh in ${savedProduct.subcategory} (${savedProduct.sku}) · ₹${Number(effPrice || 0).toLocaleString('en-IN')}`,
+          productId: savedProduct.id,
+          productSku: savedProduct.sku,
+          productImage: savedProduct.image_url,
+          targetUrl: `/product.html?id=${encodeURIComponent(savedProduct.id)}`,
+          tag: `new-stock:${savedProduct.id}`,
+        }).catch(() => {});
+      }
       await flushR2CatalogSync();
       res.status(201).json({ ok: true, product: savedProduct, storeVersion, adminVersion });
     } catch (err) {
@@ -4176,11 +4835,23 @@ export function createApiApp(): express.Express {
 
       let baseRecord: Record<string, unknown>;
       let prevStockQty: number | null = null;
+      let prevOutOfStock = false;
+      let prevSizeStock: Record<string, number> = {};
       if (hasFullFields) {
         prevStockQty = cachedExisting ? Number(cachedExisting.stock_quantity || 0) : null;
+        prevOutOfStock = cachedExisting ? Boolean(cachedExisting.out_of_stock) : false;
+        prevSizeStock =
+          cachedExisting && cachedExisting.size_stock && typeof cachedExisting.size_stock === 'object'
+            ? { ...(cachedExisting.size_stock as Record<string, number>) }
+            : {};
         baseRecord = { ...(cachedExisting || {}), ...body, id: productId };
       } else if (cachedExisting) {
         prevStockQty = Number(cachedExisting.stock_quantity || 0);
+        prevOutOfStock = Boolean(cachedExisting.out_of_stock);
+        prevSizeStock =
+          cachedExisting.size_stock && typeof cachedExisting.size_stock === 'object'
+            ? { ...(cachedExisting.size_stock as Record<string, number>) }
+            : {};
         baseRecord = { ...cachedExisting, ...body, id: productId };
       } else {
         const { data: existing, error: fetchErr } = await supabaseAdmin
@@ -4194,8 +4865,14 @@ export function createApiApp(): express.Express {
           res.status(404).json({ error: 'Product not found.' });
           return;
         }
-        prevStockQty = Number((existing as Record<string, unknown>).stock_quantity || 0);
-        baseRecord = { ...(existing as Record<string, unknown>), ...body, id: productId };
+        const existingRec = existing as Record<string, unknown>;
+        prevStockQty = Number(existingRec.stock_quantity || 0);
+        prevOutOfStock = Boolean(existingRec.out_of_stock);
+        prevSizeStock =
+          existingRec.size_stock && typeof existingRec.size_stock === 'object'
+            ? { ...(existingRec.size_stock as Record<string, number>) }
+            : {};
+        baseRecord = { ...existingRec, ...body, id: productId };
       }
 
       const merged = normalizeServerProduct(baseRecord);
@@ -4317,6 +4994,35 @@ export function createApiApp(): express.Express {
             productId: savedProduct.id,
             taskType: 'product_restock',
             url: `/admin.html?productId=${encodeURIComponent(savedProduct.id)}#inventory`,
+          }).catch(() => {});
+        }
+
+        const nextSizesObj =
+          savedProduct.size_stock && typeof savedProduct.size_stock === 'object'
+            ? (savedProduct.size_stock as Record<string, number>)
+            : {};
+        const restockedSizes = Object.keys(nextSizesObj).filter(
+          (sz) => Number(prevSizeStock[sz] || 0) <= 0 && Number(nextSizesObj[sz] || 0) > 0
+        );
+        const cameBackInStock = (prevStockQty <= 0 || prevOutOfStock) && !savedProduct.out_of_stock && nextQty > 0;
+        const addedMoreStock =
+          !savedProduct.out_of_stock &&
+          nextQty > 0 &&
+          (nextQty > prevStockQty || restockedSizes.length > 0);
+
+        if (!isProductHidden && (cameBackInStock || addedMoreStock)) {
+          const sizeHint =
+            restockedSizes.length > 0 ? ` (Sizes: ${restockedSizes.join(', ')})` : '';
+          await emitCustomerStoreNotification({
+            category: 'restock',
+            badge: cameBackInStock ? 'Back in Stock' : 'Restocked',
+            title: `${cameBackInStock ? 'Back in Stock' : 'Restock Update'} · ${savedProduct.title}`,
+            message: `${savedProduct.subcategory} (${savedProduct.sku})${sizeHint} — ${nextQty} ${nextQty === 1 ? 'piece' : 'pieces'} available now.`,
+            productId: savedProduct.id,
+            productSku: savedProduct.sku,
+            productImage: savedProduct.image_url,
+            targetUrl: `/product.html?id=${encodeURIComponent(savedProduct.id)}`,
+            tag: `restock:${savedProduct.id}:${nextQty}`,
           }).catch(() => {});
         }
       }
@@ -4636,6 +5342,16 @@ export function createApiApp(): express.Express {
       const list = Array.isArray(req.body?.notices)
         ? req.body.notices.map((n: unknown) => String(n || '').trim()).filter(Boolean)
         : [];
+      const prevRes = await supabaseAdmin
+        .from('notices')
+        .select('message')
+        .eq('is_active', true);
+      const prevSet = new Set(
+        ((prevRes.data || []) as Array<Record<string, unknown>>)
+          .map((r) => String(r.message || '').trim().toLowerCase())
+          .filter(Boolean)
+      );
+
       const { error: delErr } = await supabaseAdmin.from('notices').delete().neq('id', '');
       if (delErr) throw delErr;
 
@@ -4649,6 +5365,25 @@ export function createApiApp(): express.Express {
         const { error: insErr } = await supabaseAdmin.from('notices').insert(rows);
         if (insErr) throw insErr;
       }
+
+      const newlyAddedNotices = list.filter((msg: string) => !prevSet.has(msg.toLowerCase()));
+      if (newlyAddedNotices.length > 0) {
+        const primaryNotice = newlyAddedNotices[0];
+        const extraSuffix =
+          newlyAddedNotices.length > 1 ? ` (+${newlyAddedNotices.length - 1} more updates)` : '';
+        await emitCustomerStoreNotification({
+          category: 'notice',
+          badge: 'Notice Board',
+          title: 'Store Notice Board Update',
+          message: `${primaryNotice.slice(0, 260)}${extraSuffix}`,
+          productId: null,
+          productSku: null,
+          productImage: null,
+          targetUrl: '/index.html#customer-notifications-section',
+          tag: `notice:${Date.now()}`,
+        }).catch(() => {});
+      }
+
       notifyStoreDataChanged('catalog-updated');
       await flushR2CatalogSync();
       res.json({ ok: true, notices: list, storeVersion, adminVersion });

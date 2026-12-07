@@ -1,0 +1,992 @@
+(function () {
+  if (typeof window === 'undefined' || window.location.pathname.startsWith('/admin')) {
+    return;
+  }
+
+  var NOTIFS_CACHE_KEY = 'neydhal_customer_notifs_cache_v1';
+  var SEEN_AT_KEY = 'neydhal_customer_notif_seen_at_v1';
+  var SOUND_KEY = 'neydhal_customer_notif_sound_v1';
+
+  var state = {
+    notifications: [],
+    filter: 'all',
+    drawerOpen: false,
+    soundEnabled: true,
+    deferredInstallPrompt: null,
+    isStandalone: false,
+    isIos: false,
+    swRegistration: null,
+    pushSupported: false,
+    pushConfigured: false,
+    pushSubscribed: false,
+    pushPermission: typeof Notification !== 'undefined' ? Notification.permission : 'default',
+    pushBusy: false,
+    pushPublicKey: '',
+    offline: typeof navigator !== 'undefined' && navigator.onLine === false,
+    seenAtMs: 0,
+    audioCtx: null,
+    lastChimeAt: 0,
+    lastFetchAt: 0,
+  };
+
+  function safeGetStorage(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  function safeSetStorage(key, val) {
+    try {
+      window.localStorage.setItem(key, val);
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function sanitizeCustomerTarget(raw) {
+    var s = String(raw || '').trim();
+    if (!s || s.indexOf('//') === 0 || s.indexOf('/admin') === 0) {
+      return '/index.html#customer-notifications-section';
+    }
+    if (s.charAt(0) === '/') return s;
+    return '/index.html#customer-notifications-section';
+  }
+
+  function sanitizeCustomerImage(raw) {
+    var s = String(raw || '').trim();
+    if (!s || s.indexOf('data:image/') === 0) return '';
+    if (s.indexOf('/') === 0 && s.indexOf('//') !== 0) return s;
+    if (s.indexOf('https://') === 0 || s.indexOf('http://') === 0) return s;
+    return '';
+  }
+
+  function detectEnvironment() {
+    var ua = (navigator.userAgent || '').toLowerCase();
+    var isIos =
+      /iphone|ipad|ipod/.test(ua) ||
+      (navigator.platform === 'MacIntel' && Number(navigator.maxTouchPoints || 0) > 1);
+    var isStandalone = Boolean(
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+        window.navigator.standalone === true
+    );
+    state.isIos = isIos;
+    state.isStandalone = isStandalone;
+    state.pushSupported = Boolean(
+      typeof window !== 'undefined' &&
+        'Notification' in window &&
+        'serviceWorker' in navigator &&
+        'PushManager' in window
+    );
+    state.pushPermission = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+  }
+
+  function loadInitialPrefs() {
+    var rawSound = safeGetStorage(SOUND_KEY);
+    state.soundEnabled = rawSound !== 'off';
+    var rawSeen = Number(safeGetStorage(SEEN_AT_KEY) || 0);
+    state.seenAtMs = Number.isFinite(rawSeen) && rawSeen > 0 ? rawSeen : 0;
+
+    try {
+      var cachedRaw = safeGetStorage(NOTIFS_CACHE_KEY);
+      if (cachedRaw) {
+        var parsed = JSON.parse(cachedRaw);
+        if (Array.isArray(parsed)) {
+          state.notifications = normalizeNotificationList(parsed);
+        }
+      }
+    } catch {
+      // ignore corrupted cache
+    }
+  }
+
+  function normalizeNotificationList(list) {
+    if (!Array.isArray(list)) return [];
+    var seen = {};
+    var out = [];
+    for (var i = 0; i < list.length; i += 1) {
+      var rec = list[i];
+      if (!rec || typeof rec !== 'object') continue;
+      var id = String(rec.id || '').trim();
+      var title = String(rec.title || '').trim();
+      var message = String(rec.message || '').trim();
+      if (!id || !title || !message || seen[id]) continue;
+      seen[id] = true;
+      var cat = String(rec.category || '').toLowerCase();
+      if (cat !== 'new_stock' && cat !== 'restock' && cat !== 'notice') {
+        cat = 'notice';
+      }
+      out.push({
+        id: id,
+        category: cat,
+        title: title,
+        message: message,
+        productId: rec.productId ? String(rec.productId) : null,
+        productSku: rec.productSku ? String(rec.productSku) : null,
+        productImage: sanitizeCustomerImage(rec.productImage) || null,
+        targetUrl: sanitizeCustomerTarget(rec.targetUrl),
+        createdAt: String(rec.createdAt || new Date().toISOString()),
+      });
+    }
+    out.sort(function (a, b) {
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+    return out.slice(0, 50);
+  }
+
+  function mergeNotifications(incoming, announceIfNew) {
+    var clean = normalizeNotificationList(incoming);
+    if (clean.length === 0 && state.notifications.length > 0) return false;
+    var existingIds = {};
+    for (var i = 0; i < state.notifications.length; i += 1) {
+      existingIds[state.notifications[i].id] = true;
+    }
+    var hasFresh = false;
+    for (var j = 0; j < clean.length; j += 1) {
+      if (!existingIds[clean[j].id]) {
+        hasFresh = true;
+        break;
+      }
+    }
+    state.notifications = clean;
+    safeSetStorage(NOTIFS_CACHE_KEY, JSON.stringify(clean));
+    if (hasFresh && announceIfNew) {
+      playNotificationChime();
+    }
+    renderAll();
+    return hasFresh;
+  }
+
+  function getUnreadCount() {
+    if (!state.notifications.length) return 0;
+    var count = 0;
+    for (var i = 0; i < state.notifications.length; i += 1) {
+      var ts = new Date(state.notifications[i].createdAt).getTime();
+      if (Number.isFinite(ts) && ts > state.seenAtMs) {
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  function markAllRead() {
+    var newestMs = Date.now();
+    for (var i = 0; i < state.notifications.length; i += 1) {
+      var ts = new Date(state.notifications[i].createdAt).getTime();
+      if (Number.isFinite(ts) && ts > newestMs) newestMs = ts;
+    }
+    state.seenAtMs = newestMs;
+    safeSetStorage(SEEN_AT_KEY, String(newestMs));
+    renderHeaderBadges();
+    renderDrawerContent();
+    renderInlineSection();
+  }
+
+  function formatRelativeTime(iso) {
+    var ts = new Date(iso).getTime();
+    if (!Number.isFinite(ts)) return 'Recently';
+    var diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (diffSec < 60) return 'Just now';
+    if (diffSec < 3600) return Math.floor(diffSec / 60) + 'm ago';
+    if (diffSec < 86400) return Math.floor(diffSec / 3600) + 'h ago';
+    if (diffSec < 604800) return Math.floor(diffSec / 86400) + 'd ago';
+    try {
+      return new Date(ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    } catch {
+      return 'Earlier';
+    }
+  }
+
+  function getCategoryLabel(cat) {
+    if (cat === 'new_stock') return 'New Stock';
+    if (cat === 'restock') return 'Restock Alert';
+    return 'Notice Board';
+  }
+
+  function unlockAudio() {
+    if (!state.soundEnabled) return null;
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!state.audioCtx) {
+        state.audioCtx = new Ctx();
+      }
+      if (state.audioCtx.state === 'suspended') {
+        state.audioCtx.resume().catch(function () {});
+      }
+      return state.audioCtx;
+    } catch {
+      return null;
+    }
+  }
+
+  function playNotificationChime(force) {
+    if (!force && !state.soundEnabled) return;
+    var nowMs = Date.now();
+    if (!force && nowMs - state.lastChimeAt < 900) return;
+    state.lastChimeAt = nowMs;
+
+    var ctx = unlockAudio();
+    if (!ctx) return;
+
+    var playSequence = function () {
+      var t0 = ctx.currentTime + 0.02;
+      var notes = [698.46, 880.0, 1046.5]; // F5 -> A5 -> C6
+      for (var i = 0; i < notes.length; i += 1) {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        var start = t0 + i * 0.11;
+        var dur = i === notes.length - 1 ? 0.26 : 0.15;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(notes[i], start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.11, start + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + dur + 0.02);
+      }
+    };
+
+    if (ctx.state === 'suspended') {
+      ctx
+        .resume()
+        .then(playSequence)
+        .catch(function () {});
+    } else {
+      playSequence();
+    }
+  }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    safeSetStorage(SOUND_KEY, state.soundEnabled ? 'on' : 'off');
+    if (state.soundEnabled) {
+      playNotificationChime(true);
+    }
+    renderAll();
+  }
+
+  function urlBase64ToUint8Array(base64String) {
+    var padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    var rawData = window.atob(base64);
+    var outputArray = new Uint8Array(rawData.length);
+    for (var i = 0; i < rawData.length; i += 1) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+  }
+
+  async function refreshPushStatus() {
+    detectEnvironment();
+    if (!state.pushSupported || !state.swRegistration) {
+      renderAll();
+      return;
+    }
+    try {
+      var existingSub = await state.swRegistration.pushManager.getSubscription();
+      var endpoint = existingSub && existingSub.endpoint ? existingSub.endpoint : '';
+      var q = endpoint ? '?endpoint=' + encodeURIComponent(endpoint) : '';
+      var resp = await fetch('/api/store/push/config' + q, { cache: 'no-store' });
+      if (resp.ok) {
+        var cfg = await resp.json();
+        state.pushConfigured = Boolean(cfg && cfg.configured);
+        state.pushPublicKey = (cfg && cfg.publicKey) || '';
+        state.pushSubscribed = Boolean(
+          existingSub &&
+            cfg &&
+            (cfg.endpointRegistered === undefined || cfg.endpointRegistered === true)
+        );
+      } else {
+        state.pushSubscribed = Boolean(existingSub);
+      }
+    } catch {
+      // keep existing status
+    }
+    renderAll();
+  }
+
+  async function handleEnablePush() {
+    if (state.pushBusy) return;
+    detectEnvironment();
+
+    if (state.isIos && !state.isStandalone) {
+      openIosInstallModal(
+        'On iPhone & iPad, tap Share -> Add to Home Screen first, then open the installed Neydhal app to enable Web Push alerts.'
+      );
+      return;
+    }
+
+    if (!state.pushSupported || !state.swRegistration) {
+      showTransientFeedback('Web Push notifications require a modern browser with Service Worker support.');
+      return;
+    }
+
+    state.pushBusy = true;
+    renderAll();
+    try {
+      var permission = Notification.permission;
+      if (permission !== 'granted') {
+        permission = await Notification.requestPermission();
+      }
+      state.pushPermission = permission;
+      if (permission !== 'granted') {
+        showTransientFeedback('Notification permission was not granted. Please allow notifications in browser settings.');
+        return;
+      }
+
+      if (!state.pushPublicKey) {
+        var cfgRes = await fetch('/api/store/push/config', { cache: 'no-store' });
+        if (cfgRes.ok) {
+          var cfg = await cfgRes.json();
+          state.pushConfigured = Boolean(cfg && cfg.configured);
+          state.pushPublicKey = (cfg && cfg.publicKey) || '';
+        }
+      }
+      if (!state.pushPublicKey) {
+        showTransientFeedback('Push alerts are currently unavailable on the server.');
+        return;
+      }
+
+      var sub = await state.swRegistration.pushManager.getSubscription();
+      if (!sub) {
+        sub = await state.swRegistration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(state.pushPublicKey),
+        });
+      }
+
+      var saveRes = await fetch('/api/store/push/subscribe', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: JSON.stringify({ subscription: sub.toJSON() }),
+      });
+
+      if (!saveRes.ok) {
+        throw new Error('Could not register push subscription.');
+      }
+
+      state.pushSubscribed = true;
+      state.pushConfigured = true;
+      playNotificationChime(true);
+      showTransientFeedback('Web Push enabled for New Stock, Restocks & Notice Board alerts.');
+    } catch (err) {
+      showTransientFeedback((err && err.message) || 'Could not enable Web Push right now.');
+    } finally {
+      state.pushBusy = false;
+      renderAll();
+    }
+  }
+
+  async function handleDisablePush() {
+    if (state.pushBusy || !state.swRegistration) return;
+    state.pushBusy = true;
+    renderAll();
+    try {
+      var sub = await state.swRegistration.pushManager.getSubscription();
+      if (sub) {
+        var endpoint = sub.endpoint;
+        await sub.unsubscribe().catch(function () {});
+        await fetch('/api/store/push/unsubscribe', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+          body: JSON.stringify({ endpoint: endpoint }),
+        }).catch(function () {});
+      }
+      state.pushSubscribed = false;
+      showTransientFeedback('Web Push alerts disabled on this device.');
+    } finally {
+      state.pushBusy = false;
+      renderAll();
+    }
+  }
+
+  async function triggerInstallApp() {
+    detectEnvironment();
+    if (state.isStandalone) return;
+    if (state.deferredInstallPrompt) {
+      var promptEv = state.deferredInstallPrompt;
+      state.deferredInstallPrompt = null;
+      renderAll();
+      try {
+        await promptEv.prompt();
+        var choice = await promptEv.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          state.isStandalone = true;
+          showTransientFeedback('Neydhal Clothing app installed.');
+        }
+      } catch {
+        // ignore cancelled prompt
+      }
+      renderAll();
+      return;
+    }
+
+    if (state.isIos) {
+      openIosInstallModal(
+        'Tap the Share icon at the bottom of Safari, scroll down, and tap "Add to Home Screen" to install the Neydhal Clothing app.'
+      );
+      return;
+    }
+
+    openIosInstallModal(
+      'Open your browser menu (⋮ or address bar install icon) and select "Install app" or "Add to Home screen".'
+    );
+  }
+
+  function showTransientFeedback(msg) {
+    var el = document.getElementById('nc-pwa-toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(el._hideTimer);
+    el._hideTimer = setTimeout(function () {
+      el.classList.add('hidden');
+    }, 4200);
+  }
+
+  function openIosInstallModal(customMessage) {
+    var modal = document.getElementById('nc-ios-install-modal');
+    if (!modal) return;
+    var bodyEl = document.getElementById('nc-ios-install-message');
+    if (bodyEl && customMessage) {
+      bodyEl.textContent = customMessage;
+    }
+    modal.classList.remove('hidden');
+  }
+
+  function closeIosInstallModal() {
+    var modal = document.getElementById('nc-ios-install-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function openDrawer() {
+    state.drawerOpen = true;
+    var drawer = document.getElementById('nc-customer-notif-drawer');
+    if (drawer) {
+      drawer.classList.remove('hidden');
+      drawer.setAttribute('aria-hidden', 'false');
+    }
+    document.body.style.overflow = 'hidden';
+    fetchLatestNotifications(true, false);
+    renderDrawerContent();
+  }
+
+  function closeDrawer() {
+    state.drawerOpen = false;
+    var drawer = document.getElementById('nc-customer-notif-drawer');
+    if (drawer) {
+      drawer.classList.add('hidden');
+      drawer.setAttribute('aria-hidden', 'true');
+    }
+    document.body.style.overflow = '';
+  }
+
+  async function fetchLatestNotifications(fresh, announceIfNew) {
+    var now = Date.now();
+    if (!fresh && now - state.lastFetchAt < 10000) return;
+    state.lastFetchAt = now;
+    try {
+      var res = await fetch('/api/store/notifications' + (fresh ? '?fresh=1' : ''), {
+        cache: fresh ? 'no-store' : 'default',
+      });
+      if (!res.ok) return;
+      var payload = await res.json();
+      if (payload && Array.isArray(payload.notifications)) {
+        mergeNotifications(payload.notifications, announceIfNew);
+      }
+    } catch {
+      // keep cached notifications offline
+    }
+  }
+
+  function buildControlsHtml(contextPrefix) {
+    var canShowInstall = !state.isStandalone && (Boolean(state.deferredInstallPrompt) || state.isIos);
+    var pushLabel = state.pushBusy
+      ? 'Updating Push…'
+      : state.pushSubscribed
+        ? 'Push Active · Disable'
+        : state.pushPermission === 'denied'
+          ? 'Push Blocked in Browser'
+          : 'Enable Web Push';
+
+    var pushBtnClass = state.pushSubscribed
+      ? 'bg-emerald-700 text-white hover:bg-emerald-800 border-emerald-700'
+      : 'bg-[#431067] text-white hover:bg-[#5E1C8A] border-[#431067]';
+
+    var soundLabel = state.soundEnabled ? 'Sound On' : 'Sound Muted';
+    var soundClass = state.soundEnabled
+      ? 'bg-[#F3EAF9] text-[#431067] border-[#431067]/25 hover:bg-[#E7D8F3]'
+      : 'bg-white text-[#52465C] border-[#431067]/20 hover:bg-[#FAF7FC]';
+
+    var html =
+      '<div class="flex flex-wrap items-center gap-2">' +
+      '<button type="button" data-nc-action="toggle-push" class="min-h-[40px] px-3.5 py-2 rounded-lg border text-xs font-semibold tracking-wide transition cursor-pointer inline-flex items-center gap-1.5 ' +
+      pushBtnClass +
+      '"' +
+      (state.pushBusy ? ' disabled' : '') +
+      '>' +
+      '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/></svg>' +
+      '<span>' +
+      escapeHtml(pushLabel) +
+      '</span></button>' +
+      '<button type="button" data-nc-action="toggle-sound" class="min-h-[40px] px-3 py-2 rounded-lg border text-xs font-semibold tracking-wide transition cursor-pointer inline-flex items-center gap-1.5 ' +
+      soundClass +
+      '" aria-pressed="' +
+      (state.soundEnabled ? 'true' : 'false') +
+      '">' +
+      (state.soundEnabled
+        ? '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 0 1 0 12.728M16.463 8.288a5.25 5.25 0 0 1 0 7.424M6.75 8.25l4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z"/></svg>'
+        : '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 9.75 19.5 12m0 0 2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6 4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z"/></svg>') +
+      '<span>' +
+      escapeHtml(soundLabel) +
+      '</span></button>';
+
+    if (canShowInstall) {
+      html +=
+        '<button type="button" id="' +
+        contextPrefix +
+        '-install-btn" data-nc-action="install-app" class="min-h-[40px] px-3 py-2 rounded-lg border border-[#D4AF37] bg-[#FBF6E8] text-[#431067] hover:bg-[#F5E9C9] text-xs font-semibold tracking-wide transition cursor-pointer inline-flex items-center gap-1.5">' +
+        '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>' +
+        '<span>Install App</span></button>';
+    }
+
+    html += '</div>';
+    return html;
+  }
+
+  function buildFilterTabsHtml() {
+    var tabs = [
+      { id: 'all', label: 'All' },
+      { id: 'new_stock', label: 'New Stock' },
+      { id: 'restock', label: 'Restocks' },
+      { id: 'notice', label: 'Notice Board' },
+    ];
+    var unread = getUnreadCount();
+    var html =
+      '<div class="flex items-center justify-between gap-2 border-b border-[#431067]/12 overflow-x-auto no-scrollbar">';
+    html += '<div class="flex items-center gap-4 shrink-0">';
+    for (var i = 0; i < tabs.length; i += 1) {
+      var t = tabs[i];
+      var active = state.filter === t.id;
+      html +=
+        '<button type="button" data-nc-filter="' +
+        t.id +
+        '" class="py-2.5 text-xs font-semibold tracking-wide border-b-2 transition cursor-pointer whitespace-nowrap ' +
+        (active
+          ? 'border-[#431067] text-[#431067]'
+          : 'border-transparent text-[#6E6079] hover:text-[#431067]') +
+        '">' +
+        escapeHtml(t.label) +
+        '</button>';
+    }
+    html += '</div>';
+    if (unread > 0) {
+      html +=
+        '<button type="button" data-nc-action="mark-read" class="py-2 text-[11px] font-semibold uppercase tracking-wider text-[#9A6B11] hover:text-[#431067] transition cursor-pointer whitespace-nowrap">Mark read</button>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function buildFeedItemsHtml(limit) {
+    var filtered = state.notifications.filter(function (item) {
+      return state.filter === 'all' || item.category === state.filter;
+    });
+    var items = typeof limit === 'number' ? filtered.slice(0, limit) : filtered;
+    if (items.length === 0) {
+      return (
+        '<div class="py-10 text-center text-sm text-[#6E6079]">' +
+        (state.filter === 'all'
+          ? 'No store updates yet. Enable Web Push to get notified as soon as new silk arrivals, restocks, or notice board updates go live.'
+          : 'No ' + escapeHtml(getCategoryLabel(state.filter).toLowerCase()) + ' updates yet.') +
+        '</div>'
+      );
+    }
+
+    var html = '<div class="divide-y divide-[#431067]/10">';
+    for (var i = 0; i < items.length; i += 1) {
+      var item = items[i];
+      var ts = new Date(item.createdAt).getTime();
+      var isUnread = Number.isFinite(ts) && ts > state.seenAtMs;
+      var catColor =
+        item.category === 'new_stock'
+          ? 'text-[#431067]'
+          : item.category === 'restock'
+            ? 'text-emerald-700'
+            : 'text-[#9A6B11]';
+
+      html +=
+        '<a href="' +
+        escapeHtml(item.targetUrl) +
+        '" data-nc-notif-link="' +
+        escapeHtml(item.id) +
+        '" class="flex items-start gap-3 py-3.5 px-1 hover:bg-[#FAF7FC] transition group ' +
+        (isUnread ? 'bg-[#F8F3FC]' : '') +
+        '">';
+
+      if (item.productImage) {
+        html +=
+          '<img src="' +
+          escapeHtml(item.productImage) +
+          '" alt="' +
+          escapeHtml(item.title) +
+          '" loading="lazy" class="w-12 h-14 rounded-md object-cover border border-[#431067]/12 shrink-0 bg-[#F3EAF9]" />';
+      } else {
+        html +=
+          '<div class="w-12 h-14 rounded-md border border-[#431067]/12 bg-[#F3EAF9] text-[#431067] flex items-center justify-center shrink-0">' +
+          '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/></svg>' +
+          '</div>';
+      }
+
+      html +=
+        '<div class="min-w-0 flex-1">' +
+        '<p class="text-[11px] font-semibold uppercase tracking-[0.12em] ' +
+        catColor +
+        '">' +
+        escapeHtml(getCategoryLabel(item.category)) +
+        ' <span class="text-[#8E7F9B]">·</span> <span class="text-[#6E6079] font-medium">' +
+        escapeHtml(formatRelativeTime(item.createdAt)) +
+        '</span>' +
+        (isUnread ? ' <span class="text-[#9A6B11]">· New</span>' : '') +
+        '</p>' +
+        '<h4 class="mt-0.5 text-sm font-semibold text-[#1B1323] group-hover:text-[#431067] transition line-clamp-1">' +
+        escapeHtml(item.title) +
+        '</h4>' +
+        '<p class="mt-0.5 text-xs text-[#52465C] leading-relaxed line-clamp-2">' +
+        escapeHtml(item.message) +
+        '</p>' +
+        '</div></a>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function renderHeaderBadges() {
+    var unread = getUnreadCount();
+    var text = unread > 99 ? '99+' : String(unread);
+
+    var headerBadge = document.getElementById('nc-header-notif-badge');
+    if (headerBadge) {
+      headerBadge.textContent = text;
+      headerBadge.classList.toggle('hidden', unread === 0);
+    }
+
+    var bottomBadge = document.getElementById('nc-bottom-notif-badge');
+    if (bottomBadge) {
+      bottomBadge.textContent = text;
+      bottomBadge.classList.toggle('hidden', unread === 0);
+    }
+
+    var footerInstallBtn = document.getElementById('nc-footer-pwa-install-btn');
+    if (footerInstallBtn) {
+      var showFooterInstall = !state.isStandalone && (Boolean(state.deferredInstallPrompt) || state.isIos);
+      footerInstallBtn.classList.toggle('hidden', !showFooterInstall);
+    }
+  }
+
+  function renderDrawerContent() {
+    var body = document.getElementById('nc-customer-notif-drawer-body');
+    if (!body) return;
+    body.innerHTML =
+      '<div class="space-y-4">' +
+      buildControlsHtml('nc-drawer') +
+      buildFilterTabsHtml() +
+      buildFeedItemsHtml() +
+      '</div>';
+  }
+
+  function renderInlineSection() {
+    var mount = document.getElementById('nc-inline-notif-mount');
+    if (!mount) return;
+    var filteredCount = state.notifications.filter(function (item) {
+      return state.filter === 'all' || item.category === state.filter;
+    }).length;
+    var footerLink =
+      filteredCount > 6
+        ? '<div class="pt-3 border-t border-[#431067]/10 flex justify-end"><button type="button" data-nc-action="open-drawer" class="text-xs font-semibold uppercase tracking-[0.14em] text-[#431067] hover:text-[#9A6B11] transition cursor-pointer">View All Updates (' +
+          filteredCount +
+          ') →</button></div>'
+        : '';
+
+    mount.innerHTML =
+      '<div class="bg-white border border-[#431067]/12 rounded-xl p-4 sm:p-6 space-y-4">' +
+      '<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">' +
+      '<div>' +
+      '<p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9A6B11]">Live Store Feed</p>' +
+      '<h3 class="mt-0.5 text-lg sm:text-xl font-bold text-[#1B1323]">New Stock, Restock &amp; Notice Board Alerts</h3>' +
+      '</div>' +
+      buildControlsHtml('nc-section') +
+      '</div>' +
+      buildFilterTabsHtml() +
+      buildFeedItemsHtml(6) +
+      footerLink +
+      '</div>';
+  }
+
+  function renderOfflineBanner() {
+    var banner = document.getElementById('nc-offline-banner');
+    if (!banner) return;
+    banner.classList.toggle('hidden', !state.offline);
+  }
+
+  function renderAll() {
+    renderHeaderBadges();
+    renderOfflineBanner();
+    renderInlineSection();
+    if (state.drawerOpen) {
+      renderDrawerContent();
+    }
+  }
+
+  function injectSharedShell() {
+    if (!document.getElementById('nc-offline-banner')) {
+      var banner = document.createElement('div');
+      banner.id = 'nc-offline-banner';
+      banner.className =
+        'hidden fixed top-0 inset-x-0 z-50 bg-[#1B1323] text-white text-xs py-2 px-4 text-center border-b border-[#D4AF37]/40';
+      banner.setAttribute('role', 'status');
+      banner.textContent =
+        'Offline mode · Showing saved catalog pages and recent store updates. Live changes resume when reconnected.';
+      document.body.appendChild(banner);
+    }
+
+    if (!document.getElementById('nc-pwa-toast')) {
+      var toast = document.createElement('div');
+      toast.id = 'nc-pwa-toast';
+      toast.className =
+        'hidden fixed bottom-20 md:bottom-6 right-4 left-4 md:left-auto md:max-w-sm z-50 bg-[#1B1323] text-white text-xs leading-relaxed px-4 py-3 rounded-lg shadow-xl border border-[#D4AF37]/40';
+      toast.setAttribute('role', 'status');
+      document.body.appendChild(toast);
+    }
+
+    if (!document.getElementById('nc-customer-notif-drawer')) {
+      var drawer = document.createElement('div');
+      drawer.id = 'nc-customer-notif-drawer';
+      drawer.className = 'hidden fixed inset-0 z-50 flex justify-end';
+      drawer.setAttribute('aria-hidden', 'true');
+      drawer.innerHTML =
+        '<div data-nc-action="close-drawer" class="fixed inset-0 bg-[#1B1323]/45 backdrop-blur-[1px]"></div>' +
+        '<aside class="relative z-10 w-full max-w-md bg-white h-full shadow-2xl border-l border-[#431067]/15 flex flex-col" role="dialog" aria-label="Store Updates and Alerts">' +
+        '<div class="px-5 py-4 border-b border-[#431067]/12 flex items-center justify-between bg-[#FAF7FC]">' +
+        '<div>' +
+        '<p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9A6B11]">Neydhal Updates</p>' +
+        '<h2 class="text-lg font-bold text-[#1B1323]">Stock &amp; Notice Alerts</h2>' +
+        '</div>' +
+        '<button type="button" data-nc-action="close-drawer" class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-[#431067] hover:bg-[#431067]/8 cursor-pointer" aria-label="Close Updates Drawer">' +
+        '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>' +
+        '</button>' +
+        '</div>' +
+        '<div id="nc-customer-notif-drawer-body" class="flex-1 overflow-y-auto px-5 py-4"></div>' +
+        '</aside>';
+      document.body.appendChild(drawer);
+    }
+
+    if (!document.getElementById('nc-ios-install-modal')) {
+      var modal = document.createElement('div');
+      modal.id = 'nc-ios-install-modal';
+      modal.className = 'hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4';
+      modal.innerHTML =
+        '<div data-nc-action="close-ios-modal" class="fixed inset-0 bg-[#1B1323]/50"></div>' +
+        '<div class="relative z-10 w-full max-w-md bg-white rounded-xl border border-[#431067]/20 shadow-2xl p-5 space-y-3">' +
+        '<div class="flex items-start justify-between gap-3">' +
+        '<div><p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9A6B11]">Install App</p><h3 class="text-base font-bold text-[#1B1323]">Add Neydhal Clothing to Home Screen</h3></div>' +
+        '<button type="button" data-nc-action="close-ios-modal" class="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg text-[#52465C] hover:bg-[#FAF7FC] cursor-pointer" aria-label="Close">&times;</button>' +
+        '</div>' +
+        '<p id="nc-ios-install-message" class="text-xs text-[#52465C] leading-relaxed"></p>' +
+        '<div class="flex justify-end"><button type="button" data-nc-action="close-ios-modal" class="px-4 py-2 rounded-lg bg-[#431067] text-white text-xs font-semibold cursor-pointer">Got it</button></div>' +
+        '</div>';
+      document.body.appendChild(modal);
+    }
+  }
+
+  function handleDelegatedClick(event) {
+    var actionTarget = event.target.closest('[data-nc-action]');
+    if (actionTarget) {
+      var act = actionTarget.getAttribute('data-nc-action');
+      if (act === 'open-drawer') {
+        openDrawer();
+      } else if (act === 'close-drawer') {
+        closeDrawer();
+      } else if (act === 'toggle-push') {
+        if (state.pushSubscribed) handleDisablePush();
+        else handleEnablePush();
+      } else if (act === 'toggle-sound') {
+        toggleSound();
+      } else if (act === 'install-app') {
+        triggerInstallApp();
+      } else if (act === 'mark-read') {
+        markAllRead();
+      } else if (act === 'close-ios-modal') {
+        closeIosInstallModal();
+      }
+      return;
+    }
+
+    var filterTarget = event.target.closest('[data-nc-filter]');
+    if (filterTarget) {
+      state.filter = filterTarget.getAttribute('data-nc-filter') || 'all';
+      renderDrawerContent();
+      renderInlineSection();
+      return;
+    }
+
+    var linkTarget = event.target.closest('[data-nc-notif-link]');
+    if (linkTarget) {
+      markAllRead();
+      if (state.drawerOpen) closeDrawer();
+      return;
+    }
+
+    var headerBtn = event.target.closest('#nc-header-notif-btn');
+    if (headerBtn) {
+      openDrawer();
+      return;
+    }
+
+    var bottomBtn = event.target.closest('#nc-bottom-notif-btn');
+    if (bottomBtn) {
+      openDrawer();
+      return;
+    }
+
+    var footerInstallBtn = event.target.closest('#nc-footer-pwa-install-btn');
+    if (footerInstallBtn) {
+      triggerInstallApp();
+    }
+  }
+
+  async function initServiceWorkerAndEvents() {
+    if ('serviceWorker' in navigator) {
+      try {
+        var reg = await navigator.serviceWorker.register('/sw.js', {
+          scope: '/',
+          updateViaCache: 'none',
+        });
+        state.swRegistration = reg;
+        reg.update().catch(function () {});
+      } catch {
+        // SW registration skipped
+      }
+
+      navigator.serviceWorker.addEventListener('message', function (ev) {
+        var msg = ev.data || {};
+        if (msg.type === 'CUSTOMER_PUSH_RECEIVED') {
+          var incoming = msg.data && msg.data.notification ? msg.data.notification : null;
+          if (incoming) {
+            mergeNotifications([incoming].concat(state.notifications), true);
+          } else {
+            fetchLatestNotifications(true, true);
+          }
+        } else if (msg.type === 'CUSTOMER_NOTIFICATION_CLICK') {
+          openDrawer();
+        }
+      });
+    }
+
+    await refreshPushStatus();
+
+    if (window.__ncStoreBootstrap && Array.isArray(window.__ncStoreBootstrap.customerNotifications)) {
+      mergeNotifications(window.__ncStoreBootstrap.customerNotifications, false);
+    } else {
+      fetchLatestNotifications(false, false);
+    }
+
+    window.addEventListener('nc:store-bootstrap', function (ev) {
+      var data = ev && ev.detail;
+      if (data && Array.isArray(data.customerNotifications)) {
+        mergeNotifications(data.customerNotifications, false);
+      }
+    });
+
+    if ('BroadcastChannel' in window) {
+      try {
+        var bc = new BroadcastChannel('neydhal-store-notifications-v1');
+        bc.onmessage = function (ev) {
+          if (ev && ev.data && ev.data.type === 'refresh') {
+            fetchLatestNotifications(true, true);
+          }
+        };
+      } catch {
+        // ignore unsupported BroadcastChannel
+      }
+    }
+
+    var noticeBtn = document.getElementById('notice-trigger-btn');
+    if (noticeBtn) {
+      noticeBtn.addEventListener('click', function () {
+        state.filter = 'notice';
+        openDrawer();
+      });
+    }
+  }
+
+  function boot() {
+    detectEnvironment();
+    loadInitialPrefs();
+    injectSharedShell();
+    renderAll();
+
+    document.addEventListener('click', handleDelegatedClick);
+    document.addEventListener('pointerdown', unlockAudio, { once: true });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && state.drawerOpen) closeDrawer();
+    });
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      state.deferredInstallPrompt = e;
+      renderAll();
+    });
+
+    window.addEventListener('appinstalled', function () {
+      state.deferredInstallPrompt = null;
+      state.isStandalone = true;
+      renderAll();
+      showTransientFeedback('Neydhal Clothing installed to your device.');
+    });
+
+    window.addEventListener('online', function () {
+      state.offline = false;
+      renderOfflineBanner();
+      fetchLatestNotifications(false, false);
+    });
+
+    window.addEventListener('offline', function () {
+      state.offline = true;
+      renderOfflineBanner();
+    });
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') {
+        fetchLatestNotifications(false, true);
+      }
+    });
+
+    void initServiceWorkerAndEvents();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();

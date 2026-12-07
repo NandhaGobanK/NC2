@@ -6,7 +6,12 @@
     <meta name="theme-color" content="#431067" />
     <link rel="icon" type="image/png" href="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" />
     <link rel="shortcut icon" type="image/png" href="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" />
-    <link rel="apple-touch-icon" href="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Neydhal" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <title>Place Order — Neydhal Clothing</title>
     <meta
       name="description"
@@ -178,8 +183,22 @@
           </a>
         </nav>
 
-        <!-- Zone 3: Back to Shopping Link -->
-        <div class="flex items-center shrink-0">
+        <!-- Zone 3: Updates & Back to Shopping Link -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="nc-header-notif-btn"
+            type="button"
+            aria-label="Store Updates & Alerts"
+            title="New Stock, Restock & Notice Board Alerts"
+            class="relative inline-flex items-center justify-center w-10 h-9 sm:w-auto sm:px-3 sm:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+          >
+            <i class="fa-solid fa-bell text-gold-soft text-xs" aria-hidden="true"></i>
+            <span class="hidden sm:inline ml-1.5">Updates</span>
+            <span
+              id="nc-header-notif-badge"
+              class="hidden ml-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[18px] text-center tabular-nums"
+            >0</span>
+          </button>
           <a
             id="header-back-btn"
             href="collection.html"
@@ -550,6 +569,15 @@
           <div id="footer-social-links" class="flex items-center gap-2.5" aria-label="Social Media &amp; Contact Handles"></div>
           <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2.5">
             <button
+              id="nc-footer-pwa-install-btn"
+              type="button"
+              aria-label="Install Neydhal Clothing App"
+              class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#2F094B] bg-gold-soft hover:bg-[#EDD090] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+            >
+              <i class="fa-solid fa-mobile-screen-button text-[11px]" aria-hidden="true"></i>
+              <span>Install App</span>
+            </button>
+            <button
               type="button"
               aria-label="Scroll back to top"
               class="back-to-top-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
@@ -568,12 +596,12 @@
       aria-label="Mobile Navigation"
       class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-stonewarm shadow-[0_-4px_20px_rgba(67,16,103,0.08)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div class="grid grid-cols-4 items-stretch max-w-xl mx-auto px-2 h-16">
+      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto px-1.5 h-16">
         <a
           href="index.html"
           class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-medium text-stone-600 hover:text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
         >
-          <span class="inline-flex items-center justify-center w-12 h-7 rounded-full bg-transparent text-stone-500 group-hover:text-[#431067] transition-colors">
+          <span class="inline-flex items-center justify-center w-11 h-7 rounded-full bg-transparent text-stone-500 group-hover:text-[#431067] transition-colors">
             <i class="fa-solid fa-house text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Categories</span>
@@ -583,17 +611,33 @@
           href="collection.html"
           class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-medium text-stone-600 hover:text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
         >
-          <span class="inline-flex items-center justify-center w-12 h-7 rounded-full bg-transparent text-stone-500 group-hover:text-[#431067] transition-colors">
+          <span class="inline-flex items-center justify-center w-11 h-7 rounded-full bg-transparent text-stone-500 group-hover:text-[#431067] transition-colors">
             <i class="fa-solid fa-store text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Collection</span>
         </a>
 
+        <button
+          id="nc-bottom-notif-btn"
+          type="button"
+          aria-label="Open Store Updates & Alerts"
+          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-medium text-stone-600 hover:text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+        >
+          <span class="relative inline-flex items-center justify-center w-11 h-7 rounded-full bg-transparent text-stone-500 group-hover:text-[#431067] transition-colors">
+            <i class="fa-solid fa-bell text-sm" aria-hidden="true"></i>
+            <span
+              id="nc-bottom-notif-badge"
+              class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#431067] text-white text-[9px] font-bold leading-4 text-center tabular-nums shadow-sm"
+            >0</span>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Updates</span>
+        </button>
+
         <a
           href="payment-guide.html"
           class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-medium text-stone-600 hover:text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
         >
-          <span class="inline-flex items-center justify-center w-12 h-7 rounded-full bg-transparent text-stone-500 group-hover:text-[#431067] transition-colors">
+          <span class="inline-flex items-center justify-center w-11 h-7 rounded-full bg-transparent text-stone-500 group-hover:text-[#431067] transition-colors">
             <i class="fa-solid fa-book-open text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Guide</span>
@@ -604,7 +648,7 @@
           aria-current="page"
           class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-semibold text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
         >
-          <span class="inline-flex items-center justify-center w-12 h-7 rounded-full bg-[#F3ECF8] text-[#431067] transition-colors">
+          <span class="inline-flex items-center justify-center w-11 h-7 rounded-full bg-[#F3ECF8] text-[#431067] transition-colors">
             <i class="fa-solid fa-bag-shopping text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Order</span>
@@ -2464,5 +2508,6 @@
       })();
     </script>
     <script src="/admin-auth-gate.js"></script>
+    <script src="/storefront-pwa.js" defer></script>
   </body>
 </html>

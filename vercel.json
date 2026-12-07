@@ -35,7 +35,7 @@
       ]
     },
     {
-      "source": "/(admin-alert-sw\\.js|admin-manifest\\.webmanifest|admin-auth-gate\\.js)",
+      "source": "/(sw\\.js|manifest\\.webmanifest|storefront-pwa\\.js|admin-alert-sw\\.js|admin-manifest\\.webmanifest|admin-auth-gate\\.js)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
       ]

@@ -175,6 +175,34 @@ create table if not exists public.admin_push_subscriptions (
 
 create index if not exists idx_admin_push_subscriptions_updated on public.admin_push_subscriptions (updated_at desc);
 
+-- 10. CUSTOMER NOTIFICATIONS (New Stock, Restock, Notice Board)
+create table if not exists public.customer_notifications (
+  id text primary key,
+  category text not null check (category in ('new_stock', 'restock', 'notice')),
+  title text not null,
+  message text not null default '',
+  product_id text null,
+  product_sku text null,
+  product_image text not null default '',
+  target_url text not null default '/index.html',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_customer_notifications_created on public.customer_notifications (created_at desc);
+
+-- 11. CUSTOMER PUSH SUBSCRIPTIONS (Customer Web Push API)
+create table if not exists public.customer_push_subscriptions (
+  id text primary key,
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null,
+  user_agent text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_customer_push_subscriptions_updated on public.customer_push_subscriptions (updated_at desc);
+
 -- ============================================================================
 -- UPDATED_AT TRIGGER HELPER
 -- ============================================================================
@@ -218,6 +246,11 @@ create trigger trg_admin_push_subscriptions_updated_at
   before update on public.admin_push_subscriptions
   for each row execute function public.set_updated_at();
 
+drop trigger if exists trg_customer_push_subscriptions_updated_at on public.customer_push_subscriptions;
+create trigger trg_customer_push_subscriptions_updated_at
+  before update on public.customer_push_subscriptions
+  for each row execute function public.set_updated_at();
+
 -- ============================================================================
 -- ROW LEVEL SECURITY (RLS) POLICIES
 -- Note: Server API routes use SUPABASE_SERVICE_ROLE_KEY which safely bypasses
@@ -232,8 +265,10 @@ alter table public.store_settings enable row level security;
 alter table public.admin_users enable row level security;
 alter table public.admin_notifications enable row level security;
 alter table public.admin_push_subscriptions enable row level security;
+alter table public.customer_notifications enable row level security;
+alter table public.customer_push_subscriptions enable row level security;
 
--- Public read-only access for catalog & notices (writes blocked for anon/authenticated)
+-- Public read-only access for catalog, notices & customer notifications (writes blocked for anon/authenticated)
 drop policy if exists "Public read categories" on public.categories;
 create policy "Public read categories"
   on public.categories for select
@@ -252,8 +287,14 @@ create policy "Public read active notices"
   to anon, authenticated
   using (is_active = true);
 
+drop policy if exists "Public read customer notifications" on public.customer_notifications;
+create policy "Public read customer notifications"
+  on public.customer_notifications for select
+  to anon, authenticated
+  using (true);
+
 -- Explicitly no anon/authenticated policies on orders, couriers, store_settings,
--- admin_users, or admin_notifications: all reads/writes go through the server proxy.
+-- admin_users, admin_notifications, or push subscriptions: all writes go through the server proxy.
 
 -- Ensure schema and table privileges are granted cleanly
 grant usage on schema public to postgres, anon, authenticated, service_role;
@@ -268,9 +309,11 @@ grant all on table
   public.store_settings,
   public.admin_users,
   public.admin_notifications,
-  public.admin_push_subscriptions
+  public.admin_push_subscriptions,
+  public.customer_notifications,
+  public.customer_push_subscriptions
   to service_role;
-grant select on public.categories, public.products, public.notices to anon, authenticated;
+grant select on public.categories, public.products, public.notices, public.customer_notifications to anon, authenticated;
 alter default privileges for role postgres in schema public grant all on tables to service_role;
 alter default privileges for role postgres in schema public grant all on sequences to service_role;
 

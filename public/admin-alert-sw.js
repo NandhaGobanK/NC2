@@ -1,6 +1,18 @@
-/* Service worker dedicated to OS-level Web Push & background admin notifications (no fetch interception). */
+/* Service worker dedicated to OS-level Web Push & Admin PWA app-shell offline support. */
 const DEFAULT_ICON = '/pwa-192x192.png';
 const DEFAULT_BADGE = '/push-badge-96x96.png';
+const ADMIN_CACHE_NAME = 'neydhal-admin-pwa-v1';
+const ADMIN_PRECACHE_URLS = [
+  '/admin.html',
+  '/admin-manifest.webmanifest',
+  '/admin-auth-gate.js',
+  '/pwa-192x192.png',
+  '/pwa-512x512.png',
+  '/pwa-maskable-512x512.png',
+  '/apple-touch-icon.png',
+  '/push-badge-96x96.png',
+];
+const ADMIN_CACHEABLE_PATHS = new Set(ADMIN_PRECACHE_URLS);
 
 function sanitizeAdminPath(rawUrl) {
   if (typeof rawUrl !== 'string' || !rawUrl.trim()) {
@@ -21,11 +33,67 @@ function sanitizeAdminPath(rawUrl) {
 }
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil(
+    caches
+      .open(ADMIN_CACHE_NAME)
+      .then((cache) => cache.addAll(ADMIN_PRECACHE_URLS).catch(() => {}))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => k.startsWith('neydhal-admin-pwa-') && k !== ADMIN_CACHE_NAME)
+            .map((k) => caches.delete(k))
+        )
+      )
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (!req || req.method !== 'GET') return;
+
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(req.url);
+  } catch {
+    return;
+  }
+
+  if (parsedUrl.origin !== self.location.origin) return;
+  if (parsedUrl.pathname.startsWith('/api/')) return;
+  if (!ADMIN_CACHEABLE_PATHS.has(parsedUrl.pathname) && req.mode !== 'navigate') return;
+  if (req.mode === 'navigate' && parsedUrl.pathname !== '/admin.html') return;
+
+  event.respondWith(
+    fetch(req)
+      .then((networkRes) => {
+        if (networkRes && networkRes.ok && networkRes.type === 'basic') {
+          const clone = networkRes.clone();
+          caches.open(ADMIN_CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => {});
+        }
+        return networkRes;
+      })
+      .catch(async () => {
+        const cached = await caches.match(req);
+        if (cached) return cached;
+        if (req.mode === 'navigate') {
+          const shell = await caches.match('/admin.html');
+          if (shell) return shell;
+        }
+        return new Response('Offline — Admin console shell cached on previous visit.', {
+          status: 503,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        });
+      })
+  );
 });
 
 self.addEventListener('push', (event) => {

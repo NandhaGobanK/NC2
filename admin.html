@@ -120,6 +120,9 @@
   </head>
 
   <body class="min-h-screen flex flex-col selection:bg-[#431067] selection:text-white">
+    <div id="admin-offline-banner" role="status" class="hidden fixed top-0 inset-x-0 z-[60] bg-[#1B1323] text-white text-xs py-2 px-4 text-center border-b border-gold-soft/40">
+      Offline mode · Cached Admin shell loaded. Reconnect to sync orders, stock, and Web Push updates.
+    </div>
     <!-- Admin Authentication Gate (Verifies Server Session Before Showing Admin Console) -->
     <div id="admin-auth-gate" class="fixed inset-0 z-50 bg-ivory flex items-center justify-center p-4 overflow-y-auto">
       <div class="w-full max-w-md bg-white border border-stonewarm rounded-2xl shadow-xl overflow-hidden">
@@ -212,11 +215,39 @@
             </div>
           </form>
 
-          <div class="pt-3 border-t border-stonewarm/80 text-center">
+          <div class="pt-3 border-t border-stonewarm/80 flex flex-col items-center gap-2.5 text-center">
+            <button
+              id="gate-pwa-install-btn"
+              type="button"
+              class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#F5EFFA] hover:bg-[#EBDCF7] border border-[#431067]/25 text-xs font-semibold text-[#431067] transition-colors cursor-pointer"
+            >
+              <i class="fa-solid fa-mobile-screen-button text-[#431067] text-xs" aria-hidden="true"></i>
+              <span>Install Admin App</span>
+            </button>
             <a href="index.html" class="text-xs font-medium text-stone-600 hover:text-[#431067] underline underline-offset-2">
               ← Return to Customer Storefront
             </a>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin iOS / Browser App Install Instructions Modal -->
+    <div id="admin-ios-install-modal" class="hidden fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-4">
+      <div id="admin-ios-install-backdrop" class="fixed inset-0 bg-stone-950/55 backdrop-blur-xs"></div>
+      <div class="relative z-10 w-full max-w-md bg-white border border-stonewarm rounded-2xl shadow-2xl p-5 space-y-3">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9A6B11]">Install Admin App</p>
+            <h3 class="font-display text-lg font-semibold text-stone-900">Add Neydhal Admin to Home Screen</h3>
+          </div>
+          <button id="admin-ios-install-close-btn" type="button" aria-label="Close Install Guide" class="w-8 h-8 rounded-lg flex items-center justify-center text-stone-500 hover:bg-sand hover:text-[#431067]">&times;</button>
+        </div>
+        <p id="admin-ios-install-text" class="text-xs text-stone-600 leading-relaxed">
+          Tap the Share button in Safari, scroll down, and choose "Add to Home Screen" to install Neydhal Admin as a standalone app and enable background Web Push alerts.
+        </p>
+        <div class="flex justify-end">
+          <button id="admin-ios-install-ok-btn" type="button" class="px-4 py-2 rounded-lg bg-[#431067] text-white text-xs font-semibold hover:bg-[#2F094B]">Got it</button>
         </div>
       </div>
     </div>
@@ -4830,7 +4861,11 @@
           adminMain: document.getElementById('admin-main'),
           adminFooter: document.getElementById('admin-footer'),
           adminBottomNav: document.getElementById('admin-bottom-nav'),
+          adminOfflineBanner: document.getElementById('admin-offline-banner'),
+          gatePwaInstallBtn: document.getElementById('gate-pwa-install-btn'),
           headerPwaInstallBtn: document.getElementById('header-pwa-install-btn'),
+          adminIosInstallModal: document.getElementById('admin-ios-install-modal'),
+          adminIosInstallText: document.getElementById('admin-ios-install-text'),
           headerAlertSoundBtn: document.getElementById('header-alert-sound-btn'),
           headerAlertSoundIcon: document.getElementById('header-alert-sound-icon'),
           headerAlertSoundLabel: document.getElementById('header-alert-sound-label'),
@@ -6452,7 +6487,7 @@
           try {
             const reg =
               state.alertSwReg ||
-              (await navigator.serviceWorker.register('/admin-alert-sw.js')) ||
+              (await navigator.serviceWorker.register('/admin-alert-sw.js', { scope: '/admin.html' })) ||
               (await navigator.serviceWorker.ready);
             state.alertSwReg = reg;
             const readyReg = (await navigator.serviceWorker.ready) || reg;
@@ -6574,11 +6609,25 @@
             window.navigator.standalone === true;
           state.pwaInstalled = isStandalone;
           const updateInstallBtnVisibility = () => {
-            if (!els.headerPwaInstallBtn) return;
             const canPrompt = Boolean(state.deferredInstallPrompt);
             const showForIos = isIosBrowserNotStandalone();
-            els.headerPwaInstallBtn.classList.toggle('hidden', state.pwaInstalled || (!canPrompt && !showForIos));
+            const shouldHide = state.pwaInstalled || (!canPrompt && !showForIos);
+            if (els.headerPwaInstallBtn) {
+              els.headerPwaInstallBtn.classList.toggle('hidden', shouldHide);
+            }
+            if (els.gatePwaInstallBtn) {
+              els.gatePwaInstallBtn.classList.toggle('hidden', shouldHide);
+            }
           };
+          const syncOfflineBanner = () => {
+            if (els.adminOfflineBanner) {
+              els.adminOfflineBanner.classList.toggle('hidden', navigator.onLine !== false);
+            }
+          };
+          window.addEventListener('online', syncOfflineBanner);
+          window.addEventListener('offline', syncOfflineBanner);
+          syncOfflineBanner();
+
           window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();
             state.deferredInstallPrompt = e;
@@ -6602,7 +6651,7 @@
           }
           state.webPushSupported = 'PushManager' in window;
           navigator.serviceWorker
-            .register('/admin-alert-sw.js')
+            .register('/admin-alert-sw.js', { scope: '/admin.html' })
             .then(async (reg) => {
               state.alertSwReg = reg;
               const readyReg = await navigator.serviceWorker.ready.catch(() => reg);
@@ -12898,23 +12947,40 @@
               showToast(next ? 'Alert sounds enabled' : 'Alert sounds muted');
             });
           }
+          const triggerAdminInstall = async () => {
+            if (state.deferredInstallPrompt) {
+              await state.deferredInstallPrompt.prompt();
+              const choice = await state.deferredInstallPrompt.userChoice.catch(() => null);
+              if (choice && choice.outcome === 'accepted') {
+                state.pwaInstalled = true;
+                state.deferredInstallPrompt = null;
+                if (els.headerPwaInstallBtn) els.headerPwaInstallBtn.classList.add('hidden');
+                if (els.gatePwaInstallBtn) els.gatePwaInstallBtn.classList.add('hidden');
+              }
+              return;
+            }
+            if (els.adminIosInstallModal) {
+              if (els.adminIosInstallText) {
+                els.adminIosInstallText.textContent = isIosBrowserNotStandalone()
+                  ? 'Tap Share in Safari, scroll down, and tap "Add to Home Screen" to install Neydhal Admin as a standalone app and enable Web Push alerts.'
+                  : 'Use your browser menu or address bar install icon and select "Install Neydhal Admin" to install as an app.';
+              }
+              els.adminIosInstallModal.classList.remove('hidden');
+            }
+          };
+          const closeAdminIosModal = () => {
+            if (els.adminIosInstallModal) els.adminIosInstallModal.classList.add('hidden');
+          };
           if (els.headerPwaInstallBtn) {
-            els.headerPwaInstallBtn.addEventListener('click', async () => {
-              if (state.deferredInstallPrompt) {
-                await state.deferredInstallPrompt.prompt();
-                const choice = await state.deferredInstallPrompt.userChoice.catch(() => null);
-                if (choice && choice.outcome === 'accepted') {
-                  state.pwaInstalled = true;
-                  state.deferredInstallPrompt = null;
-                  els.headerPwaInstallBtn.classList.add('hidden');
-                }
-                return;
-              }
-              if (isIosBrowserNotStandalone()) {
-                showToast('Tap Share in Safari, then tap "Add to Home Screen" to install Neydhal Admin.');
-              }
-            });
+            els.headerPwaInstallBtn.addEventListener('click', triggerAdminInstall);
           }
+          if (els.gatePwaInstallBtn) {
+            els.gatePwaInstallBtn.addEventListener('click', triggerAdminInstall);
+          }
+          ['admin-ios-install-backdrop', 'admin-ios-install-close-btn', 'admin-ios-install-ok-btn'].forEach((id) => {
+            const node = document.getElementById(id);
+            if (node) node.addEventListener('click', closeAdminIosModal);
+          });
           if (els.headerDesktopAlertBtn) {
             els.headerDesktopAlertBtn.addEventListener('click', () => {
               unlockAlertAudio();
