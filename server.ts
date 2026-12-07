@@ -306,6 +306,333 @@ async function r2PutObject(
   return `${R2_PUBLIC_BASE_URL}/${encodedKey}`;
 }
 
+async function r2GetObject(objectKey: string): Promise<Buffer | null> {
+  if (!isR2Configured()) return null;
+  const cleanKey = objectKey.replace(/^\/+/, '');
+  const encodedKey = encodeR2ObjectKey(cleanKey);
+  if (!encodedKey) return null;
+
+  const host = `${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+  const canonicalUri = `/${encodeURIComponent(R2_BUCKET_NAME)}/${encodedKey}`;
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
+  const dateStamp = amzDate.slice(0, 8);
+  const payloadHash = sha256Hex('');
+  const region = 'auto';
+  const service = 's3';
+
+  const canonicalHeaders =
+    `host:${host}\n` +
+    `x-amz-content-sha256:${payloadHash}\n` +
+    `x-amz-date:${amzDate}\n`;
+  const signedHeaders = 'host;x-amz-content-sha256;x-amz-date';
+  const canonicalRequest = [
+    'GET',
+    canonicalUri,
+    '',
+    canonicalHeaders,
+    signedHeaders,
+    payloadHash,
+  ].join('\n');
+
+  const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`;
+  const stringToSign = [
+    'AWS4-HMAC-SHA256',
+    amzDate,
+    credentialScope,
+    sha256Hex(canonicalRequest),
+  ].join('\n');
+
+  const kDate = hmacSha256(`AWS4${R2_SECRET_ACCESS_KEY}`, dateStamp);
+  const kRegion = hmacSha256(kDate, region);
+  const kService = hmacSha256(kRegion, service);
+  const kSigning = hmacSha256(kService, 'aws4_request');
+  const signature = crypto
+    .createHmac('sha256', kSigning)
+    .update(stringToSign, 'utf8')
+    .digest('hex');
+
+  const authorization =
+    `AWS4-HMAC-SHA256 Credential=${R2_ACCESS_KEY_ID}/${credentialScope}, ` +
+    `SignedHeaders=${signedHeaders}, Signature=${signature}`;
+
+  const endpointUrl = `https://${host}${canonicalUri}`;
+  const resp = await fetch(endpointUrl, {
+    method: 'GET',
+    cache: 'no-store',
+    headers: {
+      Host: host,
+      'x-amz-content-sha256': payloadHash,
+      'x-amz-date': amzDate,
+      Authorization: authorization,
+    },
+    signal: AbortSignal.timeout(4000),
+  });
+
+  if (resp.status === 404) return null;
+  if (!resp.ok) {
+    throw new Error(`R2 GET failed (${resp.status})`);
+  }
+  const ab = await resp.arrayBuffer();
+  return Buffer.from(ab);
+}
+
+const MAX_R2_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+function resolveAllowedImageFormat(rawType: string): { contentType: string; ext: string } | null {
+  const clean = String(rawType || '').split(';')[0].trim().toLowerCase();
+  if (clean === 'image/jpeg' || clean === 'image/jpg') {
+    return { contentType: 'image/jpeg', ext: 'jpg' };
+  }
+  if (clean === 'image/png') {
+    return { contentType: 'image/png', ext: 'png' };
+  }
+  if (clean === 'image/webp') {
+    return { contentType: 'image/webp', ext: 'webp' };
+  }
+  if (clean === 'image/avif') {
+    return { contentType: 'image/avif', ext: 'avif' };
+  }
+  if (clean === 'image/gif') {
+    return { contentType: 'image/gif', ext: 'gif' };
+  }
+  return null;
+}
+
+function createR2PresignedPutUrl(
+  objectKey: string,
+  expiresSeconds = 300
+): { uploadUrl: string; publicUrl: string } {
+  if (!isR2Configured()) {
+    throw new Error('Cloudflare R2 environment variables are not configured.');
+  }
+  const cleanKey = objectKey.replace(/^\/+/, '');
+  const encodedKey = encodeR2ObjectKey(cleanKey);
+  if (!encodedKey) {
+    throw new Error('Invalid R2 object key.');
+  }
+
+  const safeExpires = Math.max(60, Math.min(900, Math.round(expiresSeconds)));
+  const host = `${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+  const canonicalUri = `/${encodeURIComponent(R2_BUCKET_NAME)}/${encodedKey}`;
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
+  const dateStamp = amzDate.slice(0, 8);
+  const region = 'auto';
+  const service = 's3';
+  const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`;
+
+  const canonicalQuery = [
+    ['X-Amz-Algorithm', 'AWS4-HMAC-SHA256'],
+    ['X-Amz-Credential', `${R2_ACCESS_KEY_ID}/${credentialScope}`],
+    ['X-Amz-Date', amzDate],
+    ['X-Amz-Expires', String(safeExpires)],
+    ['X-Amz-SignedHeaders', 'host'],
+  ]
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+    .join('&');
+
+  const canonicalHeaders = `host:${host}\n`;
+  const signedHeaders = 'host';
+  const canonicalRequest = [
+    'PUT',
+    canonicalUri,
+    canonicalQuery,
+    canonicalHeaders,
+    signedHeaders,
+    'UNSIGNED-PAYLOAD',
+  ].join('\n');
+
+  const stringToSign = [
+    'AWS4-HMAC-SHA256',
+    amzDate,
+    credentialScope,
+    sha256Hex(canonicalRequest),
+  ].join('\n');
+
+  const kDate = hmacSha256(`AWS4${R2_SECRET_ACCESS_KEY}`, dateStamp);
+  const kRegion = hmacSha256(kDate, region);
+  const kService = hmacSha256(kRegion, service);
+  const kSigning = hmacSha256(kService, 'aws4_request');
+  const signature = crypto
+    .createHmac('sha256', kSigning)
+    .update(stringToSign, 'utf8')
+    .digest('hex');
+
+  return {
+    uploadUrl: `https://${host}${canonicalUri}?${canonicalQuery}&X-Amz-Signature=${signature}`,
+    publicUrl: `${R2_PUBLIC_BASE_URL}/${encodedKey}`,
+  };
+}
+
+function extractR2ObjectKeyFromUrl(rawUrl: string): string | null {
+  if (!isR2Configured()) return null;
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed || trimmed.startsWith('data:')) return null;
+  try {
+    const parsedUrl = new URL(trimmed);
+    const baseUrl = new URL(R2_PUBLIC_BASE_URL);
+    if (parsedUrl.origin.toLowerCase() !== baseUrl.origin.toLowerCase()) {
+      return null;
+    }
+    const basePath = baseUrl.pathname.replace(/\/+$/, '');
+    let relPath = parsedUrl.pathname;
+    if (basePath) {
+      if (relPath !== basePath && !relPath.startsWith(`${basePath}/`)) {
+        return null;
+      }
+      relPath = relPath.slice(basePath.length);
+    }
+    const cleanRel = relPath.replace(/^\/+/, '');
+    if (!cleanRel) return null;
+    const decodedKey = cleanRel
+      .split('/')
+      .filter(Boolean)
+      .map((seg) => {
+        try {
+          return decodeURIComponent(seg);
+        } catch {
+          return seg;
+        }
+      })
+      .join('/');
+    if (!decodedKey || decodedKey === R2_CATALOG_KEY || decodedKey.startsWith('catalog/')) {
+      return null;
+    }
+    return decodedKey;
+  } catch {
+    return null;
+  }
+}
+
+async function r2DeleteObject(objectKey: string): Promise<boolean> {
+  if (!isR2Configured()) return false;
+  const cleanKey = objectKey.replace(/^\/+/, '');
+  if (!cleanKey || cleanKey === R2_CATALOG_KEY || cleanKey.startsWith('catalog/')) {
+    return false;
+  }
+  const encodedKey = encodeR2ObjectKey(cleanKey);
+  if (!encodedKey) return false;
+
+  const host = `${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+  const canonicalUri = `/${encodeURIComponent(R2_BUCKET_NAME)}/${encodedKey}`;
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
+  const dateStamp = amzDate.slice(0, 8);
+  const payloadHash = sha256Hex('');
+  const region = 'auto';
+  const service = 's3';
+
+  const canonicalHeaders =
+    `host:${host}\n` +
+    `x-amz-content-sha256:${payloadHash}\n` +
+    `x-amz-date:${amzDate}\n`;
+  const signedHeaders = 'host;x-amz-content-sha256;x-amz-date';
+  const canonicalRequest = [
+    'DELETE',
+    canonicalUri,
+    '',
+    canonicalHeaders,
+    signedHeaders,
+    payloadHash,
+  ].join('\n');
+
+  const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`;
+  const stringToSign = [
+    'AWS4-HMAC-SHA256',
+    amzDate,
+    credentialScope,
+    sha256Hex(canonicalRequest),
+  ].join('\n');
+
+  const kDate = hmacSha256(`AWS4${R2_SECRET_ACCESS_KEY}`, dateStamp);
+  const kRegion = hmacSha256(kDate, region);
+  const kService = hmacSha256(kRegion, service);
+  const kSigning = hmacSha256(kService, 'aws4_request');
+  const signature = crypto
+    .createHmac('sha256', kSigning)
+    .update(stringToSign, 'utf8')
+    .digest('hex');
+
+  const authorization =
+    `AWS4-HMAC-SHA256 Credential=${R2_ACCESS_KEY_ID}/${credentialScope}, ` +
+    `SignedHeaders=${signedHeaders}, Signature=${signature}`;
+
+  const endpointUrl = `https://${host}${canonicalUri}`;
+  const resp = await fetch(endpointUrl, {
+    method: 'DELETE',
+    headers: {
+      Host: host,
+      'x-amz-content-sha256': payloadHash,
+      'x-amz-date': amzDate,
+      Authorization: authorization,
+    },
+    signal: AbortSignal.timeout(10000),
+  });
+
+  if (!resp.ok && resp.status !== 404) {
+    const errText = await resp.text().catch(() => '');
+    throw new Error(`R2 delete failed (${resp.status}): ${errText.slice(0, 200) || resp.statusText}`);
+  }
+  return true;
+}
+
+async function deleteR2MediaUrlsIfUnused(rawUrls: Array<string | null | undefined>): Promise<number> {
+  if (!isR2Configured() || !supabaseAdmin) return 0;
+  const candidateMap = new Map<string, string>(); // key -> trimmed URL
+  for (const raw of rawUrls) {
+    const cleanUrl = String(raw || '').trim();
+    if (!cleanUrl) continue;
+    const key = extractR2ObjectKeyFromUrl(cleanUrl);
+    if (key && !candidateMap.has(cleanUrl)) {
+      candidateMap.set(cleanUrl, key);
+    }
+  }
+  if (candidateMap.size === 0) return 0;
+
+  const candidateUrls = Array.from(candidateMap.keys());
+  const stillUsedSet = new Set<string>();
+  try {
+    const [prodRefRes, catRefRes] = await Promise.all([
+      supabaseAdmin.from('products').select('image_url').in('image_url', candidateUrls).limit(500),
+      supabaseAdmin.from('categories').select('image_url').in('image_url', candidateUrls).limit(200),
+    ]);
+    for (const row of prodRefRes.data || []) {
+      const u = String((row as Record<string, unknown>).image_url || '').trim();
+      if (u) stillUsedSet.add(u);
+    }
+    for (const row of catRefRes.data || []) {
+      const u = String((row as Record<string, unknown>).image_url || '').trim();
+      if (u) stillUsedSet.add(u);
+    }
+  } catch (err) {
+    console.warn('[R2] Could not verify unused references before delete:', err instanceof Error ? err.message : err);
+    return 0;
+  }
+
+  let deletedCount = 0;
+  const keysToDelete: string[] = [];
+  for (const [url, key] of candidateMap.entries()) {
+    if (!stillUsedSet.has(url)) {
+      keysToDelete.push(key);
+    }
+  }
+
+  const batchSize = 8;
+  for (let i = 0; i < keysToDelete.length; i += batchSize) {
+    const chunk = keysToDelete.slice(i, i + batchSize);
+    const results = await Promise.allSettled(chunk.map((key) => r2DeleteObject(key)));
+    for (const r of results) {
+      if (r.status === 'fulfilled' && r.value) {
+        deletedCount += 1;
+      } else if (r.status === 'rejected') {
+        console.warn('[R2] Object delete warning:', r.reason instanceof Error ? r.reason.message : r.reason);
+      }
+    }
+  }
+  return deletedCount;
+}
+
 function parseImageDataUri(dataUri: string): {
   buffer: Buffer;
   contentType: string;
@@ -313,26 +640,19 @@ function parseImageDataUri(dataUri: string): {
 } | null {
   const match = String(dataUri || '')
     .trim()
-    .match(/^data:image\/(webp|jpeg|jpg|png|avif);base64,([A-Za-z0-9+/=\s]+)$/i);
+    .match(/^data:image\/(webp|jpeg|jpg|png|avif|gif);base64,([A-Za-z0-9+/=\s]+)$/i);
   if (!match) return null;
 
   const subtype = match[1].toLowerCase();
   const base64Body = match[2].replace(/\s+/g, '');
   const buffer = Buffer.from(base64Body, 'base64');
-  if (buffer.length === 0 || buffer.length > 3 * 1024 * 1024) {
+  if (buffer.length === 0 || buffer.length > MAX_R2_IMAGE_BYTES) {
     return null;
   }
 
-  const ext = subtype === 'jpeg' ? 'jpg' : subtype;
-  const contentType =
-    ext === 'jpg'
-      ? 'image/jpeg'
-      : ext === 'png'
-        ? 'image/png'
-        : ext === 'avif'
-          ? 'image/avif'
-          : 'image/webp';
-  return { buffer, contentType, ext };
+  const resolved = resolveAllowedImageFormat(`image/${subtype}`);
+  if (!resolved) return null;
+  return { buffer, contentType: resolved.contentType, ext: resolved.ext };
 }
 
 function sanitizeR2EntitySegment(raw: string, fallback: string): string {
@@ -357,7 +677,7 @@ async function offloadImageDataUriToR2(
   const parsed = parseImageDataUri(trimmed);
   if (!parsed) {
     if (throwOnError) {
-      throw new Error('Invalid or oversized image data (max 3 MB, WebP/JPEG/PNG/AVIF).');
+      throw new Error('Invalid or oversized image data (max 5 MB, JPEG/PNG/WebP/AVIF/GIF).');
     }
     return trimmed;
   }
@@ -2332,7 +2652,7 @@ async function fetchCategoriesAndImages(client: SupabaseClient) {
 export function createApiApp(): express.Express {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '5mb' }));
+  app.use(express.json({ limit: '8mb' }));
 
   // CSRF / Origin check for state-changing API requests
   app.use('/api/admin', (req, res, next) => {
@@ -2347,15 +2667,15 @@ export function createApiApp(): express.Express {
 
   let storeVersion = 1;
   let adminVersion = 1;
-  const STORE_BOOTSTRAP_CACHE_TTL_MS = 60 * 1000;
+  const STORE_BOOTSTRAP_CACHE_TTL_MS = 15 * 1000;
   const ADMIN_BOOTSTRAP_CACHE_TTL_MS = 60 * 1000;
   const ORDER_LOOKUP_CACHE_TTL_MS = 5 * 60 * 1000;
   const STORE_PROBE_COOLDOWN_MS = 60 * 1000;
   const ADMIN_PROBE_COOLDOWN_MS = 20 * 1000;
   const PUBLIC_CDN_CACHE_CONTROL =
-    'public, max-age=30, s-maxage=120, stale-while-revalidate=1800, stale-if-error=86400';
+    'public, max-age=0, must-revalidate, s-maxage=10, stale-while-revalidate=20, stale-if-error=86400';
   const PUBLIC_EDGE_ONLY_CACHE_CONTROL =
-    'public, s-maxage=120, stale-while-revalidate=1800, stale-if-error=86400';
+    'public, s-maxage=10, stale-while-revalidate=20, stale-if-error=86400';
   const PRIVATE_ADMIN_CACHE_CONTROL = 'private, no-cache';
 
   type StoreListProduct = ReturnType<typeof toStoreListProduct> & { hidden?: boolean };
@@ -2500,6 +2820,12 @@ export function createApiApp(): express.Express {
     );
   }
 
+  let lastR2BootstrapPublishedAt = '';
+
+  function computeShortPayloadHash(payloadJson: string): string {
+    return crypto.createHash('md5').update(payloadJson).digest('hex').slice(0, 10);
+  }
+
   function rebuildStoreCacheFromData(data: StoreBootstrapData): void {
     const nextData: StoreBootstrapData = { ...data, version: storeVersion };
     const payloadJson = JSON.stringify(nextData);
@@ -2509,7 +2835,7 @@ export function createApiApp(): express.Express {
       expiresAt: now + STORE_BOOTSTRAP_CACHE_TTL_MS,
       cachedAt: now,
       payloadJson,
-      etag: `W/"store-${storeVersion}"`,
+      etag: `W/"store-${storeVersion}-${computeShortPayloadHash(payloadJson)}"`,
       data: nextData,
     };
     lastGoodStoreBootstrapCache = storeBootstrapCache;
@@ -2556,35 +2882,52 @@ export function createApiApp(): express.Express {
   }
 
   let r2CatalogSyncInFlight: Promise<void> | null = null;
+  let r2CatalogSyncPending = false;
+  let r2CatalogSyncPendingData: StoreBootstrapData | undefined;
 
   async function publishStoreBootstrapToR2(data: StoreBootstrapData): Promise<void> {
     if (!isR2Configured()) return;
+    const publishedAt = new Date().toISOString();
     const payload = JSON.stringify({
       ...data,
-      publishedAt: new Date().toISOString(),
+      publishedAt,
     });
     await r2PutObject(
       R2_CATALOG_KEY,
       Buffer.from(payload, 'utf8'),
       'application/json; charset=utf-8',
-      'public, max-age=15, s-maxage=60, stale-while-revalidate=600'
+      'no-store, max-age=0'
     );
+    lastR2BootstrapPublishedAt = publishedAt;
   }
 
   function scheduleR2CatalogRefresh(existingData?: StoreBootstrapData): Promise<void> {
     if (!isR2Configured() || !supabaseAdmin) {
       return Promise.resolve();
     }
+    if (r2CatalogSyncInFlight) {
+      r2CatalogSyncPending = true;
+      r2CatalogSyncPendingData = existingData;
+      return r2CatalogSyncInFlight;
+    }
+
+    let currentData = existingData;
     const run = (async () => {
-      try {
-        if (existingData) {
-          await publishStoreBootstrapToR2(existingData);
-        } else {
-          const built = await fetchAndBuildStoreBootstrap(true);
-          await publishStoreBootstrapToR2(built.data);
+      while (true) {
+        r2CatalogSyncPending = false;
+        r2CatalogSyncPendingData = undefined;
+        try {
+          if (currentData) {
+            await publishStoreBootstrapToR2(currentData);
+          } else {
+            const built = await fetchAndBuildStoreBootstrap(true);
+            await publishStoreBootstrapToR2(built.data);
+          }
+        } catch (err) {
+          console.warn('[R2] Catalog snapshot refresh skipped:', err instanceof Error ? err.message : err);
         }
-      } catch (err) {
-        console.warn('[R2] Catalog snapshot refresh skipped:', err instanceof Error ? err.message : err);
+        if (!r2CatalogSyncPending) break;
+        currentData = r2CatalogSyncPendingData;
       }
     })().finally(() => {
       if (r2CatalogSyncInFlight === run) {
@@ -2595,7 +2938,7 @@ export function createApiApp(): express.Express {
     return run;
   }
 
-  async function flushR2CatalogSync(maxWaitMs = 1500): Promise<void> {
+  async function flushR2CatalogSync(maxWaitMs = 8000): Promise<void> {
     if (!r2CatalogSyncInFlight) return;
     await Promise.race([
       r2CatalogSyncInFlight.catch(() => {}),
@@ -2706,7 +3049,8 @@ export function createApiApp(): express.Express {
   function applyProductWriteThrough(
     action: 'upsert' | 'delete',
     productOrId: ReturnType<typeof normalizeServerProduct> | string,
-    updatedAtMs?: number
+    updatedAtMs?: number,
+    options?: { isNewProduct?: boolean }
   ): void {
     storeVersion += 1;
     adminVersion += 1;
@@ -2718,7 +3062,7 @@ export function createApiApp(): express.Express {
       return rest;
     };
 
-    const patchList = (list: StoreListProduct[]) => {
+    const patchList = (list: StoreListProduct[], allowPrepend: boolean): StoreListProduct[] => {
       if (action === 'delete') {
         const targetId = String(productOrId);
         return list.filter((p) => p.id !== targetId);
@@ -2730,21 +3074,62 @@ export function createApiApp(): express.Express {
         next[idx] = listProd;
         return next;
       }
-      return [listProd, ...list].slice(0, MAX_PAGE_LIMIT);
+      if (allowPrepend || list.length < MAX_PAGE_LIMIT) {
+        return [listProd, ...list].slice(0, MAX_PAGE_LIMIT);
+      }
+      return list;
     };
 
+    let needFullBootstrapRebuildForR2 = false;
     if (storeBootstrapCache) {
-      const nextProducts = patchList(storeBootstrapCache.data.products);
+      const prevTotal = Number(storeBootstrapCache.data.pagination?.products?.total ?? storeBootstrapCache.data.products.length);
+      const nextProducts = patchList(storeBootstrapCache.data.products, Boolean(options?.isNewProduct));
+      let nextTotal = prevTotal;
+      if (action === 'upsert' && options?.isNewProduct) {
+        nextTotal = Math.max(nextProducts.length, prevTotal + 1);
+      } else if (action === 'delete') {
+        nextTotal = Math.max(nextProducts.length, prevTotal - 1);
+        if (nextTotal > nextProducts.length && nextProducts.length < MAX_PAGE_LIMIT) {
+          needFullBootstrapRebuildForR2 = true;
+        }
+      }
       rebuildStoreCacheFromData({
         ...storeBootstrapCache.data,
         products: nextProducts,
+        pagination: {
+          products: {
+            page: 1,
+            limit: MAX_PAGE_LIMIT,
+            total: nextTotal,
+            hasMore: nextTotal > nextProducts.length,
+          },
+        },
       });
+      if (needFullBootstrapRebuildForR2) {
+        storeBootstrapCache = null;
+      }
     }
     if (adminBootstrapCache) {
-      const nextProducts = patchList(adminBootstrapCache.data.products);
+      const prevAdminTotal = Number(adminBootstrapCache.data.pagination?.products?.total ?? adminBootstrapCache.data.products.length);
+      const nextProducts = patchList(adminBootstrapCache.data.products, Boolean(options?.isNewProduct));
+      const nextAdminTotal =
+        action === 'upsert' && options?.isNewProduct
+          ? Math.max(nextProducts.length, prevAdminTotal + 1)
+          : action === 'delete'
+            ? Math.max(nextProducts.length, prevAdminTotal - 1)
+            : prevAdminTotal;
       rebuildAdminCacheFromData({
         ...adminBootstrapCache.data,
         products: nextProducts,
+        pagination: {
+          ...adminBootstrapCache.data.pagination,
+          products: {
+            page: 1,
+            limit: MAX_PAGE_LIMIT,
+            total: nextAdminTotal,
+            hasMore: nextAdminTotal > nextProducts.length,
+          },
+        },
       });
     }
 
@@ -2848,6 +3233,7 @@ export function createApiApp(): express.Express {
       oldName?: string;
       newName?: string;
       fallbackName?: string;
+      deleteProducts?: boolean;
       hiddenCategories?: string[];
     }
   ): void {
@@ -2904,7 +3290,11 @@ export function createApiApp(): express.Express {
         if (!Array.isArray(payload.hiddenCategories)) {
           nextHiddenCategories = nextHiddenCategories.filter((k) => k !== catKey);
         }
-        if (payload.fallbackName && payload.fallbackName !== payload.name) {
+        if (payload.deleteProducts) {
+          nextProducts = data.products.filter(
+            (p) => !(p.category === catType && p.subcategory === payload.name)
+          );
+        } else if (payload.fallbackName && payload.fallbackName !== payload.name) {
           nextProducts = data.products.map((p) =>
             p.category === catType && p.subcategory === payload.name
               ? { ...p, subcategory: payload.fallbackName! }
@@ -2946,13 +3336,11 @@ export function createApiApp(): express.Express {
   async function tryLoadStoreBootstrapFromR2(): Promise<StoreBootstrapCacheEntry | null> {
     if (!isR2Configured()) return null;
     try {
-      const r2Url = `${R2_PUBLIC_BASE_URL}/${encodeR2ObjectKey(R2_CATALOG_KEY)}`;
-      const resp = await fetch(r2Url, {
-        cache: 'no-store',
-        signal: AbortSignal.timeout(2500),
-      });
-      if (!resp.ok) return null;
-      const parsed = (await resp.json()) as Partial<StoreBootstrapData> | null;
+      const buf = await r2GetObject(R2_CATALOG_KEY);
+      if (!buf) return null;
+      const parsed = JSON.parse(buf.toString('utf8')) as
+        | (Partial<StoreBootstrapData> & { publishedAt?: string })
+        | null;
       if (
         !parsed ||
         parsed.supabaseConfigured !== true ||
@@ -2961,6 +3349,14 @@ export function createApiApp(): express.Express {
         !parsed.settings
       ) {
         return null;
+      }
+      const incomingPublishedAt = String(parsed.publishedAt || '');
+      if (incomingPublishedAt && incomingPublishedAt !== lastR2BootstrapPublishedAt) {
+        lastR2BootstrapPublishedAt = incomingPublishedAt;
+        storeVersion += 1;
+        storeQueryCache.clear();
+        storeProductDetailCache.clear();
+        rawSettingsCache = null;
       }
       const cleanData: StoreBootstrapData = {
         supabaseConfigured: true,
@@ -3006,7 +3402,7 @@ export function createApiApp(): express.Express {
     }
 
     const run = (async () => {
-      if (!forceFresh && !storeBootstrapCache && isR2Configured()) {
+      if (!forceFresh && isR2Configured()) {
         const fromR2 = await tryLoadStoreBootstrapFromR2();
         if (fromR2) {
           return fromR2;
@@ -3405,7 +3801,7 @@ export function createApiApp(): express.Express {
   // PUBLIC STOREFRONT API ROUTES
   // =========================================================================
   app.get('/api/store/version', async (req, res) => {
-    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=600');
+    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate, s-maxage=5, stale-while-revalidate=10');
     if (req.query.probe === '1' && supabaseAdmin && (await getAuthenticatedAdmin(req))) {
       await probeStoreDbForChanges();
     }
@@ -3464,7 +3860,7 @@ export function createApiApp(): express.Express {
           res,
           lastGoodStoreBootstrapCache.etag,
           lastGoodStoreBootstrapCache.payloadJson,
-          'public, max-age=30, s-maxage=120, stale-while-revalidate=600'
+          PUBLIC_CDN_CACHE_CONTROL
         );
         return;
       }
@@ -3489,7 +3885,7 @@ export function createApiApp(): express.Express {
       }
       res.setHeader(
         'Cache-Control',
-        fresh ? 'no-cache' : 'public, max-age=15, s-maxage=30, stale-while-revalidate=300'
+        fresh ? 'no-cache' : 'public, max-age=0, must-revalidate, s-maxage=10, stale-while-revalidate=20'
       );
       res.json({
         ok: true,
@@ -3632,7 +4028,7 @@ export function createApiApp(): express.Express {
           hasMore: from + rows.length < total,
         },
       });
-      const etag = `W/"store-prods-${storeVersion}-${crypto.createHash('md5').update(cacheKey).digest('hex').slice(0, 10)}"`;
+      const etag = `W/"store-prods-${storeVersion}-${computeShortPayloadHash(payloadJson)}"`;
       if (storeQueryCache.size >= 40) {
         const oldestKey = storeQueryCache.keys().next().value;
         if (oldestKey) storeQueryCache.delete(oldestKey);
@@ -3712,7 +4108,7 @@ export function createApiApp(): express.Express {
       const norm = normalizeServerProduct(row);
       const product = { ...norm, hidden: visibility.hiddenProducts.includes(norm.id) };
       const payloadJson = JSON.stringify({ supabaseConfigured: true, version: storeVersion, product });
-      const etag = `W/"store-prod-${storeVersion}-${norm.id}"`;
+      const etag = `W/"store-prod-${storeVersion}-${norm.id}-${computeShortPayloadHash(payloadJson)}"`;
       if (storeProductDetailCache.size >= 80) {
         const oldestKey = storeProductDetailCache.keys().next().value;
         if (oldestKey) storeProductDetailCache.delete(oldestKey);
@@ -4785,7 +5181,7 @@ export function createApiApp(): express.Express {
       const updatedMs =
         toTsMs((productInsertRes.data as Record<string, unknown>).updated_at) ||
         toTsMs((productInsertRes.data as Record<string, unknown>).created_at);
-      applyProductWriteThrough('upsert', savedProduct, updatedMs);
+      applyProductWriteThrough('upsert', savedProduct, updatedMs, { isNewProduct: true });
       if (body.hidden !== true && !savedProduct.out_of_stock && Number(savedProduct.stock_quantity || 0) > 0) {
         const effPrice =
           savedProduct.discount_price !== null &&
@@ -4837,6 +5233,7 @@ export function createApiApp(): express.Express {
       let prevStockQty: number | null = null;
       let prevOutOfStock = false;
       let prevSizeStock: Record<string, number> = {};
+      let prevImageUrl = '';
       if (hasFullFields) {
         prevStockQty = cachedExisting ? Number(cachedExisting.stock_quantity || 0) : null;
         prevOutOfStock = cachedExisting ? Boolean(cachedExisting.out_of_stock) : false;
@@ -4844,6 +5241,7 @@ export function createApiApp(): express.Express {
           cachedExisting && cachedExisting.size_stock && typeof cachedExisting.size_stock === 'object'
             ? { ...(cachedExisting.size_stock as Record<string, number>) }
             : {};
+        prevImageUrl = cachedExisting ? String(cachedExisting.image_url || '').trim() : '';
         baseRecord = { ...(cachedExisting || {}), ...body, id: productId };
       } else if (cachedExisting) {
         prevStockQty = Number(cachedExisting.stock_quantity || 0);
@@ -4852,6 +5250,7 @@ export function createApiApp(): express.Express {
           cachedExisting.size_stock && typeof cachedExisting.size_stock === 'object'
             ? { ...(cachedExisting.size_stock as Record<string, number>) }
             : {};
+        prevImageUrl = String(cachedExisting.image_url || '').trim();
         baseRecord = { ...cachedExisting, ...body, id: productId };
       } else {
         const { data: existing, error: fetchErr } = await supabaseAdmin
@@ -4872,7 +5271,18 @@ export function createApiApp(): express.Express {
           existingRec.size_stock && typeof existingRec.size_stock === 'object'
             ? { ...(existingRec.size_stock as Record<string, number>) }
             : {};
+        prevImageUrl = String(existingRec.image_url || '').trim();
         baseRecord = { ...existingRec, ...body, id: productId };
+      }
+      if (!prevImageUrl && body.image_url !== undefined) {
+        const { data: prevImgRow } = await supabaseAdmin
+          .from('products')
+          .select('image_url')
+          .eq('id', productId)
+          .maybeSingle();
+        if (prevImgRow && typeof (prevImgRow as Record<string, unknown>).image_url === 'string') {
+          prevImageUrl = String((prevImgRow as Record<string, unknown>).image_url || '').trim();
+        }
       }
 
       const merged = normalizeServerProduct(baseRecord);
@@ -4964,6 +5374,9 @@ export function createApiApp(): express.Express {
       }
 
       const savedProduct = { ...savedBase, hidden: isProductHidden };
+      if (prevImageUrl && prevImageUrl !== savedProduct.image_url) {
+        await deleteR2MediaUrlsIfUnused([prevImageUrl]).catch(() => {});
+      }
       const updatedMs =
         toTsMs((data as Record<string, unknown>).updated_at) ||
         toTsMs((data as Record<string, unknown>).created_at);
@@ -5047,6 +5460,17 @@ export function createApiApp(): express.Express {
         storeBootstrapCache?.data.products.find((p) => p.id === productId);
       const skipSettingsFetch = cachedProduct !== undefined && !cachedProduct.hidden;
 
+      const { data: existingProdRow } = await supabaseAdmin
+        .from('products')
+        .select('id, image_url')
+        .eq('id', productId)
+        .maybeSingle();
+      const targetImageUrl = String(
+        (existingProdRow as Record<string, unknown> | null)?.image_url ||
+          cachedProduct?.image_url ||
+          ''
+      ).trim();
+
       const [deleteRes, settingsRow] = await Promise.all([
         supabaseAdmin.from('products').delete().eq('id', productId),
         skipSettingsFetch ? Promise.resolve(null) : getCachedAdminSettingsRow().catch(() => null),
@@ -5064,9 +5488,14 @@ export function createApiApp(): express.Express {
           }
         } catch (_) {}
       }
+
+      const deletedR2Images = targetImageUrl
+        ? await deleteR2MediaUrlsIfUnused([targetImageUrl]).catch(() => 0)
+        : 0;
+
       applyProductWriteThrough('delete', productId);
       await flushR2CatalogSync();
-      res.json({ ok: true, storeVersion, adminVersion });
+      res.json({ ok: true, deletedR2Images, storeVersion, adminVersion });
     } catch (err) {
       console.error('Delete product failed:', err);
       res.status(500).json({ error: 'Could not delete product from Supabase.' });
@@ -5209,48 +5638,108 @@ export function createApiApp(): express.Express {
       const type = req.body?.type === 'saree' ? 'saree' : 'blouse';
       const name = String(req.body?.name || '').trim();
       const fallbackName = String(req.body?.fallbackName || '').trim();
+      const deleteProducts = Boolean(req.body?.deleteProducts);
       if (!name) {
         res.status(400).json({ error: 'Category name is required.' });
         return;
       }
 
-      const [reassignRes, deleteRes, currentSettings] = await Promise.all([
-        fallbackName && fallbackName !== name
+      // Inspect category image + (when deleting whole category) all products under it before deletion
+      const [catImgRes, catProductsRes] = await Promise.all([
+        supabaseAdmin
+          .from('categories')
+          .select('id, image_url')
+          .eq('type', type)
+          .eq('name', name)
+          .limit(5),
+        deleteProducts
           ? supabaseAdmin
               .from('products')
-              .update({ subcategory: fallbackName })
+              .select('id, image_url')
               .eq('category', type)
               .eq('subcategory', name)
-          : Promise.resolve({ error: null }),
+              .limit(1000)
+          : Promise.resolve({ data: [] as Array<Record<string, unknown>>, error: null }),
+      ]);
+      if (catImgRes.error) throw catImgRes.error;
+      if (catProductsRes.error) throw catProductsRes.error;
+
+      const candidateImageUrls: string[] = [];
+      for (const row of catImgRes.data || []) {
+        const u = String((row as Record<string, unknown>).image_url || '').trim();
+        if (u) candidateImageUrls.push(u);
+      }
+      const deletedProductIds = new Set<string>();
+      if (deleteProducts) {
+        for (const row of catProductsRes.data || []) {
+          const rec = row as Record<string, unknown>;
+          const pid = String(rec.id || '').trim();
+          if (pid) deletedProductIds.add(pid);
+          const u = String(rec.image_url || '').trim();
+          if (u) candidateImageUrls.push(u);
+        }
+      }
+
+      const [productsRes, deleteCatRes, currentSettings] = await Promise.all([
+        deleteProducts
+          ? supabaseAdmin
+              .from('products')
+              .delete()
+              .eq('category', type)
+              .eq('subcategory', name)
+          : fallbackName && fallbackName !== name
+            ? supabaseAdmin
+                .from('products')
+                .update({ subcategory: fallbackName })
+                .eq('category', type)
+                .eq('subcategory', name)
+            : Promise.resolve({ error: null }),
         supabaseAdmin.from('categories').delete().eq('type', type).eq('name', name),
         getCachedAdminSettingsRow().catch(() => null),
       ]);
-      if (reassignRes.error) throw reassignRes.error;
-      if (deleteRes.error) throw deleteRes.error;
+      if (productsRes.error) throw productsRes.error;
+      if (deleteCatRes.error) throw deleteCatRes.error;
 
       let nextHiddenCats: string[] | undefined;
       if (currentSettings) {
         try {
           const vis = extractVisibilityFromSettingsRow(currentSettings);
           const catKey = `${type}::${name}`;
-          if (vis.hiddenCategories.includes(catKey)) {
+          const catWasHidden = vis.hiddenCategories.includes(catKey);
+          const nextHiddenProds = deleteProducts && deletedProductIds.size > 0
+            ? vis.hiddenProducts.filter((id) => !deletedProductIds.has(id))
+            : vis.hiddenProducts;
+          const prodVisChanged = nextHiddenProds.length !== vis.hiddenProducts.length;
+          if (catWasHidden || prodVisChanged) {
             nextHiddenCats = vis.hiddenCategories.filter((k) => k !== catKey);
             await persistVisibilityUpdate(currentSettings, {
               hiddenCategories: nextHiddenCats,
-              hiddenProducts: vis.hiddenProducts,
+              hiddenProducts: nextHiddenProds,
             });
           }
         } catch (_) {}
       }
 
+      const deletedR2Images = await deleteR2MediaUrlsIfUnused(candidateImageUrls).catch(() => 0);
+
       applyCategoryWriteThrough('delete', {
         type,
         name,
         fallbackName,
+        deleteProducts,
         hiddenCategories: nextHiddenCats,
       });
+      if (deleteProducts) {
+        notifyStoreDataChanged('catalog-updated', undefined, { skipR2Publish: true });
+      }
       await flushR2CatalogSync();
-      res.json({ ok: true, storeVersion, adminVersion });
+      res.json({
+        ok: true,
+        deletedProductsCount: deletedProductIds.size,
+        deletedR2Images,
+        storeVersion,
+        adminVersion,
+      });
     } catch (err) {
       console.error('Delete category failed:', err);
       res.status(500).json({ error: 'Could not delete category from Supabase.' });
@@ -5308,6 +5797,15 @@ export function createApiApp(): express.Express {
         res.status(400).json({ error: 'Category name is required.' });
         return;
       }
+
+      const { data: existingCatRow } = await supabaseAdmin
+        .from('categories')
+        .select('id, image_url')
+        .eq('type', type)
+        .eq('name', name)
+        .maybeSingle();
+      const prevCatImageUrl = String((existingCatRow as Record<string, unknown> | null)?.image_url || '').trim();
+
       const catId = slugifyId(`cat-${type}`, name);
       if (imageUrl.startsWith('data:image/') && isR2Configured()) {
         imageUrl = await offloadImageDataUriToR2(imageUrl, 'categories', catId);
@@ -5323,9 +5821,15 @@ export function createApiApp(): express.Express {
         { onConflict: 'type,name' }
       );
       if (error) throw error;
+
+      const deletedR2Images =
+        prevCatImageUrl && prevCatImageUrl !== imageUrl
+          ? await deleteR2MediaUrlsIfUnused([prevCatImageUrl]).catch(() => 0)
+          : 0;
+
       applyCategoryWriteThrough('upsert', { type, name, imageUrl });
       await flushR2CatalogSync();
-      res.json({ ok: true, imageUrl, storeVersion, adminVersion });
+      res.json({ ok: true, imageUrl, deletedR2Images, storeVersion, adminVersion });
     } catch (err) {
       console.error('Update category image failed:', err);
       res.status(500).json({ error: 'Could not save category image in Supabase.' });
@@ -6195,6 +6699,85 @@ export function createApiApp(): express.Express {
     });
   });
 
+  app.post('/api/admin/r2/presign', requireAdmin, async (req, res) => {
+    if (!isR2Configured()) {
+      res.status(503).json({
+        error: 'Cloudflare R2 environment variables are not configured on the server.',
+        r2Configured: false,
+      });
+      return;
+    }
+    try {
+      const scope = req.body?.scope === 'category' ? 'categories' : 'products';
+      const entityId = String(req.body?.entityId || `${scope}-${Date.now()}`).trim();
+      const rawType = String(req.body?.contentType || '').trim();
+      const byteSize = Number(req.body?.byteSize);
+      const fmt = resolveAllowedImageFormat(rawType);
+      if (!fmt) {
+        res.status(400).json({ error: 'Unsupported image format. Use JPEG, PNG, WebP, AVIF, or GIF.' });
+        return;
+      }
+      if (!Number.isFinite(byteSize) || byteSize <= 0 || byteSize > MAX_R2_IMAGE_BYTES) {
+        res.status(400).json({ error: 'Image file size must be between 1 byte and 5 MB.' });
+        return;
+      }
+      const safeName = sanitizeR2EntitySegment(entityId, scope === 'products' ? 'item' : 'category');
+      const rand8 = crypto.randomBytes(4).toString('hex');
+      const key = `${scope}/${safeName}-${rand8}.${fmt.ext}`;
+      const { uploadUrl, publicUrl } = createR2PresignedPutUrl(key, 300);
+      res.json({
+        ok: true,
+        uploadUrl,
+        publicUrl,
+        contentType: fmt.contentType,
+        cacheControl: 'public, max-age=31536000, immutable',
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not create Cloudflare R2 upload URL.';
+      console.error('[R2] Presign failed:', msg);
+      res.status(400).json({ error: msg });
+    }
+  });
+
+  app.post(
+    '/api/admin/r2/upload-binary',
+    requireAdmin,
+    express.raw({ type: ['image/*', 'application/octet-stream'], limit: '5500kb' }),
+    async (req, res) => {
+      if (!isR2Configured()) {
+        res.status(503).json({
+          error: 'Cloudflare R2 environment variables are not configured on the server.',
+          r2Configured: false,
+        });
+        return;
+      }
+      try {
+        const buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+        if (buffer.length === 0 || buffer.length > MAX_R2_IMAGE_BYTES) {
+          res.status(400).json({ error: 'Image must be between 1 byte and 5 MB.' });
+          return;
+        }
+        const rawType = String(req.get('x-r2-content-type') || req.get('content-type') || '');
+        const fmt = resolveAllowedImageFormat(rawType);
+        if (!fmt) {
+          res.status(400).json({ error: 'Unsupported image format. Use JPEG, PNG, WebP, AVIF, or GIF.' });
+          return;
+        }
+        const scope = String(req.get('x-r2-scope') || '').trim() === 'category' ? 'categories' : 'products';
+        const entityId = String(req.get('x-r2-entity-id') || `${scope}-${Date.now()}`).trim();
+        const safeName = sanitizeR2EntitySegment(entityId, scope === 'products' ? 'item' : 'category');
+        const hash8 = sha256Hex(buffer).slice(0, 8);
+        const key = `${scope}/${safeName}-${hash8}.${fmt.ext}`;
+        const url = await r2PutObject(key, buffer, fmt.contentType, 'public, max-age=31536000, immutable');
+        res.json({ ok: true, url });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Could not upload image to Cloudflare R2.';
+        console.error('[R2] Binary upload failed:', msg);
+        res.status(400).json({ error: msg });
+      }
+    }
+  );
+
   app.post('/api/admin/r2/upload', requireAdmin, async (req, res) => {
     if (!isR2Configured()) {
       res.status(503).json({
@@ -6217,6 +6800,26 @@ export function createApiApp(): express.Express {
       const msg = err instanceof Error ? err.message : 'Could not upload image to Cloudflare R2.';
       console.error('[R2] Direct upload failed:', msg);
       res.status(400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/admin/r2/delete-unused', requireAdmin, async (req, res) => {
+    if (!isR2Configured()) {
+      res.json({ ok: true, deleted: 0 });
+      return;
+    }
+    try {
+      const rawUrls = Array.isArray(req.body?.urls)
+        ? req.body.urls
+        : typeof req.body?.url === 'string'
+          ? [req.body.url]
+          : [];
+      const deleted = await deleteR2MediaUrlsIfUnused(rawUrls.map((u: unknown) => String(u || '')));
+      res.json({ ok: true, deleted });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not delete R2 image.';
+      console.warn('[R2] Delete-unused failed:', msg);
+      res.status(500).json({ error: msg });
     }
   });
 

@@ -639,7 +639,7 @@
           SB_KEY: 'ananta_couture_sb_key_v1',
           STORE_CACHE_TS: 'ananta_couture_store_cache_ts_v1',
         };
-        const STORE_CACHE_TTL_MS = 60 * 1000;
+        const STORE_CACHE_TTL_MS = 5 * 1000;
         const SB_PRODUCT_DETAIL_COLUMNS =
           'id, sku, category, subcategory, title, fabric, description, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, out_of_stock, updated_at';
 
@@ -2483,8 +2483,6 @@
         async function fetchActiveProductDetailIfNeeded(forceFresh = false) {
           const targetKey = state.productId || state.productSku;
           if (!targetKey || !state.isSupabaseActive) return;
-          const existing = findActiveProduct();
-          if (!forceFresh && existing && existing.description && existing.description.trim()) return;
           const dedupeKey = `${targetKey.toLowerCase()}`;
           if (!forceFresh && state.fetchedDetailKeys.has(dedupeKey)) return;
           state.fetchedDetailKeys.add(dedupeKey);
@@ -2492,7 +2490,7 @@
           try {
             const resp = await fetch(
               `/api/store/products/${encodeURIComponent(targetKey)}${forceFresh ? '?fresh=1' : ''}`,
-              forceFresh ? { cache: 'no-store' } : undefined
+              { cache: forceFresh ? 'no-store' : 'no-cache' }
             );
             if (resp.ok) {
               const data = await resp.json();
@@ -2543,7 +2541,7 @@
               hydrateImmediateFromLocal();
             }
 
-            if (!forceFresh) {
+            if (!forceFresh && state.hasLoadedNetworkBootstrap) {
               const cachedTs = readStoreCacheTimestamp();
               let hasProductsInStorage = false;
               try {
@@ -2558,10 +2556,11 @@
 
             try {
               const bootUrl = forceFresh ? '/api/store/bootstrap?fresh=1' : '/api/store/bootstrap';
-              const resp = await fetch(bootUrl, forceFresh ? { cache: 'no-store' } : undefined);
+              const resp = await fetch(bootUrl, { cache: forceFresh ? 'no-store' : 'no-cache' });
               if (resp.ok) {
                 const boot = await resp.json();
                 if (boot && boot.supabaseConfigured) {
+                  state.hasLoadedNetworkBootstrap = true;
                   state.isSupabaseActive = true;
                   if (boot.version !== undefined) {
                     state.lastKnownStoreVersion = boot.version;
