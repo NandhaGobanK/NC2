@@ -1,5 +1,5 @@
 /* Neydhal Clothing Customer Storefront Service Worker (scope: '/') */
-const STORE_CACHE_NAME = 'neydhal-store-pwa-v2';
+const STORE_CACHE_NAME = 'neydhal-store-pwa-v3';
 const DEFAULT_ICON = '/pwa-192x192.png';
 const DEFAULT_BADGE = '/push-badge-96x96.png';
 const STORE_PRECACHE_URLS = [
@@ -41,7 +41,13 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(STORE_CACHE_NAME)
-      .then((cache) => cache.addAll(STORE_PRECACHE_URLS).catch(() => {}))
+      .then((cache) =>
+        Promise.all(
+          STORE_PRECACHE_URLS.map((url) =>
+            cache.add(new Request(url, { cache: 'reload' })).catch(() => {})
+          )
+        )
+      )
       .then(() => self.skipWaiting())
   );
 });
@@ -137,10 +143,27 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Storefront PWA script & manifest: always network-first so UI updates appear immediately
+  if (pathname === '/storefront-pwa.js' || pathname === '/manifest.webmanifest') {
+    event.respondWith(
+      fetch(req, { cache: 'no-cache' })
+        .then((res) => {
+          if (res && res.ok && res.type === 'basic') {
+            const clone = res.clone();
+            caches.open(STORE_CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(async () => {
+          const cached = await caches.match(req, { ignoreSearch: true });
+          return cached || new Response('', { status: 504 });
+        })
+    );
+    return;
+  }
+
   // Same-origin static assets: stale-while-revalidate
   if (
-    pathname === '/storefront-pwa.js' ||
-    pathname === '/manifest.webmanifest' ||
     pathname.startsWith('/assets/') ||
     pathname.endsWith('.png') ||
     pathname.endsWith('.webp') ||
