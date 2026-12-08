@@ -1680,7 +1680,7 @@
           if (clean.toLowerCase() === state.lastSearchQueryFetched) return;
           state.lastSearchQueryFetched = clean.toLowerCase();
           try {
-            const resp = await fetch(`/api/store/products?search=${encodeURIComponent(clean)}&page=1&limit=24`);
+            const resp = await fetch(`/api/store/products?search=${encodeURIComponent(clean)}&page=1&limit=24`, { cache: 'no-cache' });
             if (!resp.ok) return;
             const data = await resp.json();
             if (data && Array.isArray(data.products) && data.products.length > 0) {
@@ -2785,6 +2785,7 @@
             reconcileBagWithProducts();
             renderBagUI();
             renderNoticeBoard();
+            checkStoreVersionAndRefresh();
           });
           document.addEventListener('visibilitychange', () => {
             if (!document.hidden) {
@@ -2792,6 +2793,7 @@
               reconcileBagWithProducts();
               renderBagUI();
               renderNoticeBoard();
+              checkStoreVersionAndRefresh();
             }
           });
 
@@ -2858,9 +2860,33 @@
           return false;
         }
 
+        const STORE_VERSION_CHECK_COOLDOWN_MS = 10000;
+        async function checkStoreVersionAndRefresh(force = false) {
+          const now = Date.now();
+          if (!force && now - (state.lastVersionCheckAt || 0) < STORE_VERSION_CHECK_COOLDOWN_MS) {
+            return;
+          }
+          state.lastVersionCheckAt = now;
+          try {
+            const resp = await fetch('/api/store/version?probe=1', { cache: 'no-store' });
+            if (!resp.ok) return;
+            const info = await resp.json();
+            if (!info || !info.supabaseConfigured || info.version === undefined) return;
+            const prev = state.lastKnownStoreVersion;
+            if (prev === null || prev === undefined) {
+              state.lastKnownStoreVersion = info.version;
+              return;
+            }
+            if (info.version !== prev || (readStoreCacheTimestamp() === 0 && state.hasLoadedNetworkBootstrap)) {
+              writeStoreCacheTimestamp(0);
+              renderNoticeBoard();
+              await loadProducts(true);
+            }
+          } catch (_) {}
+        }
+
         function connectStoreLiveSync() {
-          // Public catalog relies on 5-min client TTL + HTTP CDN caching + BroadcastChannel same-browser sync
-          // to eliminate continuous SSE / 4-second polling egress on serverless.
+          // Storefront syncs on load, BroadcastChannel updates, and throttled focus/visibility version checks.
         }
 
         function init() {

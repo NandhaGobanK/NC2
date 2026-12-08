@@ -2668,14 +2668,15 @@ export function createApiApp(): express.Express {
   let storeVersion = 1;
   let adminVersion = 1;
   const STORE_BOOTSTRAP_CACHE_TTL_MS = 15 * 1000;
-  const ADMIN_BOOTSTRAP_CACHE_TTL_MS = 60 * 1000;
+  const ADMIN_BOOTSTRAP_CACHE_TTL_MS = 15 * 1000;
   const ORDER_LOOKUP_CACHE_TTL_MS = 5 * 60 * 1000;
-  const STORE_PROBE_COOLDOWN_MS = 60 * 1000;
-  const ADMIN_PROBE_COOLDOWN_MS = 20 * 1000;
+  const STORE_PROBE_COOLDOWN_MS = 5 * 1000;
+  const ADMIN_PROBE_COOLDOWN_MS = 5 * 1000;
+  const PUBLIC_FRESH_MIN_INTERVAL_MS = 1500;
   const PUBLIC_CDN_CACHE_CONTROL =
-    'public, max-age=0, must-revalidate, s-maxage=10, stale-while-revalidate=20, stale-if-error=86400';
+    'public, max-age=0, must-revalidate, s-maxage=3, stale-if-error=86400';
   const PUBLIC_EDGE_ONLY_CACHE_CONTROL =
-    'public, s-maxage=10, stale-while-revalidate=20, stale-if-error=86400';
+    'public, s-maxage=3, stale-if-error=86400';
   const PRIVATE_ADMIN_CACHE_CONTROL = 'private, no-cache';
 
   type StoreListProduct = ReturnType<typeof toStoreListProduct> & { hidden?: boolean };
@@ -2687,9 +2688,26 @@ export function createApiApp(): express.Express {
     hasMore: boolean;
   }
 
+  interface StoreDbFp {
+    pCount: number;
+    pMs: number;
+    sMs: number;
+    nCount: number;
+    catHash: string;
+  }
+  interface AdminDbFp {
+    oCount: number;
+    oMs: number;
+    pCount: number;
+    pMs: number;
+    sMs: number;
+    catHash: string;
+  }
+
   interface StoreBootstrapData {
     supabaseConfigured: true;
     version: number;
+    dbFp?: StoreDbFp;
     products: StoreListProduct[];
     pagination: {
       products: PaginationMeta;
@@ -2715,6 +2733,7 @@ export function createApiApp(): express.Express {
 
   interface AdminBootstrapData extends Omit<StoreBootstrapData, 'settings' | 'pagination'> {
     dbToken?: string | null;
+    r2Configured?: boolean;
     pagination: {
       products: PaginationMeta;
       orders: PaginationMeta;
@@ -2754,19 +2773,6 @@ export function createApiApp(): express.Express {
     etag: string;
     data: AdminBootstrapData;
   }
-  interface StoreDbFp {
-    pCount: number;
-    pMs: number;
-    sMs: number;
-    nCount: number;
-  }
-  interface AdminDbFp {
-    oCount: number;
-    oMs: number;
-    pCount: number;
-    pMs: number;
-    sMs: number;
-  }
 
   let storeBootstrapCache: StoreBootstrapCacheEntry | null = null;
   let lastGoodStoreBootstrapCache: StoreBootstrapCacheEntry | null = null;
@@ -2784,6 +2790,7 @@ export function createApiApp(): express.Express {
   let adminFpNeedsReseed = false;
   let lastStoreProbeAt = 0;
   let lastAdminProbeAt = 0;
+  let lastStoreSupabaseBuiltAt = 0;
   let storeProbeInFlight: Promise<void> | null = null;
   let adminProbeInFlight: Promise<void> | null = null;
 
@@ -2806,8 +2813,32 @@ export function createApiApp(): express.Express {
     return maxMs;
   }
 
+  function computeCategoriesFingerprintHash(
+    categories: { saree: string[]; blouse: string[] },
+    categoryImages: Record<string, string>
+  ): string {
+    const entries: string[] = [];
+    const sarees = Array.isArray(categories?.saree) ? [...categories.saree].sort() : [];
+    const blouses = Array.isArray(categories?.blouse) ? [...categories.blouse].sort() : [];
+    for (const name of sarees) {
+      const key = `saree::${name}`;
+      entries.push(`${key}=${String(categoryImages?.[key] || '')}`);
+    }
+    for (const name of blouses) {
+      const key = `blouse::${name}`;
+      entries.push(`${key}=${String(categoryImages?.[key] || '')}`);
+    }
+    return crypto.createHash('md5').update(entries.join('|')).digest('hex').slice(0, 12);
+  }
+
   function storeFpEqual(a: StoreDbFp, b: StoreDbFp): boolean {
-    return a.pCount === b.pCount && a.pMs === b.pMs && a.sMs === b.sMs && a.nCount === b.nCount;
+    return (
+      a.pCount === b.pCount &&
+      a.pMs === b.pMs &&
+      a.sMs === b.sMs &&
+      a.nCount === b.nCount &&
+      a.catHash === b.catHash
+    );
   }
 
   function adminFpEqual(a: AdminDbFp, b: AdminDbFp): boolean {
@@ -2816,7 +2847,8 @@ export function createApiApp(): express.Express {
       a.oMs === b.oMs &&
       a.pCount === b.pCount &&
       a.pMs === b.pMs &&
-      a.sMs === b.sMs
+      a.sMs === b.sMs &&
+      a.catHash === b.catHash
     );
   }
 
@@ -2827,7 +2859,12 @@ export function createApiApp(): express.Express {
   }
 
   function rebuildStoreCacheFromData(data: StoreBootstrapData): void {
-    const nextData: StoreBootstrapData = { ...data, version: storeVersion };
+    const resolvedDbFp = data.dbFp || lastStoreDbFp || undefined;
+    const nextData: StoreBootstrapData = {
+      ...data,
+      version: storeVersion,
+      ...(resolvedDbFp ? { dbFp: resolvedDbFp } : {}),
+    };
     const payloadJson = JSON.stringify(nextData);
     const now = Date.now();
     storeBootstrapCache = {
@@ -2843,7 +2880,7 @@ export function createApiApp(): express.Express {
 
   function formatAdminDbToken(fp: AdminDbFp | null): string | null {
     if (!fp) return null;
-    return `${fp.oCount}:${fp.oMs}:${fp.pCount}:${fp.pMs}:${fp.sMs}`;
+    return `${fp.oCount}:${fp.oMs}:${fp.pCount}:${fp.pMs}:${fp.sMs}:${fp.catHash}`;
   }
 
   function rebuildAdminCacheFromData(data: AdminBootstrapData): void {
@@ -2852,6 +2889,7 @@ export function createApiApp(): express.Express {
       ...data,
       version: adminVersion,
       dbToken: resolvedDbToken,
+      r2Configured: isR2Configured(),
     };
     const payloadJson = JSON.stringify(nextData);
     const now = Date.now();
@@ -2884,12 +2922,15 @@ export function createApiApp(): express.Express {
   let r2CatalogSyncInFlight: Promise<void> | null = null;
   let r2CatalogSyncPending = false;
   let r2CatalogSyncPendingData: StoreBootstrapData | undefined;
+  let r2CatalogDirty = false;
 
   async function publishStoreBootstrapToR2(data: StoreBootstrapData): Promise<void> {
     if (!isR2Configured()) return;
     const publishedAt = new Date().toISOString();
+    const resolvedDbFp = data.dbFp || lastStoreDbFp || undefined;
     const payload = JSON.stringify({
       ...data,
+      ...(resolvedDbFp ? { dbFp: resolvedDbFp } : {}),
       publishedAt,
     });
     await r2PutObject(
@@ -2899,12 +2940,14 @@ export function createApiApp(): express.Express {
       'no-store, max-age=0'
     );
     lastR2BootstrapPublishedAt = publishedAt;
+    r2CatalogDirty = false;
   }
 
   function scheduleR2CatalogRefresh(existingData?: StoreBootstrapData): Promise<void> {
     if (!isR2Configured() || !supabaseAdmin) {
       return Promise.resolve();
     }
+    r2CatalogDirty = true;
     if (r2CatalogSyncInFlight) {
       r2CatalogSyncPending = true;
       r2CatalogSyncPendingData = existingData;
@@ -2920,10 +2963,11 @@ export function createApiApp(): express.Express {
           if (currentData) {
             await publishStoreBootstrapToR2(currentData);
           } else {
-            const built = await fetchAndBuildStoreBootstrap(true);
+            const built = await fetchAndBuildStoreBootstrap(true, { skipR2Publish: true });
             await publishStoreBootstrapToR2(built.data);
           }
         } catch (err) {
+          r2CatalogDirty = true;
           console.warn('[R2] Catalog snapshot refresh skipped:', err instanceof Error ? err.message : err);
         }
         if (!r2CatalogSyncPending) break;
@@ -2953,6 +2997,9 @@ export function createApiApp(): express.Express {
   ): void {
     storeVersion += 1;
     adminVersion += 1;
+    if (isR2Configured()) {
+      r2CatalogDirty = true;
+    }
     if (!options?.keepCaches) {
       storeBootstrapCache = null;
       adminBootstrapCache = null;
@@ -3080,7 +3127,14 @@ export function createApiApp(): express.Express {
       return list;
     };
 
+    if (isR2Configured()) {
+      r2CatalogDirty = true;
+    }
+
+    let nextStoreTotalProducts = lastStoreDbFp?.pCount ?? 0;
+    let nextAdminTotalProducts = lastAdminDbFp?.pCount ?? 0;
     let needFullBootstrapRebuildForR2 = false;
+
     if (storeBootstrapCache) {
       const prevTotal = Number(storeBootstrapCache.data.pagination?.products?.total ?? storeBootstrapCache.data.products.length);
       const nextProducts = patchList(storeBootstrapCache.data.products, Boolean(options?.isNewProduct));
@@ -3093,8 +3147,21 @@ export function createApiApp(): express.Express {
           needFullBootstrapRebuildForR2 = true;
         }
       }
+      nextStoreTotalProducts = nextTotal;
+
+      if (action === 'upsert' && updatedAtMs && lastStoreDbFp) {
+        lastStoreDbFp = {
+          ...lastStoreDbFp,
+          pCount: nextTotal,
+          pMs: Math.max(lastStoreDbFp.pMs, updatedAtMs),
+        };
+      } else {
+        storeFpNeedsReseed = true;
+      }
+
       rebuildStoreCacheFromData({
         ...storeBootstrapCache.data,
+        ...(lastStoreDbFp ? { dbFp: lastStoreDbFp } : {}),
         products: nextProducts,
         pagination: {
           products: {
@@ -3108,7 +3175,17 @@ export function createApiApp(): express.Express {
       if (needFullBootstrapRebuildForR2) {
         storeBootstrapCache = null;
       }
+    } else if (action === 'upsert' && updatedAtMs && lastStoreDbFp) {
+      nextStoreTotalProducts = options?.isNewProduct ? lastStoreDbFp.pCount + 1 : lastStoreDbFp.pCount;
+      lastStoreDbFp = {
+        ...lastStoreDbFp,
+        pCount: nextStoreTotalProducts,
+        pMs: Math.max(lastStoreDbFp.pMs, updatedAtMs),
+      };
+    } else {
+      storeFpNeedsReseed = true;
     }
+
     if (adminBootstrapCache) {
       const prevAdminTotal = Number(adminBootstrapCache.data.pagination?.products?.total ?? adminBootstrapCache.data.products.length);
       const nextProducts = patchList(adminBootstrapCache.data.products, Boolean(options?.isNewProduct));
@@ -3118,6 +3195,18 @@ export function createApiApp(): express.Express {
           : action === 'delete'
             ? Math.max(nextProducts.length, prevAdminTotal - 1)
             : prevAdminTotal;
+      nextAdminTotalProducts = nextAdminTotal;
+
+      if (action === 'upsert' && updatedAtMs && lastAdminDbFp) {
+        lastAdminDbFp = {
+          ...lastAdminDbFp,
+          pCount: nextAdminTotal,
+          pMs: Math.max(lastAdminDbFp.pMs, updatedAtMs),
+        };
+      } else {
+        adminFpNeedsReseed = true;
+      }
+
       rebuildAdminCacheFromData({
         ...adminBootstrapCache.data,
         products: nextProducts,
@@ -3131,28 +3220,11 @@ export function createApiApp(): express.Express {
           },
         },
       });
-    }
-
-    if (action === 'upsert' && updatedAtMs && lastStoreDbFp) {
-      const existsInStore = storeBootstrapCache
-        ? storeBootstrapCache.data.products.length
-        : lastStoreDbFp.pCount;
-      lastStoreDbFp = {
-        ...lastStoreDbFp,
-        pCount: existsInStore,
-        pMs: Math.max(lastStoreDbFp.pMs, updatedAtMs),
-      };
-    } else {
-      storeFpNeedsReseed = true;
-    }
-
-    if (action === 'upsert' && updatedAtMs && lastAdminDbFp) {
-      const existsInAdmin = adminBootstrapCache
-        ? adminBootstrapCache.data.products.length
-        : lastAdminDbFp.pCount;
+    } else if (action === 'upsert' && updatedAtMs && lastAdminDbFp) {
+      nextAdminTotalProducts = options?.isNewProduct ? lastAdminDbFp.pCount + 1 : lastAdminDbFp.pCount;
       lastAdminDbFp = {
         ...lastAdminDbFp,
-        pCount: existsInAdmin,
+        pCount: nextAdminTotalProducts,
         pMs: Math.max(lastAdminDbFp.pMs, updatedAtMs),
       };
     } else {
@@ -3323,8 +3395,45 @@ export function createApiApp(): express.Express {
       rebuildAdminCacheFromData(patchData(adminBootstrapCache.data));
     }
 
-    storeFpNeedsReseed = true;
-    adminFpNeedsReseed = true;
+    if (isR2Configured()) {
+      r2CatalogDirty = true;
+    }
+
+    if (storeBootstrapCache) {
+      const patchedStore = patchData(storeBootstrapCache.data);
+      const nextCatHash = computeCategoriesFingerprintHash(patchedStore.categories, patchedStore.categoryImages);
+      if (lastStoreDbFp) {
+        lastStoreDbFp = {
+          ...lastStoreDbFp,
+          catHash: nextCatHash,
+        };
+      } else {
+        storeFpNeedsReseed = true;
+      }
+      rebuildStoreCacheFromData({
+        ...patchedStore,
+        ...(lastStoreDbFp ? { dbFp: lastStoreDbFp } : {}),
+      });
+    } else {
+      storeFpNeedsReseed = true;
+    }
+
+    if (adminBootstrapCache) {
+      const patchedAdmin = patchData(adminBootstrapCache.data);
+      const nextCatHash = computeCategoriesFingerprintHash(patchedAdmin.categories, patchedAdmin.categoryImages);
+      if (lastAdminDbFp) {
+        lastAdminDbFp = {
+          ...lastAdminDbFp,
+          catHash: nextCatHash,
+        };
+      } else {
+        adminFpNeedsReseed = true;
+      }
+      rebuildAdminCacheFromData(patchedAdmin);
+    } else {
+      adminFpNeedsReseed = true;
+    }
+
     const ssePayload = { type: 'catalog-updated', storeVersion, adminVersion };
     broadcastSse(storeSseClients, ssePayload);
     broadcastSse(adminSseClients, ssePayload);
@@ -3333,13 +3442,49 @@ export function createApiApp(): express.Express {
     }
   }
 
-  async function tryLoadStoreBootstrapFromR2(): Promise<StoreBootstrapCacheEntry | null> {
-    if (!isR2Configured()) return null;
+  async function fetchLiveStoreDbFingerprint(): Promise<StoreDbFp | null> {
+    if (!supabaseAdmin) return null;
     try {
-      const buf = await r2GetObject(R2_CATALOG_KEY);
+      const [pRes, catRes, sRes, nRes] = await Promise.all([
+        supabaseAdmin
+          .from('products')
+          .select('updated_at', { count: 'exact' })
+          .order('updated_at', { ascending: false })
+          .limit(1),
+        fetchCategoriesAndImages(supabaseAdmin),
+        supabaseAdmin
+          .from('store_settings')
+          .select('updated_at')
+          .eq('id', 'default')
+          .maybeSingle(),
+        supabaseAdmin
+          .from('notices')
+          .select('id', { count: 'exact', head: true })
+          .eq('is_active', true),
+      ]);
+      if (pRes.error || sRes.error || nRes.error) return null;
+      return {
+        pCount: pRes.count ?? 0,
+        pMs: toTsMs((pRes.data?.[0] as Record<string, unknown> | undefined)?.updated_at),
+        sMs: toTsMs((sRes.data as Record<string, unknown> | null)?.updated_at),
+        nCount: nRes.count ?? 0,
+        catHash: computeCategoriesFingerprintHash(catRes.categories, catRes.categoryImages),
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  async function tryLoadStoreBootstrapFromR2(): Promise<StoreBootstrapCacheEntry | null> {
+    if (!isR2Configured() || r2CatalogDirty || r2CatalogSyncInFlight) return null;
+    try {
+      const [buf, liveFp] = await Promise.all([
+        r2GetObject(R2_CATALOG_KEY),
+        fetchLiveStoreDbFingerprint(),
+      ]);
       if (!buf) return null;
       const parsed = JSON.parse(buf.toString('utf8')) as
-        | (Partial<StoreBootstrapData> & { publishedAt?: string })
+        | (Partial<StoreBootstrapData> & { publishedAt?: string; dbFp?: StoreDbFp })
         | null;
       if (
         !parsed ||
@@ -3350,6 +3495,17 @@ export function createApiApp(): express.Express {
       ) {
         return null;
       }
+
+      // Never serve an R2 snapshot if Supabase fingerprint is missing or differs from live Supabase state
+      if (liveFp) {
+        if (!parsed.dbFp || !storeFpEqual(parsed.dbFp, liveFp)) {
+          r2CatalogDirty = true;
+          return null;
+        }
+        lastStoreDbFp = liveFp;
+        storeFpNeedsReseed = false;
+      }
+
       const incomingPublishedAt = String(parsed.publishedAt || '');
       if (incomingPublishedAt && incomingPublishedAt !== lastR2BootstrapPublishedAt) {
         lastR2BootstrapPublishedAt = incomingPublishedAt;
@@ -3361,6 +3517,7 @@ export function createApiApp(): express.Express {
       const cleanData: StoreBootstrapData = {
         supabaseConfigured: true,
         version: storeVersion,
+        ...(parsed.dbFp ? { dbFp: parsed.dbFp } : {}),
         products: parsed.products,
         pagination: parsed.pagination || {
           products: {
@@ -3384,7 +3541,10 @@ export function createApiApp(): express.Express {
     }
   }
 
-  async function fetchAndBuildStoreBootstrap(forceFresh = false): Promise<StoreBootstrapCacheEntry> {
+  async function fetchAndBuildStoreBootstrap(
+    forceFresh = false,
+    options?: { skipR2Publish?: boolean }
+  ): Promise<StoreBootstrapCacheEntry> {
     if (!supabaseAdmin) {
       throw new Error('Supabase not configured');
     }
@@ -3456,17 +3616,21 @@ export function createApiApp(): express.Express {
           ? tableCustomerNotifs
           : sanitizeCustomerNotifications(settingsMap.__customerNotifications);
 
+      const catHash = computeCategoriesFingerprintHash(catData.categories, catData.categoryImages);
       lastStoreDbFp = {
         pCount: productsTotal,
         pMs: maxUpdatedMsFromRows(prodRows),
         sMs: toTsMs((settingsRow as Record<string, unknown>)?.updated_at),
         nCount: (noticesRes.data || []).length,
+        catHash,
       };
       storeFpNeedsReseed = false;
+      lastStoreSupabaseBuiltAt = Date.now();
 
       const dataObj: StoreBootstrapData = {
         supabaseConfigured: true,
         version: storeVersion,
+        dbFp: lastStoreDbFp,
         products,
         pagination: {
           products: {
@@ -3496,8 +3660,8 @@ export function createApiApp(): express.Express {
       };
 
       rebuildStoreCacheFromData(dataObj);
-      if (isR2Configured()) {
-        void publishStoreBootstrapToR2(dataObj).catch(() => {});
+      if (!options?.skipR2Publish && isR2Configured()) {
+        void scheduleR2CatalogRefresh(storeBootstrapCache!.data);
       }
       return storeBootstrapCache!;
     })().finally(() => {
@@ -3570,6 +3734,7 @@ export function createApiApp(): express.Express {
       const orderRows = (ordersRes.data || []) as Array<Record<string, unknown>>;
       const prodTotal = productsRes.count ?? prodRows.length;
       const orderTotal = ordersRes.count ?? orderRows.length;
+      const catHash = computeCategoriesFingerprintHash(catData.categories, catData.categoryImages);
 
       lastAdminDbFp = {
         oCount: orderTotal,
@@ -3577,11 +3742,13 @@ export function createApiApp(): express.Express {
         pCount: prodTotal,
         pMs: maxUpdatedMsFromRows(prodRows),
         sMs: toTsMs((settingsRow as Record<string, unknown>)?.updated_at),
+        catHash,
       };
       adminFpNeedsReseed = false;
 
       const dataObj: AdminBootstrapData = {
         supabaseConfigured: true,
+        r2Configured: isR2Configured(),
         version: adminVersion,
         dbToken: formatAdminDbToken(lastAdminDbFp),
         products: prodRows.map((row) => {
@@ -3663,38 +3830,17 @@ export function createApiApp(): express.Express {
     return run;
   }
 
-  async function probeStoreDbForChanges(): Promise<void> {
+  async function probeStoreDbForChanges(bypassCooldown = false): Promise<void> {
     if (!supabaseAdmin) return;
     const now = Date.now();
-    if (now - lastStoreProbeAt < STORE_PROBE_COOLDOWN_MS) return;
+    if (!bypassCooldown && now - lastStoreProbeAt < STORE_PROBE_COOLDOWN_MS) return;
     if (storeProbeInFlight) return storeProbeInFlight;
 
     storeProbeInFlight = (async () => {
       lastStoreProbeAt = Date.now();
       try {
-        const [pRes, sRes, nRes] = await Promise.all([
-          supabaseAdmin
-            .from('products')
-            .select('updated_at', { count: 'exact' })
-            .order('updated_at', { ascending: false })
-            .limit(1),
-          supabaseAdmin
-            .from('store_settings')
-            .select('updated_at')
-            .eq('id', 'default')
-            .maybeSingle(),
-          supabaseAdmin
-            .from('notices')
-            .select('id', { count: 'exact', head: true })
-            .eq('is_active', true),
-        ]);
-        if (pRes.error || sRes.error || nRes.error) return;
-        const nextFp = {
-          pCount: pRes.count ?? 0,
-          pMs: toTsMs((pRes.data?.[0] as Record<string, unknown> | undefined)?.updated_at),
-          sMs: toTsMs((sRes.data as Record<string, unknown> | null)?.updated_at),
-          nCount: nRes.count ?? 0,
-        };
+        const nextFp = await fetchLiveStoreDbFingerprint();
+        if (!nextFp) return;
         if (storeFpNeedsReseed || !lastStoreDbFp) {
           lastStoreDbFp = nextFp;
           storeFpNeedsReseed = false;
@@ -3723,7 +3869,7 @@ export function createApiApp(): express.Express {
     adminProbeInFlight = (async () => {
       lastAdminProbeAt = Date.now();
       try {
-        const [oRes, pRes, sRes] = await Promise.all([
+        const [oRes, pRes, catRes, sRes] = await Promise.all([
           supabaseAdmin
             .from('orders')
             .select('updated_at', { count: 'exact' })
@@ -3734,6 +3880,7 @@ export function createApiApp(): express.Express {
             .select('updated_at', { count: 'exact' })
             .order('updated_at', { ascending: false })
             .limit(1),
+          fetchCategoriesAndImages(supabaseAdmin),
           supabaseAdmin
             .from('store_settings')
             .select('updated_at')
@@ -3741,12 +3888,13 @@ export function createApiApp(): express.Express {
             .maybeSingle(),
         ]);
         if (oRes.error || pRes.error || sRes.error) return;
-        const nextFp = {
+        const nextFp: AdminDbFp = {
           oCount: oRes.count ?? 0,
           oMs: toTsMs((oRes.data?.[0] as Record<string, unknown> | undefined)?.updated_at),
           pCount: pRes.count ?? 0,
           pMs: toTsMs((pRes.data?.[0] as Record<string, unknown> | undefined)?.updated_at),
           sMs: toTsMs((sRes.data as Record<string, unknown> | null)?.updated_at),
+          catHash: computeCategoriesFingerprintHash(catRes.categories, catRes.categoryImages),
         };
         if (adminFpNeedsReseed || !lastAdminDbFp) {
           lastAdminDbFp = nextFp;
@@ -3757,7 +3905,8 @@ export function createApiApp(): express.Express {
           const catalogChanged =
             lastAdminDbFp.pCount !== nextFp.pCount ||
             lastAdminDbFp.pMs !== nextFp.pMs ||
-            lastAdminDbFp.sMs !== nextFp.sMs;
+            lastAdminDbFp.sMs !== nextFp.sMs ||
+            lastAdminDbFp.catHash !== nextFp.catHash;
           lastAdminDbFp = nextFp;
           if (catalogChanged) {
             notifyStoreDataChanged('catalog-updated', undefined, { keepCaches: false, reseedFp: false });
@@ -3780,30 +3929,45 @@ export function createApiApp(): express.Express {
     res: express.Response,
     etag: string,
     payloadJson: string,
-    cacheControl = PUBLIC_CDN_CACHE_CONTROL
+    cacheControl = PUBLIC_CDN_CACHE_CONTROL,
+    bypassEtag304 = false
   ): void {
     res.setHeader('Cache-Control', cacheControl);
     if (cacheControl.startsWith('public')) {
       res.setHeader('CDN-Cache-Control', PUBLIC_EDGE_ONLY_CACHE_CONTROL);
       res.setHeader('Vercel-CDN-Cache-Control', PUBLIC_EDGE_ONLY_CACHE_CONTROL);
+    } else if (bypassEtag304 || cacheControl.includes('no-store') || cacheControl.includes('no-cache')) {
+      res.setHeader('CDN-Cache-Control', 'no-store');
+      res.setHeader('Vercel-CDN-Cache-Control', 'no-store');
     }
-    res.setHeader('ETag', etag);
-    const ifNoneMatch = req.get('if-none-match');
-    if (ifNoneMatch && ifNoneMatch === etag) {
-      res.status(304).end();
-      return;
+    if (!bypassEtag304) {
+      res.setHeader('ETag', etag);
+      const ifNoneMatch = req.get('if-none-match');
+      if (ifNoneMatch && ifNoneMatch === etag) {
+        res.status(304).end();
+        return;
+      }
     }
+    res.status(200);
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.send(payloadJson);
+    res.end(payloadJson);
   }
 
   // =========================================================================
   // PUBLIC STOREFRONT API ROUTES
   // =========================================================================
   app.get('/api/store/version', async (req, res) => {
-    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate, s-maxage=5, stale-while-revalidate=10');
-    if (req.query.probe === '1' && supabaseAdmin && (await getAuthenticatedAdmin(req))) {
-      await probeStoreDbForChanges();
+    const wantsProbe = req.query.probe === '1';
+    if (wantsProbe) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('CDN-Cache-Control', 'no-store');
+      res.setHeader('Vercel-CDN-Cache-Control', 'no-store');
+      if (supabaseAdmin) {
+        const isAdmin = Boolean(await getAuthenticatedAdmin(req));
+        await probeStoreDbForChanges(isAdmin);
+      }
+    } else {
+      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate, s-maxage=2');
     }
     res.json({
       version: storeVersion,
@@ -3844,14 +4008,28 @@ export function createApiApp(): express.Express {
     }
 
     try {
-      const canForceFresh = req.query.fresh === '1' && Boolean(await getAuthenticatedAdmin(req));
-      const entry = await fetchAndBuildStoreBootstrap(canForceFresh);
+      const wantsFresh = req.query.fresh === '1';
+      let entry: StoreBootstrapCacheEntry;
+      if (wantsFresh) {
+        const isAdmin = Boolean(await getAuthenticatedAdmin(req));
+        const recentlyBuiltFresh =
+          !isAdmin &&
+          storeBootstrapCache &&
+          storeBootstrapCache.version === storeVersion &&
+          Date.now() - lastStoreSupabaseBuiltAt < PUBLIC_FRESH_MIN_INTERVAL_MS;
+        entry = recentlyBuiltFresh
+          ? storeBootstrapCache!
+          : await fetchAndBuildStoreBootstrap(true);
+      } else {
+        entry = await fetchAndBuildStoreBootstrap(false);
+      }
       sendCachedJsonWithEtag(
         req,
         res,
         entry.etag,
         entry.payloadJson,
-        canForceFresh ? 'no-cache' : PUBLIC_CDN_CACHE_CONTROL
+        wantsFresh ? 'no-store, no-cache, must-revalidate' : PUBLIC_CDN_CACHE_CONTROL,
+        wantsFresh
       );
     } catch (err) {
       if (lastGoodStoreBootstrapCache) {
@@ -3885,8 +4063,12 @@ export function createApiApp(): express.Express {
       }
       res.setHeader(
         'Cache-Control',
-        fresh ? 'no-cache' : 'public, max-age=0, must-revalidate, s-maxage=10, stale-while-revalidate=20'
+        fresh ? 'no-store, no-cache, must-revalidate' : 'public, max-age=0, must-revalidate, s-maxage=3'
       );
+      if (fresh) {
+        res.setHeader('CDN-Cache-Control', 'no-store');
+        res.setHeader('Vercel-CDN-Cache-Control', 'no-store');
+      }
       res.json({
         ok: true,
         version: storeVersion,
@@ -3977,7 +4159,12 @@ export function createApiApp(): express.Express {
       const category = rawCat === 'saree' || rawCat === 'blouse' ? rawCat : '';
       const subcategory = String(req.query.subcategory || '').trim().slice(0, 80);
       const search = String(req.query.search || '').trim().replace(/[,%()]/g, ' ').slice(0, 80);
-      const forceFresh = req.query.fresh === '1' && Boolean(await getAuthenticatedAdmin(req));
+      const wantsFresh = req.query.fresh === '1';
+      if (wantsFresh) {
+        const isAdmin = Boolean(await getAuthenticatedAdmin(req));
+        await probeStoreDbForChanges(isAdmin);
+      }
+      const forceFresh = wantsFresh;
       const cacheKey = `${storeVersion}|p=${page}|l=${limit}|c=${category}|s=${subcategory}|q=${search.toLowerCase()}`;
       const now = Date.now();
       const cached = !forceFresh ? storeQueryCache.get(cacheKey) : undefined;
@@ -3997,7 +4184,9 @@ export function createApiApp(): express.Express {
       }
 
       const warmSettings =
-        rawSettingsCache && now - rawSettingsCache.cachedAt < STORE_BOOTSTRAP_CACHE_TTL_MS
+        !forceFresh &&
+        rawSettingsCache &&
+        now - rawSettingsCache.cachedAt < STORE_BOOTSTRAP_CACHE_TTL_MS
           ? rawSettingsCache.row
           : null;
       const [prodRes, settingsRow] = await Promise.all([
@@ -4043,7 +4232,8 @@ export function createApiApp(): express.Express {
         res,
         etag,
         payloadJson,
-        forceFresh ? 'no-cache' : PUBLIC_CDN_CACHE_CONTROL
+        forceFresh ? 'no-store, no-cache, must-revalidate' : PUBLIC_CDN_CACHE_CONTROL,
+        forceFresh
       );
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
@@ -4063,7 +4253,12 @@ export function createApiApp(): express.Express {
         res.status(400).json({ error: 'Product ID or SKU is required.' });
         return;
       }
-      const forceFresh = req.query.fresh === '1' && Boolean(await getAuthenticatedAdmin(req));
+      const wantsFresh = req.query.fresh === '1';
+      if (wantsFresh) {
+        const isAdmin = Boolean(await getAuthenticatedAdmin(req));
+        await probeStoreDbForChanges(isAdmin);
+      }
+      const forceFresh = wantsFresh;
       const cacheKey = `${storeVersion}|${idOrSku.toLowerCase()}`;
       const now = Date.now();
       const cached = !forceFresh ? storeProductDetailCache.get(cacheKey) : undefined;
@@ -4073,7 +4268,9 @@ export function createApiApp(): express.Express {
       }
 
       const warmSettings =
-        rawSettingsCache && now - rawSettingsCache.cachedAt < STORE_BOOTSTRAP_CACHE_TTL_MS
+        !forceFresh &&
+        rawSettingsCache &&
+        now - rawSettingsCache.cachedAt < STORE_BOOTSTRAP_CACHE_TTL_MS
           ? rawSettingsCache.row
           : null;
       const [byIdRes, settingsRow] = await Promise.all([
@@ -4123,7 +4320,8 @@ export function createApiApp(): express.Express {
         res,
         etag,
         payloadJson,
-        forceFresh ? 'no-cache' : PUBLIC_CDN_CACHE_CONTROL
+        forceFresh ? 'no-store, no-cache, must-revalidate' : PUBLIC_CDN_CACHE_CONTROL,
+        forceFresh
       );
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
@@ -4960,7 +5158,8 @@ export function createApiApp(): express.Express {
         res,
         entry.etag,
         entry.payloadJson,
-        forceFresh ? 'no-cache' : PRIVATE_ADMIN_CACHE_CONTROL
+        forceFresh ? 'no-store, no-cache, must-revalidate' : PRIVATE_ADMIN_CACHE_CONTROL,
+        forceFresh
       );
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
@@ -5324,6 +5523,7 @@ export function createApiApp(): express.Express {
         size_prices: merged.size_prices,
         image_url: merged.image_url,
         out_of_stock: merged.out_of_stock,
+        updated_at: new Date().toISOString(),
       };
       if (body.description !== undefined) {
         updateFields.description = merged.description;

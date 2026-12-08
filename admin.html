@@ -4947,6 +4947,13 @@
           r2PublicBaseUrl: '',
           r2Stats: null,
           r2MigrateInFlight: false,
+          editModalImageTouched: false,
+          activeUploads: {
+            editProduct: null,
+            catAddProduct: null,
+            newSareeCat: null,
+            newBlouseCat: null,
+          },
         };
 
         const els = {
@@ -11050,6 +11057,10 @@
                 state.isServerSupabase = true;
                 state.isSupabaseActive = true;
                 state.lastSupabaseSyncAt = Date.now();
+                if (typeof boot.r2Configured === 'boolean') {
+                  state.r2Configured = boot.r2Configured;
+                  renderR2StatusUI();
+                }
                 if (boot.version !== undefined) {
                   state.lastKnownAdminVersion = boot.version;
                 }
@@ -11091,10 +11102,40 @@
                   return p;
                 });
                 const incomingProdIds = new Set(incomingProducts.map((p) => p.id));
-                const extraLoadedProducts =
-                  state.productsPagination && state.productsPagination.page > 1
+                const loadedPages = state.productsPagination?.page || 1;
+                let extraLoadedProducts =
+                  loadedPages > 1
                     ? (state.products || []).filter((p) => p && p.id && !incomingProdIds.has(p.id))
                     : [];
+                if (fresh && loadedPages > 1) {
+                  try {
+                    const pagePromises = [];
+                    for (let pNum = 2; pNum <= Math.min(loadedPages, 10); pNum += 1) {
+                      pagePromises.push(
+                        adminApiRequest(`/api/admin/products?page=${encodeURIComponent(pNum)}&limit=${ADMIN_PAGE_LIMIT}`)
+                      );
+                    }
+                    const pageResults = await Promise.all(pagePromises);
+                    const refreshedExtra = [];
+                    pageResults.forEach((pRes) => {
+                      const batch = Array.isArray(pRes?.products) ? pRes.products.map(normalizeProduct) : [];
+                      batch.forEach((bp) => {
+                        if (bp && bp.id && !incomingProdIds.has(bp.id)) {
+                          incomingProdIds.add(bp.id);
+                          const prev = prevById.get(bp.id);
+                          refreshedExtra.push(
+                            !bp._descriptionLoaded && prev && prev._descriptionLoaded
+                              ? { ...bp, description: prev.description, _descriptionLoaded: true }
+                              : bp
+                          );
+                        }
+                      });
+                    });
+                    if (refreshedExtra.length > 0) {
+                      extraLoadedProducts = refreshedExtra;
+                    }
+                  } catch (_) {}
+                }
                 state.products = [...incomingProducts, ...extraLoadedProducts];
                 if (boot.pagination && boot.pagination.products) {
                   const pMeta = boot.pagination.products;
@@ -11478,7 +11519,6 @@
           }
           state.products[idx] = merged;
           saveLocalProducts(state.products);
-          notifyCustomerStorefront();
           renderAdminUI();
           showToast(toastLabel || `Updated "${merged.title}"`);
 
@@ -11509,14 +11549,18 @@
                 body: patchBody,
               });
               if (resp && resp.product) {
-                const syncedProd = normalizeProduct(resp.product);
+                const syncedProd = normalizeProduct({
+                  ...resp.product,
+                  _descriptionLoaded: true,
+                });
                 const latestIdx = state.products.findIndex((p) => p.id === productId);
-                if (latestIdx !== -1 && JSON.stringify(syncedProd) !== JSON.stringify(merged)) {
+                if (latestIdx !== -1 && JSON.stringify(syncedProd) !== JSON.stringify(state.products[latestIdx])) {
                   state.products[latestIdx] = syncedProd;
                   saveLocalProducts(state.products);
                   renderAdminUI();
                 }
               }
+              notifyCustomerStorefront();
             } catch (err) {
               console.warn('Server Supabase product update failed:', err);
               showToast(err.message || 'Updated locally (Supabase sync failed)');
@@ -11557,11 +11601,14 @@
                   })
                   .eq('id', productId);
               }
+              notifyCustomerStorefront();
             } catch (err) {
               console.warn('Supabase update failed:', err);
               showToast('Updated locally (Supabase sync failed)');
               return;
             }
+          } else {
+            notifyCustomerStorefront();
           }
         }
 
@@ -11781,7 +11828,6 @@
             state.productsPagination.total = Math.max(state.products.length, prevTotal - 1);
           }
           saveLocalProducts(state.products);
-          notifyCustomerStorefront();
           renderAdminUI();
           showToast(`Removed "${target.title}"`);
 
@@ -11790,6 +11836,7 @@
               await adminApiRequest(`/api/admin/products/${encodeURIComponent(productId)}`, {
                 method: 'DELETE',
               });
+              notifyCustomerStorefront();
             } catch (err) {
               if (!state.products.some((p) => p.id === productId)) {
                 const restored = state.products.slice();
@@ -11808,11 +11855,14 @@
             try {
               const { error } = await state.supabaseClient.from('products').delete().eq('id', productId);
               if (error) throw error;
+              notifyCustomerStorefront();
             } catch (err) {
               console.warn('Supabase delete failed:', err);
               showToast('Deleted locally (Supabase delete failed)');
               return;
             }
+          } else {
+            notifyCustomerStorefront();
           }
         }
 
@@ -12483,25 +12533,49 @@
             });
           }
 
+          state.editModalImageTouched = false;
+          state.activeUploads.editProduct = null;
           els.editProductModal.classList.remove('hidden');
           setTimeout(() => els.editProductTitle?.focus(), 50);
 
-          if (state.isServerSupabase && !prod._descriptionLoaded) {
+          if (state.isServerSupabase) {
             const initialDescriptionVal = els.editProductDescription ? els.editProductDescription.value : '';
+            const initialImageVal = els.editProductImage ? els.editProductImage.value.trim() : '';
             adminApiRequest(`/api/admin/products/${encodeURIComponent(prod.id)}`)
               .then((detailRes) => {
                 if (!detailRes || !detailRes.product) return;
                 const fullProd = normalizeProduct({ ...detailRes.product, _descriptionLoaded: true });
                 const idx = state.products.findIndex((p) => p && p.id === fullProd.id);
+                let listChanged = false;
                 if (idx !== -1) {
+                  const prevImg = String(state.products[idx].image_url || '').trim();
+                  if (prevImg !== String(fullProd.image_url || '').trim()) {
+                    listChanged = true;
+                  }
                   state.products[idx] = { ...state.products[idx], ...fullProd, _descriptionLoaded: true };
+                  if (listChanged) {
+                    saveLocalProducts(state.products);
+                    renderAdminUI();
+                  }
                 }
-                if (
-                  state.activeEditProductId === fullProd.id &&
-                  els.editProductDescription &&
-                  els.editProductDescription.value === initialDescriptionVal
-                ) {
-                  els.editProductDescription.value = fullProd.description || '';
+                if (state.activeEditProductId === fullProd.id) {
+                  if (els.editProductDescription && els.editProductDescription.value === initialDescriptionVal) {
+                    els.editProductDescription.value = fullProd.description || '';
+                  }
+                  if (
+                    !state.editModalImageTouched &&
+                    !state.activeUploads.editProduct &&
+                    els.editProductImage &&
+                    els.editProductImage.value.trim() === initialImageVal &&
+                    String(fullProd.image_url || '').trim() !== initialImageVal
+                  ) {
+                    const freshImg = String(fullProd.image_url || '').trim();
+                    els.editProductImage.value = freshImg;
+                    renderThumbPreview(els.editProductImagePreview, freshImg);
+                    if (els.editProductRemoveImageBtn) {
+                      els.editProductRemoveImageBtn.classList.toggle('hidden', !freshImg);
+                    }
+                  }
                 }
               })
               .catch(() => {});
@@ -12510,6 +12584,8 @@
 
         function closeEditProductModal() {
           state.activeEditProductId = null;
+          state.editModalImageTouched = false;
+          state.activeUploads.editProduct = null;
           if (els.editProductModal) {
             els.editProductModal.classList.add('hidden');
           }
@@ -14727,36 +14803,46 @@
             });
           }
 
-          const bindCategoryImageInputs = (fileEl, urlEl, previewEl) => {
+          const bindCategoryImageInputs = (fileEl, urlEl, previewEl, uploadKey, formEl) => {
             if (fileEl) {
-              fileEl.addEventListener('change', async (e) => {
+              fileEl.addEventListener('change', (e) => {
                 const file = e.target.files && e.target.files[0];
                 if (!file) return;
-                try {
-                  showToast(
-                    file.size > MAX_IMAGE_UPLOAD_BYTES
-                      ? `Optimizing ${formatImageSizeLabel(file.size)} image to under 5 MB & uploading…`
-                      : `Uploading ${formatImageSizeLabel(file.size)} image…`
-                  );
-                  const prepared = await prepareImageForUpload(file);
-                  const entityHint = fileEl === els.newSareeCatFile
-                    ? (els.newSareeCategoryInput?.value.trim() || `saree-cat-${Date.now()}`)
-                    : (els.newBlouseCategoryInput?.value.trim() || `blouse-cat-${Date.now()}`);
-                  const uploaded = await uploadPreparedImageToR2(prepared, 'category', entityHint);
-                  const finalImg = uploaded.url;
-                  if (urlEl) urlEl.value = finalImg;
-                  renderThumbPreview(previewEl, finalImg);
-                  const sizeNote = uploaded.wasCompressed
-                    ? `${formatImageSizeLabel(uploaded.originalBytes)} → ${formatImageSizeLabel(uploaded.finalBytes)}`
-                    : `${formatImageSizeLabel(uploaded.finalBytes)} original`;
-                  showToast(
-                    uploaded.uploadedToR2
-                      ? `Picture uploaded to R2 (${sizeNote}) — click Add Category`
-                      : `Picture ready (${sizeNote}) — click Add Category`
-                  );
-                } catch (err) {
-                  showToast(err.message || 'Could not process image');
-                }
+                const submitBtn = formEl ? formEl.querySelector('button[type="submit"]') : null;
+                if (submitBtn) submitBtn.disabled = true;
+                const uploadPromise = (async () => {
+                  try {
+                    showToast(
+                      file.size > MAX_IMAGE_UPLOAD_BYTES
+                        ? `Optimizing ${formatImageSizeLabel(file.size)} image to under 5 MB & uploading…`
+                        : `Uploading ${formatImageSizeLabel(file.size)} image…`
+                    );
+                    const prepared = await prepareImageForUpload(file);
+                    const entityHint = fileEl === els.newSareeCatFile
+                      ? (els.newSareeCategoryInput?.value.trim() || `saree-cat-${Date.now()}`)
+                      : (els.newBlouseCategoryInput?.value.trim() || `blouse-cat-${Date.now()}`);
+                    const uploaded = await uploadPreparedImageToR2(prepared, 'category', entityHint);
+                    const finalImg = uploaded.url;
+                    if (urlEl) urlEl.value = finalImg;
+                    renderThumbPreview(previewEl, finalImg);
+                    const sizeNote = uploaded.wasCompressed
+                      ? `${formatImageSizeLabel(uploaded.originalBytes)} → ${formatImageSizeLabel(uploaded.finalBytes)}`
+                      : `${formatImageSizeLabel(uploaded.finalBytes)} original`;
+                    showToast(
+                      uploaded.uploadedToR2
+                        ? `Picture uploaded to R2 (${sizeNote}) — click Add Category`
+                        : `Picture ready (${sizeNote}) — click Add Category`
+                    );
+                  } catch (err) {
+                    showToast(err.message || 'Could not process image');
+                  } finally {
+                    if (state.activeUploads[uploadKey] === uploadPromise) {
+                      state.activeUploads[uploadKey] = null;
+                    }
+                    if (submitBtn) submitBtn.disabled = false;
+                  }
+                })();
+                state.activeUploads[uploadKey] = uploadPromise;
               });
             }
             if (urlEl) {
@@ -14764,11 +14850,26 @@
             }
           };
 
-          bindCategoryImageInputs(els.newSareeCatFile, els.newSareeCatImageUrl, els.newSareeCatPreview);
-          bindCategoryImageInputs(els.newBlouseCatFile, els.newBlouseCatImageUrl, els.newBlouseCatPreview);
+          bindCategoryImageInputs(
+            els.newSareeCatFile,
+            els.newSareeCatImageUrl,
+            els.newSareeCatPreview,
+            'newSareeCat',
+            els.addSareeCategoryForm
+          );
+          bindCategoryImageInputs(
+            els.newBlouseCatFile,
+            els.newBlouseCatImageUrl,
+            els.newBlouseCatPreview,
+            'newBlouseCat',
+            els.addBlouseCategoryForm
+          );
 
-          els.addSareeCategoryForm.addEventListener('submit', (e) => {
+          els.addSareeCategoryForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (state.activeUploads.newSareeCat) {
+              await state.activeUploads.newSareeCat;
+            }
             const imgVal = els.newSareeCatImageUrl ? els.newSareeCatImageUrl.value : '';
             if (addCategory('saree', els.newSareeCategoryInput.value, imgVal)) {
               els.newSareeCategoryInput.value = '';
@@ -14778,8 +14879,11 @@
             }
           });
 
-          els.addBlouseCategoryForm.addEventListener('submit', (e) => {
+          els.addBlouseCategoryForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (state.activeUploads.newBlouseCat) {
+              await state.activeUploads.newBlouseCat;
+            }
             const imgVal = els.newBlouseCatImageUrl ? els.newBlouseCatImageUrl.value : '';
             if (addCategory('blouse', els.newBlouseCategoryInput.value, imgVal)) {
               els.newBlouseCategoryInput.value = '';
@@ -14920,32 +15024,42 @@
           }
 
           if (els.catNewImageFile) {
-            els.catNewImageFile.addEventListener('change', async (e) => {
+            els.catNewImageFile.addEventListener('change', (e) => {
               const file = e.target.files && e.target.files[0];
               if (!file) return;
-              try {
-                showToast(
-                  file.size > MAX_IMAGE_UPLOAD_BYTES
-                    ? `Optimizing ${formatImageSizeLabel(file.size)} image to under 5 MB & uploading…`
-                    : `Uploading ${formatImageSizeLabel(file.size)} image…`
-                );
-                const prepared = await prepareImageForUpload(file);
-                const prodEntity = els.catNewSku?.value.trim() || els.catNewTitle?.value.trim() || `prod-${Date.now()}`;
-                const uploaded = await uploadPreparedImageToR2(prepared, 'product', prodEntity);
-                const finalImg = uploaded.url;
-                if (els.catNewImage) els.catNewImage.value = finalImg;
-                renderThumbPreview(els.catNewImagePreview, finalImg);
-                const sizeNote = uploaded.wasCompressed
-                  ? `${formatImageSizeLabel(uploaded.originalBytes)} → ${formatImageSizeLabel(uploaded.finalBytes)}`
-                  : `${formatImageSizeLabel(uploaded.finalBytes)} original`;
-                showToast(
-                  uploaded.uploadedToR2
-                    ? `Picture uploaded to R2 (${sizeNote})`
-                    : `Picture ready (${sizeNote})`
-                );
-              } catch (err) {
-                showToast(err.message || 'Could not process product image');
-              }
+              const submitBtn = els.catAddProductForm?.querySelector('button[type="submit"]');
+              if (submitBtn) submitBtn.disabled = true;
+              const uploadPromise = (async () => {
+                try {
+                  showToast(
+                    file.size > MAX_IMAGE_UPLOAD_BYTES
+                      ? `Optimizing ${formatImageSizeLabel(file.size)} image to under 5 MB & uploading…`
+                      : `Uploading ${formatImageSizeLabel(file.size)} image…`
+                  );
+                  const prepared = await prepareImageForUpload(file);
+                  const prodEntity = els.catNewSku?.value.trim() || els.catNewTitle?.value.trim() || `prod-${Date.now()}`;
+                  const uploaded = await uploadPreparedImageToR2(prepared, 'product', prodEntity);
+                  const finalImg = uploaded.url;
+                  if (els.catNewImage) els.catNewImage.value = finalImg;
+                  renderThumbPreview(els.catNewImagePreview, finalImg);
+                  const sizeNote = uploaded.wasCompressed
+                    ? `${formatImageSizeLabel(uploaded.originalBytes)} → ${formatImageSizeLabel(uploaded.finalBytes)}`
+                    : `${formatImageSizeLabel(uploaded.finalBytes)} original`;
+                  showToast(
+                    uploaded.uploadedToR2
+                      ? `Picture uploaded to R2 (${sizeNote})`
+                      : `Picture ready (${sizeNote})`
+                  );
+                } catch (err) {
+                  showToast(err.message || 'Could not process product image');
+                } finally {
+                  if (state.activeUploads.catAddProduct === uploadPromise) {
+                    state.activeUploads.catAddProduct = null;
+                  }
+                  if (submitBtn) submitBtn.disabled = false;
+                }
+              })();
+              state.activeUploads.catAddProduct = uploadPromise;
             });
           }
           if (els.catNewImage) {
@@ -15012,6 +15126,9 @@
             els.catAddProductForm.addEventListener('submit', async (e) => {
               e.preventDefault();
               if (!state.openedCategory) return;
+              if (state.activeUploads.catAddProduct) {
+                await state.activeUploads.catAddProduct;
+              }
               const category = state.openedCategory.type;
               const subcategory = state.openedCategory.name;
               const manualSku = els.catNewSku && els.catNewSku.dataset.manualSku === 'true';
@@ -15285,41 +15402,62 @@
           if (els.editProductDiscountPercent) els.editProductDiscountPercent.addEventListener('input', () => updateEditDiscountPreview('percent'));
 
           if (els.editProductImageFile) {
-            els.editProductImageFile.addEventListener('change', async (e) => {
+            els.editProductImageFile.addEventListener('change', (e) => {
               const file = e.target.files && e.target.files[0];
               if (!file) return;
-              try {
-                showToast(
-                  file.size > MAX_IMAGE_UPLOAD_BYTES
-                    ? `Optimizing ${formatImageSizeLabel(file.size)} image to under 5 MB & uploading…`
-                    : `Uploading ${formatImageSizeLabel(file.size)} image…`
-                );
-                const prepared = await prepareImageForUpload(file);
-                const prodEntity = state.activeEditProductId || els.editProductSku?.value.trim() || `prod-${Date.now()}`;
-                const uploaded = await uploadPreparedImageToR2(prepared, 'product', prodEntity);
-                const finalImg = uploaded.url;
-                if (els.editProductImage) els.editProductImage.value = finalImg;
-                renderThumbPreview(els.editProductImagePreview, finalImg);
-                if (els.editProductRemoveImageBtn) {
-                  els.editProductRemoveImageBtn.classList.toggle('hidden', !String(finalImg || '').trim());
-                }
-                const sizeNote = uploaded.wasCompressed
-                  ? `${formatImageSizeLabel(uploaded.originalBytes)} → ${formatImageSizeLabel(uploaded.finalBytes)}`
-                  : `${formatImageSizeLabel(uploaded.finalBytes)} original`;
-                showToast(
-                  uploaded.uploadedToR2
-                    ? `Picture uploaded to R2 (${sizeNote}) — save changes to apply`
-                    : `Picture ready (${sizeNote}) — save changes to apply`
-                );
-              } catch (err) {
-                showToast(err.message || 'Could not process product image');
-              } finally {
-                els.editProductImageFile.value = '';
+              state.editModalImageTouched = true;
+              const submitBtn = els.editProductForm?.querySelector('button[type="submit"]');
+              const origBtnText = submitBtn ? submitBtn.textContent : '';
+              if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Uploading image…';
               }
+              const targetEditProductId = state.activeEditProductId;
+              const uploadPromise = (async () => {
+                try {
+                  showToast(
+                    file.size > MAX_IMAGE_UPLOAD_BYTES
+                      ? `Optimizing ${formatImageSizeLabel(file.size)} image to under 5 MB & uploading…`
+                      : `Uploading ${formatImageSizeLabel(file.size)} image…`
+                  );
+                  const prepared = await prepareImageForUpload(file);
+                  const prodEntity = targetEditProductId || els.editProductSku?.value.trim() || `prod-${Date.now()}`;
+                  const uploaded = await uploadPreparedImageToR2(prepared, 'product', prodEntity);
+                  const finalImg = uploaded.url;
+                  if (!targetEditProductId || state.activeEditProductId === targetEditProductId) {
+                    if (els.editProductImage) els.editProductImage.value = finalImg;
+                    renderThumbPreview(els.editProductImagePreview, finalImg);
+                    if (els.editProductRemoveImageBtn) {
+                      els.editProductRemoveImageBtn.classList.toggle('hidden', !String(finalImg || '').trim());
+                    }
+                  }
+                  const sizeNote = uploaded.wasCompressed
+                    ? `${formatImageSizeLabel(uploaded.originalBytes)} → ${formatImageSizeLabel(uploaded.finalBytes)}`
+                    : `${formatImageSizeLabel(uploaded.finalBytes)} original`;
+                  showToast(
+                    uploaded.uploadedToR2
+                      ? `Picture uploaded to R2 (${sizeNote}) — save changes to apply`
+                      : `Picture ready (${sizeNote}) — save changes to apply`
+                  );
+                } catch (err) {
+                  showToast(err.message || 'Could not process product image');
+                } finally {
+                  els.editProductImageFile.value = '';
+                  if (state.activeUploads.editProduct === uploadPromise) {
+                    state.activeUploads.editProduct = null;
+                  }
+                  if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = origBtnText || 'Save Changes';
+                  }
+                }
+              })();
+              state.activeUploads.editProduct = uploadPromise;
             });
           }
           if (els.editProductImage) {
             els.editProductImage.addEventListener('input', () => {
+              state.editModalImageTouched = true;
               renderThumbPreview(els.editProductImagePreview, els.editProductImage.value);
               if (els.editProductRemoveImageBtn) {
                 els.editProductRemoveImageBtn.classList.toggle(
@@ -15433,6 +15571,10 @@
           if (els.editProductForm) {
             els.editProductForm.addEventListener('submit', async (e) => {
               e.preventDefault();
+              if (!state.activeEditProductId) return;
+              if (state.activeUploads.editProduct) {
+                await state.activeUploads.editProduct;
+              }
               if (!state.activeEditProductId) return;
 
               const category = document.querySelector('input[name="edit-category"]:checked')?.value || 'blouse';

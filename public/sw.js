@@ -1,5 +1,5 @@
 /* Neydhal Clothing Customer Storefront Service Worker (scope: '/') */
-const STORE_CACHE_NAME = 'neydhal-store-pwa-v1';
+const STORE_CACHE_NAME = 'neydhal-store-pwa-v2';
 const DEFAULT_ICON = '/pwa-192x192.png';
 const DEFAULT_BADGE = '/push-badge-96x96.png';
 const STORE_PRECACHE_URLS = [
@@ -80,15 +80,15 @@ self.addEventListener('fetch', (event) => {
   if (pathname.startsWith('/api/admin/')) return;
   if (pathname === '/api/store/events' || pathname.startsWith('/api/store/push')) return;
 
-  // Network-first with cache fallback for public store read APIs (skip ?fresh=1)
+  // Network-first with cache fallback for public store read APIs (skip ?fresh=1 or ?v=)
   if (
     pathname === '/api/store/bootstrap' ||
     pathname === '/api/store/notifications' ||
     pathname.startsWith('/api/store/products')
   ) {
-    if (parsedUrl.searchParams.get('fresh') === '1') return;
+    if (parsedUrl.searchParams.get('fresh') === '1' || parsedUrl.searchParams.has('v')) return;
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then((res) => {
           if (res && res.ok) {
             const clone = res.clone();
