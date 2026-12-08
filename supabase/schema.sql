@@ -178,7 +178,7 @@ create index if not exists idx_admin_push_subscriptions_updated on public.admin_
 -- 10. CUSTOMER NOTIFICATIONS (New Stock, Restock, Notice Board)
 create table if not exists public.customer_notifications (
   id text primary key,
-  category text not null check (category in ('new_stock', 'restock', 'notice')),
+  category text not null check (category in ('new_stock', 'restock', 'out_of_stock', 'notice')),
   title text not null,
   message text not null default '',
   product_id text null,

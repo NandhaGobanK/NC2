@@ -2045,7 +2045,7 @@ async function sendAdminWebPush(
   };
 }
 
-type CustomerNotificationCategory = 'new_stock' | 'restock' | 'notice';
+type CustomerNotificationCategory = 'new_stock' | 'restock' | 'out_of_stock' | 'notice';
 
 interface CustomerNotificationItem {
   id: string;
@@ -2100,6 +2100,18 @@ function sanitizeCustomerNotificationImage(raw: unknown): string | null {
   return null;
 }
 
+function stripPieceCountFromNotificationMessage(message: string, title: string): string {
+  const trimmed = String(message || '').trim();
+  if (!trimmed) return '';
+  if (/\s*[—–-]\s*\d+\s+pieces?\s+available\s+now\.?$/i.test(trimmed)) {
+    const replacement = title.toLowerCase().startsWith('back in stock')
+      ? ' is back in stock now.'
+      : ' has been restocked and is available now.';
+    return trimmed.replace(/\s*[—–-]\s*\d+\s+pieces?\s+available\s+now\.?$/i, replacement).slice(0, 360);
+  }
+  return trimmed.slice(0, 360);
+}
+
 function sanitizeCustomerNotifications(raw: unknown): CustomerNotificationItem[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
@@ -2107,11 +2119,20 @@ function sanitizeCustomerNotifications(raw: unknown): CustomerNotificationItem[]
   for (const item of raw) {
     if (!item || typeof item !== 'object') continue;
     const rec = item as Record<string, unknown>;
-    const rawCat = String(rec.category || '').trim().toLowerCase();
-    const category: CustomerNotificationCategory =
-      rawCat === 'new_stock' || rawCat === 'restock' || rawCat === 'notice' ? rawCat : 'notice';
     const title = String(rec.title || '').trim().slice(0, 140);
-    const message = String(rec.message || '').trim().slice(0, 360);
+    const titleLower = title.toLowerCase();
+    const rawCat = String(rec.category || '').trim().toLowerCase();
+    let category: CustomerNotificationCategory =
+      rawCat === 'new_stock' || rawCat === 'restock' || rawCat === 'out_of_stock' || rawCat === 'notice'
+        ? rawCat
+        : 'notice';
+    if (
+      category === 'restock' &&
+      (titleLower.startsWith('out of stock') || titleLower.startsWith('size out of stock'))
+    ) {
+      category = 'out_of_stock';
+    }
+    const message = stripPieceCountFromNotificationMessage(String(rec.message || ''), title);
     if (!title || !message) continue;
     const id = String(rec.id || '').trim() || `cnotif-${crypto.randomBytes(6).toString('hex')}`;
     if (seen.has(id)) continue;
@@ -2132,6 +2153,55 @@ function sanitizeCustomerNotifications(raw: unknown): CustomerNotificationItem[]
   }
   list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   return list.slice(0, 50);
+}
+
+function buildSyncedNoticeId(message: string): string {
+  return `notice-sync-${sha256Hex(message.trim().toLowerCase()).slice(0, 10)}`;
+}
+
+const DEFAULT_SYNCED_NOTICE_FALLBACK_MS = Date.UTC(2026, 11, 1, 0, 0, 0);
+
+function syncNoticeBoardCustomerNotifications(
+  notices: string[],
+  existingNotifs: CustomerNotificationItem[],
+  fallbackMs = DEFAULT_SYNCED_NOTICE_FALLBACK_MS
+): CustomerNotificationItem[] {
+  const cleanExisting = sanitizeCustomerNotifications(existingNotifs);
+  const stockAlerts = cleanExisting.filter((n) => n.category !== 'notice');
+  const existingNoticeByText = new Map<string, CustomerNotificationItem>();
+  cleanExisting
+    .filter((n) => n.category === 'notice')
+    .forEach((n) => {
+      const key = n.message.trim().toLowerCase();
+      if (key && !existingNoticeByText.has(key)) {
+        existingNoticeByText.set(key, n);
+      }
+    });
+
+  const seenNoticeMsgs = new Set<string>();
+  const syncedNotices: CustomerNotificationItem[] = [];
+  notices.forEach((rawMsg, idx) => {
+    const msg = String(rawMsg || '').trim().slice(0, 360);
+    const key = msg.toLowerCase();
+    if (!msg || seenNoticeMsgs.has(key)) return;
+    seenNoticeMsgs.add(key);
+    const prev = existingNoticeByText.get(key);
+    syncedNotices.push({
+      id: buildSyncedNoticeId(msg),
+      category: 'notice',
+      title: 'Notice Board Announcement',
+      message: msg,
+      productId: null,
+      productSku: null,
+      productImage: null,
+      targetUrl: '/index.html#running-notice-board',
+      createdAt: prev ? prev.createdAt : new Date(fallbackMs - idx * 1000).toISOString(),
+    });
+  });
+
+  const merged = [...syncedNotices, ...stockAlerts];
+  merged.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  return merged.slice(0, 50);
 }
 
 function readLocalCustomerNotificationsFile(): CustomerNotificationItem[] {
@@ -2219,7 +2289,7 @@ async function appendCustomerNotification(
 
   if (client) {
     try {
-      const { error } = await client.from('customer_notifications').insert({
+      const insertPayload = {
         id: item.id,
         category: item.category,
         title: item.title,
@@ -2229,7 +2299,17 @@ async function appendCustomerNotification(
         product_image: item.productImage,
         target_url: item.targetUrl,
         created_at: item.createdAt,
-      });
+      };
+      let { error } = await client.from('customer_notifications').insert(insertPayload);
+      if (error && item.category === 'out_of_stock') {
+        const diagErr = getSupabaseDiagnostic(error);
+        if (diagErr.code === '23514' || diagErr.rawMessage.toLowerCase().includes('check')) {
+          const retry = await client
+            .from('customer_notifications')
+            .insert({ ...insertPayload, category: 'restock' });
+          error = retry.error;
+        }
+      }
       if (!error) {
         const localNext = [item, ...readLocalCustomerNotificationsFile().filter((n) => n.id !== item.id)].slice(0, 50);
         writeLocalCustomerNotificationsFile(localNext);
@@ -2270,6 +2350,64 @@ async function appendCustomerNotification(
   const nextLocal = [item, ...readLocalCustomerNotificationsFile().filter((n) => n.id !== item.id)].slice(0, 50);
   writeLocalCustomerNotificationsFile(nextLocal);
   return item;
+}
+
+async function replaceSyncedNoticeNotificationsInDb(
+  client: SupabaseClient | null,
+  notices: string[]
+): Promise<CustomerNotificationItem[]> {
+  const existing = await readCustomerNotifications(client);
+  const syncedAll = syncNoticeBoardCustomerNotifications(notices, existing, Date.now());
+  const syncedNotices = syncedAll.filter((n) => n.category === 'notice');
+  writeLocalCustomerNotificationsFile(syncedAll);
+
+  if (!client) {
+    return syncedAll;
+  }
+
+  try {
+    const { error: delErr } = await client.from('customer_notifications').delete().eq('category', 'notice');
+    if (!delErr) {
+      if (syncedNotices.length > 0) {
+        const rows = syncedNotices.map((n) => ({
+          id: n.id,
+          category: 'notice',
+          title: n.title,
+          message: n.message,
+          product_id: null,
+          product_sku: null,
+          product_image: '',
+          target_url: n.targetUrl,
+          created_at: n.createdAt,
+        }));
+        await client.from('customer_notifications').upsert(rows, { onConflict: 'id' });
+      }
+      return syncedAll;
+    }
+  } catch {
+    // Fall back to store_settings metadata below
+  }
+
+  try {
+    const settingsRow = (await fetchStoreSettingsRow(client, 'admin')) as Record<string, unknown>;
+    const existingMap =
+      settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+        ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+        : {};
+    await client
+      .from('store_settings')
+      .update({
+        delivery_state_prices: {
+          ...existingMap,
+          __customerNotifications: syncedAll,
+        },
+      })
+      .eq('id', 'default');
+  } catch {
+    // Local fallback already updated above
+  }
+
+  return syncedAll;
 }
 
 function sanitizeCustomerPushSubscriptions(raw: unknown): StoredCustomerPushSubscription[] {
@@ -3076,7 +3214,9 @@ export function createApiApp(): express.Express {
         ? 'New Stock'
         : saved.category === 'restock'
           ? 'Restock'
-          : 'Notice Board');
+          : saved.category === 'out_of_stock'
+            ? 'Out of Stock'
+            : 'Notice Board');
 
     void sendCustomerWebPush({
       id: saved.id,
@@ -3514,6 +3654,9 @@ export function createApiApp(): express.Express {
         storeProductDetailCache.clear();
         rawSettingsCache = null;
       }
+      const cleanNotices = Array.isArray(parsed.notices)
+        ? parsed.notices.map((n) => String(n || '').trim()).filter(Boolean)
+        : [];
       const cleanData: StoreBootstrapData = {
         supabaseConfigured: true,
         version: storeVersion,
@@ -3530,8 +3673,11 @@ export function createApiApp(): express.Express {
         categories: parsed.categories,
         categoryImages: parsed.categoryImages || {},
         hiddenCategories: Array.isArray(parsed.hiddenCategories) ? parsed.hiddenCategories : [],
-        notices: Array.isArray(parsed.notices) ? parsed.notices : [],
-        customerNotifications: sanitizeCustomerNotifications(parsed.customerNotifications),
+        notices: cleanNotices,
+        customerNotifications: syncNoticeBoardCustomerNotifications(
+          cleanNotices,
+          sanitizeCustomerNotifications(parsed.customerNotifications)
+        ),
         settings: parsed.settings,
       };
       rebuildStoreCacheFromData(cleanData);
@@ -3611,10 +3757,11 @@ export function createApiApp(): express.Express {
         (settingsRow as Record<string, unknown>).delivery_state_prices !== null
           ? ((settingsRow as Record<string, unknown>).delivery_state_prices as Record<string, unknown>)
           : {};
-      const customerNotifications =
+      const rawCustomerNotifications =
         tableCustomerNotifs.length > 0
           ? tableCustomerNotifs
           : sanitizeCustomerNotifications(settingsMap.__customerNotifications);
+      const customerNotifications = syncNoticeBoardCustomerNotifications(notices, rawCustomerNotifications);
 
       const catHash = computeCategoriesFingerprintHash(catData.categories, catData.categoryImages);
       lastStoreDbFp = {
@@ -4056,10 +4203,32 @@ export function createApiApp(): express.Express {
     try {
       const fresh = req.query.fresh === '1';
       let notifications: CustomerNotificationItem[] = [];
+      let activeNotices: string[] = Array.isArray(storeBootstrapCache?.data.notices)
+        ? storeBootstrapCache!.data.notices
+        : [];
       if (!fresh && storeBootstrapCache && Array.isArray(storeBootstrapCache.data.customerNotifications)) {
-        notifications = storeBootstrapCache.data.customerNotifications;
+        notifications = syncNoticeBoardCustomerNotifications(
+          activeNotices,
+          storeBootstrapCache.data.customerNotifications
+        );
       } else {
-        notifications = await readCustomerNotifications(supabaseAdmin);
+        const [rawNotifs, noticesRes] = await Promise.all([
+          readCustomerNotifications(supabaseAdmin),
+          supabaseAdmin
+            ? supabaseAdmin
+                .from('notices')
+                .select(NOTICE_COLUMNS)
+                .eq('is_active', true)
+                .order('sort_order', { ascending: true })
+                .limit(20)
+            : Promise.resolve(null),
+        ]);
+        if (noticesRes && !noticesRes.error && Array.isArray(noticesRes.data)) {
+          activeNotices = noticesRes.data
+            .map((n) => String((n as Record<string, unknown>).message || '').trim())
+            .filter(Boolean);
+        }
+        notifications = syncNoticeBoardCustomerNotifications(activeNotices, rawNotifs);
       }
       res.setHeader(
         'Cache-Control',
@@ -4072,6 +4241,7 @@ export function createApiApp(): express.Express {
       res.json({
         ok: true,
         version: storeVersion,
+        notices: activeNotices,
         notifications,
       });
     } catch (err) {
@@ -5416,12 +5586,6 @@ export function createApiApp(): express.Express {
     try {
       const productId = String(req.params.id || '').trim();
       const body = (req.body || {}) as Record<string, unknown>;
-      const hasFullFields =
-        typeof body.title === 'string' &&
-        typeof body.sku === 'string' &&
-        typeof body.category === 'string' &&
-        typeof body.subcategory === 'string' &&
-        body.price !== undefined;
 
       const cachedExisting =
         adminBootstrapCache?.data.products.find((p) => p.id === productId) ||
@@ -5433,16 +5597,7 @@ export function createApiApp(): express.Express {
       let prevOutOfStock = false;
       let prevSizeStock: Record<string, number> = {};
       let prevImageUrl = '';
-      if (hasFullFields) {
-        prevStockQty = cachedExisting ? Number(cachedExisting.stock_quantity || 0) : null;
-        prevOutOfStock = cachedExisting ? Boolean(cachedExisting.out_of_stock) : false;
-        prevSizeStock =
-          cachedExisting && cachedExisting.size_stock && typeof cachedExisting.size_stock === 'object'
-            ? { ...(cachedExisting.size_stock as Record<string, number>) }
-            : {};
-        prevImageUrl = cachedExisting ? String(cachedExisting.image_url || '').trim() : '';
-        baseRecord = { ...(cachedExisting || {}), ...body, id: productId };
-      } else if (cachedExisting) {
+      if (cachedExisting) {
         prevStockQty = Number(cachedExisting.stock_quantity || 0);
         prevOutOfStock = Boolean(cachedExisting.out_of_stock);
         prevSizeStock =
@@ -5614,6 +5769,12 @@ export function createApiApp(): express.Express {
           savedProduct.size_stock && typeof savedProduct.size_stock === 'object'
             ? (savedProduct.size_stock as Record<string, number>)
             : {};
+        const wasAvailable = !prevOutOfStock && prevStockQty > 0;
+        const isNowOutOfStock = Boolean(savedProduct.out_of_stock) || nextQty <= 0;
+        const becameOutOfStock = wasAvailable && isNowOutOfStock;
+        const outOfStockSizes = Object.keys(prevSizeStock).filter(
+          (sz) => Number(prevSizeStock[sz] || 0) > 0 && Number(nextSizesObj[sz] || 0) <= 0
+        );
         const restockedSizes = Object.keys(nextSizesObj).filter(
           (sz) => Number(prevSizeStock[sz] || 0) <= 0 && Number(nextSizesObj[sz] || 0) > 0
         );
@@ -5623,20 +5784,51 @@ export function createApiApp(): express.Express {
           nextQty > 0 &&
           (nextQty > prevStockQty || restockedSizes.length > 0);
 
-        if (!isProductHidden && (cameBackInStock || addedMoreStock)) {
-          const sizeHint =
-            restockedSizes.length > 0 ? ` (Sizes: ${restockedSizes.join(', ')})` : '';
-          await emitCustomerStoreNotification({
-            category: 'restock',
-            badge: cameBackInStock ? 'Back in Stock' : 'Restocked',
-            title: `${cameBackInStock ? 'Back in Stock' : 'Restock Update'} · ${savedProduct.title}`,
-            message: `${savedProduct.subcategory} (${savedProduct.sku})${sizeHint} — ${nextQty} ${nextQty === 1 ? 'piece' : 'pieces'} available now.`,
-            productId: savedProduct.id,
-            productSku: savedProduct.sku,
-            productImage: savedProduct.image_url,
-            targetUrl: `/product.html?id=${encodeURIComponent(savedProduct.id)}`,
-            tag: `restock:${savedProduct.id}:${nextQty}`,
-          }).catch(() => {});
+        if (!isProductHidden) {
+          if (becameOutOfStock) {
+            await emitCustomerStoreNotification({
+              category: 'out_of_stock',
+              badge: 'Out of Stock',
+              title: `Out of Stock · ${savedProduct.title}`,
+              message: `${savedProduct.subcategory} (${savedProduct.sku}) is currently out of stock.`,
+              productId: savedProduct.id,
+              productSku: savedProduct.sku,
+              productImage: savedProduct.image_url,
+              targetUrl: `/product.html?id=${encodeURIComponent(savedProduct.id)}`,
+              tag: `oos:${savedProduct.id}`,
+            }).catch(() => {});
+          } else if (!isNowOutOfStock && savedProduct.category === 'blouse' && outOfStockSizes.length > 0) {
+            await emitCustomerStoreNotification({
+              category: 'out_of_stock',
+              badge: 'Size Out of Stock',
+              title: `Size Out of Stock · ${savedProduct.title}`,
+              message: `${savedProduct.subcategory} (${savedProduct.sku}) — ${outOfStockSizes.join(', ')} ${outOfStockSizes.length === 1 ? 'size is' : 'sizes are'} currently out of stock.`,
+              productId: savedProduct.id,
+              productSku: savedProduct.sku,
+              productImage: savedProduct.image_url,
+              targetUrl: `/product.html?id=${encodeURIComponent(savedProduct.id)}`,
+              tag: `oos-size:${savedProduct.id}:${outOfStockSizes.join(',')}`,
+            }).catch(() => {});
+          }
+
+          if (cameBackInStock || addedMoreStock) {
+            const sizeHint =
+              restockedSizes.length > 0 ? ` (Sizes: ${restockedSizes.join(', ')})` : '';
+            const restockMessage = cameBackInStock
+              ? `${savedProduct.subcategory} (${savedProduct.sku})${sizeHint} is back in stock now.`
+              : `${savedProduct.subcategory} (${savedProduct.sku})${sizeHint} has been restocked and is available now.`;
+            await emitCustomerStoreNotification({
+              category: 'restock',
+              badge: cameBackInStock ? 'Back in Stock' : 'Restocked',
+              title: `${cameBackInStock ? 'Back in Stock' : 'Restock Update'} · ${savedProduct.title}`,
+              message: restockMessage,
+              productId: savedProduct.id,
+              productSku: savedProduct.sku,
+              productImage: savedProduct.image_url,
+              targetUrl: `/product.html?id=${encodeURIComponent(savedProduct.id)}`,
+              tag: `restock:${savedProduct.id}:${nextQty}`,
+            }).catch(() => {});
+          }
         }
       }
 
@@ -6070,27 +6262,36 @@ export function createApiApp(): express.Express {
         if (insErr) throw insErr;
       }
 
+      const syncedNotifs = await replaceSyncedNoticeNotificationsInDb(supabaseAdmin, list);
+
       const newlyAddedNotices = list.filter((msg: string) => !prevSet.has(msg.toLowerCase()));
       if (newlyAddedNotices.length > 0) {
         const primaryNotice = newlyAddedNotices[0];
+        const syncedItem =
+          syncedNotifs.find((n) => n.category === 'notice' && n.message.toLowerCase() === primaryNotice.toLowerCase()) ||
+          syncedNotifs.find((n) => n.category === 'notice');
         const extraSuffix =
           newlyAddedNotices.length > 1 ? ` (+${newlyAddedNotices.length - 1} more updates)` : '';
-        await emitCustomerStoreNotification({
+        void sendCustomerWebPush({
+          id: syncedItem?.id || buildSyncedNoticeId(primaryNotice),
           category: 'notice',
           badge: 'Notice Board',
-          title: 'Store Notice Board Update',
-          message: `${primaryNotice.slice(0, 260)}${extraSuffix}`,
-          productId: null,
-          productSku: null,
-          productImage: null,
-          targetUrl: '/index.html#customer-notifications-section',
+          title: 'Notice Board Announcement',
+          body: `${primaryNotice.slice(0, 260)}${extraSuffix}`,
           tag: `notice:${Date.now()}`,
+          url: '/index.html#running-notice-board',
+          notification: syncedItem || undefined,
         }).catch(() => {});
       }
 
       notifyStoreDataChanged('catalog-updated');
+      broadcastSse(storeSseClients, {
+        type: 'customer-notification',
+        storeVersion,
+        notices: list,
+      });
       await flushR2CatalogSync();
-      res.json({ ok: true, notices: list, storeVersion, adminVersion });
+      res.json({ ok: true, notices: list, customerNotifications: syncedNotifs, storeVersion, adminVersion });
     } catch (err) {
       console.error('Update notices failed:', err);
       res.status(500).json({ error: 'Could not save notices in Supabase.' });

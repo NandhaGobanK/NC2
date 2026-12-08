@@ -2077,6 +2077,10 @@
                 const boot = await resp.json();
                 if (boot && boot.supabaseConfigured) {
                   state.hasLoadedNetworkBootstrap = true;
+                  window.__ncStoreBootstrap = boot;
+                  try {
+                    window.dispatchEvent(new CustomEvent('nc:store-bootstrap', { detail: boot }));
+                  } catch (_) {}
                   state.isSupabaseActive = true;
                   state.isServerSupabase = true;
                   state.serverSupabaseDisabled = false;

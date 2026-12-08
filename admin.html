@@ -5667,28 +5667,43 @@
           if (syncChannel) {
             syncChannel.postMessage({ type: 'CATALOG_UPDATED', timestamp: Date.now() });
           }
+          if (typeof BroadcastChannel !== 'undefined') {
+            try {
+              const notifBc = new BroadcastChannel('neydhal-store-notifications-v1');
+              notifBc.postMessage({ type: 'refresh', timestamp: Date.now() });
+              notifBc.close();
+            } catch (_) {}
+          }
           if (typeof window !== 'undefined' && 'caches' in window && window.caches) {
             window.caches
-              .open('neydhal-store-pwa-v1')
-              .then(async (cache) => {
-                const keys = await cache.keys();
-                await Promise.all(
-                  keys
-                    .filter((req) => {
-                      try {
-                        const u = new URL(req.url);
-                        return (
-                          u.pathname === '/api/store/bootstrap' ||
-                          u.pathname === '/api/store/notifications' ||
-                          u.pathname.startsWith('/api/store/products')
+              .keys()
+              .then((cacheNames) =>
+                Promise.all(
+                  cacheNames
+                    .filter((name) => name.startsWith('neydhal-store-pwa-'))
+                    .map((name) =>
+                      window.caches.open(name).then(async (cache) => {
+                        const keys = await cache.keys();
+                        await Promise.all(
+                          keys
+                            .filter((req) => {
+                              try {
+                                const u = new URL(req.url);
+                                return (
+                                  u.pathname === '/api/store/bootstrap' ||
+                                  u.pathname === '/api/store/notifications' ||
+                                  u.pathname.startsWith('/api/store/products')
+                                );
+                              } catch {
+                                return false;
+                              }
+                            })
+                            .map((req) => cache.delete(req))
                         );
-                      } catch {
-                        return false;
-                      }
-                    })
-                    .map((req) => cache.delete(req))
-                );
-              })
+                      })
+                    )
+                )
+              )
               .catch(() => {});
           }
         }
@@ -6591,7 +6606,7 @@
             input.ariaLabel = `Announcement ${index + 1}`;
             input.className =
               'flex-1 min-w-0 px-3 py-1.5 text-sm bg-white border border-stonewarm rounded focus:outline-none focus:ring-2 focus:ring-[#431067]/30';
-            input.addEventListener('change', (e) => {
+            input.addEventListener('change', async (e) => {
               const nextVal = e.target.value.trim();
               if (!nextVal) {
                 e.target.value = state.notices[index];
@@ -6600,9 +6615,9 @@
               }
               state.notices[index] = nextVal;
               saveLocalNotices(state.notices);
-              syncNoticesToServer(state.notices);
-              notifyCustomerStorefront();
               renderNoticeManager();
+              await syncNoticesToServer(state.notices);
+              notifyCustomerStorefront();
               showToast('Announcement updated & live on customer notice board');
             });
 
@@ -6616,13 +6631,13 @@
                 ? 'px-2.5 py-1.5 text-xs text-stone-300 cursor-not-allowed'
                 : 'px-2.5 py-1.5 text-xs text-stone-500 hover:text-rose-700 hover:bg-rose-50 rounded transition-colors';
             delBtn.innerHTML = '<i class="fa-regular fa-trash-can" aria-hidden="true"></i>';
-            delBtn.addEventListener('click', () => {
+            delBtn.addEventListener('click', async () => {
               if (state.notices.length <= 1) return;
               state.notices.splice(index, 1);
               saveLocalNotices(state.notices);
-              syncNoticesToServer(state.notices);
-              notifyCustomerStorefront();
               renderNoticeManager();
+              await syncNoticesToServer(state.notices);
+              notifyCustomerStorefront();
               showToast('Announcement removed & storefront updated');
             });
 

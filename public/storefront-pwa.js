@@ -110,6 +110,19 @@
     }
   }
 
+  function stripPieceCountFromMessage(message, title) {
+    var trimmed = String(message || '').trim();
+    if (!trimmed) return '';
+    if (/\s*[—–-]\s*\d+\s+pieces?\s+available\s+now\.?$/i.test(trimmed)) {
+      var replacement =
+        String(title || '').toLowerCase().indexOf('back in stock') === 0
+          ? ' is back in stock now.'
+          : ' has been restocked and is available now.';
+      return trimmed.replace(/\s*[—–-]\s*\d+\s+pieces?\s+available\s+now\.?$/i, replacement);
+    }
+    return trimmed;
+  }
+
   function normalizeNotificationList(list) {
     if (!Array.isArray(list)) return [];
     var seen = {};
@@ -119,13 +132,17 @@
       if (!rec || typeof rec !== 'object') continue;
       var id = String(rec.id || '').trim();
       var title = String(rec.title || '').trim();
-      var message = String(rec.message || '').trim();
-      if (!id || !title || !message || seen[id]) continue;
-      seen[id] = true;
       var cat = String(rec.category || '').toLowerCase();
-      if (cat !== 'new_stock' && cat !== 'restock' && cat !== 'notice') {
+      if (cat !== 'new_stock' && cat !== 'restock' && cat !== 'out_of_stock' && cat !== 'notice') {
         cat = 'notice';
       }
+      var titleLower = title.toLowerCase();
+      if (cat === 'restock' && (titleLower.indexOf('out of stock') === 0 || titleLower.indexOf('size out of stock') === 0)) {
+        cat = 'out_of_stock';
+      }
+      var message = stripPieceCountFromMessage(rec.message, title);
+      if (!id || !title || !message || seen[id]) continue;
+      seen[id] = true;
       out.push({
         id: id,
         category: cat,
@@ -146,7 +163,7 @@
 
   function mergeNotifications(incoming, announceIfNew) {
     var clean = normalizeNotificationList(incoming);
-    if (clean.length === 0 && state.notifications.length > 0) return false;
+    if (clean.length === 0 && state.notifications.length > 0 && state.offline) return false;
     var existingIds = {};
     for (var i = 0; i < state.notifications.length; i += 1) {
       existingIds[state.notifications[i].id] = true;
@@ -210,6 +227,7 @@
   function getCategoryLabel(cat) {
     if (cat === 'new_stock') return 'New Stock';
     if (cat === 'restock') return 'Restock Alert';
+    if (cat === 'out_of_stock') return 'Out of Stock';
     return 'Notice Board';
   }
 
@@ -384,7 +402,7 @@
       state.pushSubscribed = true;
       state.pushConfigured = true;
       playNotificationChime(true);
-      showTransientFeedback('Web Push enabled for New Stock, Restocks & Notice Board alerts.');
+      showTransientFeedback('Web Push enabled for New Stock, Restock, Out of Stock & Notice Board alerts.');
     } catch (err) {
       showTransientFeedback((err && err.message) || 'Could not enable Web Push right now.');
     } finally {
@@ -578,6 +596,7 @@
       { id: 'all', label: 'All' },
       { id: 'new_stock', label: 'New Stock' },
       { id: 'restock', label: 'Restocks' },
+      { id: 'out_of_stock', label: 'Out of Stock' },
       { id: 'notice', label: 'Notice Board' },
     ];
     var unread = getUnreadCount();
@@ -616,7 +635,7 @@
       return (
         '<div class="py-10 text-center text-sm text-[#6E6079]">' +
         (state.filter === 'all'
-          ? 'No store updates yet. Enable Web Push to get notified as soon as new silk arrivals, restocks, or notice board updates go live.'
+          ? 'No store updates yet. Enable Web Push to get notified as soon as new silk arrivals, restocks, out of stock updates, or notice board updates go live.'
           : 'No ' + escapeHtml(getCategoryLabel(state.filter).toLowerCase()) + ' updates yet.') +
         '</div>'
       );
@@ -632,7 +651,9 @@
           ? 'text-[#431067]'
           : item.category === 'restock'
             ? 'text-emerald-700'
-            : 'text-[#9A6B11]';
+            : item.category === 'out_of_stock'
+              ? 'text-rose-700'
+              : 'text-[#9A6B11]';
 
       html +=
         '<a href="' +
@@ -732,7 +753,7 @@
       '<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">' +
       '<div>' +
       '<p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9A6B11]">Live Store Feed</p>' +
-      '<h3 class="mt-0.5 text-lg sm:text-xl font-bold text-[#1B1323]">New Stock, Restock &amp; Notice Board Alerts</h3>' +
+      '<h3 class="mt-0.5 text-lg sm:text-xl font-bold text-[#1B1323]">New Stock, Restock, Out of Stock &amp; Notice Board Alerts</h3>' +
       '</div>' +
       buildControlsHtml('nc-section') +
       '</div>' +
@@ -928,6 +949,16 @@
       } catch {
         // ignore unsupported BroadcastChannel
       }
+      try {
+        var catalogBc = new BroadcastChannel('ananta_couture_sync_v1');
+        catalogBc.onmessage = function (ev) {
+          if (ev && ev.data && ev.data.type === 'CATALOG_UPDATED') {
+            fetchLatestNotifications(true, false);
+          }
+        };
+      } catch {
+        // ignore unsupported BroadcastChannel
+      }
     }
 
     var noticeBtn = document.getElementById('notice-trigger-btn');
@@ -973,6 +1004,12 @@
     window.addEventListener('offline', function () {
       state.offline = true;
       renderOfflineBanner();
+    });
+
+    window.addEventListener('storage', function (e) {
+      if (e && e.key === 'ananta_couture_notices_v1') {
+        fetchLatestNotifications(true, false);
+      }
     });
 
     document.addEventListener('visibilitychange', function () {
