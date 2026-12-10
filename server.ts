@@ -8164,7 +8164,6 @@ export function createApiApp(): express.Express {
       { loc: `${origin}/collection.html`, changefreq: 'daily', priority: '0.9' },
       { loc: `${origin}/products.html`, changefreq: 'daily', priority: '0.8' },
       { loc: `${origin}/payment-guide.html`, changefreq: 'monthly', priority: '0.6' },
-      { loc: `${origin}/place-order.html`, changefreq: 'weekly', priority: '0.5' },
     ];
 
     if (supabaseAdmin) {

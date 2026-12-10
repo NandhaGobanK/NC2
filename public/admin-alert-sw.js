@@ -1,11 +1,12 @@
 /* Service worker dedicated to OS-level Web Push & Admin PWA app-shell offline support. */
 const DEFAULT_ICON = '/pwa-192x192.png';
 const DEFAULT_BADGE = '/push-badge-96x96.png';
-const ADMIN_CACHE_NAME = 'neydhal-admin-pwa-v2';
+const ADMIN_CACHE_NAME = 'neydhal-admin-pwa-v3';
 const ADMIN_PRECACHE_URLS = [
   '/admin.html',
   '/admin-manifest.webmanifest',
   '/admin-auth-gate.js',
+  '/favicon.ico',
   '/pwa-192x192.png',
   '/pwa-512x512.png',
   '/pwa-maskable-512x512.png',
