@@ -7751,7 +7751,13 @@ async function startServer(): Promise<void> {
       try {
         const rawHtml = fs.readFileSync(filePath, 'utf8');
         const finalHtml = rewriteHtmlSocialUrls(rawHtml, resolveOriginFromRequest(req));
-        res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(finalHtml);
+        res
+          .status(200)
+          .set({
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'public, max-age=0, must-revalidate',
+          })
+          .end(finalHtml);
       } catch {
         next();
       }
