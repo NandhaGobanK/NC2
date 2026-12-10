@@ -8889,15 +8889,27 @@
         }
 
         function getStoreWebsiteUrl() {
+          const canonicalStoreUrl = 'https://www.neydhalclothing.in';
           try {
             const origin = window.location && window.location.origin;
+            const host = (window.location && window.location.hostname ? window.location.hostname : '').toLowerCase();
+            if (
+              !host ||
+              host === 'localhost' ||
+              host === '127.0.0.1' ||
+              host.endsWith('.run.app') ||
+              host === 'neydhalclothing.in' ||
+              host === 'www.neydhalclothing.in'
+            ) {
+              return canonicalStoreUrl;
+            }
             if (origin && /^https?:\/\//i.test(origin)) {
               return origin.replace(/\/+$/, '');
             }
           } catch {
             // ignore
           }
-          return '';
+          return canonicalStoreUrl;
         }
 
         function buildOrderWhatsAppChatHref(order) {
@@ -9024,10 +9036,12 @@
 
         function buildOrderPaymentText(order) {
           const { storeName, payeeName, upiId, upiDetails } = getStorePaymentConfig(order);
+          const storeUrl = getStoreWebsiteUrl();
           const orderNum = (order && order.orderNumber) || 'NC-ORD';
           const upiUri = buildOrderUpiUri(order);
           const lines = [
             `Store Name: ${storeName}`,
+            ...(storeUrl ? [`Website: ${storeUrl}`] : []),
             '',
             `Order Number: ${orderNum}`,
             '',
@@ -9043,6 +9057,10 @@
           }
           lines.push('');
           lines.push(`UPI Pay Link: ${upiUri}`);
+          if (storeUrl) {
+            lines.push('');
+            lines.push(`Payment Screenshot & ID Guide: ${storeUrl}/payment-guide.html?order=${encodeURIComponent(orderNum)}`);
+          }
           return lines.join('\n');
         }
 

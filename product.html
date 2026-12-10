@@ -2862,7 +2862,15 @@
 
           // Return & Damage Claim Policy
           const storeWaDigits = sanitizePhone(state.whatsappNumber || (state.socialLinks && state.socialLinks.whatsapp));
-          const claimWaMessage = `Hello Neydhal Clothing, I would like to submit a continuous unboxing video for a damage claim.\n\nProduct: ${product.title} (${product.sku})\nOrder ID: `;
+          const storeOrigin =
+            window.location &&
+            window.location.hostname &&
+            !['localhost', '127.0.0.1'].includes(window.location.hostname.toLowerCase()) &&
+            !window.location.hostname.toLowerCase().endsWith('.run.app') &&
+            window.location.hostname.toLowerCase() !== 'neydhalclothing.in'
+              ? window.location.origin.replace(/\/+$/, '')
+              : 'https://www.neydhalclothing.in';
+          const claimWaMessage = `Hello Neydhal Clothing (${storeOrigin}), I would like to submit a continuous unboxing video for a damage claim.\n\nProduct: ${product.title} (${product.sku})\nOrder ID: `;
           const claimWaHref = `https://wa.me/${storeWaDigits}?text=${encodeURIComponent(claimWaMessage)}`;
 
           const returnPolicyCard = document.createElement('div');

@@ -38,7 +38,8 @@ export default defineConfig(() => {
               (process.env.VERCEL_PROJECT_PRODUCTION_URL
                 ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
                 : '') ||
-              (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '');
+              (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '') ||
+              'https://www.neydhalclothing.in';
             const siteOrigin = String(rawOrigin || '')
               .trim()
               .replace(/\/+$/, '');
