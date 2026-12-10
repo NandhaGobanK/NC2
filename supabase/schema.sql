@@ -43,6 +43,21 @@ create index if not exists idx_products_category_sub on public.products (categor
 create index if not exists idx_products_sku on public.products (sku);
 alter table public.products add column if not exists images jsonb not null default '[]'::jsonb;
 
+-- 2B. PRODUCT_IMAGES (Normalized Multiple Image URLs per Product — Cloudflare R2 URLs)
+create table if not exists public.product_images (
+  id text primary key,
+  product_id text not null references public.products(id) on delete cascade,
+  image_url text not null,
+  sort_order integer not null default 0,
+  is_primary boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint product_images_product_url_key unique (product_id, image_url)
+);
+
+create index if not exists idx_product_images_product_sort
+  on public.product_images (product_id, sort_order, created_at);
+
 -- 3. ORDERS
 create table if not exists public.orders (
   id text primary key,
@@ -223,6 +238,11 @@ create trigger trg_products_updated_at
   before update on public.products
   for each row execute function public.set_updated_at();
 
+drop trigger if exists trg_product_images_updated_at on public.product_images;
+create trigger trg_product_images_updated_at
+  before update on public.product_images
+  for each row execute function public.set_updated_at();
+
 drop trigger if exists trg_orders_updated_at on public.orders;
 create trigger trg_orders_updated_at
   before update on public.orders
@@ -260,6 +280,7 @@ create trigger trg_customer_push_subscriptions_updated_at
 -- ============================================================================
 alter table public.categories enable row level security;
 alter table public.products enable row level security;
+alter table public.product_images enable row level security;
 alter table public.orders enable row level security;
 alter table public.notices enable row level security;
 alter table public.couriers enable row level security;
@@ -280,6 +301,12 @@ create policy "Public read categories"
 drop policy if exists "Public read products" on public.products;
 create policy "Public read products"
   on public.products for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "Public read product images" on public.product_images;
+create policy "Public read product images"
+  on public.product_images for select
   to anon, authenticated
   using (true);
 
@@ -305,6 +332,7 @@ grant all on all sequences in schema public to service_role;
 grant all on table
   public.categories,
   public.products,
+  public.product_images,
   public.orders,
   public.notices,
   public.couriers,
@@ -315,9 +343,37 @@ grant all on table
   public.customer_notifications,
   public.customer_push_subscriptions
   to service_role;
-grant select on public.categories, public.products, public.notices, public.customer_notifications to anon, authenticated;
+grant select on public.categories, public.products, public.product_images, public.notices, public.customer_notifications to anon, authenticated;
 alter default privileges for role postgres in schema public grant all on tables to service_role;
 alter default privileges for role postgres in schema public grant all on sequences to service_role;
+
+-- Backfill products.images and product_images from existing product rows (safe & idempotent)
+update public.products
+set images = jsonb_build_array(image_url)
+where coalesce(jsonb_array_length(images), 0) = 0
+  and trim(coalesce(image_url, '')) <> '';
+
+insert into public.product_images (id, product_id, image_url, sort_order, is_primary)
+select
+  p.id || '-img-' || img.ord::text,
+  p.id,
+  trim(img.url),
+  (img.ord - 1)::integer,
+  (img.ord = 1)
+from public.products p
+cross join lateral jsonb_array_elements_text(
+  case
+    when coalesce(jsonb_array_length(p.images), 0) > 0 then p.images
+    when trim(coalesce(p.image_url, '')) <> '' then jsonb_build_array(p.image_url)
+    else '[]'::jsonb
+  end
+) with ordinality as img(url, ord)
+where trim(coalesce(img.url, '')) <> ''
+on conflict (product_id, image_url) do update
+set
+  sort_order = excluded.sort_order,
+  is_primary = excluded.is_primary,
+  updated_at = now();
 
 -- ============================================================================
 -- INITIAL SEED DATA (Idempotent: ON CONFLICT DO NOTHING)

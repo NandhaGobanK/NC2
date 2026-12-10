@@ -854,34 +854,45 @@
 
               <div class="sm:col-span-2">
                 <div class="flex items-center justify-between gap-2 mb-1.5">
-                  <label for="cat-new-image" class="block text-xs font-medium text-stone-700">
-                    Product Images (Upload multiple or paste URL — 1st is main cover)
-                  </label>
+                  <span class="block text-xs font-medium text-stone-700">
+                    Product Images (Upload to Cloudflare R2 — 1st is main cover)
+                  </span>
                   <span id="cat-new-image-count" class="text-[11px] font-semibold text-[#431067] tabular-nums">0 / 12</span>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <label
-                    for="cat-new-image-file"
-                    class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg cursor-pointer transition-colors whitespace-nowrap shrink-0"
-                  >
-                    <i class="fa-solid fa-images text-[11px]" aria-hidden="true"></i>
-                    <span>Upload Images</span>
-                  </label>
-                  <input id="cat-new-image-file" type="file" accept="image/*" multiple class="hidden" />
-                  <input
-                    id="cat-new-image"
-                    type="text"
-                    placeholder="Paste image URL (/src/assets/... or https://...)"
-                    class="flex-1 min-w-[180px] px-3 py-2 text-sm bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
-                  />
-                  <button
-                    id="cat-new-image-add-btn"
-                    type="button"
-                    class="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap shrink-0"
-                  >
-                    <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
-                    <span>Add URL</span>
-                  </button>
+                <div
+                  id="cat-new-image-dropzone"
+                  class="rounded-xl border border-dashed border-[#431067]/30 bg-white/85 p-3 transition-colors"
+                >
+                  <div class="flex flex-wrap items-center gap-2">
+                    <label
+                      for="cat-new-image-file"
+                      class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg cursor-pointer transition-colors whitespace-nowrap shrink-0 shadow-xs"
+                    >
+                      <i class="fa-solid fa-cloud-arrow-up text-[11px] text-gold-soft" aria-hidden="true"></i>
+                      <span>Upload Multiple Images</span>
+                    </label>
+                    <input id="cat-new-image-file" type="file" accept="image/*" multiple class="hidden" />
+                    <label
+                      for="cat-new-image-single-file"
+                      class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-stonewarm rounded-lg cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <i class="fa-solid fa-camera text-[11px]" aria-hidden="true"></i>
+                      <span>Upload Single / Camera</span>
+                    </label>
+                    <input id="cat-new-image-single-file" type="file" accept="image/*" class="hidden" />
+                    <button
+                      id="cat-new-remove-image-btn"
+                      type="button"
+                      title="Remove all images from this product"
+                      class="hidden inline-flex items-center gap-1 px-2.5 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors whitespace-nowrap shrink-0 ml-auto"
+                    >
+                      <i class="fa-regular fa-trash-can text-[10px]" aria-hidden="true"></i>
+                      <span>Clear All</span>
+                    </button>
+                  </div>
+                  <p class="mt-2 text-[11px] text-stone-500">
+                    Select multiple photos or drag &amp; drop here. Images upload to Cloudflare R2 and save their URLs to Supabase.
+                  </p>
                 </div>
                 <div id="cat-new-image-list" class="mt-2.5"></div>
               </div>
@@ -1428,34 +1439,45 @@
 
             <div class="sm:col-span-2">
               <div class="flex items-center justify-between gap-2 mb-1.5">
-                <label for="new-image" class="block text-xs font-medium text-stone-700">
-                  Product Images (Upload multiple or add URLs — 1st image is main cover)
-                </label>
+                <span class="block text-xs font-medium text-stone-700">
+                  Product Images (Upload to Cloudflare R2 — 1st image is main cover)
+                </span>
                 <span id="new-image-count" class="text-[11px] font-semibold text-[#431067] tabular-nums">0 / 12</span>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <label
-                  for="new-image-file"
-                  class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#431067] bg-ivory hover:bg-sand border border-stonewarm rounded-lg cursor-pointer transition-colors whitespace-nowrap shrink-0"
-                >
-                  <i class="fa-solid fa-images text-[11px]" aria-hidden="true"></i>
-                  <span>Upload Images</span>
-                </label>
-                <input id="new-image-file" type="file" accept="image/*" multiple class="hidden" />
-                <input
-                  id="new-image"
-                  type="text"
-                  placeholder="Paste image URL (/src/assets/images/... or https://...)"
-                  class="flex-1 min-w-[180px] px-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                />
-                <button
-                  id="new-image-add-btn"
-                  type="button"
-                  class="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-[#431067] bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap shrink-0"
-                >
-                  <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
-                  <span>Add URL</span>
-                </button>
+              <div
+                id="new-image-dropzone"
+                class="rounded-xl border border-dashed border-[#431067]/30 bg-ivory/75 p-3 transition-colors"
+              >
+                <div class="flex flex-wrap items-center gap-2">
+                  <label
+                    for="new-image-file"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg cursor-pointer transition-colors whitespace-nowrap shrink-0 shadow-xs"
+                  >
+                    <i class="fa-solid fa-cloud-arrow-up text-[11px] text-gold-soft" aria-hidden="true"></i>
+                    <span>Upload Multiple Images</span>
+                  </label>
+                  <input id="new-image-file" type="file" accept="image/*" multiple class="hidden" />
+                  <label
+                    for="new-image-single-file"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-stonewarm rounded-lg cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <i class="fa-solid fa-camera text-[11px]" aria-hidden="true"></i>
+                    <span>Upload Single / Camera</span>
+                  </label>
+                  <input id="new-image-single-file" type="file" accept="image/*" class="hidden" />
+                  <button
+                    id="new-remove-image-btn"
+                    type="button"
+                    title="Remove all images from this product"
+                    class="hidden inline-flex items-center gap-1 px-2.5 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors whitespace-nowrap shrink-0 ml-auto"
+                  >
+                    <i class="fa-regular fa-trash-can text-[10px]" aria-hidden="true"></i>
+                    <span>Clear All</span>
+                  </button>
+                </div>
+                <p class="mt-2 text-[11px] text-stone-500">
+                  Select multiple photos or drag &amp; drop here. Images upload to Cloudflare R2 and save their URLs to Supabase.
+                </p>
               </div>
               <div id="new-image-list" class="mt-2.5"></div>
             </div>
@@ -4297,43 +4319,45 @@
 
             <div class="sm:col-span-2">
               <div class="flex items-center justify-between gap-2 mb-1.5">
-                <label for="edit-product-image" class="block text-xs font-semibold text-stone-700">
-                  Product Images (Upload multiple or paste URL — 1st image is main cover)
-                </label>
+                <span class="block text-xs font-semibold text-stone-700">
+                  Product Images (Upload to Cloudflare R2 — 1st image is main cover)
+                </span>
                 <span id="edit-product-image-count" class="text-[11px] font-semibold text-[#431067] tabular-nums">0 / 12</span>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <label
-                  for="edit-product-image-file"
-                  class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-stonewarm rounded-lg cursor-pointer transition-colors whitespace-nowrap shrink-0"
-                >
-                  <i class="fa-solid fa-images text-[11px]" aria-hidden="true"></i>
-                  <span>Add Images</span>
-                </label>
-                <input id="edit-product-image-file" type="file" accept="image/*" multiple class="hidden" />
-                <input
-                  id="edit-product-image"
-                  type="text"
-                  placeholder="Paste image URL (/src/assets/... or https://...)"
-                  class="flex-1 min-w-[160px] px-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
-                />
-                <button
-                  id="edit-product-image-add-btn"
-                  type="button"
-                  class="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-stonewarm rounded-lg transition-colors whitespace-nowrap shrink-0"
-                >
-                  <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
-                  <span>Add URL</span>
-                </button>
-                <button
-                  id="edit-product-remove-image-btn"
-                  type="button"
-                  title="Remove all images from this product"
-                  class="hidden inline-flex items-center gap-1 px-2.5 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
-                >
-                  <i class="fa-regular fa-trash-can text-[10px]" aria-hidden="true"></i>
-                  <span>Clear All</span>
-                </button>
+              <div
+                id="edit-product-image-dropzone"
+                class="rounded-xl border border-dashed border-[#431067]/30 bg-ivory/75 p-3 transition-colors"
+              >
+                <div class="flex flex-wrap items-center gap-2">
+                  <label
+                    for="edit-product-image-file"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg cursor-pointer transition-colors whitespace-nowrap shrink-0 shadow-xs"
+                  >
+                    <i class="fa-solid fa-cloud-arrow-up text-[11px] text-gold-soft" aria-hidden="true"></i>
+                    <span>Upload Multiple Images</span>
+                  </label>
+                  <input id="edit-product-image-file" type="file" accept="image/*" multiple class="hidden" />
+                  <label
+                    for="edit-product-image-single-file"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-stonewarm rounded-lg cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <i class="fa-solid fa-camera text-[11px]" aria-hidden="true"></i>
+                    <span>Upload Single / Camera</span>
+                  </label>
+                  <input id="edit-product-image-single-file" type="file" accept="image/*" class="hidden" />
+                  <button
+                    id="edit-product-remove-image-btn"
+                    type="button"
+                    title="Remove all images from this product"
+                    class="hidden inline-flex items-center gap-1 px-2.5 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors whitespace-nowrap shrink-0 ml-auto"
+                  >
+                    <i class="fa-regular fa-trash-can text-[10px]" aria-hidden="true"></i>
+                    <span>Clear All</span>
+                  </button>
+                </div>
+                <p class="mt-2 text-[11px] text-stone-500">
+                  Select multiple photos or drag &amp; drop here. Images upload to Cloudflare R2 and save their URLs to Supabase.
+                </p>
               </div>
               <div id="edit-product-image-list" class="mt-2.5"></div>
             </div>
@@ -5309,9 +5333,10 @@
           catNewFabric: document.getElementById('cat-new-fabric'),
           catNewDescription: document.getElementById('cat-new-description'),
           catNewPrice: document.getElementById('cat-new-price'),
-          catNewImage: document.getElementById('cat-new-image'),
-          catNewImageAddBtn: document.getElementById('cat-new-image-add-btn'),
+          catNewImageDropzone: document.getElementById('cat-new-image-dropzone'),
           catNewImageFile: document.getElementById('cat-new-image-file'),
+          catNewImageSingleFile: document.getElementById('cat-new-image-single-file'),
+          catNewRemoveImageBtn: document.getElementById('cat-new-remove-image-btn'),
           catNewImageList: document.getElementById('cat-new-image-list'),
           catNewImageCount: document.getElementById('cat-new-image-count'),
           catNewDiscountPrice: document.getElementById('cat-new-discount-price'),
@@ -5363,9 +5388,10 @@
           adminSearchInput: document.getElementById('admin-search-input'),
           floatingTopBtn: document.getElementById('floating-back-to-top-btn'),
           addProductForm: document.getElementById('add-product-form'),
-          newImage: document.getElementById('new-image'),
-          newImageAddBtn: document.getElementById('new-image-add-btn'),
+          newImageDropzone: document.getElementById('new-image-dropzone'),
           newImageFile: document.getElementById('new-image-file'),
+          newImageSingleFile: document.getElementById('new-image-single-file'),
+          newRemoveImageBtn: document.getElementById('new-remove-image-btn'),
           newImageList: document.getElementById('new-image-list'),
           newImageCount: document.getElementById('new-image-count'),
           newDescription: document.getElementById('new-description'),
@@ -5397,9 +5423,9 @@
           editProductSubcategory: document.getElementById('edit-product-subcategory'),
           editProductFabric: document.getElementById('edit-product-fabric'),
           editProductDescription: document.getElementById('edit-product-description'),
-          editProductImage: document.getElementById('edit-product-image'),
-          editProductImageAddBtn: document.getElementById('edit-product-image-add-btn'),
+          editProductImageDropzone: document.getElementById('edit-product-image-dropzone'),
           editProductImageFile: document.getElementById('edit-product-image-file'),
+          editProductImageSingleFile: document.getElementById('edit-product-image-single-file'),
           editProductRemoveImageBtn: document.getElementById('edit-product-remove-image-btn'),
           editProductImageList: document.getElementById('edit-product-image-list'),
           editProductImageCount: document.getElementById('edit-product-image-count'),
@@ -6369,9 +6395,12 @@
               : proxyBlob;
           const dataUrl = await blobToDataUrl(fallbackBlob);
           const url = await uploadImageDataUrlToR2(dataUrl, scope, cleanEntity);
+          if (!url || !url.startsWith('http')) {
+            throw new Error('Could not upload image to Cloudflare R2. Please verify your Cloudflare R2 credentials.');
+          }
           return {
             url,
-            uploadedToR2: url.startsWith('http'),
+            uploadedToR2: true,
             wasCompressed: wasCompressed || fallbackBlob !== prepared.blob,
             originalBytes: prepared.originalBytes,
             finalBytes: fallbackBlob.size,
@@ -6414,6 +6443,8 @@
 
         function createProductGalleryManager({
           fileInput,
+          singleFileInput,
+          dropzoneEl,
           urlInput,
           addUrlBtn,
           listEl,
@@ -6426,7 +6457,34 @@
           onChange,
         }) {
           let images = [];
+          let uploadStatusMessage = '';
           const draftUploadedUrls = new Set();
+
+          const replaceInput = document.createElement('input');
+          replaceInput.type = 'file';
+          replaceInput.accept = 'image/*';
+          replaceInput.className = 'hidden';
+          let pendingReplaceIdx = -1;
+          document.body.appendChild(replaceInput);
+
+          const isHttpImageUrl = (u) => /^https?:\/\//i.test(String(u || '').trim());
+          const formatCloudflareLabel = (u) => {
+            const clean = String(u || '').trim();
+            if (/^https?:\/\//i.test(clean)) {
+              try {
+                const parsed = new URL(clean);
+                const filename = parsed.pathname.split('/').filter(Boolean).pop() || parsed.hostname;
+                return {
+                  text: `R2 · ${filename}`,
+                  isHosted: true,
+                };
+              } catch (_) {}
+            }
+            if (clean.startsWith('data:image/')) {
+              return { text: 'Inline preview', isHosted: false };
+            }
+            return { text: clean.split('/').pop() || 'Saved image', isHosted: false };
+          };
 
           const updateView = () => {
             if (countEl) {
@@ -6436,15 +6494,31 @@
               clearAllBtn.classList.toggle('hidden', images.length === 0);
             }
             if (!listEl) return;
+            listEl.innerHTML = '';
+
+            if (uploadStatusMessage) {
+              const statusBanner = document.createElement('div');
+              statusBanner.className =
+                'mb-2 rounded-lg border border-[#431067]/25 bg-[#431067]/5 px-3 py-2 text-[11px] font-medium text-[#431067] flex items-center gap-2';
+              statusBanner.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-xs" aria-hidden="true"></i>';
+              const msgSpan = document.createElement('span');
+              msgSpan.textContent = uploadStatusMessage;
+              statusBanner.appendChild(msgSpan);
+              listEl.appendChild(statusBanner);
+            }
+
             if (images.length === 0) {
-              listEl.innerHTML =
-                '<div class="rounded-lg border border-dashed border-stonewarm bg-white/70 px-3 py-2.5 text-[11px] text-stone-500 flex items-center gap-2"><i class="fa-regular fa-images text-[#431067]/70" aria-hidden="true"></i><span>No images added yet. Upload multiple files or add image URLs above.</span></div>';
+              const emptyBox = document.createElement('div');
+              emptyBox.className =
+                'rounded-lg border border-dashed border-stonewarm bg-white/70 px-3 py-2.5 text-[11px] text-stone-500 flex items-center gap-2';
+              emptyBox.innerHTML =
+                '<i class="fa-regular fa-images text-[#431067]/70" aria-hidden="true"></i><span>No images uploaded yet. Choose multiple photos above or drag &amp; drop images.</span>';
+              listEl.appendChild(emptyBox);
               return;
             }
 
-            listEl.innerHTML = '';
             const grid = document.createElement('div');
-            grid.className = 'grid grid-cols-3 sm:grid-cols-4 gap-2';
+            grid.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2';
 
             images.forEach((src, idx) => {
               const card = document.createElement('div');
@@ -6452,7 +6526,7 @@
                 'group relative rounded-lg border border-stonewarm bg-white overflow-hidden shadow-xs flex flex-col';
 
               const mediaBox = document.createElement('div');
-              mediaBox.className = 'relative h-20 w-full bg-sand/60 overflow-hidden';
+              mediaBox.className = 'relative h-24 w-full bg-sand/60 overflow-hidden';
 
               const img = document.createElement('img');
               img.src = src;
@@ -6488,6 +6562,27 @@
 
               card.appendChild(mediaBox);
 
+              const urlMeta = formatCloudflareLabel(src);
+              const metaRow = document.createElement('div');
+              metaRow.className = 'px-1.5 pt-1 bg-white flex items-center justify-between gap-1 text-[9px]';
+              if (urlMeta.isHosted && isHttpImageUrl(src)) {
+                const r2Link = document.createElement('a');
+                r2Link.href = src;
+                r2Link.target = '_blank';
+                r2Link.rel = 'noopener noreferrer';
+                r2Link.title = src;
+                r2Link.className = 'font-mono text-emerald-700 hover:underline truncate';
+                r2Link.textContent = urlMeta.text;
+                metaRow.appendChild(r2Link);
+              } else {
+                const statusTxt = document.createElement('span');
+                statusTxt.title = src;
+                statusTxt.className = 'font-mono text-stone-500 truncate';
+                statusTxt.textContent = urlMeta.text;
+                metaRow.appendChild(statusTxt);
+              }
+              card.appendChild(metaRow);
+
               const footer = document.createElement('div');
               footer.className =
                 'px-1.5 py-1 bg-white border-t border-stonewarm/70 flex items-center justify-between gap-1 text-[10px]';
@@ -6495,8 +6590,7 @@
               if (idx > 0) {
                 const coverBtn = document.createElement('button');
                 coverBtn.type = 'button';
-                coverBtn.className =
-                  'font-semibold text-[#431067] hover:underline truncate';
+                coverBtn.className = 'font-semibold text-[#431067] hover:underline truncate';
                 coverBtn.textContent = 'Set Cover';
                 coverBtn.addEventListener('click', () => {
                   const chosen = images[idx];
@@ -6508,20 +6602,48 @@
               } else {
                 const mainLabel = document.createElement('span');
                 mainLabel.className = 'font-medium text-emerald-700';
-                mainLabel.textContent = 'Main photo';
+                mainLabel.textContent = 'Main cover';
                 footer.appendChild(mainLabel);
               }
 
+              const actionWrap = document.createElement('div');
+              actionWrap.className = 'flex items-center gap-1.5 shrink-0';
+
+              const replaceBtn = document.createElement('button');
+              replaceBtn.type = 'button';
+              replaceBtn.className = 'font-medium text-[#431067] hover:underline';
+              replaceBtn.textContent = 'Replace';
+              replaceBtn.addEventListener('click', () => {
+                pendingReplaceIdx = idx;
+                replaceInput.value = '';
+                replaceInput.click();
+              });
+              actionWrap.appendChild(replaceBtn);
+
               const delTextBtn = document.createElement('button');
               delTextBtn.type = 'button';
-              delTextBtn.className = 'font-medium text-rose-600 hover:underline shrink-0';
+              delTextBtn.className = 'font-medium text-rose-600 hover:underline';
               delTextBtn.textContent = 'Remove';
               delTextBtn.addEventListener('click', () => removeAt(idx));
-              footer.appendChild(delTextBtn);
+              actionWrap.appendChild(delTextBtn);
 
+              footer.appendChild(actionWrap);
               card.appendChild(footer);
               grid.appendChild(card);
             });
+
+            if (images.length < MAX_PRODUCT_IMAGES) {
+              const addTile = document.createElement('button');
+              addTile.type = 'button';
+              addTile.className =
+                'min-h-[120px] rounded-lg border border-dashed border-[#431067]/35 bg-sand/30 hover:bg-sand/60 text-[#431067] flex flex-col items-center justify-center gap-1.5 p-2 text-center transition-colors cursor-pointer';
+              addTile.innerHTML =
+                '<span class="w-8 h-8 rounded-full bg-white border border-stonewarm shadow-xs flex items-center justify-center"><i class="fa-solid fa-plus text-xs" aria-hidden="true"></i></span><span class="text-[11px] font-semibold">Add More Images</span>';
+              addTile.addEventListener('click', () => {
+                if (fileInput) fileInput.click();
+              });
+              grid.appendChild(addTile);
+            }
 
             listEl.appendChild(grid);
           };
@@ -6619,79 +6741,146 @@
               prev.forEach(cleanupDraftR2IfUnsaved);
               if (urlInput) urlInput.value = '';
               if (fileInput) fileInput.value = '';
+              if (singleFileInput) singleFileInput.value = '';
               if (typeof onChange === 'function') onChange([]);
               updateView();
               showToast('Cleared gallery images — save changes to apply');
             });
           }
 
+          const processSelectedUploadFiles = (selectedFiles, targetInputEl, replaceIndex = -1) => {
+            const validFiles = (Array.isArray(selectedFiles) ? selectedFiles : []).filter(
+              (f) => f && (!f.type || f.type.startsWith('image/'))
+            );
+            if (validFiles.length === 0) return;
+
+            const isReplace = replaceIndex >= 0 && replaceIndex < images.length;
+            const remainingSlots = isReplace ? 1 : MAX_PRODUCT_IMAGES - images.length;
+            if (remainingSlots <= 0) {
+              showToast(`Maximum ${MAX_PRODUCT_IMAGES} images allowed per product`);
+              if (targetInputEl) targetInputEl.value = '';
+              return;
+            }
+            const filesToProcess = validFiles.slice(0, remainingSlots);
+            if (typeof onChange === 'function') onChange(images.slice(), { uploadStarted: true });
+
+            if (state.isServerSupabase && !state.r2Configured) {
+              showToast('Cloudflare R2 is not configured on the server yet — configure R2 credentials to save Cloudflare URLs.');
+            }
+
+            const submitBtn = formEl?.querySelector(submitBtnSelector || 'button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = true;
+
+            const uploadPromise = (async () => {
+              let uploadedCount = 0;
+              let r2HostedCount = 0;
+              let failedCount = 0;
+              let lastErrMsg = '';
+              const prodEntity =
+                (typeof getEntityId === 'function' ? getEntityId() : '') || `prod-${Date.now()}`;
+              try {
+                for (let i = 0; i < filesToProcess.length; i += 1) {
+                  const file = filesToProcess[i];
+                  uploadStatusMessage =
+                    filesToProcess.length === 1
+                      ? fileToLabel(file)
+                      : `Uploading image ${i + 1} of ${filesToProcess.length} to Cloudflare R2…`;
+                  updateView();
+                  try {
+                    const prepared = await prepareImageForUpload(file);
+                    const uploaded = await uploadPreparedImageToR2(
+                      prepared,
+                      'product',
+                      `${prodEntity}-${Date.now()}-${i + 1}`
+                    );
+                    if (isReplace) {
+                      const prevUrl = images[replaceIndex];
+                      images[replaceIndex] = uploaded.url;
+                      if (uploaded.uploadedToR2) draftUploadedUrls.add(uploaded.url);
+                      cleanupDraftR2IfUnsaved(prevUrl);
+                      if (typeof onChange === 'function') onChange(images.slice());
+                      uploadedCount += 1;
+                      if (uploaded.uploadedToR2) r2HostedCount += 1;
+                    } else {
+                      const res = appendUrls([uploaded.url], { markDraftUploaded: uploaded.uploadedToR2 });
+                      if (res.added > 0) {
+                        uploadedCount += 1;
+                        if (uploaded.uploadedToR2) r2HostedCount += 1;
+                      }
+                    }
+                  } catch (err) {
+                    failedCount += 1;
+                    if (err && err.message) lastErrMsg = err.message;
+                  }
+                }
+                if (uploadedCount > 0) {
+                  const hostNote = r2HostedCount > 0 ? ' to Cloudflare R2' : '';
+                  showToast(
+                    failedCount > 0
+                      ? `Uploaded ${uploadedCount} image(s)${hostNote} (${failedCount} failed)`
+                      : `Uploaded ${uploadedCount} image${uploadedCount === 1 ? '' : 's'}${hostNote} — save product to store URLs in Supabase`
+                  );
+                } else if (failedCount > 0) {
+                  showToast(lastErrMsg || 'Could not upload selected image(s) to Cloudflare R2');
+                }
+              } finally {
+                uploadStatusMessage = '';
+                updateView();
+                if (targetInputEl) targetInputEl.value = '';
+                if (state.activeUploads[uploadKey] === uploadPromise) {
+                  state.activeUploads[uploadKey] = null;
+                }
+                if (submitBtn) submitBtn.disabled = false;
+              }
+            })();
+            state.activeUploads[uploadKey] = uploadPromise;
+          };
+
           if (fileInput) {
             fileInput.addEventListener('change', (e) => {
               const selectedFiles = Array.from((e.target && e.target.files) || []);
-              if (selectedFiles.length === 0) return;
-              const remainingSlots = MAX_PRODUCT_IMAGES - images.length;
-              if (remainingSlots <= 0) {
-                showToast(`Maximum ${MAX_PRODUCT_IMAGES} images allowed per product`);
-                fileInput.value = '';
-                return;
+              processSelectedUploadFiles(selectedFiles, fileInput, -1);
+            });
+          }
+
+          if (singleFileInput) {
+            singleFileInput.addEventListener('change', (e) => {
+              const selectedFiles = Array.from((e.target && e.target.files) || []);
+              processSelectedUploadFiles(selectedFiles, singleFileInput, -1);
+            });
+          }
+
+          replaceInput.addEventListener('change', (e) => {
+            const selectedFiles = Array.from((e.target && e.target.files) || []);
+            const idxToReplace = pendingReplaceIdx;
+            pendingReplaceIdx = -1;
+            if (selectedFiles.length > 0 && idxToReplace >= 0) {
+              processSelectedUploadFiles([selectedFiles[0]], replaceInput, idxToReplace);
+            }
+          });
+
+          if (dropzoneEl) {
+            dropzoneEl.addEventListener('dragover', (e) => {
+              e.preventDefault();
+              dropzoneEl.classList.add('border-[#431067]', 'bg-[#431067]/5');
+            });
+            dropzoneEl.addEventListener('dragleave', (e) => {
+              if (!dropzoneEl.contains(e.relatedTarget)) {
+                dropzoneEl.classList.remove('border-[#431067]', 'bg-[#431067]/5');
               }
-              const filesToProcess = selectedFiles.slice(0, remainingSlots);
-              if (typeof onChange === 'function') onChange(images.slice(), { uploadStarted: true });
-
-              const submitBtn = formEl?.querySelector(submitBtnSelector || 'button[type="submit"]');
-              if (submitBtn) submitBtn.disabled = true;
-
-              const uploadPromise = (async () => {
-                let uploadedCount = 0;
-                let failedCount = 0;
-                const prodEntity =
-                  (typeof getEntityId === 'function' ? getEntityId() : '') || `prod-${Date.now()}`;
-                try {
-                  showToast(
-                    filesToProcess.length === 1
-                      ? fileToLabel(filesToProcess[0])
-                      : `Optimizing & uploading ${filesToProcess.length} images…`
-                  );
-                  for (let i = 0; i < filesToProcess.length; i += 1) {
-                    const file = filesToProcess[i];
-                    try {
-                      const prepared = await prepareImageForUpload(file);
-                      const uploaded = await uploadPreparedImageToR2(
-                        prepared,
-                        'product',
-                        `${prodEntity}-${Date.now()}-${i + 1}`
-                      );
-                      const res = appendUrls([uploaded.url], { markDraftUploaded: uploaded.uploadedToR2 });
-                      if (res.added > 0) uploadedCount += 1;
-                    } catch (_) {
-                      failedCount += 1;
-                    }
-                  }
-                  if (uploadedCount > 0) {
-                    showToast(
-                      failedCount > 0
-                        ? `Added ${uploadedCount} image(s) (${failedCount} failed)`
-                        : `Added ${uploadedCount} image${uploadedCount === 1 ? '' : 's'} to product gallery`
-                    );
-                  } else if (failedCount > 0) {
-                    showToast('Could not upload selected image(s)');
-                  }
-                } finally {
-                  fileInput.value = '';
-                  if (state.activeUploads[uploadKey] === uploadPromise) {
-                    state.activeUploads[uploadKey] = null;
-                  }
-                  if (submitBtn) submitBtn.disabled = false;
-                }
-              })();
-              state.activeUploads[uploadKey] = uploadPromise;
+            });
+            dropzoneEl.addEventListener('drop', (e) => {
+              e.preventDefault();
+              dropzoneEl.classList.remove('border-[#431067]', 'bg-[#431067]/5');
+              const droppedFiles = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+              processSelectedUploadFiles(droppedFiles, null, -1);
             });
           }
 
           function fileToLabel(file) {
             return file.size > MAX_IMAGE_UPLOAD_BYTES
-              ? `Optimizing ${formatImageSizeLabel(file.size)} image to under 5 MB & uploading…`
-              : `Uploading ${formatImageSizeLabel(file.size)} image…`;
+              ? `Optimizing ${formatImageSizeLabel(file.size)} image to under 5 MB & uploading to Cloudflare R2…`
+              : `Uploading ${formatImageSizeLabel(file.size)} image to Cloudflare R2…`;
           }
 
           const setImages = (nextImages, { preserveUrlInput = false } = {}) => {
@@ -6705,9 +6894,11 @@
               }
             });
             images = out;
+            uploadStatusMessage = '';
             draftUploadedUrls.clear();
             if (!preserveUrlInput && urlInput) urlInput.value = '';
             if (fileInput) fileInput.value = '';
+            if (singleFileInput) singleFileInput.value = '';
             updateView();
           };
 
@@ -15436,8 +15627,9 @@
 
           const catGalleryManager = createProductGalleryManager({
             fileInput: els.catNewImageFile,
-            urlInput: els.catNewImage,
-            addUrlBtn: els.catNewImageAddBtn,
+            singleFileInput: els.catNewImageSingleFile,
+            dropzoneEl: els.catNewImageDropzone,
+            clearAllBtn: els.catNewRemoveImageBtn,
             listEl: els.catNewImageList,
             countEl: els.catNewImageCount,
             formEl: els.catAddProductForm,
@@ -15447,8 +15639,9 @@
 
           const addGalleryManager = createProductGalleryManager({
             fileInput: els.newImageFile,
-            urlInput: els.newImage,
-            addUrlBtn: els.newImageAddBtn,
+            singleFileInput: els.newImageSingleFile,
+            dropzoneEl: els.newImageDropzone,
+            clearAllBtn: els.newRemoveImageBtn,
             listEl: els.newImageList,
             countEl: els.newImageCount,
             formEl: els.addProductForm,
@@ -15458,8 +15651,8 @@
 
           editGalleryManager = createProductGalleryManager({
             fileInput: els.editProductImageFile,
-            urlInput: els.editProductImage,
-            addUrlBtn: els.editProductImageAddBtn,
+            singleFileInput: els.editProductImageSingleFile,
+            dropzoneEl: els.editProductImageDropzone,
             listEl: els.editProductImageList,
             countEl: els.editProductImageCount,
             clearAllBtn: els.editProductRemoveImageBtn,

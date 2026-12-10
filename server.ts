@@ -3068,6 +3068,67 @@ async function persistFallbackProductImagesUpdates(
     console.warn('[Products] Fallback image map update skipped:', err instanceof Error ? err.message : err);
   }
 }
+
+let productImagesTableSupported = true;
+
+function isMissingProductImagesTableError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as Record<string, unknown>;
+  const code = String(e.code || '').toUpperCase();
+  const msg = String(e.message || e.details || e.hint || '').toLowerCase();
+  return (
+    msg.includes('product_images') &&
+    (code === '42P01' ||
+      code === 'PGRST205' ||
+      msg.includes('does not exist') ||
+      msg.includes('schema cache') ||
+      msg.includes('could not find'))
+  );
+}
+
+async function syncProductImagesTable(productId: string, images: string[]): Promise<void> {
+  if (!supabaseAdmin || !productImagesTableSupported) return;
+  const pid = String(productId || '').trim();
+  if (!pid) return;
+  const cleanUrls = Array.from(
+    new Set((Array.isArray(images) ? images : []).map((u) => String(u || '').trim()).filter(Boolean))
+  ).slice(0, 12);
+  try {
+    const { error: delErr } = await supabaseAdmin.from('product_images').delete().eq('product_id', pid);
+    if (delErr) {
+      if (isMissingProductImagesTableError(delErr)) {
+        productImagesTableSupported = false;
+        return;
+      }
+      console.warn('[Products] Clear product_images skipped:', delErr.message);
+      return;
+    }
+    if (cleanUrls.length === 0) return;
+    const rows = cleanUrls.map((url, idx) => ({
+      id: `${pid}-img-${idx + 1}`,
+      product_id: pid,
+      image_url: url,
+      sort_order: idx,
+      is_primary: idx === 0,
+    }));
+    const { error: insErr } = await supabaseAdmin
+      .from('product_images')
+      .upsert(rows, { onConflict: 'id' });
+    if (insErr) {
+      if (isMissingProductImagesTableError(insErr)) {
+        productImagesTableSupported = false;
+        return;
+      }
+      console.warn('[Products] Upsert product_images skipped:', insErr.message);
+    }
+  } catch (err) {
+    if (isMissingProductImagesTableError(err)) {
+      productImagesTableSupported = false;
+      return;
+    }
+    console.warn('[Products] syncProductImagesTable skipped:', err instanceof Error ? err.message : err);
+  }
+}
 const NOTICE_COLUMNS = 'id, message, sort_order, is_active';
 const STORE_SETTINGS_PUBLIC_COLUMNS =
   'id, whatsapp_number, payee_name, upi_id, upi_details, delivery_default_price, delivery_state_prices, social_links, updated_at';
@@ -6083,6 +6144,7 @@ export function createApiApp(): express.Express {
       if (!productsImagesColumnSupported && normalized.images.length > 1) {
         await persistFallbackProductImagesUpdates({ [normalized.id]: normalized.images });
       }
+      await syncProductImagesTable(normalized.id, normalized.images);
       const savedProduct = normalizeServerProduct(
         !productsImagesColumnSupported
           ? { ...insertedRec, images: normalized.images, image_url: normalized.image_url }
@@ -6291,6 +6353,7 @@ export function createApiApp(): express.Express {
       if (!productsImagesColumnSupported) {
         await persistFallbackProductImagesUpdates({ [productId]: merged.images });
       }
+      await syncProductImagesTable(productId, merged.images);
       const savedRec = data as Record<string, unknown>;
       const savedBase = normalizeServerProduct(
         !productsImagesColumnSupported
@@ -6562,6 +6625,7 @@ export function createApiApp(): express.Express {
             await persistFallbackProductImagesUpdates(fbUpdates);
           }
         }
+        await Promise.all(normalized.map((item) => syncProductImagesTable(item.id, item.images)));
       }
       notifyStoreDataChanged('catalog-updated');
       await flushR2CatalogSync();
@@ -7598,6 +7662,7 @@ export function createApiApp(): express.Express {
             await persistFallbackProductImagesUpdates(fbUpdates);
           }
         }
+        await Promise.all(prodRows.map((item) => syncProductImagesTable(item.id, item.images)));
         importedProducts = prodRows.length;
       }
 
@@ -7988,6 +8053,7 @@ export function createApiApp(): express.Express {
           : { image_url: offloaded.image_url };
         const { error: upErr } = await supabaseAdmin.from('products').update(updatePayload).eq('id', id);
         if (upErr) throw upErr;
+        await syncProductImagesTable(id, offloaded.images);
         migratedProdUrlById.set(id, offloaded.image_url);
         migratedProducts += 1;
       }
