@@ -2112,6 +2112,88 @@ function stripPieceCountFromNotificationMessage(message: string, title: string):
   return trimmed.slice(0, 360);
 }
 
+interface NotificationProductStockSnapshot {
+  id: string;
+  sku?: string;
+  hidden?: boolean;
+  out_of_stock?: boolean;
+  stock_quantity?: number;
+  size_stock?: Record<string, number>;
+}
+
+function getNotificationProductKey(item: Pick<CustomerNotificationItem, 'productId' | 'productSku'>): string | null {
+  const pid = String(item.productId || '').trim();
+  if (pid) return `id:${pid}`;
+  const sku = String(item.productSku || '').trim().toUpperCase();
+  if (sku) return `sku:${sku}`;
+  return null;
+}
+
+function reconcileCustomerStockNotifications(
+  items: CustomerNotificationItem[],
+  productsList?: NotificationProductStockSnapshot[] | null
+): CustomerNotificationItem[] {
+  const byId = new Map<string, NotificationProductStockSnapshot>();
+  const bySku = new Map<string, NotificationProductStockSnapshot>();
+  if (Array.isArray(productsList)) {
+    for (const p of productsList) {
+      if (!p || !p.id) continue;
+      byId.set(String(p.id), p);
+      if (p.sku) {
+        bySku.set(String(p.sku).trim().toUpperCase(), p);
+      }
+    }
+  }
+  const hasCatalog = byId.size > 0 || bySku.size > 0;
+  const seenStockProductKeys = new Set<string>();
+  const out: CustomerNotificationItem[] = [];
+
+  for (const item of items) {
+    if (item.category === 'notice') {
+      out.push(item);
+      continue;
+    }
+
+    const prodKey = getNotificationProductKey(item);
+    if (prodKey) {
+      if (seenStockProductKeys.has(prodKey)) {
+        continue;
+      }
+      seenStockProductKeys.add(prodKey);
+    }
+
+    if (hasCatalog) {
+      const prod =
+        (item.productId ? byId.get(String(item.productId)) : undefined) ||
+        (item.productSku ? bySku.get(String(item.productSku).trim().toUpperCase()) : undefined);
+      if (prod) {
+        if (prod.hidden) continue;
+        const isOut = Boolean(prod.out_of_stock) || Number(prod.stock_quantity || 0) <= 0;
+        if (isOut && (item.category === 'new_stock' || item.category === 'restock')) {
+          continue;
+        }
+        if (!isOut && item.category === 'out_of_stock') {
+          const isSizeOos = item.title.toLowerCase().startsWith('size out of stock');
+          if (!isSizeOos) {
+            continue;
+          }
+          const sizeEntries =
+            prod.size_stock && typeof prod.size_stock === 'object'
+              ? Object.values(prod.size_stock)
+              : [];
+          if (sizeEntries.length > 0 && sizeEntries.every((qty) => Number(qty || 0) > 0)) {
+            continue;
+          }
+        }
+      }
+    }
+
+    out.push(item);
+  }
+
+  return out;
+}
+
 function sanitizeCustomerNotifications(raw: unknown): CustomerNotificationItem[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
@@ -2152,7 +2234,7 @@ function sanitizeCustomerNotifications(raw: unknown): CustomerNotificationItem[]
     });
   }
   list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  return list.slice(0, 50);
+  return reconcileCustomerStockNotifications(list).slice(0, 50);
 }
 
 function buildSyncedNoticeId(message: string): string {
@@ -2271,6 +2353,71 @@ async function readCustomerNotifications(
   return readLocalCustomerNotificationsFile();
 }
 
+async function deleteCustomerStockNotificationsInDb(
+  client: SupabaseClient | null,
+  productId: string,
+  categories: CustomerNotificationCategory[] = ['new_stock', 'restock', 'out_of_stock']
+): Promise<void> {
+  const cleanProdId = String(productId || '').trim();
+  if (!cleanProdId || categories.length === 0) return;
+  const catSet = new Set<CustomerNotificationCategory>(categories);
+  const shouldDrop = (n: CustomerNotificationItem): boolean =>
+    n.productId === cleanProdId && catSet.has(n.category);
+
+  const localNext = readLocalCustomerNotificationsFile().filter((n) => !shouldDrop(n));
+  writeLocalCustomerNotificationsFile(localNext);
+
+  if (!client) return;
+
+  try {
+    const { error } = await client
+      .from('customer_notifications')
+      .delete()
+      .eq('product_id', cleanProdId)
+      .in('category', categories);
+    if (error) {
+      const diag = getSupabaseDiagnostic(error);
+      if (diag.code === '23514' || diag.rawMessage.toLowerCase().includes('check')) {
+        const mappedCats = Array.from(
+          new Set(categories.map((c) => (c === 'out_of_stock' ? 'restock' : c)))
+        );
+        await client
+          .from('customer_notifications')
+          .delete()
+          .eq('product_id', cleanProdId)
+          .in('category', mappedCats);
+      }
+    }
+  } catch {
+    // Ignore table delete fallback errors
+  }
+
+  try {
+    const settingsRow = (await fetchStoreSettingsRow(client, 'admin')) as Record<string, unknown>;
+    const existingMap =
+      settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+        ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+        : {};
+    if (Array.isArray(existingMap.__customerNotifications)) {
+      const prevList = sanitizeCustomerNotifications(existingMap.__customerNotifications);
+      const nextList = prevList.filter((n) => !shouldDrop(n));
+      if (nextList.length !== prevList.length) {
+        await client
+          .from('store_settings')
+          .update({
+            delivery_state_prices: {
+              ...existingMap,
+              __customerNotifications: nextList,
+            },
+          })
+          .eq('id', 'default');
+      }
+    }
+  } catch {
+    // Ignore settings fallback errors
+  }
+}
+
 async function appendCustomerNotification(
   client: SupabaseClient | null,
   input: Omit<CustomerNotificationItem, 'id' | 'createdAt'> & { id?: string; createdAt?: string }
@@ -2287,8 +2434,24 @@ async function appendCustomerNotification(
     createdAt: input.createdAt || new Date().toISOString(),
   };
 
+  const isStockAlert = item.category !== 'notice' && Boolean(item.productId);
+  const keepFilter = (n: CustomerNotificationItem): boolean => {
+    if (n.id === item.id) return false;
+    if (isStockAlert && n.category !== 'notice' && n.productId === item.productId) {
+      return false;
+    }
+    return true;
+  };
+
   if (client) {
     try {
+      if (isStockAlert && item.productId) {
+        await client
+          .from('customer_notifications')
+          .delete()
+          .eq('product_id', item.productId)
+          .in('category', ['new_stock', 'restock', 'out_of_stock']);
+      }
       const insertPayload = {
         id: item.id,
         category: item.category,
@@ -2311,7 +2474,7 @@ async function appendCustomerNotification(
         }
       }
       if (!error) {
-        const localNext = [item, ...readLocalCustomerNotificationsFile().filter((n) => n.id !== item.id)].slice(0, 50);
+        const localNext = [item, ...readLocalCustomerNotificationsFile().filter(keepFilter)].slice(0, 50);
         writeLocalCustomerNotificationsFile(localNext);
         return item;
       }
@@ -2330,7 +2493,7 @@ async function appendCustomerNotification(
           ? (settingsRow.delivery_state_prices as Record<string, unknown>)
           : {};
       const prevList = sanitizeCustomerNotifications(existingMap.__customerNotifications);
-      const nextList = [item, ...prevList.filter((n) => n.id !== item.id)].slice(0, 50);
+      const nextList = [item, ...prevList.filter(keepFilter)].slice(0, 50);
       await client
         .from('store_settings')
         .update({
@@ -2347,7 +2510,7 @@ async function appendCustomerNotification(
     }
   }
 
-  const nextLocal = [item, ...readLocalCustomerNotificationsFile().filter((n) => n.id !== item.id)].slice(0, 50);
+  const nextLocal = [item, ...readLocalCustomerNotificationsFile().filter(keepFilter)].slice(0, 50);
   writeLocalCustomerNotificationsFile(nextLocal);
   return item;
 }
@@ -3172,6 +3335,32 @@ export function createApiApp(): express.Express {
     broadcastSse(adminSseClients, { type: eventType, storeVersion, adminVersion, ...(extraPayload || {}) });
   }
 
+  async function removeCustomerStockNotificationsForProduct(
+    productId: string,
+    categories: CustomerNotificationCategory[] = ['new_stock', 'restock', 'out_of_stock']
+  ): Promise<void> {
+    const cleanProdId = String(productId || '').trim();
+    if (!cleanProdId || categories.length === 0) return;
+    await deleteCustomerStockNotificationsInDb(supabaseAdmin, cleanProdId, categories);
+    const catSet = new Set<CustomerNotificationCategory>(categories);
+    if (storeBootstrapCache && Array.isArray(storeBootstrapCache.data.customerNotifications)) {
+      const nextNotifs = storeBootstrapCache.data.customerNotifications.filter(
+        (n) => !(n.productId === cleanProdId && catSet.has(n.category))
+      );
+      if (nextNotifs.length !== storeBootstrapCache.data.customerNotifications.length) {
+        storeVersion += 1;
+        storeQueryCache.clear();
+        rebuildStoreCacheFromData({
+          ...storeBootstrapCache.data,
+          customerNotifications: nextNotifs,
+        });
+        if (isR2Configured() && supabaseAdmin) {
+          void scheduleR2CatalogRefresh(storeBootstrapCache.data);
+        }
+      }
+    }
+  }
+
   async function emitCustomerStoreNotification(
     input: Omit<CustomerNotificationItem, 'id' | 'createdAt'> & { tag?: string; badge?: string }
   ): Promise<CustomerNotificationItem> {
@@ -3191,7 +3380,17 @@ export function createApiApp(): express.Express {
       const prevNotifs = Array.isArray(storeBootstrapCache.data.customerNotifications)
         ? storeBootstrapCache.data.customerNotifications
         : [];
-      const nextNotifs = [saved, ...prevNotifs.filter((n) => n.id !== saved.id)].slice(0, 50);
+      const isStockAlert = saved.category !== 'notice' && Boolean(saved.productId);
+      const nextNotifs = [
+        saved,
+        ...prevNotifs.filter((n) => {
+          if (n.id === saved.id) return false;
+          if (isStockAlert && n.category !== 'notice' && n.productId === saved.productId) {
+            return false;
+          }
+          return true;
+        }),
+      ].slice(0, 50);
       rebuildStoreCacheFromData({
         ...storeBootstrapCache.data,
         customerNotifications: nextNotifs,
@@ -3674,9 +3873,12 @@ export function createApiApp(): express.Express {
         categoryImages: parsed.categoryImages || {},
         hiddenCategories: Array.isArray(parsed.hiddenCategories) ? parsed.hiddenCategories : [],
         notices: cleanNotices,
-        customerNotifications: syncNoticeBoardCustomerNotifications(
-          cleanNotices,
-          sanitizeCustomerNotifications(parsed.customerNotifications)
+        customerNotifications: reconcileCustomerStockNotifications(
+          syncNoticeBoardCustomerNotifications(
+            cleanNotices,
+            sanitizeCustomerNotifications(parsed.customerNotifications)
+          ),
+          parsed.products
         ),
         settings: parsed.settings,
       };
@@ -3761,7 +3963,10 @@ export function createApiApp(): express.Express {
         tableCustomerNotifs.length > 0
           ? tableCustomerNotifs
           : sanitizeCustomerNotifications(settingsMap.__customerNotifications);
-      const customerNotifications = syncNoticeBoardCustomerNotifications(notices, rawCustomerNotifications);
+      const customerNotifications = reconcileCustomerStockNotifications(
+        syncNoticeBoardCustomerNotifications(notices, rawCustomerNotifications),
+        products
+      );
 
       const catHash = computeCategoriesFingerprintHash(catData.categories, catData.categoryImages);
       lastStoreDbFp = {
@@ -4207,9 +4412,12 @@ export function createApiApp(): express.Express {
         ? storeBootstrapCache!.data.notices
         : [];
       if (!fresh && storeBootstrapCache && Array.isArray(storeBootstrapCache.data.customerNotifications)) {
-        notifications = syncNoticeBoardCustomerNotifications(
-          activeNotices,
-          storeBootstrapCache.data.customerNotifications
+        notifications = reconcileCustomerStockNotifications(
+          syncNoticeBoardCustomerNotifications(
+            activeNotices,
+            storeBootstrapCache.data.customerNotifications
+          ),
+          storeBootstrapCache.data.products
         );
       } else {
         const [rawNotifs, noticesRes] = await Promise.all([
@@ -4228,7 +4436,31 @@ export function createApiApp(): express.Express {
             .map((n) => String((n as Record<string, unknown>).message || '').trim())
             .filter(Boolean);
         }
-        notifications = syncNoticeBoardCustomerNotifications(activeNotices, rawNotifs);
+        let stockSnapshots: NotificationProductStockSnapshot[] | null =
+          storeBootstrapCache?.data.products || null;
+        if (supabaseAdmin && !stockSnapshots) {
+          const notifProductIds = Array.from(
+            new Set(
+              rawNotifs
+                .filter((n) => n.category !== 'notice' && n.productId)
+                .map((n) => String(n.productId))
+            )
+          );
+          if (notifProductIds.length > 0) {
+            const { data: prodSnapshots } = await supabaseAdmin
+              .from('products')
+              .select('id, sku, out_of_stock, stock_quantity, size_stock')
+              .in('id', notifProductIds)
+              .limit(50);
+            if (Array.isArray(prodSnapshots)) {
+              stockSnapshots = prodSnapshots as NotificationProductStockSnapshot[];
+            }
+          }
+        }
+        notifications = reconcileCustomerStockNotifications(
+          syncNoticeBoardCustomerNotifications(activeNotices, rawNotifs),
+          stockSnapshots
+        );
       }
       res.setHeader(
         'Cache-Control',
@@ -5782,9 +6014,11 @@ export function createApiApp(): express.Express {
         const addedMoreStock =
           !savedProduct.out_of_stock &&
           nextQty > 0 &&
-          (nextQty > prevStockQty || restockedSizes.length > 0);
+          (restockedSizes.length > 0 || (nextQty > prevStockQty && outOfStockSizes.length === 0));
 
-        if (!isProductHidden) {
+        if (isProductHidden) {
+          await removeCustomerStockNotificationsForProduct(savedProduct.id).catch(() => {});
+        } else {
           if (becameOutOfStock) {
             await emitCustomerStoreNotification({
               category: 'out_of_stock',
@@ -5797,21 +6031,12 @@ export function createApiApp(): express.Express {
               targetUrl: `/product.html?id=${encodeURIComponent(savedProduct.id)}`,
               tag: `oos:${savedProduct.id}`,
             }).catch(() => {});
-          } else if (!isNowOutOfStock && savedProduct.category === 'blouse' && outOfStockSizes.length > 0) {
-            await emitCustomerStoreNotification({
-              category: 'out_of_stock',
-              badge: 'Size Out of Stock',
-              title: `Size Out of Stock · ${savedProduct.title}`,
-              message: `${savedProduct.subcategory} (${savedProduct.sku}) — ${outOfStockSizes.join(', ')} ${outOfStockSizes.length === 1 ? 'size is' : 'sizes are'} currently out of stock.`,
-              productId: savedProduct.id,
-              productSku: savedProduct.sku,
-              productImage: savedProduct.image_url,
-              targetUrl: `/product.html?id=${encodeURIComponent(savedProduct.id)}`,
-              tag: `oos-size:${savedProduct.id}:${outOfStockSizes.join(',')}`,
-            }).catch(() => {});
-          }
-
-          if (cameBackInStock || addedMoreStock) {
+          } else if (isNowOutOfStock) {
+            await removeCustomerStockNotificationsForProduct(savedProduct.id, [
+              'new_stock',
+              'restock',
+            ]).catch(() => {});
+          } else if (cameBackInStock || addedMoreStock) {
             const sizeHint =
               restockedSizes.length > 0 ? ` (Sizes: ${restockedSizes.join(', ')})` : '';
             const restockMessage = cameBackInStock
@@ -5827,6 +6052,18 @@ export function createApiApp(): express.Express {
               productImage: savedProduct.image_url,
               targetUrl: `/product.html?id=${encodeURIComponent(savedProduct.id)}`,
               tag: `restock:${savedProduct.id}:${nextQty}`,
+            }).catch(() => {});
+          } else if (savedProduct.category === 'blouse' && outOfStockSizes.length > 0) {
+            await emitCustomerStoreNotification({
+              category: 'out_of_stock',
+              badge: 'Size Out of Stock',
+              title: `Size Out of Stock · ${savedProduct.title}`,
+              message: `${savedProduct.subcategory} (${savedProduct.sku}) — ${outOfStockSizes.join(', ')} ${outOfStockSizes.length === 1 ? 'size is' : 'sizes are'} currently out of stock.`,
+              productId: savedProduct.id,
+              productSku: savedProduct.sku,
+              productImage: savedProduct.image_url,
+              targetUrl: `/product.html?id=${encodeURIComponent(savedProduct.id)}`,
+              tag: `oos-size:${savedProduct.id}:${outOfStockSizes.join(',')}`,
             }).catch(() => {});
           }
         }
@@ -5886,6 +6123,7 @@ export function createApiApp(): express.Express {
         : 0;
 
       applyProductWriteThrough('delete', productId);
+      await removeCustomerStockNotificationsForProduct(productId).catch(() => {});
       await flushR2CatalogSync();
       res.json({ ok: true, deletedR2Images, storeVersion, adminVersion });
     } catch (err) {

@@ -158,7 +158,24 @@
     out.sort(function (a, b) {
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
-    return out.slice(0, 50);
+    var seenProducts = {};
+    var reconciled = [];
+    for (var j = 0; j < out.length; j += 1) {
+      var item = out[j];
+      if (item.category !== 'notice') {
+        var prodKey = item.productId
+          ? 'id:' + item.productId
+          : item.productSku
+            ? 'sku:' + item.productSku.trim().toUpperCase()
+            : '';
+        if (prodKey) {
+          if (seenProducts[prodKey]) continue;
+          seenProducts[prodKey] = true;
+        }
+      }
+      reconciled.push(item);
+    }
+    return reconciled.slice(0, 50);
   }
 
   function mergeNotifications(incoming, announceIfNew) {
@@ -601,15 +618,15 @@
     ];
     var unread = getUnreadCount();
     var html =
-      '<div class="flex items-center justify-between gap-2 border-b border-[#431067]/12 overflow-x-auto no-scrollbar">';
-    html += '<div class="flex items-center gap-4 shrink-0">';
+      '<div class="flex items-center justify-between gap-2 border-b border-[#431067]/12">';
+    html += '<div class="flex items-center gap-3.5 sm:gap-4 min-w-0 flex-1 overflow-x-auto no-scrollbar">';
     for (var i = 0; i < tabs.length; i += 1) {
       var t = tabs[i];
       var active = state.filter === t.id;
       html +=
         '<button type="button" data-nc-filter="' +
         t.id +
-        '" class="py-2.5 text-xs font-semibold tracking-wide border-b-2 transition cursor-pointer whitespace-nowrap ' +
+        '" class="py-2.5 text-xs font-semibold tracking-wide border-b-2 transition cursor-pointer whitespace-nowrap shrink-0 ' +
         (active
           ? 'border-[#431067] text-[#431067]'
           : 'border-transparent text-[#6E6079] hover:text-[#431067]') +
@@ -620,7 +637,7 @@
     html += '</div>';
     if (unread > 0) {
       html +=
-        '<button type="button" data-nc-action="mark-read" class="py-2 text-[11px] font-semibold uppercase tracking-wider text-[#9A6B11] hover:text-[#431067] transition cursor-pointer whitespace-nowrap">Mark read</button>';
+        '<button type="button" data-nc-action="mark-read" class="shrink-0 py-2 pl-2.5 border-l border-[#431067]/12 text-[11px] font-semibold uppercase tracking-wider text-[#9A6B11] hover:text-[#431067] transition cursor-pointer whitespace-nowrap">Mark read</button>';
     }
     html += '</div>';
     return html;
