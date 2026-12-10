@@ -614,6 +614,123 @@
       </div>
     </nav>
 
+    <!-- Dedicated Full-Screen Product Focused View Page -->
+    <div
+      id="product-focus-page"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="focus-view-title"
+      class="hidden fixed inset-0 z-[100] bg-[#0F0816] text-white flex flex-col select-none"
+    >
+      <!-- Top Control Bar -->
+      <header class="shrink-0 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 px-3 sm:px-6 py-2.5 sm:py-3 bg-[#1A0D27]/95 border-b border-white/10 backdrop-blur-md">
+        <div class="w-full md:w-auto md:flex-1 min-w-0 md:pr-3">
+          <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <h2 id="focus-view-title" class="font-display text-sm sm:text-base font-semibold text-white leading-snug break-words">
+              Product View
+            </h2>
+            <span
+              id="focus-view-counter"
+              class="hidden shrink-0 px-2 py-0.5 rounded bg-white/10 text-gold-soft text-[11px] font-semibold tabular-nums"
+            >1 / 1</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between md:justify-end gap-1.5 sm:gap-2 shrink-0">
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <div class="inline-flex items-center rounded-lg bg-white/10 border border-white/15 p-0.5">
+              <button
+                id="focus-zoom-out-btn"
+                type="button"
+                aria-label="Zoom out"
+                title="Zoom Out"
+                class="w-8 h-8 rounded-md flex items-center justify-center text-white/90 hover:bg-white/15 disabled:opacity-35 disabled:pointer-events-none transition-colors"
+              >
+                <i class="fa-solid fa-magnifying-glass-minus text-xs" aria-hidden="true"></i>
+              </button>
+              <span
+                id="focus-zoom-label"
+                class="min-w-[46px] text-center text-xs font-semibold tabular-nums text-gold-soft px-1"
+              >100%</span>
+              <button
+                id="focus-zoom-in-btn"
+                type="button"
+                aria-label="Zoom in"
+                title="Zoom In"
+                class="w-8 h-8 rounded-md flex items-center justify-center text-white/90 hover:bg-white/15 disabled:opacity-35 disabled:pointer-events-none transition-colors"
+              >
+                <i class="fa-solid fa-magnifying-glass-plus text-xs" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <button
+              id="focus-zoom-reset-btn"
+              type="button"
+              aria-label="Reset zoom"
+              title="Reset Zoom"
+              class="h-9 px-2.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-medium text-white/90 disabled:opacity-35 disabled:pointer-events-none transition-colors"
+            >
+              1x
+            </button>
+          </div>
+
+          <button
+            id="focus-close-btn"
+            type="button"
+            aria-label="Close focused view"
+            class="h-9 px-3 sm:px-3.5 rounded-lg bg-[#D4AF37] hover:bg-[#E5C158] text-[#2F094B] font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 shadow-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+            <span>Close</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Interactive Zoom & Pan Image Stage -->
+      <div
+        id="focus-stage"
+        class="relative flex-1 min-h-0 w-full overflow-hidden flex items-center justify-center touch-none cursor-zoom-in"
+      >
+        <img
+          id="focus-stage-img"
+          src=""
+          alt=""
+          referrerpolicy="no-referrer"
+          draggable="false"
+          class="max-w-[94vw] max-h-[80vh] w-auto h-auto object-contain select-none will-change-transform origin-center"
+        />
+
+        <button
+          id="focus-prev-btn"
+          type="button"
+          aria-label="Previous image"
+          title="Previous Image"
+          class="hidden absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/55 hover:bg-black/80 text-white border border-white/25 shadow-lg flex items-center justify-center transition-all hover:scale-105 active:scale-95"
+        >
+          <i class="fa-solid fa-chevron-left text-sm" aria-hidden="true"></i>
+        </button>
+
+        <button
+          id="focus-next-btn"
+          type="button"
+          aria-label="Next image"
+          title="Next Image"
+          class="hidden absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/55 hover:bg-black/80 text-white border border-white/25 shadow-lg flex items-center justify-center transition-all hover:scale-105 active:scale-95"
+        >
+          <i class="fa-solid fa-chevron-right text-sm" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <!-- Bottom Dots & Gesture Hint -->
+      <footer class="shrink-0 px-4 py-2.5 bg-[#1A0D27]/90 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div id="focus-dots-bar" class="hidden items-center justify-center gap-1.5"></div>
+        <p class="text-[11px] text-white/65 text-center sm:ml-auto">
+          Tap, click, scroll, or pinch to zoom &amp; drag to inspect product details
+        </p>
+      </footer>
+    </div>
+
+
     <!-- Floating Upward Navigation Button -->
     <button
       id="floating-back-to-top-btn"
@@ -927,6 +1044,35 @@
           closeNoticeBtn: document.getElementById('close-notice-btn'),
           toastBanner: document.getElementById('toast-banner'),
           toastMessage: document.getElementById('toast-message'),
+          productFocusPage: document.getElementById('product-focus-page'),
+          focusViewTitle: document.getElementById('focus-view-title'),
+          focusViewCounter: document.getElementById('focus-view-counter'),
+          focusZoomOutBtn: document.getElementById('focus-zoom-out-btn'),
+          focusZoomLabel: document.getElementById('focus-zoom-label'),
+          focusZoomInBtn: document.getElementById('focus-zoom-in-btn'),
+          focusZoomResetBtn: document.getElementById('focus-zoom-reset-btn'),
+          focusCloseBtn: document.getElementById('focus-close-btn'),
+          focusStage: document.getElementById('focus-stage'),
+          focusStageImg: document.getElementById('focus-stage-img'),
+          focusPrevBtn: document.getElementById('focus-prev-btn'),
+          focusNextBtn: document.getElementById('focus-next-btn'),
+          focusDotsBar: document.getElementById('focus-dots-bar'),
+        };
+
+        const focusState = {
+          isOpen: false,
+          product: null,
+          images: [],
+          index: 0,
+          scale: 1,
+          minScale: 1,
+          maxScale: 4,
+          panX: 0,
+          panY: 0,
+          onIndexSync: null,
+          pushedHistory: false,
+          ignoringNextPopstate: false,
+          lastTapTime: 0,
         };
 
         function escapeHtml(value) {
@@ -1722,6 +1868,435 @@
           }
         }
 
+        function clampFocusPan(nextX, nextY, targetScale) {
+          if (!els.focusStage || !els.focusStageImg || targetScale <= 1.01) {
+            return { x: 0, y: 0 };
+          }
+          const stageRect = els.focusStage.getBoundingClientRect();
+          const baseW = els.focusStageImg.clientWidth || stageRect.width;
+          const baseH = els.focusStageImg.clientHeight || stageRect.height;
+          const maxPanX = Math.max(0, (baseW * targetScale - stageRect.width) / 2 + 32);
+          const maxPanY = Math.max(0, (baseH * targetScale - stageRect.height) / 2 + 32);
+          return {
+            x: Math.min(maxPanX, Math.max(-maxPanX, nextX)),
+            y: Math.min(maxPanY, Math.max(-maxPanY, nextY)),
+          };
+        }
+
+        function applyFocusTransform(animate = false) {
+          if (!els.focusStageImg) return;
+          const scale = Math.min(focusState.maxScale, Math.max(focusState.minScale, focusState.scale));
+          focusState.scale = scale;
+          const clamped = clampFocusPan(focusState.panX, focusState.panY, scale);
+          focusState.panX = clamped.x;
+          focusState.panY = clamped.y;
+
+          els.focusStageImg.style.transition = animate ? 'transform 160ms ease-out' : 'none';
+          els.focusStageImg.style.transform = `translate3d(${focusState.panX}px, ${focusState.panY}px, 0) scale(${scale})`;
+
+          if (els.focusStage) {
+            if (scale > 1.01) {
+              els.focusStage.classList.remove('cursor-zoom-in');
+              els.focusStage.classList.add('cursor-grab');
+            } else {
+              els.focusStage.classList.remove('cursor-grab', 'cursor-grabbing');
+              els.focusStage.classList.add('cursor-zoom-in');
+            }
+          }
+          if (els.focusZoomLabel) {
+            els.focusZoomLabel.textContent = `${Math.round(scale * 100)}%`;
+          }
+          if (els.focusZoomOutBtn) els.focusZoomOutBtn.disabled = scale <= 1.02;
+          if (els.focusZoomInBtn) els.focusZoomInBtn.disabled = scale >= focusState.maxScale - 0.02;
+          if (els.focusZoomResetBtn) els.focusZoomResetBtn.disabled = scale <= 1.02;
+        }
+
+        function setFocusZoom(targetScale, focalClientX = null, focalClientY = null, animate = true) {
+          const prevScale = focusState.scale || 1;
+          const nextScale = Math.min(focusState.maxScale, Math.max(focusState.minScale, targetScale));
+          if (nextScale <= 1.01) {
+            focusState.scale = 1;
+            focusState.panX = 0;
+            focusState.panY = 0;
+            applyFocusTransform(animate);
+            return;
+          }
+
+          if (focalClientX !== null && focalClientY !== null && els.focusStage) {
+            const rect = els.focusStage.getBoundingClientRect();
+            const relX = focalClientX - (rect.left + rect.width / 2);
+            const relY = focalClientY - (rect.top + rect.height / 2);
+            const ratio = nextScale / prevScale;
+            focusState.panX = relX - (relX - focusState.panX) * ratio;
+            focusState.panY = relY - (relY - focusState.panY) * ratio;
+          } else {
+            const ratio = nextScale / prevScale;
+            focusState.panX *= ratio;
+            focusState.panY *= ratio;
+          }
+
+          focusState.scale = nextScale;
+          applyFocusTransform(animate);
+        }
+
+        function syncFocusSlideUI() {
+          const images = focusState.images || [];
+          const total = images.length;
+          if (!total || !els.focusStageImg) return;
+          const idx = ((focusState.index % total) + total) % total;
+          focusState.index = idx;
+          state.activeImageIndex = idx;
+          if (typeof focusState.onIndexSync === 'function') {
+            focusState.onIndexSync(idx);
+          }
+
+          const src = images[idx];
+          const title = (focusState.product && focusState.product.title) || 'Product';
+          const fabric = (focusState.product && focusState.product.fabric) || '';
+          els.focusStageImg.src = src;
+          els.focusStageImg.alt = `${title}${fabric ? ` — ${fabric}` : ''}${total > 1 ? ` (${idx + 1} of ${total})` : ''}`;
+
+          focusState.scale = 1;
+          focusState.panX = 0;
+          focusState.panY = 0;
+          applyFocusTransform(false);
+
+          if (els.focusViewCounter) {
+            if (total > 1) {
+              els.focusViewCounter.textContent = `${idx + 1} / ${total}`;
+              els.focusViewCounter.classList.remove('hidden');
+            } else {
+              els.focusViewCounter.classList.add('hidden');
+            }
+          }
+          if (els.focusPrevBtn) els.focusPrevBtn.classList.toggle('hidden', total <= 1);
+          if (els.focusNextBtn) els.focusNextBtn.classList.toggle('hidden', total <= 1);
+
+          if (els.focusDotsBar) {
+            if (total > 1) {
+              els.focusDotsBar.classList.remove('hidden');
+              els.focusDotsBar.classList.add('flex');
+              els.focusDotsBar.innerHTML = '';
+              images.forEach((_, dotIdx) => {
+                const dotBtn = document.createElement('button');
+                dotBtn.type = 'button';
+                dotBtn.setAttribute('aria-label', `Focus image ${dotIdx + 1} of ${total}`);
+                dotBtn.className =
+                  dotIdx === idx
+                    ? 'w-5 h-1.5 rounded-full bg-[#D4AF37] transition-all'
+                    : 'w-2 h-1.5 rounded-full bg-white/40 hover:bg-white/75 transition-all';
+                dotBtn.addEventListener('click', () => {
+                  focusState.index = dotIdx;
+                  syncFocusSlideUI();
+                });
+                els.focusDotsBar.appendChild(dotBtn);
+              });
+            } else {
+              els.focusDotsBar.classList.add('hidden');
+              els.focusDotsBar.classList.remove('flex');
+              els.focusDotsBar.innerHTML = '';
+            }
+          }
+        }
+
+        function openProductFocusView(product, galleryImages, startIndex = 0, onIndexSync = null) {
+          if (!els.productFocusPage || !Array.isArray(galleryImages) || galleryImages.length === 0) return;
+
+          focusState.product = product || null;
+          focusState.images = galleryImages.slice();
+          focusState.index = Math.min(galleryImages.length - 1, Math.max(0, startIndex || 0));
+          focusState.onIndexSync = onIndexSync;
+          focusState.isOpen = true;
+
+          if (els.focusViewTitle) {
+            const titleText = (product && product.title) || 'Product Image';
+            const skuText = product && product.sku ? String(product.sku).trim() : '';
+            els.focusViewTitle.innerHTML = skuText
+              ? `${escapeHtml(titleText)} <span class="inline-block ml-1.5 font-mono text-xs sm:text-sm font-semibold text-gold-soft">${escapeHtml(skuText)}</span>`
+              : escapeHtml(titleText);
+          }
+
+          syncFocusSlideUI();
+          els.productFocusPage.classList.remove('hidden');
+          document.body.classList.add('overflow-hidden');
+
+          try {
+            if (!window.history.state || !window.history.state.ncFocusedView) {
+              const targetUrl = `${window.location.pathname}${window.location.search}#focused`;
+              window.history.pushState(
+                { ...(window.history.state || {}), ncFocusedView: true },
+                '',
+                targetUrl
+              );
+              focusState.pushedHistory = true;
+            }
+          } catch (_) {
+            focusState.pushedHistory = false;
+          }
+
+          if (els.focusCloseBtn) {
+            els.focusCloseBtn.focus();
+          }
+        }
+
+        function closeProductFocusView(fromPopstate = false) {
+          if (!focusState.isOpen) return;
+          focusState.isOpen = false;
+          focusState.scale = 1;
+          focusState.panX = 0;
+          focusState.panY = 0;
+
+          if (els.productFocusPage) {
+            els.productFocusPage.classList.add('hidden');
+          }
+          if (!els.bagDrawer || els.bagDrawer.classList.contains('hidden')) {
+            document.body.classList.remove('overflow-hidden');
+          }
+
+          const shouldPopHistory = !fromPopstate && focusState.pushedHistory;
+          focusState.pushedHistory = false;
+          if (shouldPopHistory) {
+            try {
+              if (window.history.state && window.history.state.ncFocusedView) {
+                focusState.ignoringNextPopstate = true;
+                window.history.back();
+              }
+            } catch (_) {
+              focusState.ignoringNextPopstate = false;
+            }
+          }
+        }
+
+        function bindFocusViewEvents() {
+          if (!els.productFocusPage || !els.focusStage || !els.focusStageImg) return;
+
+          if (els.focusCloseBtn) {
+            els.focusCloseBtn.addEventListener('click', () => closeProductFocusView(false));
+          }
+          if (els.focusZoomInBtn) {
+            els.focusZoomInBtn.addEventListener('click', () => {
+              const next = focusState.scale < 1.5 ? 2 : focusState.scale + 0.75;
+              setFocusZoom(next, null, null, true);
+            });
+          }
+          if (els.focusZoomOutBtn) {
+            els.focusZoomOutBtn.addEventListener('click', () => {
+              const next = focusState.scale <= 1.6 ? 1 : focusState.scale - 0.75;
+              setFocusZoom(next, null, null, true);
+            });
+          }
+          if (els.focusZoomResetBtn) {
+            els.focusZoomResetBtn.addEventListener('click', () => setFocusZoom(1, null, null, true));
+          }
+          if (els.focusPrevBtn) {
+            els.focusPrevBtn.addEventListener('click', () => {
+              focusState.index -= 1;
+              syncFocusSlideUI();
+            });
+          }
+          if (els.focusNextBtn) {
+            els.focusNextBtn.addEventListener('click', () => {
+              focusState.index += 1;
+              syncFocusSlideUI();
+            });
+          }
+
+          // Wheel zoom on desktop
+          els.focusStage.addEventListener(
+            'wheel',
+            (e) => {
+              if (!focusState.isOpen) return;
+              e.preventDefault();
+              const delta = e.deltaY < 0 ? 0.35 : -0.35;
+              setFocusZoom(focusState.scale + delta, e.clientX, e.clientY, false);
+            },
+            { passive: false }
+          );
+
+          // Mouse drag pan & click/double-click zoom
+          let mouseDragging = false;
+          let mouseMoved = false;
+          let mouseStartX = 0;
+          let mouseStartY = 0;
+          let panStartX = 0;
+          let panStartY = 0;
+
+          els.focusStage.addEventListener('mousedown', (e) => {
+            if (e.button !== 0 || e.target.closest('button')) return;
+            mouseDragging = true;
+            mouseMoved = false;
+            mouseStartX = e.clientX;
+            mouseStartY = e.clientY;
+            panStartX = focusState.panX;
+            panStartY = focusState.panY;
+            if (focusState.scale > 1.01) {
+              els.focusStage.classList.add('cursor-grabbing');
+            }
+          });
+
+          window.addEventListener('mousemove', (e) => {
+            if (!mouseDragging || !focusState.isOpen) return;
+            const dx = e.clientX - mouseStartX;
+            const dy = e.clientY - mouseStartY;
+            if (Math.hypot(dx, dy) > 4) {
+              mouseMoved = true;
+            }
+            if (focusState.scale > 1.01) {
+              focusState.panX = panStartX + dx;
+              focusState.panY = panStartY + dy;
+              applyFocusTransform(false);
+            }
+          });
+
+          window.addEventListener('mouseup', (e) => {
+            if (!mouseDragging) return;
+            mouseDragging = false;
+            if (els.focusStage && focusState.scale > 1.01) {
+              els.focusStage.classList.remove('cursor-grabbing');
+            }
+            if (!mouseMoved && focusState.isOpen && !e.target.closest('button')) {
+              const now = Date.now();
+              const isDoubleClick = now - focusState.lastTapTime < 280;
+              focusState.lastTapTime = now;
+              if (focusState.scale <= 1.02) {
+                setFocusZoom(2.25, e.clientX, e.clientY, true);
+              } else if (isDoubleClick) {
+                setFocusZoom(1, null, null, true);
+              }
+            }
+          });
+
+          // Touch pinch-to-zoom, 1-finger pan when zoomed, swipe between slides at 1x, double-tap zoom
+          let touchMode = 'none';
+          let touchStartX = 0;
+          let touchStartY = 0;
+          let touchMoved = false;
+          let touchPanStartX = 0;
+          let touchPanStartY = 0;
+          let pinchStartDist = 0;
+          let pinchStartScale = 1;
+
+          const getTouchDistance = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+          els.focusStage.addEventListener(
+            'touchstart',
+            (e) => {
+              if (!focusState.isOpen || e.target.closest('button')) return;
+              if (e.touches.length === 2) {
+                touchMode = 'pinch';
+                pinchStartDist = Math.max(1, getTouchDistance(e.touches[0], e.touches[1]));
+                pinchStartScale = focusState.scale;
+              } else if (e.touches.length === 1) {
+                touchMode = 'single';
+                touchMoved = false;
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+                touchPanStartX = focusState.panX;
+                touchPanStartY = focusState.panY;
+              }
+            },
+            { passive: true }
+          );
+
+          els.focusStage.addEventListener(
+            'touchmove',
+            (e) => {
+              if (!focusState.isOpen) return;
+              if (touchMode === 'pinch' && e.touches.length === 2) {
+                e.preventDefault();
+                const dist = getTouchDistance(e.touches[0], e.touches[1]);
+                const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+                const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+                setFocusZoom(pinchStartScale * (dist / pinchStartDist), midX, midY, false);
+              } else if (touchMode === 'single' && e.touches.length === 1) {
+                const dx = e.touches[0].clientX - touchStartX;
+                const dy = e.touches[0].clientY - touchStartY;
+                if (Math.hypot(dx, dy) > 8) {
+                  touchMoved = true;
+                }
+                if (focusState.scale > 1.01) {
+                  e.preventDefault();
+                  focusState.panX = touchPanStartX + dx;
+                  focusState.panY = touchPanStartY + dy;
+                  applyFocusTransform(false);
+                }
+              }
+            },
+            { passive: false }
+          );
+
+          els.focusStage.addEventListener('touchend', (e) => {
+            if (!focusState.isOpen) return;
+            if (e.touches.length === 1 && touchMode === 'pinch') {
+              touchMode = 'single';
+              touchStartX = e.touches[0].clientX;
+              touchStartY = e.touches[0].clientY;
+              touchPanStartX = focusState.panX;
+              touchPanStartY = focusState.panY;
+              touchMoved = true;
+              return;
+            }
+            if (e.touches.length === 0 && touchMode === 'single') {
+              const changed = e.changedTouches && e.changedTouches[0];
+              if (!touchMoved && changed) {
+                const now = Date.now();
+                const isDoubleTap = now - focusState.lastTapTime < 300;
+                focusState.lastTapTime = now;
+                if (focusState.scale <= 1.02) {
+                  setFocusZoom(2.25, changed.clientX, changed.clientY, true);
+                } else if (isDoubleTap) {
+                  setFocusZoom(1, null, null, true);
+                }
+              } else if (touchMoved && focusState.scale <= 1.02 && changed && focusState.images.length > 1) {
+                const dx = changed.clientX - touchStartX;
+                const dy = changed.clientY - touchStartY;
+                if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                  focusState.index += dx < 0 ? 1 : -1;
+                  syncFocusSlideUI();
+                }
+              }
+              touchMode = 'none';
+            } else if (e.touches.length === 0) {
+              touchMode = 'none';
+            }
+          });
+
+          window.addEventListener('popstate', () => {
+            if (focusState.ignoringNextPopstate) {
+              focusState.ignoringNextPopstate = false;
+              return;
+            }
+            if (focusState.isOpen) {
+              closeProductFocusView(true);
+            }
+          });
+
+          document.addEventListener('keydown', (e) => {
+            if (!focusState.isOpen) return;
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              closeProductFocusView(false);
+            } else if (e.key === 'ArrowLeft' && focusState.images.length > 1) {
+              e.preventDefault();
+              focusState.index -= 1;
+              syncFocusSlideUI();
+            } else if (e.key === 'ArrowRight' && focusState.images.length > 1) {
+              e.preventDefault();
+              focusState.index += 1;
+              syncFocusSlideUI();
+            } else if (e.key === '+' || e.key === '=') {
+              e.preventDefault();
+              setFocusZoom(focusState.scale + 0.5, null, null, true);
+            } else if (e.key === '-' || e.key === '_') {
+              e.preventDefault();
+              setFocusZoom(focusState.scale - 0.5, null, null, true);
+            } else if (e.key === '0') {
+              e.preventDefault();
+              setFocusZoom(1, null, null, true);
+            }
+          });
+        }
+
         function renderProductDetailPage() {
           const product = findActiveProduct();
           if (!els.productDetailContainer || !els.productNotFound) return;
@@ -1811,6 +2386,8 @@
             carouselTrack.setAttribute('role', 'region');
             carouselTrack.setAttribute('aria-label', `${product.title} product gallery`);
 
+            let syncCarouselToIndex = null;
+
             galleryImages.forEach((imgSrc, idx) => {
               const slide = document.createElement('div');
               slide.className = 'w-full shrink-0 snap-center snap-always flex items-center justify-center';
@@ -1820,11 +2397,23 @@
               slideImg.alt = `${product.title} — ${product.fabric}${galleryImages.length > 1 ? ` (${idx + 1} of ${galleryImages.length})` : ''}`;
               slideImg.setAttribute('referrerpolicy', 'no-referrer');
               slideImg.draggable = false;
-              slideImg.className = 'w-full h-auto max-h-[75vh] object-contain object-center mx-auto';
+              slideImg.className = 'w-full h-auto max-h-[75vh] object-contain object-center mx-auto cursor-zoom-in';
               slideImg.addEventListener('error', () => {
                 slide.innerHTML = '';
                 slide.classList.add('aspect-[4/3]');
                 slide.appendChild(createFallbackCardVisual(product.title, product.fabric, product.category));
+              });
+
+              let tapDownX = 0;
+              let tapDownY = 0;
+              slideImg.addEventListener('pointerdown', (e) => {
+                tapDownX = e.clientX;
+                tapDownY = e.clientY;
+              });
+              slideImg.addEventListener('click', (e) => {
+                if (Math.hypot(e.clientX - tapDownX, e.clientY - tapDownY) > 10) return;
+                const activeIdx = Math.min(galleryImages.length - 1, Math.max(0, state.activeImageIndex || 0));
+                openProductFocusView(product, galleryImages, activeIdx, syncCarouselToIndex);
               });
 
               slide.appendChild(slideImg);
@@ -1833,13 +2422,16 @@
 
             mediaFrame.appendChild(carouselTrack);
 
-            // Top-left download icon button for active image
+            // Top-left gallery controls: Download icon button + Focus view button
+            const topLeftControls = document.createElement('div');
+            topLeftControls.className = 'absolute top-3 left-3 z-20 flex items-center gap-2';
+
             const topLeftDownloadBtn = document.createElement('button');
             topLeftDownloadBtn.type = 'button';
             topLeftDownloadBtn.setAttribute('aria-label', 'Download active product image');
             topLeftDownloadBtn.title = 'Download Image';
             topLeftDownloadBtn.className =
-              'absolute top-3 left-3 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 hover:bg-white text-[#431067] border border-stonewarm shadow-md flex items-center justify-center transition-all hover:scale-105 active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed';
+              'w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 hover:bg-white text-[#431067] border border-stonewarm shadow-md flex items-center justify-center transition-all hover:scale-105 active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed';
             topLeftDownloadBtn.innerHTML = '<i class="fa-solid fa-download text-xs sm:text-sm" aria-hidden="true"></i>';
             topLeftDownloadBtn.addEventListener('click', (e) => {
               e.stopPropagation();
@@ -1852,7 +2444,25 @@
                 galleryImages.length
               );
             });
-            mediaFrame.appendChild(topLeftDownloadBtn);
+
+            const focusViewBtn = document.createElement('button');
+            focusViewBtn.id = 'product-focus-open-btn';
+            focusViewBtn.type = 'button';
+            focusViewBtn.setAttribute('aria-label', 'Open image in focused zoom view');
+            focusViewBtn.title = 'Focus Image';
+            focusViewBtn.className =
+              'h-9 sm:h-10 px-3 rounded-full bg-white/95 hover:bg-white text-[#431067] border border-stonewarm shadow-md inline-flex items-center gap-1.5 text-xs font-semibold transition-all hover:scale-105 active:scale-95';
+            focusViewBtn.innerHTML =
+              '<i class="fa-solid fa-expand text-xs" aria-hidden="true"></i><span>Focus</span>';
+            focusViewBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const activeIdx = Math.min(galleryImages.length - 1, Math.max(0, state.activeImageIndex || 0));
+              openProductFocusView(product, galleryImages, activeIdx, syncCarouselToIndex);
+            });
+
+            topLeftControls.appendChild(topLeftDownloadBtn);
+            topLeftControls.appendChild(focusViewBtn);
+            mediaFrame.appendChild(topLeftControls);
 
             if (galleryImages.length > 1) {
               const prevBtn = document.createElement('button');
@@ -1914,6 +2524,10 @@
                   left: wrappedIdx * slideW,
                   behavior: smooth ? 'smooth' : 'auto',
                 });
+              };
+
+              syncCarouselToIndex = (targetIdx) => {
+                goToSlide(targetIdx, false);
               };
 
               prevBtn.addEventListener('click', (e) => {
@@ -2009,8 +2623,7 @@
               : pricing.hasDiscount
                 ? `<div class="flex items-baseline gap-3 flex-wrap">
                      <span class="text-3xl font-bold text-[#431067] tabular-nums">₹${formatInr(pricing.finalPrice)}</span>
-                     <span class="text-base text-stone-400 line-through tabular-nums">₹${formatInr(pricing.originalPrice)}</span>
-                     <span class="text-xs font-semibold text-emerald-700 tabular-nums">Save ₹${formatInr(pricing.savings)}</span>
+                     <span class="text-xs font-semibold text-emerald-700 tabular-nums">Saved ₹${formatInr(pricing.savings)} on this item when compared to the market price</span>
                    </div>`
                 : `<div class="flex items-baseline gap-2.5 flex-wrap">
                      <span class="text-3xl font-bold text-stone-900 tabular-nums">₹${formatInr(pricing.finalPrice)}</span>
@@ -2900,10 +3513,11 @@
             if (e.target === els.bagDrawer) closeBagDrawer();
           });
           document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && !els.bagDrawer.classList.contains('hidden')) {
+            if (e.key === 'Escape' && !focusState.isOpen && !els.bagDrawer.classList.contains('hidden')) {
               closeBagDrawer();
             }
           });
+          bindFocusViewEvents();
 
           els.clearBagBtn.addEventListener('click', () => {
             state.bag = [];

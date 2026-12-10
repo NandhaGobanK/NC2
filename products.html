@@ -1941,101 +1941,15 @@
             disabledBtn.innerHTML = `<i class="fa-solid fa-ban text-[11px] sm:text-xs" aria-hidden="true"></i><span>${escapeHtml(label)}</span>`;
             controlsBlock.appendChild(disabledBtn);
           } else {
-            const actionStack = document.createElement('div');
-            actionStack.className = 'space-y-1.5 sm:space-y-2';
-
-            const qtyKey = `${product.id}::${selectedOption}`;
-            const inBagQty = getBagQtyFor(product.id, selectedOption);
-            const savedCardQty = parseInt(state.selectedQuantities[qtyKey], 10) || 1;
-            const cardQty = Math.min(selectedSizeQty, Math.max(1, savedCardQty));
-            state.selectedQuantities[qtyKey] = cardQty;
-            const activeQty = inBagQty > 0 ? inBagQty : cardQty;
-
-            const bagControlRow = document.createElement('div');
-            bagControlRow.className = 'flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 sm:gap-2';
-
-            const stepper = document.createElement('div');
-            stepper.className =
-              'inline-flex items-center justify-between sm:justify-start border border-stonewarm rounded-lg bg-ivory overflow-hidden shrink-0';
-
-            const decBtn = document.createElement('button');
-            decBtn.type = 'button';
-            decBtn.ariaLabel = `Decrease quantity for ${product.title}`;
-            decBtn.disabled = inBagQty === 0 && cardQty <= 1;
-            decBtn.className =
-              inBagQty === 0 && cardQty <= 1
-                ? 'w-8 h-8 sm:h-9 flex items-center justify-center text-xs font-bold text-stone-300 cursor-not-allowed'
-                : 'w-8 h-8 sm:h-9 flex items-center justify-center text-xs font-bold text-[#431067] hover:bg-sand transition-colors';
-            decBtn.innerHTML = '<i class="fa-solid fa-minus text-[10px]" aria-hidden="true"></i>';
-            decBtn.addEventListener('click', () => {
-              if (inBagQty > 0) {
-                updateBagItemQty(product.id, selectedOption, -1);
-              } else if (cardQty > 1) {
-                state.selectedQuantities[qtyKey] = cardQty - 1;
-                renderCategoryPage();
-              }
-            });
-
-            const qtySpan = document.createElement('span');
-            qtySpan.className = 'w-7 text-center text-xs font-bold text-[#431067] tabular-nums select-none';
-            qtySpan.textContent = String(activeQty);
-
-            const incBtn = document.createElement('button');
-            incBtn.type = 'button';
-            incBtn.ariaLabel = `Increase quantity for ${product.title}`;
-            incBtn.className =
-              activeQty >= selectedSizeQty
-                ? 'w-8 h-8 sm:h-9 flex items-center justify-center text-xs font-bold text-stone-400 hover:bg-sand transition-colors'
-                : 'w-8 h-8 sm:h-9 flex items-center justify-center text-xs font-bold text-[#431067] hover:bg-sand transition-colors';
-            incBtn.innerHTML = '<i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>';
-            incBtn.addEventListener('click', () => {
-              if (inBagQty > 0) {
-                updateBagItemQty(product.id, selectedOption, 1);
-              } else if (cardQty >= selectedSizeQty) {
-                showToast(isSaree ? 'Maximum available quantity reached' : `Maximum available quantity for ${selectedOption} reached`);
-              } else {
-                state.selectedQuantities[qtyKey] = cardQty + 1;
-                renderCategoryPage();
-              }
-            });
-
-            stepper.appendChild(decBtn);
-            stepper.appendChild(qtySpan);
-            stepper.appendChild(incBtn);
-
-            const bagBtn = document.createElement('button');
-            bagBtn.type = 'button';
-            bagBtn.className =
-              'w-full sm:flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 sm:gap-2 py-1.5 sm:py-2 px-2 sm:px-3 text-xs sm:text-sm font-semibold rounded-lg bg-sand hover:bg-stonewarm/70 text-[#431067] border border-[#431067]/30 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2';
-            bagBtn.innerHTML = inBagQty > 0
-              ? `<i class="fa-solid fa-bag-shopping text-[11px] sm:text-xs" aria-hidden="true"></i><span>In Bag (${inBagQty})</span>`
-              : `<i class="fa-solid fa-bag-shopping text-[11px] sm:text-xs" aria-hidden="true"></i><span>Add to Bag</span>`;
-            bagBtn.addEventListener('click', () => {
-              if (inBagQty > 0) {
-                openBagDrawer();
-              } else {
-                addToBag(product.id, selectedOption, cardQty);
-              }
-            });
-
-            bagControlRow.appendChild(stepper);
-            bagControlRow.appendChild(bagBtn);
-
-            const orderBtn = document.createElement('button');
-            orderBtn.type = 'button';
-            orderBtn.className =
-              'w-full inline-flex items-center justify-center gap-1.5 sm:gap-2 py-1.5 sm:py-2 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white shadow-sm transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2';
-            orderBtn.innerHTML = `
-              <i class="fa-solid fa-bag-shopping text-[11px] sm:text-xs text-gold-soft" aria-hidden="true"></i>
-              <span>Place Order</span>
+            const viewBtn = document.createElement('a');
+            viewBtn.href = buildProductDetailUrl(product.id, selectedOption);
+            viewBtn.className =
+              'w-full inline-flex items-center justify-center gap-1.5 sm:gap-2 py-2 sm:py-2.5 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white shadow-sm transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2';
+            viewBtn.innerHTML = `
+              <i class="fa-regular fa-eye text-[11px] sm:text-xs text-gold-soft" aria-hidden="true"></i>
+              <span>View</span>
             `;
-            orderBtn.addEventListener('click', () => {
-              navigateToPlaceOrder([{ productId: product.id, size: selectedOption, quantity: activeQty }], 'card');
-            });
-
-            actionStack.appendChild(bagControlRow);
-            actionStack.appendChild(orderBtn);
-            controlsBlock.appendChild(actionStack);
+            controlsBlock.appendChild(viewBtn);
           }
 
           body.appendChild(controlsBlock);
