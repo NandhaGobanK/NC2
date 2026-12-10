@@ -593,13 +593,41 @@ async function deleteR2MediaUrlsIfUnused(rawUrls: Array<string | null | undefine
   const candidateUrls = Array.from(candidateMap.keys());
   const stillUsedSet = new Set<string>();
   try {
-    const [prodRefRes, catRefRes] = await Promise.all([
-      supabaseAdmin.from('products').select('image_url').in('image_url', candidateUrls).limit(500),
+    const [prodRefRes, catRefRes, settingsRefRow] = await Promise.all([
+      (async () => {
+        const selectCols = productsImagesColumnSupported ? 'image_url, images' : 'image_url';
+        const first = await supabaseAdmin!
+          .from('products')
+          .select(selectCols)
+          .limit(1000);
+        if (first.error && isMissingImagesColumnError(first.error)) {
+          productsImagesColumnSupported = false;
+          return supabaseAdmin!.from('products').select('image_url').limit(1000);
+        }
+        return first;
+      })(),
       supabaseAdmin.from('categories').select('image_url').in('image_url', candidateUrls).limit(200),
+      fetchStoreSettingsRow(supabaseAdmin, 'public').catch(() => null),
     ]);
     for (const row of prodRefRes.data || []) {
-      const u = String((row as Record<string, unknown>).image_url || '').trim();
+      const rec = row as Record<string, unknown>;
+      const u = String(rec.image_url || '').trim();
       if (u) stillUsedSet.add(u);
+      if (Array.isArray(rec.images)) {
+        for (const img of rec.images) {
+          const clean = String(img || '').trim();
+          if (clean) stillUsedSet.add(clean);
+        }
+      }
+    }
+    if (settingsRefRow) {
+      const fbMap = extractFallbackProductImagesMap(settingsRefRow);
+      Object.values(fbMap).forEach((arr) => {
+        arr.forEach((u) => {
+          const clean = String(u || '').trim();
+          if (clean) stillUsedSet.add(clean);
+        });
+      });
     }
     for (const row of catRefRes.data || []) {
       const u = String((row as Record<string, unknown>).image_url || '').trim();
@@ -691,6 +719,33 @@ async function offloadImageDataUriToR2(
     console.warn('[R2] Inline image offload failed, keeping existing value:', err instanceof Error ? err.message : err);
     return trimmed;
   }
+}
+
+async function offloadProductGalleryToR2(
+  productId: string,
+  images: string[],
+  throwOnError = false
+): Promise<{ images: string[]; image_url: string }> {
+  const cleanList = Array.isArray(images)
+    ? images.map((u) => String(u || '').trim()).filter(Boolean)
+    : [];
+  if (!isR2Configured() || cleanList.length === 0) {
+    return { images: cleanList, image_url: cleanList[0] || '' };
+  }
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < cleanList.length; i += 1) {
+    let url = cleanList[i];
+    if (url.startsWith('data:image/')) {
+      const entityKey = i === 0 ? productId : `${productId}-g${i + 1}`;
+      url = await offloadImageDataUriToR2(url, 'products', entityKey, throwOnError);
+    }
+    if (url && !seen.has(url)) {
+      seen.add(url);
+      out.push(url);
+    }
+  }
+  return { images: out, image_url: out[0] || '' };
 }
 
 interface SupabaseDiagnostic {
@@ -1197,6 +1252,40 @@ function normalizeServerProduct(raw: Record<string, unknown>, usedSkus?: Set<str
     discount_percent = Math.round(((price - discount_price) / price) * 100);
   }
 
+  const rawPrimaryImg = String(raw.image_url || '').trim();
+  const normalizeImagesList = (): string[] => {
+    const out: string[] = [];
+    const seen = new Set<string>();
+    const pushUrl = (val: unknown) => {
+      const clean = typeof val === 'string' ? val.trim() : '';
+      if (!clean || seen.has(clean)) return;
+      seen.add(clean);
+      out.push(clean);
+    };
+    let parsedList: unknown[] | null = null;
+    if (Array.isArray(raw.images)) {
+      parsedList = raw.images;
+    } else if (typeof raw.images === 'string' && raw.images.trim().startsWith('[')) {
+      try {
+        const parsed = JSON.parse(raw.images);
+        if (Array.isArray(parsed)) parsedList = parsed;
+      } catch {
+        parsedList = null;
+      }
+    }
+    if (parsedList !== null) {
+      parsedList.forEach(pushUrl);
+      if (rawPrimaryImg && !seen.has(rawPrimaryImg)) {
+        out.unshift(rawPrimaryImg);
+      }
+      return out.slice(0, 12);
+    }
+    if (rawPrimaryImg) pushUrl(rawPrimaryImg);
+    return out;
+  };
+  const images = normalizeImagesList();
+  const image_url = images[0] || '';
+
   return {
     id,
     sku,
@@ -1212,7 +1301,8 @@ function normalizeServerProduct(raw: Record<string, unknown>, usedSkus?: Set<str
     sizes,
     size_stock,
     size_prices,
-    image_url: String(raw.image_url || '').trim(),
+    image_url,
+    images,
     out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
   };
 }
@@ -2849,13 +2939,135 @@ function extractSocialLinksFromSettingsRow(row: Record<string, unknown>): StoreS
   return sanitizeSocialLinks(fileVal, waFallback);
 }
 
-const PRODUCT_LIST_COLUMNS =
+const PRODUCT_LIST_COLUMNS_BASE =
   'id, sku, category, subcategory, title, fabric, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, out_of_stock, updated_at';
-const PRODUCT_DETAIL_COLUMNS =
+const PRODUCT_LIST_COLUMNS_WITH_IMAGES =
+  'id, sku, category, subcategory, title, fabric, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, images, out_of_stock, updated_at';
+const PRODUCT_DETAIL_COLUMNS_BASE =
   'id, sku, category, subcategory, title, fabric, description, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, out_of_stock, updated_at';
+const PRODUCT_DETAIL_COLUMNS_WITH_IMAGES =
+  'id, sku, category, subcategory, title, fabric, description, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, images, out_of_stock, updated_at';
 const PRODUCT_ORDER_COLUMNS =
   'id, sku, category, subcategory, title, price, discount_price, discount_percent, size_prices, image_url';
 const CATEGORY_COLUMNS = 'id, type, name, image_url, sort_order';
+
+let productsImagesColumnSupported = true;
+
+function getProductColumns(kind: 'list' | 'detail'): '*' {
+  if (kind === 'detail') {
+    return (productsImagesColumnSupported
+      ? PRODUCT_DETAIL_COLUMNS_WITH_IMAGES
+      : PRODUCT_DETAIL_COLUMNS_BASE) as '*';
+  }
+  return (productsImagesColumnSupported
+    ? PRODUCT_LIST_COLUMNS_WITH_IMAGES
+    : PRODUCT_LIST_COLUMNS_BASE) as '*';
+}
+
+function isMissingImagesColumnError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as Record<string, unknown>;
+  const code = String(e.code || '').toUpperCase();
+  const msg = String(e.message || e.details || e.hint || '').toLowerCase();
+  return (
+    msg.includes('images') &&
+    (code === '42703' ||
+      code === 'PGRST204' ||
+      msg.includes('does not exist') ||
+      msg.includes('schema cache') ||
+      msg.includes('could not find'))
+  );
+}
+
+function extractFallbackProductImagesMap(settingsRow: Record<string, unknown> | null | undefined): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  const stateMap =
+    settingsRow && settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+      ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+      : {};
+  const rawMap = stateMap.__productImages;
+  if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) return out;
+  Object.entries(rawMap as Record<string, unknown>).forEach(([pid, arr]) => {
+    if (!pid || !Array.isArray(arr)) return;
+    const clean = Array.from(new Set(arr.map((u) => String(u || '').trim()).filter(Boolean))).slice(0, 12);
+    if (clean.length > 0) out[pid] = clean;
+  });
+  return out;
+}
+
+function mergeFallbackProductImagesRow(
+  row: Record<string, unknown>,
+  fallbackMap: Record<string, string[]>
+): Record<string, unknown> {
+  const pid = String(row.id || '').trim();
+  const primary = String(row.image_url || '').trim();
+  const rowImgs = Array.isArray(row.images) ? row.images.map((u) => String(u || '').trim()).filter(Boolean) : [];
+  if (rowImgs.length > 1 || (rowImgs.length === 1 && rowImgs[0])) {
+    return row;
+  }
+  const fb = pid ? fallbackMap[pid] : undefined;
+  if (!fb || fb.length === 0) return row;
+  const merged: string[] = [];
+  const seen = new Set<string>();
+  if (primary) {
+    seen.add(primary);
+    merged.push(primary);
+  }
+  fb.forEach((u) => {
+    if (u && !seen.has(u)) {
+      seen.add(u);
+      merged.push(u);
+    }
+  });
+  return { ...row, image_url: merged[0] || primary, images: merged };
+}
+
+async function persistFallbackProductImagesUpdates(
+  updates: Record<string, string[] | null>
+): Promise<void> {
+  if (!supabaseAdmin) return;
+  const entries = Object.entries(updates);
+  if (entries.length === 0) return;
+  try {
+    const settingsRow = await fetchStoreSettingsRow(supabaseAdmin, 'admin');
+    const existingMap =
+      settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+        ? { ...(settingsRow.delivery_state_prices as Record<string, unknown>) }
+        : {};
+    const nextFb = { ...extractFallbackProductImagesMap(settingsRow) };
+    let changed = false;
+    for (const [pid, imgs] of entries) {
+      const clean = Array.isArray(imgs)
+        ? Array.from(new Set(imgs.map((u) => String(u || '').trim()).filter(Boolean))).slice(0, 12)
+        : [];
+      if (clean.length > 1) {
+        const prev = nextFb[pid] || [];
+        if (prev.length !== clean.length || prev.some((v, i) => v !== clean[i])) {
+          nextFb[pid] = clean;
+          changed = true;
+        }
+      } else if (nextFb[pid]) {
+        delete nextFb[pid];
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    if (Object.keys(nextFb).length > 0) {
+      existingMap.__productImages = nextFb;
+    } else {
+      delete existingMap.__productImages;
+    }
+    const { error: fbUpdateErr } = await supabaseAdmin
+      .from('store_settings')
+      .update({ delivery_state_prices: existingMap, updated_at: new Date().toISOString() })
+      .eq('id', 'default');
+    if (fbUpdateErr) {
+      console.warn('[Products] Fallback image map update skipped:', fbUpdateErr.message);
+    }
+  } catch (err) {
+    console.warn('[Products] Fallback image map update skipped:', err instanceof Error ? err.message : err);
+  }
+}
 const NOTICE_COLUMNS = 'id, message, sort_order, is_active';
 const STORE_SETTINGS_PUBLIC_COLUMNS =
   'id, whatsapp_number, payee_name, upi_id, upi_details, delivery_default_price, delivery_state_prices, social_links, updated_at';
@@ -3917,12 +4129,25 @@ export function createApiApp(): express.Express {
         }
       }
 
-      const [productsRes, catData, noticesRes, settingsRow, tableCustomerNotifs] = await Promise.all([
-        supabaseAdmin
+      const fetchStoreProductsInitial = async () => {
+        const first = await supabaseAdmin!
           .from('products')
-          .select(PRODUCT_LIST_COLUMNS, { count: 'exact' })
+          .select(getProductColumns('list'), { count: 'exact' })
           .order('created_at', { ascending: false })
-          .range(0, MAX_PAGE_LIMIT - 1),
+          .range(0, MAX_PAGE_LIMIT - 1);
+        if (first.error && isMissingImagesColumnError(first.error)) {
+          productsImagesColumnSupported = false;
+          return supabaseAdmin!
+            .from('products')
+            .select(PRODUCT_LIST_COLUMNS_BASE, { count: 'exact' })
+            .order('created_at', { ascending: false })
+            .range(0, MAX_PAGE_LIMIT - 1);
+        }
+        return first;
+      };
+
+      const [productsRes, catData, noticesRes, settingsRow, tableCustomerNotifs] = await Promise.all([
+        fetchStoreProductsInitial(),
         fetchCategoriesAndImages(supabaseAdmin),
         supabaseAdmin
           .from('notices')
@@ -3940,10 +4165,11 @@ export function createApiApp(): express.Express {
       rawSettingsCache = { row: settingsRow as Record<string, unknown>, cachedAt: Date.now() };
       const visibility = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
       const hiddenProdSet = new Set(visibility.hiddenProducts);
+      const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
       const prodRows = (productsRes.data || []) as Array<Record<string, unknown>>;
       const productsTotal = productsRes.count ?? prodRows.length;
       const products: StoreListProduct[] = prodRows.map((row) => {
-        const norm = toStoreListProduct(row);
+        const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap));
         return {
           ...norm,
           hidden: hiddenProdSet.has(norm.id),
@@ -4042,13 +4268,26 @@ export function createApiApp(): express.Express {
     }
 
     const run = (async () => {
+      const fetchAdminProductsInitial = async () => {
+        const first = await supabaseAdmin!
+          .from('products')
+          .select(getProductColumns('list'), { count: 'exact' })
+          .order('created_at', { ascending: false })
+          .range(0, MAX_PAGE_LIMIT - 1);
+        if (first.error && isMissingImagesColumnError(first.error)) {
+          productsImagesColumnSupported = false;
+          return supabaseAdmin!
+            .from('products')
+            .select(PRODUCT_LIST_COLUMNS_BASE, { count: 'exact' })
+            .order('created_at', { ascending: false })
+            .range(0, MAX_PAGE_LIMIT - 1);
+        }
+        return first;
+      };
+
       const [productsRes, catData, noticesRes, ordersRes, couriersRes, notifsRes, settingsRow] =
         await Promise.all([
-          supabaseAdmin
-            .from('products')
-            .select(PRODUCT_LIST_COLUMNS, { count: 'exact' })
-            .order('created_at', { ascending: false })
-            .range(0, MAX_PAGE_LIMIT - 1),
+          fetchAdminProductsInitial(),
           fetchCategoriesAndImages(supabaseAdmin),
           supabaseAdmin
             .from('notices')
@@ -4082,6 +4321,7 @@ export function createApiApp(): express.Express {
       rawSettingsCache = { row: settingsRow as Record<string, unknown>, cachedAt: Date.now() };
       const visibility = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
       const hiddenProdSet = new Set(visibility.hiddenProducts);
+      const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
       const prodRows = (productsRes.data || []) as Array<Record<string, unknown>>;
       const orderRows = (ordersRes.data || []) as Array<Record<string, unknown>>;
       const prodTotal = productsRes.count ?? prodRows.length;
@@ -4104,7 +4344,7 @@ export function createApiApp(): express.Express {
         version: adminVersion,
         dbToken: formatAdminDbToken(lastAdminDbFp),
         products: prodRows.map((row) => {
-          const norm = toStoreListProduct(row);
+          const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap));
           return {
             ...norm,
             hidden: hiddenProdSet.has(norm.id),
@@ -4575,15 +4815,18 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      let q = supabaseAdmin
-        .from('products')
-        .select(PRODUCT_LIST_COLUMNS, { count: 'exact' })
-        .order('created_at', { ascending: false });
-      if (category) q = q.eq('category', category);
-      if (subcategory) q = q.eq('subcategory', subcategory);
-      if (search) {
-        q = q.or(`title.ilike.%${search}%,sku.ilike.%${search}%,fabric.ilike.%${search}%,subcategory.ilike.%${search}%`);
-      }
+      const runStoreProductsQuery = async (cols: '*') => {
+        let q = supabaseAdmin!
+          .from('products')
+          .select(cols, { count: 'exact' })
+          .order('created_at', { ascending: false });
+        if (category) q = q.eq('category', category);
+        if (subcategory) q = q.eq('subcategory', subcategory);
+        if (search) {
+          q = q.or(`title.ilike.%${search}%,sku.ilike.%${search}%,fabric.ilike.%${search}%,subcategory.ilike.%${search}%`);
+        }
+        return q.range(from, to);
+      };
 
       const warmSettings =
         !forceFresh &&
@@ -4591,21 +4834,26 @@ export function createApiApp(): express.Express {
         now - rawSettingsCache.cachedAt < STORE_BOOTSTRAP_CACHE_TTL_MS
           ? rawSettingsCache.row
           : null;
-      const [prodRes, settingsRow] = await Promise.all([
-        q.range(from, to),
+      let [prodRes, settingsRow] = await Promise.all([
+        runStoreProductsQuery(getProductColumns('list')),
         warmSettings ? Promise.resolve(warmSettings) : fetchStoreSettingsRow(supabaseAdmin, 'public'),
       ]);
+      if (prodRes.error && isMissingImagesColumnError(prodRes.error)) {
+        productsImagesColumnSupported = false;
+        prodRes = await runStoreProductsQuery(PRODUCT_LIST_COLUMNS_BASE as '*');
+      }
       if (prodRes.error) throw prodRes.error;
       if (!warmSettings) {
         rawSettingsCache = { row: settingsRow as Record<string, unknown>, cachedAt: Date.now() };
       }
 
       const visibility = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
+      const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
       const hiddenProdSet = new Set(visibility.hiddenProducts);
       const rows = (prodRes.data || []) as Array<Record<string, unknown>>;
       const total = prodRes.count ?? rows.length;
       const products = rows.map((row) => {
-        const norm = toStoreListProduct(row);
+        const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap));
         return { ...norm, hidden: hiddenProdSet.has(norm.id) };
       });
       const payloadJson = JSON.stringify({
@@ -4675,14 +4923,22 @@ export function createApiApp(): express.Express {
         now - rawSettingsCache.cachedAt < STORE_BOOTSTRAP_CACHE_TTL_MS
           ? rawSettingsCache.row
           : null;
-      const [byIdRes, settingsRow] = await Promise.all([
+      let [byIdRes, settingsRow] = await Promise.all([
         supabaseAdmin
           .from('products')
-          .select(PRODUCT_DETAIL_COLUMNS)
+          .select(getProductColumns('detail'))
           .eq('id', idOrSku)
           .limit(1),
         warmSettings ? Promise.resolve(warmSettings) : fetchStoreSettingsRow(supabaseAdmin, 'public'),
       ]);
+      if (byIdRes.error && isMissingImagesColumnError(byIdRes.error)) {
+        productsImagesColumnSupported = false;
+        byIdRes = await supabaseAdmin
+          .from('products')
+          .select(PRODUCT_DETAIL_COLUMNS_BASE as '*')
+          .eq('id', idOrSku)
+          .limit(1);
+      }
       if (byIdRes.error) throw byIdRes.error;
       if (!warmSettings) {
         rawSettingsCache = { row: settingsRow as Record<string, unknown>, cachedAt: Date.now() };
@@ -4690,11 +4946,19 @@ export function createApiApp(): express.Express {
 
       let row = (byIdRes.data && byIdRes.data[0]) as Record<string, unknown> | undefined;
       if (!row) {
-        const bySkuRes = await supabaseAdmin
+        let bySkuRes = await supabaseAdmin
           .from('products')
-          .select(PRODUCT_DETAIL_COLUMNS)
+          .select(getProductColumns('detail'))
           .ilike('sku', idOrSku)
           .limit(1);
+        if (bySkuRes.error && isMissingImagesColumnError(bySkuRes.error)) {
+          productsImagesColumnSupported = false;
+          bySkuRes = await supabaseAdmin
+            .from('products')
+            .select(PRODUCT_DETAIL_COLUMNS_BASE as '*')
+            .ilike('sku', idOrSku)
+            .limit(1);
+        }
         if (bySkuRes.error) throw bySkuRes.error;
         row = (bySkuRes.data && bySkuRes.data[0]) as Record<string, unknown> | undefined;
       }
@@ -4704,7 +4968,8 @@ export function createApiApp(): express.Express {
       }
 
       const visibility = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
-      const norm = normalizeServerProduct(row);
+      const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
+      const norm = normalizeServerProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap));
       const product = { ...norm, hidden: visibility.hiddenProducts.includes(norm.id) };
       const payloadJson = JSON.stringify({ supabaseConfigured: true, version: storeVersion, product });
       const etag = `W/"store-prod-${storeVersion}-${norm.id}-${computeShortPayloadHash(payloadJson)}"`;
@@ -5590,30 +5855,38 @@ export function createApiApp(): express.Express {
       const subcategory = String(req.query.subcategory || '').trim().slice(0, 80);
       const search = String(req.query.search || '').trim().replace(/[,%()]/g, ' ').slice(0, 80);
 
-      let q = supabaseAdmin
-        .from('products')
-        .select(PRODUCT_LIST_COLUMNS, { count: 'exact' })
-        .order('created_at', { ascending: false });
-      if (category) q = q.eq('category', category);
-      if (subcategory) q = q.eq('subcategory', subcategory);
-      if (search) {
-        q = q.or(`title.ilike.%${search}%,sku.ilike.%${search}%,fabric.ilike.%${search}%,subcategory.ilike.%${search}%`);
-      }
+      const runAdminProductsQuery = (cols: '*') => {
+        let q = supabaseAdmin!
+          .from('products')
+          .select(cols, { count: 'exact' })
+          .order('created_at', { ascending: false });
+        if (category) q = q.eq('category', category);
+        if (subcategory) q = q.eq('subcategory', subcategory);
+        if (search) {
+          q = q.or(`title.ilike.%${search}%,sku.ilike.%${search}%,fabric.ilike.%${search}%,subcategory.ilike.%${search}%`);
+        }
+        return q.range(from, to);
+      };
 
-      const [prodRes, settingsRow] = await Promise.all([
-        q.range(from, to),
+      let [prodRes, settingsRow] = await Promise.all([
+        runAdminProductsQuery(getProductColumns('list')),
         rawSettingsCache && Date.now() - rawSettingsCache.cachedAt < STORE_BOOTSTRAP_CACHE_TTL_MS
           ? Promise.resolve(rawSettingsCache.row)
           : fetchStoreSettingsRow(supabaseAdmin, 'admin'),
       ]);
+      if (prodRes.error && isMissingImagesColumnError(prodRes.error)) {
+        productsImagesColumnSupported = false;
+        prodRes = await runAdminProductsQuery(PRODUCT_LIST_COLUMNS_BASE as '*');
+      }
       if (prodRes.error) throw prodRes.error;
 
       const vis = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
+      const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
       const hiddenProdSet = new Set(vis.hiddenProducts);
       const rows = (prodRes.data || []) as Array<Record<string, unknown>>;
       const total = prodRes.count ?? rows.length;
       const products = rows.map((row) => {
-        const norm = toStoreListProduct(row);
+        const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap));
         return { ...norm, hidden: hiddenProdSet.has(norm.id) };
       });
       res.setHeader('Cache-Control', PRIVATE_ADMIN_CACHE_CONTROL);
@@ -5636,22 +5909,34 @@ export function createApiApp(): express.Express {
     }
     try {
       const productId = String(req.params.id || '').trim();
-      const { data, error } = await supabaseAdmin
-        .from('products')
-        .select(PRODUCT_DETAIL_COLUMNS)
-        .eq('id', productId)
-        .maybeSingle();
-      if (error) throw error;
-      if (!data) {
+      let [detailRes, settingsRow] = await Promise.all([
+        supabaseAdmin
+          .from('products')
+          .select(getProductColumns('detail'))
+          .eq('id', productId)
+          .maybeSingle(),
+        rawSettingsCache && Date.now() - rawSettingsCache.cachedAt < STORE_BOOTSTRAP_CACHE_TTL_MS
+          ? Promise.resolve(rawSettingsCache.row)
+          : fetchStoreSettingsRow(supabaseAdmin, 'admin'),
+      ]);
+      if (detailRes.error && isMissingImagesColumnError(detailRes.error)) {
+        productsImagesColumnSupported = false;
+        detailRes = await supabaseAdmin
+          .from('products')
+          .select(PRODUCT_DETAIL_COLUMNS_BASE as '*')
+          .eq('id', productId)
+          .maybeSingle();
+      }
+      if (detailRes.error) throw detailRes.error;
+      if (!detailRes.data) {
         res.status(404).json({ error: 'Product not found.' });
         return;
       }
-      const settingsRow =
-        rawSettingsCache && Date.now() - rawSettingsCache.cachedAt < STORE_BOOTSTRAP_CACHE_TTL_MS
-          ? rawSettingsCache.row
-          : await fetchStoreSettingsRow(supabaseAdmin, 'admin');
       const vis = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
-      const norm = normalizeServerProduct(data as Record<string, unknown>);
+      const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
+      const norm = normalizeServerProduct(
+        mergeFallbackProductImagesRow(detailRes.data as Record<string, unknown>, fallbackImagesMap)
+      );
       res.setHeader('Cache-Control', PRIVATE_ADMIN_CACHE_CONTROL);
       res.json({
         ok: true,
@@ -5744,9 +6029,10 @@ export function createApiApp(): express.Express {
       }
 
       const normalized = normalizeServerProduct(body, usedSkus);
-      if (normalized.image_url.startsWith('data:image/') && isR2Configured()) {
-        normalized.image_url = await offloadImageDataUriToR2(normalized.image_url, 'products', normalized.id);
-      }
+      const offloadedGallery = await offloadProductGalleryToR2(normalized.id, normalized.images);
+      normalized.images = offloadedGallery.images;
+      normalized.image_url = offloadedGallery.image_url;
+
       const cachedCategories =
         adminBootstrapCache?.data.categories[normalized.category] ||
         storeBootstrapCache?.data.categories[normalized.category] ||
@@ -5755,13 +6041,19 @@ export function createApiApp(): express.Express {
         (c) => c.toLowerCase() === normalized.subcategory.toLowerCase()
       );
 
+      const buildInsertPayload = (includeImagesCol: boolean) => {
+        if (includeImagesCol) return [normalized];
+        const { images: _omitImages, ...withoutImages } = normalized;
+        return [withoutImages];
+      };
+
       const productInsertPromise = supabaseAdmin
         .from('products')
-        .insert([normalized])
-        .select(PRODUCT_DETAIL_COLUMNS)
+        .insert(buildInsertPayload(productsImagesColumnSupported))
+        .select(getProductColumns('detail'))
         .single();
 
-      const productInsertRes = categoryAlreadyCached
+      let productInsertRes = categoryAlreadyCached
         ? await productInsertPromise
         : (
             await Promise.all([
@@ -5777,11 +6069,26 @@ export function createApiApp(): express.Express {
             ])
           )[1];
 
+      if (productInsertRes.error && isMissingImagesColumnError(productInsertRes.error)) {
+        productsImagesColumnSupported = false;
+        productInsertRes = await supabaseAdmin
+          .from('products')
+          .insert(buildInsertPayload(false))
+          .select(PRODUCT_DETAIL_COLUMNS_BASE as '*')
+          .single();
+      }
+
       if (productInsertRes.error) throw productInsertRes.error;
-      const savedProduct = normalizeServerProduct(productInsertRes.data as Record<string, unknown>);
-      const updatedMs =
-        toTsMs((productInsertRes.data as Record<string, unknown>).updated_at) ||
-        toTsMs((productInsertRes.data as Record<string, unknown>).created_at);
+      const insertedRec = productInsertRes.data as Record<string, unknown>;
+      if (!productsImagesColumnSupported && normalized.images.length > 1) {
+        await persistFallbackProductImagesUpdates({ [normalized.id]: normalized.images });
+      }
+      const savedProduct = normalizeServerProduct(
+        !productsImagesColumnSupported
+          ? { ...insertedRec, images: normalized.images, image_url: normalized.image_url }
+          : insertedRec
+      );
+      const updatedMs = toTsMs(insertedRec.updated_at) || toTsMs(insertedRec.created_at);
       applyProductWriteThrough('upsert', savedProduct, updatedMs, { isNewProduct: true });
       if (body.hidden !== true && !savedProduct.out_of_stock && Number(savedProduct.stock_quantity || 0) > 0) {
         const effPrice =
@@ -5829,6 +6136,12 @@ export function createApiApp(): express.Express {
       let prevOutOfStock = false;
       let prevSizeStock: Record<string, number> = {};
       let prevImageUrl = '';
+      let prevImages: string[] = [];
+      let fallbackSettingsRow: Record<string, unknown> | null =
+        rawSettingsCache && Date.now() - rawSettingsCache.cachedAt < STORE_BOOTSTRAP_CACHE_TTL_MS
+          ? rawSettingsCache.row
+          : null;
+
       if (cachedExisting) {
         prevStockQty = Number(cachedExisting.stock_quantity || 0);
         prevOutOfStock = Boolean(cachedExisting.out_of_stock);
@@ -5837,20 +6150,43 @@ export function createApiApp(): express.Express {
             ? { ...(cachedExisting.size_stock as Record<string, number>) }
             : {};
         prevImageUrl = String(cachedExisting.image_url || '').trim();
+        const cachedGallery = Array.isArray((cachedExisting as { images?: unknown }).images)
+          ? ((cachedExisting as { images: unknown[] }).images
+              .map((u) => String(u || '').trim())
+              .filter(Boolean))
+          : [];
+        prevImages =
+          cachedGallery.length > 0 ? cachedGallery : prevImageUrl ? [prevImageUrl] : [];
         baseRecord = { ...cachedExisting, ...body, id: productId };
       } else {
-        const { data: existing, error: fetchErr } = await supabaseAdmin
+        let existingFetch = await supabaseAdmin
           .from('products')
-          .select(PRODUCT_DETAIL_COLUMNS)
+          .select(getProductColumns('detail'))
           .eq('id', productId)
           .limit(1)
           .maybeSingle();
-        if (fetchErr) throw fetchErr;
-        if (!existing) {
+        if (existingFetch.error && isMissingImagesColumnError(existingFetch.error)) {
+          productsImagesColumnSupported = false;
+          existingFetch = await supabaseAdmin
+            .from('products')
+            .select(PRODUCT_DETAIL_COLUMNS_BASE as '*')
+            .eq('id', productId)
+            .limit(1)
+            .maybeSingle();
+        }
+        if (existingFetch.error) throw existingFetch.error;
+        if (!existingFetch.data) {
           res.status(404).json({ error: 'Product not found.' });
           return;
         }
-        const existingRec = existing as Record<string, unknown>;
+        if (!fallbackSettingsRow && !productsImagesColumnSupported) {
+          fallbackSettingsRow = await fetchStoreSettingsRow(supabaseAdmin, 'admin').catch(() => null);
+        }
+        const fbMap = extractFallbackProductImagesMap(fallbackSettingsRow);
+        const existingRec = mergeFallbackProductImagesRow(
+          existingFetch.data as Record<string, unknown>,
+          fbMap
+        );
         prevStockQty = Number(existingRec.stock_quantity || 0);
         prevOutOfStock = Boolean(existingRec.out_of_stock);
         prevSizeStock =
@@ -5858,23 +6194,27 @@ export function createApiApp(): express.Express {
             ? { ...(existingRec.size_stock as Record<string, number>) }
             : {};
         prevImageUrl = String(existingRec.image_url || '').trim();
+        const recGallery = Array.isArray(existingRec.images)
+          ? existingRec.images.map((u) => String(u || '').trim()).filter(Boolean)
+          : [];
+        prevImages = recGallery.length > 0 ? recGallery : prevImageUrl ? [prevImageUrl] : [];
         baseRecord = { ...existingRec, ...body, id: productId };
       }
-      if (!prevImageUrl && body.image_url !== undefined) {
-        const { data: prevImgRow } = await supabaseAdmin
-          .from('products')
-          .select('image_url')
-          .eq('id', productId)
-          .maybeSingle();
-        if (prevImgRow && typeof (prevImgRow as Record<string, unknown>).image_url === 'string') {
-          prevImageUrl = String((prevImgRow as Record<string, unknown>).image_url || '').trim();
-        }
+
+      if (body.images !== undefined && body.image_url === undefined) {
+        baseRecord.image_url = '';
+      } else if (body.images === undefined && body.image_url !== undefined) {
+        const nextPrimary = String(body.image_url || '').trim();
+        baseRecord.images = nextPrimary
+          ? [nextPrimary, ...prevImages.filter((u) => u && u !== nextPrimary)]
+          : [];
       }
 
       const merged = normalizeServerProduct(baseRecord);
-      if (merged.image_url.startsWith('data:image/') && isR2Configured()) {
-        merged.image_url = await offloadImageDataUriToR2(merged.image_url, 'products', merged.id);
-      }
+      const offloadedGallery = await offloadProductGalleryToR2(merged.id, merged.images);
+      merged.images = offloadedGallery.images;
+      merged.image_url = offloadedGallery.image_url;
+
       const skuUnchangedInCache =
         Boolean(cachedExisting) &&
         String(cachedExisting!.sku || '').trim().toUpperCase() === merged.sku;
@@ -5909,6 +6249,7 @@ export function createApiApp(): express.Express {
         size_stock: merged.size_stock,
         size_prices: merged.size_prices,
         image_url: merged.image_url,
+        ...(productsImagesColumnSupported ? { images: merged.images } : {}),
         out_of_stock: merged.out_of_stock,
         updated_at: new Date().toISOString(),
       };
@@ -5919,15 +6260,26 @@ export function createApiApp(): express.Express {
       const needSettingsForUpdate =
         body.hidden !== undefined || (!cachedExisting && !rawSettingsCache);
 
-      const [updateRes, fetchedSettings] = await Promise.all([
+      let [updateRes, fetchedSettings] = await Promise.all([
         supabaseAdmin
           .from('products')
           .update(updateFields)
           .eq('id', productId)
-          .select(PRODUCT_DETAIL_COLUMNS)
+          .select(getProductColumns('detail'))
           .maybeSingle(),
         needSettingsForUpdate ? getCachedAdminSettingsRow() : Promise.resolve(null),
       ]);
+
+      if (updateRes.error && isMissingImagesColumnError(updateRes.error)) {
+        productsImagesColumnSupported = false;
+        const { images: _omitImages, ...fallbackUpdateFields } = updateFields;
+        updateRes = await supabaseAdmin
+          .from('products')
+          .update(fallbackUpdateFields)
+          .eq('id', productId)
+          .select(PRODUCT_DETAIL_COLUMNS_BASE as '*')
+          .maybeSingle();
+      }
 
       const { data, error } = updateRes;
       if (error) throw error;
@@ -5936,7 +6288,15 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      const savedBase = normalizeServerProduct(data as Record<string, unknown>);
+      if (!productsImagesColumnSupported) {
+        await persistFallbackProductImagesUpdates({ [productId]: merged.images });
+      }
+      const savedRec = data as Record<string, unknown>;
+      const savedBase = normalizeServerProduct(
+        !productsImagesColumnSupported
+          ? { ...savedRec, images: merged.images, image_url: merged.image_url }
+          : savedRec
+      );
       let isProductHidden = Boolean((cachedExisting as { hidden?: boolean } | null)?.hidden);
       if (body.hidden !== undefined && fetchedSettings) {
         isProductHidden = Boolean(body.hidden);
@@ -5961,8 +6321,12 @@ export function createApiApp(): express.Express {
       }
 
       const savedProduct = { ...savedBase, hidden: isProductHidden };
-      if (prevImageUrl && prevImageUrl !== savedProduct.image_url) {
-        await deleteR2MediaUrlsIfUnused([prevImageUrl]).catch(() => {});
+      const keptSet = new Set(savedProduct.images);
+      const removedImageUrls = Array.from(
+        new Set([...prevImages, prevImageUrl].map((u) => String(u || '').trim()).filter(Boolean))
+      ).filter((u) => !keptSet.has(u));
+      if (removedImageUrls.length > 0) {
+        await deleteR2MediaUrlsIfUnused(removedImageUrls).catch(() => {});
       }
       const updatedMs =
         toTsMs((data as Record<string, unknown>).updated_at) ||
@@ -6089,24 +6453,49 @@ export function createApiApp(): express.Express {
         storeBootstrapCache?.data.products.find((p) => p.id === productId);
       const skipSettingsFetch = cachedProduct !== undefined && !cachedProduct.hidden;
 
-      const { data: existingProdRow } = await supabaseAdmin
+      const prodImgCols = (productsImagesColumnSupported ? 'id, image_url, images' : 'id, image_url') as '*';
+      let existingProdFetch = await supabaseAdmin
         .from('products')
-        .select('id, image_url')
+        .select(prodImgCols)
         .eq('id', productId)
         .maybeSingle();
-      const targetImageUrl = String(
-        (existingProdRow as Record<string, unknown> | null)?.image_url ||
-          cachedProduct?.image_url ||
-          ''
-      ).trim();
+      if (existingProdFetch.error && isMissingImagesColumnError(existingProdFetch.error)) {
+        productsImagesColumnSupported = false;
+        existingProdFetch = await supabaseAdmin
+          .from('products')
+          .select('id, image_url' as '*')
+          .eq('id', productId)
+          .maybeSingle();
+      }
+      const existingProdRow = existingProdFetch.data as Record<string, unknown> | null;
+      const targetImageUrls = new Set<string>();
+      const addTargetImg = (val: unknown) => {
+        const u = String(val || '').trim();
+        if (u) targetImageUrls.add(u);
+      };
+      addTargetImg(existingProdRow?.image_url);
+      if (Array.isArray(existingProdRow?.images)) {
+        existingProdRow.images.forEach(addTargetImg);
+      }
+      addTargetImg(cachedProduct?.image_url);
+      if (Array.isArray((cachedProduct as { images?: unknown } | undefined)?.images)) {
+        ((cachedProduct as { images: unknown[] }).images).forEach(addTargetImg);
+      }
 
       const [deleteRes, settingsRow] = await Promise.all([
         supabaseAdmin.from('products').delete().eq('id', productId),
-        skipSettingsFetch ? Promise.resolve(null) : getCachedAdminSettingsRow().catch(() => null),
+        skipSettingsFetch && productsImagesColumnSupported
+          ? Promise.resolve(null)
+          : getCachedAdminSettingsRow().catch(() => null),
       ]);
       if (deleteRes.error) throw deleteRes.error;
 
       if (settingsRow) {
+        const fbMap = extractFallbackProductImagesMap(settingsRow);
+        if (fbMap[productId]) {
+          fbMap[productId].forEach(addTargetImg);
+          await persistFallbackProductImagesUpdates({ [productId]: null });
+        }
         try {
           const vis = extractVisibilityFromSettingsRow(settingsRow);
           if (vis.hiddenProducts.includes(productId)) {
@@ -6118,9 +6507,10 @@ export function createApiApp(): express.Express {
         } catch (_) {}
       }
 
-      const deletedR2Images = targetImageUrl
-        ? await deleteR2MediaUrlsIfUnused([targetImageUrl]).catch(() => 0)
-        : 0;
+      const deletedR2Images =
+        targetImageUrls.size > 0
+          ? await deleteR2MediaUrlsIfUnused(Array.from(targetImageUrls)).catch(() => 0)
+          : 0;
 
       applyProductWriteThrough('delete', productId);
       await removeCustomerStockNotificationsForProduct(productId).catch(() => {});
@@ -6138,18 +6528,40 @@ export function createApiApp(): express.Express {
       return;
     }
     try {
-      const rawProducts = Array.isArray(req.body?.products) ? req.body.products : [];
-      const normalized = rawProducts.map((p: Record<string, unknown>) => normalizeServerProduct(p));
+      const rawProducts: Array<Record<string, unknown>> = Array.isArray(req.body?.products)
+        ? (req.body.products as Array<Record<string, unknown>>)
+        : [];
+      const normalized = rawProducts.map((p) => normalizeServerProduct(p));
       if (isR2Configured()) {
         for (const item of normalized) {
-          if (item.image_url.startsWith('data:image/')) {
-            item.image_url = await offloadImageDataUriToR2(item.image_url, 'products', item.id);
-          }
+          const offloaded = await offloadProductGalleryToR2(item.id, item.images);
+          item.images = offloaded.images;
+          item.image_url = offloaded.image_url;
         }
       }
       if (normalized.length > 0) {
-        const { error } = await supabaseAdmin.from('products').upsert(normalized, { onConflict: 'id' });
+        const buildRows = (includeImagesCol: boolean) =>
+          includeImagesCol
+            ? normalized
+            : normalized.map(({ images: _omitImages, ...rest }) => rest);
+        let { error } = await supabaseAdmin
+          .from('products')
+          .upsert(buildRows(productsImagesColumnSupported), { onConflict: 'id' });
+        if (error && isMissingImagesColumnError(error)) {
+          productsImagesColumnSupported = false;
+          const retry = await supabaseAdmin.from('products').upsert(buildRows(false), { onConflict: 'id' });
+          error = retry.error;
+        }
         if (error) throw error;
+        if (!productsImagesColumnSupported) {
+          const fbUpdates: Record<string, string[] | null> = {};
+          normalized.forEach((item) => {
+            if (item.images.length > 1) fbUpdates[item.id] = item.images;
+          });
+          if (Object.keys(fbUpdates).length > 0) {
+            await persistFallbackProductImagesUpdates(fbUpdates);
+          }
+        }
       }
       notifyStoreDataChanged('catalog-updated');
       await flushR2CatalogSync();
@@ -6275,7 +6687,8 @@ export function createApiApp(): express.Express {
       }
 
       // Inspect category image + (when deleting whole category) all products under it before deletion
-      const [catImgRes, catProductsRes] = await Promise.all([
+      const catProdCols = (productsImagesColumnSupported ? 'id, image_url, images' : 'id, image_url') as '*';
+      let [catImgRes, catProductsRes] = await Promise.all([
         supabaseAdmin
           .from('categories')
           .select('id, image_url')
@@ -6285,12 +6698,21 @@ export function createApiApp(): express.Express {
         deleteProducts
           ? supabaseAdmin
               .from('products')
-              .select('id, image_url')
+              .select(catProdCols)
               .eq('category', type)
               .eq('subcategory', name)
               .limit(1000)
           : Promise.resolve({ data: [] as Array<Record<string, unknown>>, error: null }),
       ]);
+      if (catProductsRes.error && isMissingImagesColumnError(catProductsRes.error)) {
+        productsImagesColumnSupported = false;
+        catProductsRes = await supabaseAdmin
+          .from('products')
+          .select('id, image_url' as '*')
+          .eq('category', type)
+          .eq('subcategory', name)
+          .limit(1000);
+      }
       if (catImgRes.error) throw catImgRes.error;
       if (catProductsRes.error) throw catProductsRes.error;
 
@@ -6307,6 +6729,12 @@ export function createApiApp(): express.Express {
           if (pid) deletedProductIds.add(pid);
           const u = String(rec.image_url || '').trim();
           if (u) candidateImageUrls.push(u);
+          if (Array.isArray(rec.images)) {
+            rec.images.forEach((img) => {
+              const clean = String(img || '').trim();
+              if (clean) candidateImageUrls.push(clean);
+            });
+          }
         }
       }
 
@@ -6332,6 +6760,21 @@ export function createApiApp(): express.Express {
 
       let nextHiddenCats: string[] | undefined;
       if (currentSettings) {
+        if (deleteProducts && deletedProductIds.size > 0) {
+          const fbMap = extractFallbackProductImagesMap(currentSettings);
+          const fbRemovals: Record<string, string[] | null> = {};
+          deletedProductIds.forEach((pid) => {
+            if (fbMap[pid]) {
+              fbMap[pid].forEach((u) => {
+                if (u) candidateImageUrls.push(u);
+              });
+              fbRemovals[pid] = null;
+            }
+          });
+          if (Object.keys(fbRemovals).length > 0) {
+            await persistFallbackProductImagesUpdates(fbRemovals);
+          }
+        }
         try {
           const vis = extractVisibilityFromSettingsRow(currentSettings);
           const catKey = `${type}::${name}`;
@@ -7119,7 +7562,8 @@ export function createApiApp(): express.Express {
       // 2. Products
       if (Array.isArray(body.products) && body.products.length > 0) {
         const usedSkus = new Set<string>();
-        const prodRows = body.products.map((p: Record<string, unknown>) => {
+        const rawImportProducts = body.products as Array<Record<string, unknown>>;
+        const prodRows = rawImportProducts.map((p) => {
           const item = normalizeServerProduct(p, usedSkus);
           if (usedSkus.has(item.sku)) {
             item.sku = generateUniqueServerSku(item.category, item.subcategory, item.title, usedSkus);
@@ -7129,13 +7573,31 @@ export function createApiApp(): express.Express {
         });
         if (isR2Configured()) {
           for (const item of prodRows) {
-            if (item.image_url.startsWith('data:image/')) {
-              item.image_url = await offloadImageDataUriToR2(item.image_url, 'products', item.id);
-            }
+            const offloaded = await offloadProductGalleryToR2(item.id, item.images);
+            item.images = offloaded.images;
+            item.image_url = offloaded.image_url;
           }
         }
-        const { error } = await supabaseAdmin.from('products').upsert(prodRows, { onConflict: 'id' });
+        const buildRows = (includeImagesCol: boolean) =>
+          includeImagesCol ? prodRows : prodRows.map(({ images: _omitImages, ...rest }) => rest);
+        let { error } = await supabaseAdmin
+          .from('products')
+          .upsert(buildRows(productsImagesColumnSupported), { onConflict: 'id' });
+        if (error && isMissingImagesColumnError(error)) {
+          productsImagesColumnSupported = false;
+          const retry = await supabaseAdmin.from('products').upsert(buildRows(false), { onConflict: 'id' });
+          error = retry.error;
+        }
         if (error) throw error;
+        if (!productsImagesColumnSupported) {
+          const fbUpdates: Record<string, string[] | null> = {};
+          prodRows.forEach((item) => {
+            if (item.images.length > 1) fbUpdates[item.id] = item.images;
+          });
+          if (Object.keys(fbUpdates).length > 0) {
+            await persistFallbackProductImagesUpdates(fbUpdates);
+          }
+        }
         importedProducts = prodRows.length;
       }
 
@@ -7309,11 +7771,27 @@ export function createApiApp(): express.Express {
     let stats: { base64Products: number; base64Categories: number; base64Orders: number } | undefined;
     if (req.query.scan === '1' && supabaseAdmin) {
       try {
-        const [pRes, cRes, oRes] = await Promise.all([
-          supabaseAdmin.from('products').select('id, image_url').like('image_url', 'data:image/%').limit(500),
+        const scanCols = (productsImagesColumnSupported ? 'id, image_url, images' : 'id, image_url') as '*';
+        let pRes = await supabaseAdmin
+          .from('products')
+          .select(scanCols)
+          .limit(500);
+        if (pRes.error && isMissingImagesColumnError(pRes.error)) {
+          productsImagesColumnSupported = false;
+          pRes = await supabaseAdmin.from('products').select('id, image_url' as '*').limit(500);
+        }
+        const [cRes, oRes] = await Promise.all([
           supabaseAdmin.from('categories').select('id, image_url').like('image_url', 'data:image/%').limit(200),
           supabaseAdmin.from('orders').select('id, items').order('created_at', { ascending: false }).limit(200),
         ]);
+        const base64Products = (pRes.data || []).filter((row) => {
+          const rec = row as Record<string, unknown>;
+          if (String(rec.image_url || '').startsWith('data:image/')) return true;
+          if (Array.isArray(rec.images)) {
+            return rec.images.some((u) => String(u || '').startsWith('data:image/'));
+          }
+          return false;
+        }).length;
         const base64Orders = (oRes.data || []).filter((row) => {
           const items = Array.isArray((row as Record<string, unknown>).items)
             ? ((row as Record<string, unknown>).items as Array<Record<string, unknown>>)
@@ -7321,7 +7799,7 @@ export function createApiApp(): express.Express {
           return items.some((it) => String(it?.image_url || '').startsWith('data:'));
         }).length;
         stats = {
-          base64Products: (pRes.data || []).length,
+          base64Products,
           base64Categories: (cRes.data || []).length,
           base64Orders,
         };
@@ -7479,28 +7957,38 @@ export function createApiApp(): express.Express {
       let cleanedOrders = 0;
       const migratedProdUrlById = new Map<string, string>();
 
-      const { data: prodRows, error: prodErr } = await supabaseAdmin
+      const migCols = (productsImagesColumnSupported ? 'id, image_url, images' : 'id, image_url') as '*';
+      let prodFetch = await supabaseAdmin
         .from('products')
-        .select('id, image_url')
+        .select(migCols)
         .limit(500);
-      if (prodErr) throw prodErr;
+      if (prodFetch.error && isMissingImagesColumnError(prodFetch.error)) {
+        productsImagesColumnSupported = false;
+        prodFetch = await supabaseAdmin.from('products').select('id, image_url' as '*').limit(500);
+      }
+      if (prodFetch.error) throw prodFetch.error;
 
-      for (const raw of prodRows || []) {
+      for (const raw of prodFetch.data || []) {
         const row = raw as Record<string, unknown>;
         const id = String(row.id || '').trim();
-        const img = String(row.image_url || '').trim();
-        if (!id || !img) continue;
-        if (!img.startsWith('data:image/')) {
-          migratedProdUrlById.set(id, img);
+        const primary = String(row.image_url || '').trim();
+        const gallery = Array.isArray(row.images)
+          ? row.images.map((u) => String(u || '').trim()).filter(Boolean)
+          : [];
+        const combined = gallery.length > 0 ? gallery : primary ? [primary] : [];
+        if (!id || combined.length === 0) continue;
+        const hasInline = combined.some((u) => u.startsWith('data:image/'));
+        if (!hasInline) {
+          migratedProdUrlById.set(id, combined[0]);
           continue;
         }
-        const r2Url = await offloadImageDataUriToR2(img, 'products', id, true);
-        const { error: upErr } = await supabaseAdmin
-          .from('products')
-          .update({ image_url: r2Url })
-          .eq('id', id);
+        const offloaded = await offloadProductGalleryToR2(id, combined, true);
+        const updatePayload: Record<string, unknown> = productsImagesColumnSupported
+          ? { image_url: offloaded.image_url, images: offloaded.images }
+          : { image_url: offloaded.image_url };
+        const { error: upErr } = await supabaseAdmin.from('products').update(updatePayload).eq('id', id);
         if (upErr) throw upErr;
-        migratedProdUrlById.set(id, r2Url);
+        migratedProdUrlById.set(id, offloaded.image_url);
         migratedProducts += 1;
       }
 

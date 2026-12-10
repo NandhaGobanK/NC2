@@ -7,7 +7,7 @@
   "scope": "/admin.html",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#ffffff",
+  "background_color": "#FAF7FC",
   "theme_color": "#431067",
   "icons": [
     {
@@ -23,7 +23,7 @@
       "purpose": "any"
     },
     {
-      "src": "/pwa-maskable-512x512.png?v=2",
+      "src": "/pwa-maskable-512x512.png?v=3",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

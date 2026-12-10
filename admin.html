@@ -853,29 +853,37 @@
               </div>
 
               <div class="sm:col-span-2">
-                <label for="cat-new-image" class="block text-xs font-medium text-stone-700 mb-1">Product Picture (Upload or URL)</label>
-                <div class="flex items-center gap-2">
-                  <div
-                    id="cat-new-image-preview"
-                    class="w-10 h-10 rounded-lg bg-white border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center text-[#431067]"
-                  >
-                    <i class="fa-regular fa-image text-xs" aria-hidden="true"></i>
-                  </div>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <label for="cat-new-image" class="block text-xs font-medium text-stone-700">
+                    Product Images (Upload multiple or paste URL — 1st is main cover)
+                  </label>
+                  <span id="cat-new-image-count" class="text-[11px] font-semibold text-[#431067] tabular-nums">0 / 12</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
                   <label
                     for="cat-new-image-file"
                     class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg cursor-pointer transition-colors whitespace-nowrap shrink-0"
                   >
-                    <i class="fa-solid fa-upload text-[10px]" aria-hidden="true"></i>
-                    <span>Upload</span>
+                    <i class="fa-solid fa-images text-[11px]" aria-hidden="true"></i>
+                    <span>Upload Images</span>
                   </label>
-                  <input id="cat-new-image-file" type="file" accept="image/*" class="hidden" />
+                  <input id="cat-new-image-file" type="file" accept="image/*" multiple class="hidden" />
                   <input
                     id="cat-new-image"
                     type="text"
-                    placeholder="/src/assets/images/... or https://..."
-                    class="flex-1 min-w-0 px-3 py-2 text-sm bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                    placeholder="Paste image URL (/src/assets/... or https://...)"
+                    class="flex-1 min-w-[180px] px-3 py-2 text-sm bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
                   />
+                  <button
+                    id="cat-new-image-add-btn"
+                    type="button"
+                    class="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
+                    <span>Add URL</span>
+                  </button>
                 </div>
+                <div id="cat-new-image-list" class="mt-2.5"></div>
               </div>
 
               <div class="sm:col-span-2">
@@ -1419,15 +1427,37 @@
             </div>
 
             <div class="sm:col-span-2">
-              <label for="new-image" class="block text-xs font-medium text-stone-700 mb-1">
-                Image URL (optional)
-              </label>
-              <input
-                id="new-image"
-                type="text"
-                placeholder="/src/assets/images/... or https://..."
-                class="w-full px-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-              />
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <label for="new-image" class="block text-xs font-medium text-stone-700">
+                  Product Images (Upload multiple or add URLs — 1st image is main cover)
+                </label>
+                <span id="new-image-count" class="text-[11px] font-semibold text-[#431067] tabular-nums">0 / 12</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <label
+                  for="new-image-file"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#431067] bg-ivory hover:bg-sand border border-stonewarm rounded-lg cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                >
+                  <i class="fa-solid fa-images text-[11px]" aria-hidden="true"></i>
+                  <span>Upload Images</span>
+                </label>
+                <input id="new-image-file" type="file" accept="image/*" multiple class="hidden" />
+                <input
+                  id="new-image"
+                  type="text"
+                  placeholder="Paste image URL (/src/assets/images/... or https://...)"
+                  class="flex-1 min-w-[180px] px-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+                <button
+                  id="new-image-add-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-[#431067] bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap shrink-0"
+                >
+                  <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
+                  <span>Add URL</span>
+                </button>
+              </div>
+              <div id="new-image-list" class="mt-2.5"></div>
             </div>
 
             <div>
@@ -4266,38 +4296,46 @@
             </div>
 
             <div class="sm:col-span-2">
-              <label for="edit-product-image" class="block text-xs font-semibold text-stone-700 mb-1">Product Picture (Upload or URL)</label>
-              <div class="flex items-center gap-2.5">
-                <div
-                  id="edit-product-image-preview"
-                  class="w-14 h-12 rounded-lg bg-sand border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center text-[#431067]"
-                >
-                  <i class="fa-regular fa-image text-sm" aria-hidden="true"></i>
-                </div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <label for="edit-product-image" class="block text-xs font-semibold text-stone-700">
+                  Product Images (Upload multiple or paste URL — 1st image is main cover)
+                </label>
+                <span id="edit-product-image-count" class="text-[11px] font-semibold text-[#431067] tabular-nums">0 / 12</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
                 <label
                   for="edit-product-image-file"
                   class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-stonewarm rounded-lg cursor-pointer transition-colors whitespace-nowrap shrink-0"
                 >
-                  <i class="fa-solid fa-upload text-[10px]" aria-hidden="true"></i>
-                  <span>Upload</span>
+                  <i class="fa-solid fa-images text-[11px]" aria-hidden="true"></i>
+                  <span>Add Images</span>
                 </label>
-                <input id="edit-product-image-file" type="file" accept="image/*" class="hidden" />
+                <input id="edit-product-image-file" type="file" accept="image/*" multiple class="hidden" />
                 <input
                   id="edit-product-image"
                   type="text"
-                  placeholder="/src/assets/images/... or https://..."
-                  class="flex-1 min-w-0 px-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                  placeholder="Paste image URL (/src/assets/... or https://...)"
+                  class="flex-1 min-w-[160px] px-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
                 />
+                <button
+                  id="edit-product-image-add-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-stonewarm rounded-lg transition-colors whitespace-nowrap shrink-0"
+                >
+                  <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
+                  <span>Add URL</span>
+                </button>
                 <button
                   id="edit-product-remove-image-btn"
                   type="button"
-                  title="Remove product image from product and Cloudflare R2"
+                  title="Remove all images from this product"
                   class="hidden inline-flex items-center gap-1 px-2.5 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
                 >
                   <i class="fa-regular fa-trash-can text-[10px]" aria-hidden="true"></i>
-                  <span>Remove</span>
+                  <span>Clear All</span>
                 </button>
               </div>
+              <div id="edit-product-image-list" class="mt-2.5"></div>
             </div>
 
             <div>
@@ -4951,10 +4989,13 @@
           activeUploads: {
             editProduct: null,
             catAddProduct: null,
+            addProduct: null,
             newSareeCat: null,
             newBlouseCat: null,
           },
         };
+
+        let editGalleryManager = null;
 
         const els = {
           adminAuthGate: document.getElementById('admin-auth-gate'),
@@ -5269,8 +5310,10 @@
           catNewDescription: document.getElementById('cat-new-description'),
           catNewPrice: document.getElementById('cat-new-price'),
           catNewImage: document.getElementById('cat-new-image'),
+          catNewImageAddBtn: document.getElementById('cat-new-image-add-btn'),
           catNewImageFile: document.getElementById('cat-new-image-file'),
-          catNewImagePreview: document.getElementById('cat-new-image-preview'),
+          catNewImageList: document.getElementById('cat-new-image-list'),
+          catNewImageCount: document.getElementById('cat-new-image-count'),
           catNewDiscountPrice: document.getElementById('cat-new-discount-price'),
           catNewDiscountPercent: document.getElementById('cat-new-discount-percent'),
           catNewDiscountPreview: document.getElementById('cat-new-discount-preview'),
@@ -5320,6 +5363,11 @@
           adminSearchInput: document.getElementById('admin-search-input'),
           floatingTopBtn: document.getElementById('floating-back-to-top-btn'),
           addProductForm: document.getElementById('add-product-form'),
+          newImage: document.getElementById('new-image'),
+          newImageAddBtn: document.getElementById('new-image-add-btn'),
+          newImageFile: document.getElementById('new-image-file'),
+          newImageList: document.getElementById('new-image-list'),
+          newImageCount: document.getElementById('new-image-count'),
           newDescription: document.getElementById('new-description'),
           categoryRadios: document.querySelectorAll('input[name="new-category"]'),
           newSubcategorySelect: document.getElementById('new-subcategory'),
@@ -5350,9 +5398,11 @@
           editProductFabric: document.getElementById('edit-product-fabric'),
           editProductDescription: document.getElementById('edit-product-description'),
           editProductImage: document.getElementById('edit-product-image'),
+          editProductImageAddBtn: document.getElementById('edit-product-image-add-btn'),
           editProductImageFile: document.getElementById('edit-product-image-file'),
           editProductRemoveImageBtn: document.getElementById('edit-product-remove-image-btn'),
-          editProductImagePreview: document.getElementById('edit-product-image-preview'),
+          editProductImageList: document.getElementById('edit-product-image-list'),
+          editProductImageCount: document.getElementById('edit-product-image-count'),
           deleteCategoryModal: document.getElementById('delete-category-modal'),
           deleteCategoryBackdrop: document.getElementById('delete-category-backdrop'),
           closeDeleteCategoryBtn: document.getElementById('close-delete-category-btn'),
@@ -5624,6 +5674,39 @@
             ? (rawPct > 0 && rawPct < 100 ? rawPct : calcDiscountPercent(price, discount_price))
             : (rawPct > 0 && rawPct < 100 ? rawPct : 0);
 
+          const rawPrimaryImg = String(raw.image_url || '').trim();
+          const images = (() => {
+            const out = [];
+            const seen = new Set();
+            const pushUrl = (val) => {
+              const clean = typeof val === 'string' ? val.trim() : '';
+              if (!clean || seen.has(clean)) return;
+              seen.add(clean);
+              out.push(clean);
+            };
+            let parsedList = null;
+            if (Array.isArray(raw.images)) {
+              parsedList = raw.images;
+            } else if (typeof raw.images === 'string' && raw.images.trim().startsWith('[')) {
+              try {
+                const parsed = JSON.parse(raw.images);
+                if (Array.isArray(parsed)) parsedList = parsed;
+              } catch (_) {
+                parsedList = null;
+              }
+            }
+            if (parsedList !== null) {
+              parsedList.forEach(pushUrl);
+              if (rawPrimaryImg && !seen.has(rawPrimaryImg)) {
+                out.unshift(rawPrimaryImg);
+              }
+              return out.slice(0, 12);
+            }
+            if (rawPrimaryImg) pushUrl(rawPrimaryImg);
+            return out;
+          })();
+          const image_url = images[0] || '';
+
           return {
             id,
             sku,
@@ -5640,7 +5723,8 @@
             stock_quantity,
             out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
             hidden: Boolean(raw.hidden),
-            image_url: String(raw.image_url || '').trim(),
+            image_url,
+            images,
             description: String(raw.description || '').trim(),
             _descriptionLoaded:
               raw._descriptionLoaded === true || Object.prototype.hasOwnProperty.call(raw || {}, 'description'),
@@ -6324,6 +6408,316 @@
           } else {
             previewEl.innerHTML = '<i class="fa-regular fa-image text-sm" aria-hidden="true"></i>';
           }
+        }
+
+        const MAX_PRODUCT_IMAGES = 12;
+
+        function createProductGalleryManager({
+          fileInput,
+          urlInput,
+          addUrlBtn,
+          listEl,
+          countEl,
+          clearAllBtn,
+          submitBtnSelector,
+          formEl,
+          uploadKey,
+          getEntityId,
+          onChange,
+        }) {
+          let images = [];
+          const draftUploadedUrls = new Set();
+
+          const updateView = () => {
+            if (countEl) {
+              countEl.textContent = `${images.length} / ${MAX_PRODUCT_IMAGES}`;
+            }
+            if (clearAllBtn) {
+              clearAllBtn.classList.toggle('hidden', images.length === 0);
+            }
+            if (!listEl) return;
+            if (images.length === 0) {
+              listEl.innerHTML =
+                '<div class="rounded-lg border border-dashed border-stonewarm bg-white/70 px-3 py-2.5 text-[11px] text-stone-500 flex items-center gap-2"><i class="fa-regular fa-images text-[#431067]/70" aria-hidden="true"></i><span>No images added yet. Upload multiple files or add image URLs above.</span></div>';
+              return;
+            }
+
+            listEl.innerHTML = '';
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-3 sm:grid-cols-4 gap-2';
+
+            images.forEach((src, idx) => {
+              const card = document.createElement('div');
+              card.className =
+                'group relative rounded-lg border border-stonewarm bg-white overflow-hidden shadow-xs flex flex-col';
+
+              const mediaBox = document.createElement('div');
+              mediaBox.className = 'relative h-20 w-full bg-sand/60 overflow-hidden';
+
+              const img = document.createElement('img');
+              img.src = src;
+              img.alt = `Product image ${idx + 1}`;
+              img.className = 'w-full h-full object-cover object-center';
+              img.onerror = () => {
+                img.classList.add('hidden');
+                const fallback = document.createElement('div');
+                fallback.className =
+                  'w-full h-full flex items-center justify-center text-[10px] text-stone-400 px-1 text-center';
+                fallback.textContent = 'Preview unavailable';
+                mediaBox.appendChild(fallback);
+              };
+              mediaBox.appendChild(img);
+
+              const badge = document.createElement('span');
+              badge.className =
+                idx === 0
+                  ? 'absolute top-1 left-1 px-1.5 py-0.5 rounded bg-[#431067] text-white text-[9px] font-semibold tracking-wide'
+                  : 'absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/65 text-white text-[9px] font-semibold tabular-nums';
+              badge.textContent = idx === 0 ? 'Cover' : `#${idx + 1}`;
+              mediaBox.appendChild(badge);
+
+              const removeBtn = document.createElement('button');
+              removeBtn.type = 'button';
+              removeBtn.title = 'Remove image';
+              removeBtn.setAttribute('aria-label', `Remove image ${idx + 1}`);
+              removeBtn.className =
+                'absolute top-1 right-1 w-6 h-6 rounded-full bg-rose-600/95 hover:bg-rose-700 text-white flex items-center justify-center text-[10px] shadow-xs transition-colors';
+              removeBtn.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+              removeBtn.addEventListener('click', () => removeAt(idx));
+              mediaBox.appendChild(removeBtn);
+
+              card.appendChild(mediaBox);
+
+              const footer = document.createElement('div');
+              footer.className =
+                'px-1.5 py-1 bg-white border-t border-stonewarm/70 flex items-center justify-between gap-1 text-[10px]';
+
+              if (idx > 0) {
+                const coverBtn = document.createElement('button');
+                coverBtn.type = 'button';
+                coverBtn.className =
+                  'font-semibold text-[#431067] hover:underline truncate';
+                coverBtn.textContent = 'Set Cover';
+                coverBtn.addEventListener('click', () => {
+                  const chosen = images[idx];
+                  images = [chosen, ...images.filter((_, i) => i !== idx)];
+                  if (typeof onChange === 'function') onChange(images.slice());
+                  updateView();
+                });
+                footer.appendChild(coverBtn);
+              } else {
+                const mainLabel = document.createElement('span');
+                mainLabel.className = 'font-medium text-emerald-700';
+                mainLabel.textContent = 'Main photo';
+                footer.appendChild(mainLabel);
+              }
+
+              const delTextBtn = document.createElement('button');
+              delTextBtn.type = 'button';
+              delTextBtn.className = 'font-medium text-rose-600 hover:underline shrink-0';
+              delTextBtn.textContent = 'Remove';
+              delTextBtn.addEventListener('click', () => removeAt(idx));
+              footer.appendChild(delTextBtn);
+
+              card.appendChild(footer);
+              grid.appendChild(card);
+            });
+
+            listEl.appendChild(grid);
+          };
+
+          const cleanupDraftR2IfUnsaved = (url) => {
+            if (!draftUploadedUrls.has(url)) return;
+            draftUploadedUrls.delete(url);
+            if (state.isServerSupabase) {
+              adminApiRequest('/api/admin/r2/delete-unused', {
+                method: 'POST',
+                body: { url },
+              }).catch(() => {});
+            }
+          };
+
+          const removeAt = (idx) => {
+            if (idx < 0 || idx >= images.length) return;
+            const removedUrl = images[idx];
+            images = images.filter((_, i) => i !== idx);
+            cleanupDraftR2IfUnsaved(removedUrl);
+            if (typeof onChange === 'function') onChange(images.slice());
+            updateView();
+          };
+
+          const appendUrls = (urls, { markDraftUploaded = false } = {}) => {
+            const incoming = Array.isArray(urls) ? urls : [urls];
+            let added = 0;
+            let skippedDuplicate = 0;
+            let skippedLimit = 0;
+            for (const rawUrl of incoming) {
+              const clean = String(rawUrl || '').trim();
+              if (!clean) continue;
+              if (images.includes(clean)) {
+                skippedDuplicate += 1;
+                continue;
+              }
+              if (images.length >= MAX_PRODUCT_IMAGES) {
+                skippedLimit += 1;
+                continue;
+              }
+              images.push(clean);
+              if (markDraftUploaded) draftUploadedUrls.add(clean);
+              added += 1;
+            }
+            if (added > 0) {
+              if (typeof onChange === 'function') onChange(images.slice());
+              updateView();
+            }
+            return { added, skippedDuplicate, skippedLimit };
+          };
+
+          const commitPendingUrlInput = () => {
+            if (!urlInput) return { added: 0 };
+            const rawVal = urlInput.value.trim();
+            if (!rawVal) return { added: 0 };
+            if (images.length >= MAX_PRODUCT_IMAGES) {
+              showToast(`Maximum ${MAX_PRODUCT_IMAGES} images allowed per product`);
+              return { added: 0 };
+            }
+            const res = appendUrls([rawVal]);
+            urlInput.value = '';
+            if (res.skippedDuplicate > 0 && res.added === 0) {
+              showToast('That image URL is already in the gallery');
+            }
+            return res;
+          };
+
+          if (addUrlBtn) {
+            addUrlBtn.addEventListener('click', () => {
+              if (!urlInput || !urlInput.value.trim()) {
+                showToast('Paste an image URL first');
+                urlInput?.focus();
+                return;
+              }
+              commitPendingUrlInput();
+            });
+          }
+
+          if (urlInput) {
+            urlInput.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                if (urlInput.value.trim()) {
+                  commitPendingUrlInput();
+                }
+              }
+            });
+          }
+
+          if (clearAllBtn) {
+            clearAllBtn.addEventListener('click', () => {
+              if (images.length === 0) return;
+              const prev = images.slice();
+              images = [];
+              prev.forEach(cleanupDraftR2IfUnsaved);
+              if (urlInput) urlInput.value = '';
+              if (fileInput) fileInput.value = '';
+              if (typeof onChange === 'function') onChange([]);
+              updateView();
+              showToast('Cleared gallery images — save changes to apply');
+            });
+          }
+
+          if (fileInput) {
+            fileInput.addEventListener('change', (e) => {
+              const selectedFiles = Array.from((e.target && e.target.files) || []);
+              if (selectedFiles.length === 0) return;
+              const remainingSlots = MAX_PRODUCT_IMAGES - images.length;
+              if (remainingSlots <= 0) {
+                showToast(`Maximum ${MAX_PRODUCT_IMAGES} images allowed per product`);
+                fileInput.value = '';
+                return;
+              }
+              const filesToProcess = selectedFiles.slice(0, remainingSlots);
+              if (typeof onChange === 'function') onChange(images.slice(), { uploadStarted: true });
+
+              const submitBtn = formEl?.querySelector(submitBtnSelector || 'button[type="submit"]');
+              if (submitBtn) submitBtn.disabled = true;
+
+              const uploadPromise = (async () => {
+                let uploadedCount = 0;
+                let failedCount = 0;
+                const prodEntity =
+                  (typeof getEntityId === 'function' ? getEntityId() : '') || `prod-${Date.now()}`;
+                try {
+                  showToast(
+                    filesToProcess.length === 1
+                      ? fileToLabel(filesToProcess[0])
+                      : `Optimizing & uploading ${filesToProcess.length} images…`
+                  );
+                  for (let i = 0; i < filesToProcess.length; i += 1) {
+                    const file = filesToProcess[i];
+                    try {
+                      const prepared = await prepareImageForUpload(file);
+                      const uploaded = await uploadPreparedImageToR2(
+                        prepared,
+                        'product',
+                        `${prodEntity}-${Date.now()}-${i + 1}`
+                      );
+                      const res = appendUrls([uploaded.url], { markDraftUploaded: uploaded.uploadedToR2 });
+                      if (res.added > 0) uploadedCount += 1;
+                    } catch (_) {
+                      failedCount += 1;
+                    }
+                  }
+                  if (uploadedCount > 0) {
+                    showToast(
+                      failedCount > 0
+                        ? `Added ${uploadedCount} image(s) (${failedCount} failed)`
+                        : `Added ${uploadedCount} image${uploadedCount === 1 ? '' : 's'} to product gallery`
+                    );
+                  } else if (failedCount > 0) {
+                    showToast('Could not upload selected image(s)');
+                  }
+                } finally {
+                  fileInput.value = '';
+                  if (state.activeUploads[uploadKey] === uploadPromise) {
+                    state.activeUploads[uploadKey] = null;
+                  }
+                  if (submitBtn) submitBtn.disabled = false;
+                }
+              })();
+              state.activeUploads[uploadKey] = uploadPromise;
+            });
+          }
+
+          function fileToLabel(file) {
+            return file.size > MAX_IMAGE_UPLOAD_BYTES
+              ? `Optimizing ${formatImageSizeLabel(file.size)} image to under 5 MB & uploading…`
+              : `Uploading ${formatImageSizeLabel(file.size)} image…`;
+          }
+
+          const setImages = (nextImages, { preserveUrlInput = false } = {}) => {
+            const out = [];
+            const seen = new Set();
+            (Array.isArray(nextImages) ? nextImages : []).forEach((u) => {
+              const clean = String(u || '').trim();
+              if (clean && !seen.has(clean) && out.length < MAX_PRODUCT_IMAGES) {
+                seen.add(clean);
+                out.push(clean);
+              }
+            });
+            images = out;
+            draftUploadedUrls.clear();
+            if (!preserveUrlInput && urlInput) urlInput.value = '';
+            if (fileInput) fileInput.value = '';
+            updateView();
+          };
+
+          const getImages = ({ commitInput = false } = {}) => {
+            if (commitInput) commitPendingUrlInput();
+            return images.slice();
+          };
+
+          updateView();
+          return { setImages, getImages, commitPendingUrlInput, updateView };
         }
 
         function saveLocalCategories(categoriesObj) {
@@ -11553,6 +11947,7 @@
                 size_stock: merged.size_stock,
                 size_prices: merged.size_prices,
                 image_url: merged.image_url,
+                images: merged.images,
                 out_of_stock: merged.out_of_stock,
                 hidden: Boolean(merged.hidden),
               };
@@ -12502,11 +12897,13 @@
           if (els.editProductSku) els.editProductSku.value = prod.sku || '';
           if (els.editProductFabric) els.editProductFabric.value = prod.fabric || '';
           if (els.editProductDescription) els.editProductDescription.value = prod.description || '';
-          if (els.editProductImage) els.editProductImage.value = prod.image_url || '';
-          if (els.editProductImageFile) els.editProductImageFile.value = '';
-          renderThumbPreview(els.editProductImagePreview, prod.image_url || '');
-          if (els.editProductRemoveImageBtn) {
-            els.editProductRemoveImageBtn.classList.toggle('hidden', !String(prod.image_url || '').trim());
+          const initialGallery = Array.isArray(prod.images) && prod.images.length > 0
+            ? prod.images.slice()
+            : prod.image_url
+              ? [String(prod.image_url).trim()]
+              : [];
+          if (editGalleryManager) {
+            editGalleryManager.setImages(initialGallery);
           }
 
           if (els.editProductPrice) els.editProductPrice.value = String(prod.price || 0);
@@ -12555,7 +12952,7 @@
 
           if (state.isServerSupabase) {
             const initialDescriptionVal = els.editProductDescription ? els.editProductDescription.value : '';
-            const initialImageVal = els.editProductImage ? els.editProductImage.value.trim() : '';
+            const initialGalleryKey = JSON.stringify(initialGallery);
             adminApiRequest(`/api/admin/products/${encodeURIComponent(prod.id)}`)
               .then((detailRes) => {
                 if (!detailRes || !detailRes.product) return;
@@ -12563,8 +12960,12 @@
                 const idx = state.products.findIndex((p) => p && p.id === fullProd.id);
                 let listChanged = false;
                 if (idx !== -1) {
-                  const prevImg = String(state.products[idx].image_url || '').trim();
-                  if (prevImg !== String(fullProd.image_url || '').trim()) {
+                  const prevImgsKey = JSON.stringify(state.products[idx].images || []);
+                  const nextImgsKey = JSON.stringify(fullProd.images || []);
+                  if (
+                    String(state.products[idx].image_url || '').trim() !== String(fullProd.image_url || '').trim() ||
+                    prevImgsKey !== nextImgsKey
+                  ) {
                     listChanged = true;
                   }
                   state.products[idx] = { ...state.products[idx], ...fullProd, _descriptionLoaded: true };
@@ -12577,19 +12978,14 @@
                   if (els.editProductDescription && els.editProductDescription.value === initialDescriptionVal) {
                     els.editProductDescription.value = fullProd.description || '';
                   }
+                  const freshGallery = Array.isArray(fullProd.images) ? fullProd.images : [];
                   if (
                     !state.editModalImageTouched &&
                     !state.activeUploads.editProduct &&
-                    els.editProductImage &&
-                    els.editProductImage.value.trim() === initialImageVal &&
-                    String(fullProd.image_url || '').trim() !== initialImageVal
+                    editGalleryManager &&
+                    JSON.stringify(freshGallery) !== initialGalleryKey
                   ) {
-                    const freshImg = String(fullProd.image_url || '').trim();
-                    els.editProductImage.value = freshImg;
-                    renderThumbPreview(els.editProductImagePreview, freshImg);
-                    if (els.editProductRemoveImageBtn) {
-                      els.editProductRemoveImageBtn.classList.toggle('hidden', !freshImg);
-                    }
+                    editGalleryManager.setImages(freshGallery);
                   }
                 }
               })
@@ -15038,50 +15434,42 @@
             });
           }
 
-          if (els.catNewImageFile) {
-            els.catNewImageFile.addEventListener('change', (e) => {
-              const file = e.target.files && e.target.files[0];
-              if (!file) return;
-              const submitBtn = els.catAddProductForm?.querySelector('button[type="submit"]');
-              if (submitBtn) submitBtn.disabled = true;
-              const uploadPromise = (async () => {
-                try {
-                  showToast(
-                    file.size > MAX_IMAGE_UPLOAD_BYTES
-                      ? `Optimizing ${formatImageSizeLabel(file.size)} image to under 5 MB & uploading…`
-                      : `Uploading ${formatImageSizeLabel(file.size)} image…`
-                  );
-                  const prepared = await prepareImageForUpload(file);
-                  const prodEntity = els.catNewSku?.value.trim() || els.catNewTitle?.value.trim() || `prod-${Date.now()}`;
-                  const uploaded = await uploadPreparedImageToR2(prepared, 'product', prodEntity);
-                  const finalImg = uploaded.url;
-                  if (els.catNewImage) els.catNewImage.value = finalImg;
-                  renderThumbPreview(els.catNewImagePreview, finalImg);
-                  const sizeNote = uploaded.wasCompressed
-                    ? `${formatImageSizeLabel(uploaded.originalBytes)} → ${formatImageSizeLabel(uploaded.finalBytes)}`
-                    : `${formatImageSizeLabel(uploaded.finalBytes)} original`;
-                  showToast(
-                    uploaded.uploadedToR2
-                      ? `Picture uploaded to R2 (${sizeNote})`
-                      : `Picture ready (${sizeNote})`
-                  );
-                } catch (err) {
-                  showToast(err.message || 'Could not process product image');
-                } finally {
-                  if (state.activeUploads.catAddProduct === uploadPromise) {
-                    state.activeUploads.catAddProduct = null;
-                  }
-                  if (submitBtn) submitBtn.disabled = false;
-                }
-              })();
-              state.activeUploads.catAddProduct = uploadPromise;
-            });
-          }
-          if (els.catNewImage) {
-            els.catNewImage.addEventListener('input', () =>
-              renderThumbPreview(els.catNewImagePreview, els.catNewImage.value)
-            );
-          }
+          const catGalleryManager = createProductGalleryManager({
+            fileInput: els.catNewImageFile,
+            urlInput: els.catNewImage,
+            addUrlBtn: els.catNewImageAddBtn,
+            listEl: els.catNewImageList,
+            countEl: els.catNewImageCount,
+            formEl: els.catAddProductForm,
+            uploadKey: 'catAddProduct',
+            getEntityId: () => els.catNewSku?.value.trim() || els.catNewTitle?.value.trim() || `prod-${Date.now()}`,
+          });
+
+          const addGalleryManager = createProductGalleryManager({
+            fileInput: els.newImageFile,
+            urlInput: els.newImage,
+            addUrlBtn: els.newImageAddBtn,
+            listEl: els.newImageList,
+            countEl: els.newImageCount,
+            formEl: els.addProductForm,
+            uploadKey: 'addProduct',
+            getEntityId: () => els.newSkuInput?.value.trim() || els.newTitleInput?.value.trim() || `prod-${Date.now()}`,
+          });
+
+          editGalleryManager = createProductGalleryManager({
+            fileInput: els.editProductImageFile,
+            urlInput: els.editProductImage,
+            addUrlBtn: els.editProductImageAddBtn,
+            listEl: els.editProductImageList,
+            countEl: els.editProductImageCount,
+            clearAllBtn: els.editProductRemoveImageBtn,
+            formEl: els.editProductForm,
+            uploadKey: 'editProduct',
+            getEntityId: () => state.activeEditProductId || els.editProductSku?.value.trim() || `prod-${Date.now()}`,
+            onChange: () => {
+              state.editModalImageTouched = true;
+            },
+          });
 
           const updateCatDiscountPreview = (source) => {
             if (!els.catNewPrice || !els.catNewDiscountPrice) return;
@@ -15156,7 +15544,8 @@
               const discountPrice = rawDiscount === '' ? null : Number(rawDiscount);
               const rawPct = els.catNewDiscountPercent ? els.catNewDiscountPercent.value.trim() : '';
               const discountPercent = rawPct === '' ? 0 : Math.min(99, Math.max(0, Math.round(Number(rawPct) || 0)));
-              const imageUrl = els.catNewImage ? els.catNewImage.value.trim() : '';
+              const images = catGalleryManager.getImages({ commitInput: true });
+              const imageUrl = images[0] || '';
 
               if (!title || !fabric) {
                 showToast('Please enter a product title and fabric');
@@ -15225,6 +15614,7 @@
                   size_stock,
                   size_prices,
                   image_url: imageUrl,
+                  images,
                 });
               } finally {
                 if (submitBtn) submitBtn.disabled = false;
@@ -15233,8 +15623,7 @@
 
               els.catAddProductForm.reset();
               if (els.catNewSku) delete els.catNewSku.dataset.manualSku;
-              if (els.catNewImageFile) els.catNewImageFile.value = '';
-              renderThumbPreview(els.catNewImagePreview, '');
+              catGalleryManager.setImages([]);
               updateCatDiscountPreview('price');
               syncOpenedCategoryAddFormUI();
             });
@@ -15303,6 +15692,9 @@
 
           els.addProductForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (state.activeUploads.addProduct) {
+              await state.activeUploads.addProduct;
+            }
             const category = document.querySelector('input[name="new-category"]:checked')?.value || 'blouse';
             const skuInputEl = els.newSkuInput || document.getElementById('new-sku');
             const manualSku = Boolean(skuInputEl && skuInputEl.dataset.manualSku === 'true');
@@ -15316,7 +15708,8 @@
             const discountPrice = rawDiscount === '' ? null : Number(rawDiscount);
             const rawPct = els.newDiscountPercentInput ? els.newDiscountPercentInput.value.trim() : '';
             const discountPercent = rawPct === '' ? 0 : Math.min(99, Math.max(0, Math.round(Number(rawPct) || 0)));
-            const imageUrl = document.getElementById('new-image').value.trim();
+            const images = addGalleryManager.getImages({ commitInput: true });
+            const imageUrl = images[0] || '';
 
             if (!title || !fabric) {
               showToast('Please enter a product title and fabric');
@@ -15388,6 +15781,7 @@
                 size_stock,
                 size_prices,
                 image_url: imageUrl,
+                images,
               });
             } finally {
               if (submitBtn) submitBtn.disabled = false;
@@ -15396,6 +15790,7 @@
 
             els.addProductForm.reset();
             if (skuInputEl) delete skuInputEl.dataset.manualSku;
+            addGalleryManager.setImages([]);
             document.querySelector(`input[name="new-category"][value="${category}"]`).checked = true;
             updateDiscountPreview('price');
             syncCategoryFormUI();
@@ -15416,128 +15811,7 @@
           if (els.editProductDiscountPrice) els.editProductDiscountPrice.addEventListener('input', () => updateEditDiscountPreview('price'));
           if (els.editProductDiscountPercent) els.editProductDiscountPercent.addEventListener('input', () => updateEditDiscountPreview('percent'));
 
-          if (els.editProductImageFile) {
-            els.editProductImageFile.addEventListener('change', (e) => {
-              const file = e.target.files && e.target.files[0];
-              if (!file) return;
-              state.editModalImageTouched = true;
-              const submitBtn = els.editProductForm?.querySelector('button[type="submit"]');
-              const origBtnText = submitBtn ? submitBtn.textContent : '';
-              if (submitBtn) {
-                submitBtn.disabled = true;
-                submitBtn.textContent = 'Uploading image…';
-              }
-              const targetEditProductId = state.activeEditProductId;
-              const uploadPromise = (async () => {
-                try {
-                  showToast(
-                    file.size > MAX_IMAGE_UPLOAD_BYTES
-                      ? `Optimizing ${formatImageSizeLabel(file.size)} image to under 5 MB & uploading…`
-                      : `Uploading ${formatImageSizeLabel(file.size)} image…`
-                  );
-                  const prepared = await prepareImageForUpload(file);
-                  const prodEntity = targetEditProductId || els.editProductSku?.value.trim() || `prod-${Date.now()}`;
-                  const uploaded = await uploadPreparedImageToR2(prepared, 'product', prodEntity);
-                  const finalImg = uploaded.url;
-                  if (!targetEditProductId || state.activeEditProductId === targetEditProductId) {
-                    if (els.editProductImage) els.editProductImage.value = finalImg;
-                    renderThumbPreview(els.editProductImagePreview, finalImg);
-                    if (els.editProductRemoveImageBtn) {
-                      els.editProductRemoveImageBtn.classList.toggle('hidden', !String(finalImg || '').trim());
-                    }
-                  }
-                  const sizeNote = uploaded.wasCompressed
-                    ? `${formatImageSizeLabel(uploaded.originalBytes)} → ${formatImageSizeLabel(uploaded.finalBytes)}`
-                    : `${formatImageSizeLabel(uploaded.finalBytes)} original`;
-                  showToast(
-                    uploaded.uploadedToR2
-                      ? `Picture uploaded to R2 (${sizeNote}) — save changes to apply`
-                      : `Picture ready (${sizeNote}) — save changes to apply`
-                  );
-                } catch (err) {
-                  showToast(err.message || 'Could not process product image');
-                } finally {
-                  els.editProductImageFile.value = '';
-                  if (state.activeUploads.editProduct === uploadPromise) {
-                    state.activeUploads.editProduct = null;
-                  }
-                  if (submitBtn) {
-                    submitBtn.disabled = false;
-                    submitBtn.textContent = origBtnText || 'Save Changes';
-                  }
-                }
-              })();
-              state.activeUploads.editProduct = uploadPromise;
-            });
-          }
-          if (els.editProductImage) {
-            els.editProductImage.addEventListener('input', () => {
-              state.editModalImageTouched = true;
-              renderThumbPreview(els.editProductImagePreview, els.editProductImage.value);
-              if (els.editProductRemoveImageBtn) {
-                els.editProductRemoveImageBtn.classList.toggle(
-                  'hidden',
-                  !String(els.editProductImage.value || '').trim()
-                );
-              }
-            });
-          }
-          if (els.editProductRemoveImageBtn) {
-            els.editProductRemoveImageBtn.addEventListener('click', async () => {
-              const prodId = state.activeEditProductId;
-              const currentInputUrl = els.editProductImage ? els.editProductImage.value.trim() : '';
-              const savedProd = prodId ? state.products.find((p) => p.id === prodId) : null;
-              const savedImgUrl = savedProd ? String(savedProd.image_url || '').trim() : '';
-              if (!currentInputUrl && !savedImgUrl) return;
 
-              if (els.editProductImage) els.editProductImage.value = '';
-              if (els.editProductImageFile) els.editProductImageFile.value = '';
-              renderThumbPreview(els.editProductImagePreview, '');
-              els.editProductRemoveImageBtn.classList.add('hidden');
-
-              if (savedProd) {
-                savedProd.image_url = '';
-                saveLocalProducts(state.products);
-                renderAdminUI();
-              }
-
-              if (state.isServerSupabase) {
-                try {
-                  let deletedFromR2 = false;
-                  if (prodId && savedImgUrl) {
-                    const resp = await adminApiRequest(`/api/admin/products/${encodeURIComponent(prodId)}`, {
-                      method: 'PATCH',
-                      body: { image_url: '' },
-                    });
-                    if (resp && resp.product) {
-                      upsertProductInState(resp.product);
-                      saveLocalProducts(state.products);
-                    }
-                    deletedFromR2 = true;
-                  }
-                  if (currentInputUrl && currentInputUrl !== savedImgUrl) {
-                    await adminApiRequest('/api/admin/r2/delete-unused', {
-                      method: 'POST',
-                      body: { url: currentInputUrl },
-                    }).catch(() => {});
-                    deletedFromR2 = true;
-                  }
-                  notifyCustomerStorefront();
-                  renderAdminUI();
-                  showToast(
-                    deletedFromR2
-                      ? 'Product image removed from item & Cloudflare R2'
-                      : 'Product image removed'
-                  );
-                } catch (err) {
-                  showToast(err.message || 'Could not remove product image');
-                }
-              } else {
-                notifyCustomerStorefront();
-                showToast('Product image removed');
-              }
-            });
-          }
 
           if (els.editProductOos) {
             els.editProductOos.addEventListener('change', () => {
@@ -15598,7 +15872,8 @@
               const subcategory = els.editProductSubcategory ? els.editProductSubcategory.value.trim() : '';
               const fabric = els.editProductFabric ? els.editProductFabric.value.trim() : '';
               const description = els.editProductDescription ? els.editProductDescription.value.trim() : '';
-              const imageUrl = els.editProductImage ? els.editProductImage.value.trim() : '';
+              const images = editGalleryManager ? editGalleryManager.getImages({ commitInput: true }) : [];
+              const imageUrl = images[0] || '';
               const price = els.editProductPrice ? Math.max(0, Number(els.editProductPrice.value) || 0) : 0;
               const rawDiscount = els.editProductDiscountPrice ? els.editProductDiscountPrice.value.trim() : '';
               const discountPrice = rawDiscount === '' ? null : Math.max(0, Number(rawDiscount) || 0);
@@ -15672,6 +15947,7 @@
                   fabric,
                   description,
                   image_url: imageUrl,
+                  images,
                   out_of_stock: outOfStock,
                   hidden: isHidden,
                   price,

@@ -33,6 +33,7 @@ create table if not exists public.products (
   size_stock jsonb not null default '{"Standard": 0}'::jsonb,
   size_prices jsonb not null default '{}'::jsonb,
   image_url text not null default '',
+  images jsonb not null default '[]'::jsonb,
   out_of_stock boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -40,6 +41,7 @@ create table if not exists public.products (
 
 create index if not exists idx_products_category_sub on public.products (category, subcategory);
 create index if not exists idx_products_sku on public.products (sku);
+alter table public.products add column if not exists images jsonb not null default '[]'::jsonb;
 
 -- 3. ORDERS
 create table if not exists public.orders (

@@ -131,6 +131,22 @@
         width: max-content;
       }
 
+      .product-gallery-track {
+        display: flex;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-snap-type: x mandatory;
+        scroll-behavior: smooth;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-x pan-y;
+      }
+
+      .product-gallery-track::-webkit-scrollbar {
+        display: none;
+      }
+
       @media (prefers-reduced-motion: reduce) {
         *,
         *::before,
@@ -640,8 +656,9 @@
           STORE_CACHE_TS: 'ananta_couture_store_cache_ts_v1',
         };
         const STORE_CACHE_TTL_MS = 5 * 1000;
-        const SB_PRODUCT_DETAIL_COLUMNS =
+        const SB_PRODUCT_DETAIL_COLUMNS_BASE =
           'id, sku, category, subcategory, title, fabric, description, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, out_of_stock, updated_at';
+        const SB_PRODUCT_DETAIL_COLUMNS = `${SB_PRODUCT_DETAIL_COLUMNS_BASE}, images`;
 
         const SYNC_CHANNEL_NAME = 'ananta_couture_sync';
         const DEFAULT_WHATSAPP_NUMBER = '919876543210';
@@ -857,10 +874,8 @@
           productSku: '',
           selectedSize: '',
           selectedQty: 1,
-          zoomProductId: '',
-          imageZoom: 1,
-          imagePanX: 0,
-          imagePanY: 0,
+          galleryProductId: '',
+          activeImageIndex: 0,
           returnUrl: '',
           whatsappNumber: DEFAULT_WHATSAPP_NUMBER,
           socialLinks: {
@@ -1090,6 +1105,39 @@
             ? (rawPct > 0 && rawPct < 100 ? rawPct : calcDiscountPercent(price, discount_price))
             : (rawPct > 0 && rawPct < 100 ? rawPct : 0);
 
+          const rawPrimaryImg = String(raw.image_url || '').trim();
+          const images = (() => {
+            const out = [];
+            const seen = new Set();
+            const pushUrl = (val) => {
+              const clean = typeof val === 'string' ? val.trim() : '';
+              if (!clean || seen.has(clean)) return;
+              seen.add(clean);
+              out.push(clean);
+            };
+            let parsedList = null;
+            if (Array.isArray(raw.images)) {
+              parsedList = raw.images;
+            } else if (typeof raw.images === 'string' && raw.images.trim().startsWith('[')) {
+              try {
+                const parsed = JSON.parse(raw.images);
+                if (Array.isArray(parsed)) parsedList = parsed;
+              } catch (_) {
+                parsedList = null;
+              }
+            }
+            if (parsedList !== null) {
+              parsedList.forEach(pushUrl);
+              if (rawPrimaryImg && !seen.has(rawPrimaryImg)) {
+                out.unshift(rawPrimaryImg);
+              }
+              return out.slice(0, 12);
+            }
+            if (rawPrimaryImg) pushUrl(rawPrimaryImg);
+            return out;
+          })();
+          const image_url = images[0] || '';
+
           return {
             id,
             sku,
@@ -1106,7 +1154,8 @@
             stock_quantity,
             out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
             hidden: Boolean(raw.hidden),
-            image_url: String(raw.image_url || '').trim(),
+            image_url,
+            images,
             description: String(raw.description || '').trim(),
           };
         }
@@ -1574,7 +1623,7 @@
           return card;
         }
 
-        function buildProductImageDownloadFilename(product, mimeType) {
+        function buildProductImageDownloadFilename(product, mimeType, targetImageUrl, imageIndex = 0, totalImages = 1) {
           const skuPart = String((product && product.sku) || 'product')
             .trim()
             .replace(/[^a-zA-Z0-9_-]+/g, '-');
@@ -1586,20 +1635,22 @@
             .slice(0, 48);
           let ext = 'png';
           const lowerMime = String(mimeType || '').toLowerCase();
+          const sourceUrl = String(targetImageUrl || (product && product.image_url) || '').trim();
           if (lowerMime.includes('jpeg') || lowerMime.includes('jpg')) ext = 'jpg';
           else if (lowerMime.includes('webp')) ext = 'webp';
           else if (lowerMime.includes('svg')) ext = 'svg';
           else if (lowerMime.includes('png')) ext = 'png';
-          else if (product && product.image_url) {
-            const urlMatch = String(product.image_url).match(/\.([a-zA-Z0-9]{3,4})(?:[?#]|$)/);
+          else if (sourceUrl) {
+            const urlMatch = sourceUrl.match(/\.([a-zA-Z0-9]{3,4})(?:[?#]|$)/);
             if (urlMatch && urlMatch[1]) {
               const candidate = urlMatch[1].toLowerCase();
-              if (['jpg', 'jpeg', 'png', 'webp', 'svg'].includes(candidate)) {
+              if (['jpg', 'jpeg', 'png', 'webp', 'svg', 'avif'].includes(candidate)) {
                 ext = candidate === 'jpeg' ? 'jpg' : candidate;
               }
             }
           }
-          return `${skuPart}${titlePart ? `-${titlePart}` : ''}.${ext}`;
+          const idxSuffix = totalImages > 1 ? `-${imageIndex + 1}` : '';
+          return `${skuPart}${titlePart ? `-${titlePart}` : ''}${idxSuffix}.${ext}`;
         }
 
         function triggerAnchorDownload(href, filename, openTabFallback = false) {
@@ -1616,16 +1667,21 @@
           document.body.removeChild(anchor);
         }
 
-        async function downloadProductImage(product, btnEl) {
-          if (!product || !product.image_url) return;
-          const imageUrl = String(product.image_url).trim();
-          if (!imageUrl) return;
+        async function downloadProductImage(product, btnEl, targetImageUrl, imageIndex = 0, totalImages = 1) {
+          const imageUrl = String(targetImageUrl || (product && product.image_url) || '').trim();
+          if (!product || !imageUrl) return;
 
           if (btnEl) btnEl.disabled = true;
           try {
             if (imageUrl.startsWith('data:')) {
               const mimeMatch = imageUrl.match(/^data:([^;,]+)/i);
-              const filename = buildProductImageDownloadFilename(product, mimeMatch ? mimeMatch[1] : '');
+              const filename = buildProductImageDownloadFilename(
+                product,
+                mimeMatch ? mimeMatch[1] : '',
+                imageUrl,
+                imageIndex,
+                totalImages
+              );
               triggerAnchorDownload(imageUrl, filename);
               showToast('Product image downloaded');
               return;
@@ -1636,7 +1692,13 @@
               if (resp.ok) {
                 const blob = await resp.blob();
                 const objectUrl = URL.createObjectURL(blob);
-                const filename = buildProductImageDownloadFilename(product, blob.type);
+                const filename = buildProductImageDownloadFilename(
+                  product,
+                  blob.type,
+                  imageUrl,
+                  imageIndex,
+                  totalImages
+                );
                 triggerAnchorDownload(objectUrl, filename);
                 setTimeout(() => URL.revokeObjectURL(objectUrl), 15000);
                 showToast('Product image downloaded');
@@ -1646,7 +1708,13 @@
               // Fall back to direct anchor download below if CORS restricts blob fetch
             }
 
-            const filename = buildProductImageDownloadFilename(product, '');
+            const filename = buildProductImageDownloadFilename(
+              product,
+              '',
+              imageUrl,
+              imageIndex,
+              totalImages
+            );
             triggerAnchorDownload(imageUrl, filename, true);
             showToast('Image opened — save to your device');
           } finally {
@@ -1714,40 +1782,192 @@
           const layout = document.createElement('div');
           layout.className = 'grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start';
 
-          // Left: Sticky Product Media with Interactive Zoom In / Zoom Out (Focused & Unfocused Views)
-          if (state.zoomProductId !== product.id) {
-            state.zoomProductId = product.id;
-            state.imageZoom = 1;
-            state.imagePanX = 0;
-            state.imagePanY = 0;
+          // Left: Sticky Multi-Image Product Gallery (Swipe/Touch Scroll + Left/Right Controls + Top-Left Download Icon)
+          const galleryImages =
+            Array.isArray(product.images) && product.images.length > 0
+              ? product.images.filter(Boolean)
+              : product.image_url
+                ? [String(product.image_url).trim()]
+                : [];
+
+          if (state.galleryProductId !== product.id) {
+            state.galleryProductId = product.id;
+            state.activeImageIndex = 0;
+          }
+          if (state.activeImageIndex >= galleryImages.length) {
+            state.activeImageIndex = 0;
           }
 
           const mediaCol = document.createElement('div');
-          mediaCol.className = 'lg:col-span-6 lg:sticky lg:top-24 space-y-3';
+          mediaCol.className = 'lg:col-span-6 lg:sticky lg:top-24';
 
           const mediaFrame = document.createElement('div');
           mediaFrame.className =
             'relative w-full min-h-[280px] sm:min-h-[340px] max-h-[75vh] flex items-center justify-center rounded-2xl overflow-hidden bg-[#FAF7F2] border border-stonewarm shadow-sm select-none';
 
-          let detailImg = null;
-          let zoomControlsBar = null;
+          if (galleryImages.length > 0) {
+            const carouselTrack = document.createElement('div');
+            carouselTrack.className = 'product-gallery-track w-full items-center';
+            carouselTrack.setAttribute('role', 'region');
+            carouselTrack.setAttribute('aria-label', `${product.title} product gallery`);
 
-          if (product.image_url) {
-            detailImg = document.createElement('img');
-            detailImg.src = product.image_url;
-            detailImg.alt = `${product.title} — ${product.fabric}`;
-            detailImg.setAttribute('referrerpolicy', 'no-referrer');
-            detailImg.draggable = false;
-            detailImg.className =
-              'w-full h-auto max-h-[75vh] object-contain object-center mx-auto transition-transform duration-200 ease-out will-change-transform';
-            detailImg.addEventListener('error', () => {
-              detailImg.remove();
-              detailImg = null;
-              if (zoomControlsBar) zoomControlsBar.classList.add('hidden');
-              mediaFrame.classList.add('aspect-[4/3]');
-              mediaFrame.appendChild(createFallbackCardVisual(product.title, product.fabric, product.category));
+            galleryImages.forEach((imgSrc, idx) => {
+              const slide = document.createElement('div');
+              slide.className = 'w-full shrink-0 snap-center snap-always flex items-center justify-center';
+
+              const slideImg = document.createElement('img');
+              slideImg.src = imgSrc;
+              slideImg.alt = `${product.title} — ${product.fabric}${galleryImages.length > 1 ? ` (${idx + 1} of ${galleryImages.length})` : ''}`;
+              slideImg.setAttribute('referrerpolicy', 'no-referrer');
+              slideImg.draggable = false;
+              slideImg.className = 'w-full h-auto max-h-[75vh] object-contain object-center mx-auto';
+              slideImg.addEventListener('error', () => {
+                slide.innerHTML = '';
+                slide.classList.add('aspect-[4/3]');
+                slide.appendChild(createFallbackCardVisual(product.title, product.fabric, product.category));
+              });
+
+              slide.appendChild(slideImg);
+              carouselTrack.appendChild(slide);
             });
-            mediaFrame.appendChild(detailImg);
+
+            mediaFrame.appendChild(carouselTrack);
+
+            // Top-left download icon button for active image
+            const topLeftDownloadBtn = document.createElement('button');
+            topLeftDownloadBtn.type = 'button';
+            topLeftDownloadBtn.setAttribute('aria-label', 'Download active product image');
+            topLeftDownloadBtn.title = 'Download Image';
+            topLeftDownloadBtn.className =
+              'absolute top-3 left-3 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 hover:bg-white text-[#431067] border border-stonewarm shadow-md flex items-center justify-center transition-all hover:scale-105 active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed';
+            topLeftDownloadBtn.innerHTML = '<i class="fa-solid fa-download text-xs sm:text-sm" aria-hidden="true"></i>';
+            topLeftDownloadBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const activeIdx = Math.min(galleryImages.length - 1, Math.max(0, state.activeImageIndex || 0));
+              downloadProductImage(
+                product,
+                topLeftDownloadBtn,
+                galleryImages[activeIdx],
+                activeIdx,
+                galleryImages.length
+              );
+            });
+            mediaFrame.appendChild(topLeftDownloadBtn);
+
+            if (galleryImages.length > 1) {
+              const prevBtn = document.createElement('button');
+              prevBtn.type = 'button';
+              prevBtn.setAttribute('aria-label', 'Previous image');
+              prevBtn.title = 'Previous Image';
+              prevBtn.className =
+                'absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/90 hover:bg-white text-[#431067] border border-stonewarm shadow-md flex items-center justify-center transition-all hover:scale-105 active:scale-95';
+              prevBtn.innerHTML = '<i class="fa-solid fa-chevron-left text-xs sm:text-sm" aria-hidden="true"></i>';
+
+              const nextBtn = document.createElement('button');
+              nextBtn.type = 'button';
+              nextBtn.setAttribute('aria-label', 'Next image');
+              nextBtn.title = 'Next Image';
+              nextBtn.className =
+                'absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/90 hover:bg-white text-[#431067] border border-stonewarm shadow-md flex items-center justify-center transition-all hover:scale-105 active:scale-95';
+              nextBtn.innerHTML = '<i class="fa-solid fa-chevron-right text-xs sm:text-sm" aria-hidden="true"></i>';
+
+              const indicatorsBar = document.createElement('div');
+              indicatorsBar.className =
+                'absolute bottom-3 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-black/55 backdrop-blur-xs shadow-sm';
+
+              const dotButtons = [];
+              galleryImages.forEach((_, idx) => {
+                const dot = document.createElement('button');
+                dot.type = 'button';
+                dot.setAttribute('aria-label', `View image ${idx + 1} of ${galleryImages.length}`);
+                dot.className = 'h-1.5 rounded-full transition-all';
+                dot.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  goToSlide(idx, true);
+                });
+                indicatorsBar.appendChild(dot);
+                dotButtons.push(dot);
+              });
+
+              const counterSpan = document.createElement('span');
+              counterSpan.className = 'ml-1 text-[10px] font-semibold text-white/95 tabular-nums';
+              indicatorsBar.appendChild(counterSpan);
+
+              const syncActiveIndicators = (idx) => {
+                state.activeImageIndex = idx;
+                dotButtons.forEach((dot, dIdx) => {
+                  if (dIdx === idx) {
+                    dot.className = 'w-4 h-1.5 rounded-full bg-gold-soft transition-all';
+                  } else {
+                    dot.className = 'w-1.5 h-1.5 rounded-full bg-white/55 hover:bg-white/85 transition-all';
+                  }
+                });
+                counterSpan.textContent = `${idx + 1}/${galleryImages.length}`;
+              };
+
+              const goToSlide = (targetIdx, smooth = true) => {
+                const total = galleryImages.length;
+                const wrappedIdx = ((targetIdx % total) + total) % total;
+                syncActiveIndicators(wrappedIdx);
+                const slideW = carouselTrack.clientWidth || mediaFrame.clientWidth || 1;
+                carouselTrack.scrollTo({
+                  left: wrappedIdx * slideW,
+                  behavior: smooth ? 'smooth' : 'auto',
+                });
+              };
+
+              prevBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                goToSlide(state.activeImageIndex - 1, true);
+              });
+
+              nextBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                goToSlide(state.activeImageIndex + 1, true);
+              });
+
+              let scrollRaf = 0;
+              carouselTrack.addEventListener(
+                'scroll',
+                () => {
+                  if (scrollRaf) cancelAnimationFrame(scrollRaf);
+                  scrollRaf = requestAnimationFrame(() => {
+                    const width = carouselTrack.clientWidth || 1;
+                    const computedIdx = Math.min(
+                      galleryImages.length - 1,
+                      Math.max(0, Math.round(carouselTrack.scrollLeft / width))
+                    );
+                    if (computedIdx !== state.activeImageIndex) {
+                      syncActiveIndicators(computedIdx);
+                    }
+                  });
+                },
+                { passive: true }
+              );
+
+              mediaFrame.tabIndex = 0;
+              mediaFrame.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowLeft') {
+                  e.preventDefault();
+                  goToSlide(state.activeImageIndex - 1, true);
+                } else if (e.key === 'ArrowRight') {
+                  e.preventDefault();
+                  goToSlide(state.activeImageIndex + 1, true);
+                }
+              });
+
+              mediaFrame.appendChild(prevBtn);
+              mediaFrame.appendChild(nextBtn);
+              mediaFrame.appendChild(indicatorsBar);
+
+              syncActiveIndicators(state.activeImageIndex);
+              if (state.activeImageIndex > 0) {
+                requestAnimationFrame(() => {
+                  const slideW = carouselTrack.clientWidth || mediaFrame.clientWidth || 1;
+                  carouselTrack.scrollTo({ left: state.activeImageIndex * slideW, behavior: 'auto' });
+                });
+              }
+            }
           } else {
             mediaFrame.classList.add('aspect-[4/3]');
             mediaFrame.appendChild(createFallbackCardVisual(product.title, product.fabric, product.category));
@@ -1756,7 +1976,7 @@
           if (pricing.hasDiscount && !isProductOutOfStock) {
             const discountTag = document.createElement('div');
             discountTag.className =
-              'absolute top-4 left-4 z-10 px-3 py-1 bg-[#431067] text-white text-xs font-bold uppercase tracking-wider rounded shadow-md border border-gold-soft/50 tabular-nums pointer-events-none';
+              'absolute top-3 right-3 z-10 px-3 py-1 bg-[#431067] text-white text-xs font-bold uppercase tracking-wider rounded shadow-md border border-gold-soft/50 tabular-nums pointer-events-none';
             discountTag.textContent = `${pricing.discountPercent}% OFF`;
             mediaFrame.appendChild(discountTag);
           }
@@ -1770,219 +1990,6 @@
           }
 
           mediaCol.appendChild(mediaFrame);
-
-          if (detailImg) {
-            const MIN_ZOOM = 1;
-            const MAX_ZOOM = 3;
-            const ZOOM_STEP = 0.5;
-
-            const statusBadge = document.createElement('span');
-            statusBadge.className =
-              'hidden sm:inline-flex absolute bottom-3 right-3 z-10 px-2.5 py-1 rounded-full bg-white/90 text-[#431067] text-[11px] font-semibold border border-stonewarm shadow-sm items-center gap-1.5 pointer-events-none';
-            mediaFrame.appendChild(statusBadge);
-
-            zoomControlsBar = document.createElement('div');
-            zoomControlsBar.className =
-              'flex flex-wrap items-center justify-between gap-2 bg-white border border-stonewarm rounded-xl px-3.5 py-2.5 shadow-sm';
-            zoomControlsBar.innerHTML = `
-              <div class="flex items-center gap-2 text-xs">
-                <span id="product-zoom-mode-label" class="font-semibold text-[#431067]">Unfocused View (Full)</span>
-                <span class="text-stone-300" aria-hidden="true">·</span>
-                <span id="product-zoom-percent" class="font-mono font-semibold text-stone-600 tabular-nums">100%</span>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  id="product-zoom-out-btn"
-                  aria-label="Zoom out to unfocused view"
-                  title="Zoom Out"
-                  class="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-stonewarm bg-ivory hover:bg-sand text-[#431067] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                >
-                  <i class="fa-solid fa-magnifying-glass-minus text-xs" aria-hidden="true"></i>
-                </button>
-                <button
-                  type="button"
-                  id="product-zoom-toggle-btn"
-                  class="px-3 h-8 inline-flex items-center gap-1.5 rounded-lg border border-[#431067]/25 bg-sand hover:bg-stonewarm/70 text-[#431067] text-xs font-semibold transition-colors whitespace-nowrap"
-                >
-                  <i class="fa-solid fa-expand text-[11px]" aria-hidden="true"></i>
-                  <span>Focused View</span>
-                </button>
-                <button
-                  type="button"
-                  id="product-zoom-in-btn"
-                  aria-label="Zoom in to focused view"
-                  title="Zoom In"
-                  class="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-stonewarm bg-ivory hover:bg-sand text-[#431067] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                >
-                  <i class="fa-solid fa-magnifying-glass-plus text-xs" aria-hidden="true"></i>
-                </button>
-                <button
-                  type="button"
-                  id="product-image-download-btn"
-                  aria-label="Download product image"
-                  title="Download Product Image"
-                  class="px-3 h-8 inline-flex items-center gap-1.5 rounded-lg border border-stonewarm bg-ivory hover:bg-sand hover:border-[#431067]/40 text-[#431067] text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
-                >
-                  <i class="fa-solid fa-download text-[11px]" aria-hidden="true"></i>
-                  <span>Download</span>
-                </button>
-              </div>
-            `;
-            mediaCol.appendChild(zoomControlsBar);
-
-            const modeLabelEl = zoomControlsBar.querySelector('#product-zoom-mode-label');
-            const percentEl = zoomControlsBar.querySelector('#product-zoom-percent');
-            const zoomOutBtn = zoomControlsBar.querySelector('#product-zoom-out-btn');
-            const zoomInBtn = zoomControlsBar.querySelector('#product-zoom-in-btn');
-            const zoomToggleBtn = zoomControlsBar.querySelector('#product-zoom-toggle-btn');
-            const downloadImgBtn = zoomControlsBar.querySelector('#product-image-download-btn');
-
-            downloadImgBtn?.addEventListener('click', () => {
-              downloadProductImage(product, downloadImgBtn);
-            });
-
-            const clampPan = (zoom, panX, panY) => {
-              if (!detailImg || zoom <= 1) return { x: 0, y: 0 };
-              const frameW = mediaFrame.clientWidth || 1;
-              const frameH = mediaFrame.clientHeight || 1;
-              const imgW = detailImg.clientWidth || frameW;
-              const imgH = detailImg.clientHeight || frameH;
-              const maxX = Math.max(0, (imgW * zoom - frameW) / 2);
-              const maxY = Math.max(0, (imgH * zoom - frameH) / 2);
-              return {
-                x: Math.min(maxX, Math.max(-maxX, panX)),
-                y: Math.min(maxY, Math.max(-maxY, panY)),
-              };
-            };
-
-            const applyZoomState = (skipTransition = false) => {
-              if (!detailImg) return;
-              const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number(state.imageZoom) || 1));
-              state.imageZoom = zoom;
-              const clamped = clampPan(zoom, state.imagePanX, state.imagePanY);
-              state.imagePanX = clamped.x;
-              state.imagePanY = clamped.y;
-
-              detailImg.style.transition = skipTransition ? 'none' : '';
-              detailImg.style.transform =
-                zoom <= 1
-                  ? 'translate3d(0px, 0px, 0px) scale(1)'
-                  : `translate3d(${clamped.x.toFixed(1)}px, ${clamped.y.toFixed(1)}px, 0px) scale(${zoom})`;
-
-              const isFocused = zoom > 1;
-              mediaFrame.style.cursor = isFocused ? 'grab' : 'zoom-in';
-              mediaFrame.style.touchAction = isFocused ? 'none' : 'pan-y';
-
-              if (modeLabelEl) {
-                modeLabelEl.textContent = isFocused ? 'Focused View (Zoomed)' : 'Unfocused View (Full)';
-              }
-              if (percentEl) {
-                percentEl.textContent = `${Math.round(zoom * 100)}%`;
-              }
-              if (zoomOutBtn) zoomOutBtn.disabled = zoom <= MIN_ZOOM;
-              if (zoomInBtn) zoomInBtn.disabled = zoom >= MAX_ZOOM;
-              if (zoomToggleBtn) {
-                zoomToggleBtn.innerHTML = isFocused
-                  ? '<i class="fa-solid fa-compress text-[11px]" aria-hidden="true"></i><span>Unfocused View</span>'
-                  : '<i class="fa-solid fa-expand text-[11px]" aria-hidden="true"></i><span>Focused View</span>';
-              }
-              statusBadge.innerHTML = isFocused
-                ? '<i class="fa-solid fa-arrows-up-down-left-right text-[10px]" aria-hidden="true"></i><span>Drag to pan · Click to reset</span>'
-                : '<i class="fa-solid fa-magnifying-glass-plus text-[10px]" aria-hidden="true"></i><span>Click to focus</span>';
-            };
-
-            const setZoom = (nextZoom, focusClientX, focusClientY) => {
-              const clampedZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(nextZoom * 2) / 2));
-              if (clampedZoom <= 1) {
-                state.imageZoom = 1;
-                state.imagePanX = 0;
-                state.imagePanY = 0;
-              } else {
-                if (typeof focusClientX === 'number' && typeof focusClientY === 'number') {
-                  const rect = mediaFrame.getBoundingClientRect();
-                  const offsetX = focusClientX - (rect.left + rect.width / 2);
-                  const offsetY = focusClientY - (rect.top + rect.height / 2);
-                  state.imagePanX = -offsetX * (clampedZoom - 1);
-                  state.imagePanY = -offsetY * (clampedZoom - 1);
-                } else if (state.imageZoom > 1) {
-                  const ratio = (clampedZoom - 1) / Math.max(0.5, state.imageZoom - 1);
-                  state.imagePanX *= ratio;
-                  state.imagePanY *= ratio;
-                }
-                state.imageZoom = clampedZoom;
-              }
-              applyZoomState(false);
-            };
-
-            zoomInBtn?.addEventListener('click', () => setZoom(state.imageZoom + ZOOM_STEP));
-            zoomOutBtn?.addEventListener('click', () => setZoom(state.imageZoom - ZOOM_STEP));
-            zoomToggleBtn?.addEventListener('click', () => {
-              setZoom(state.imageZoom > 1 ? 1 : 2);
-            });
-
-            let isPointerDown = false;
-            let didDrag = false;
-            let dragStartX = 0;
-            let dragStartY = 0;
-            let panStartX = 0;
-            let panStartY = 0;
-
-            mediaFrame.addEventListener('pointerdown', (e) => {
-              if (!detailImg || e.button > 0) return;
-              isPointerDown = true;
-              didDrag = false;
-              dragStartX = e.clientX;
-              dragStartY = e.clientY;
-              panStartX = state.imagePanX;
-              panStartY = state.imagePanY;
-              if (state.imageZoom > 1) {
-                mediaFrame.style.cursor = 'grabbing';
-                try {
-                  mediaFrame.setPointerCapture(e.pointerId);
-                } catch (_) {}
-              }
-            });
-
-            mediaFrame.addEventListener('pointermove', (e) => {
-              if (!isPointerDown || state.imageZoom <= 1) return;
-              const dx = e.clientX - dragStartX;
-              const dy = e.clientY - dragStartY;
-              if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
-                didDrag = true;
-              }
-              if (didDrag) {
-                state.imagePanX = panStartX + dx;
-                state.imagePanY = panStartY + dy;
-                applyZoomState(true);
-              }
-            });
-
-            const finishPointer = (e) => {
-              if (!isPointerDown) return;
-              isPointerDown = false;
-              if (state.imageZoom > 1) {
-                mediaFrame.style.cursor = 'grab';
-              }
-              if (!didDrag && e.type === 'pointerup') {
-                if (state.imageZoom <= 1) {
-                  setZoom(2, e.clientX, e.clientY);
-                } else {
-                  setZoom(1);
-                }
-              }
-            };
-
-            mediaFrame.addEventListener('pointerup', finishPointer);
-            mediaFrame.addEventListener('pointercancel', () => {
-              isPointerDown = false;
-              if (state.imageZoom > 1) mediaFrame.style.cursor = 'grab';
-            });
-
-            detailImg.addEventListener('load', () => applyZoomState(true));
-            requestAnimationFrame(() => applyZoomState(true));
-          }
-
           layout.appendChild(mediaCol);
 
           // Right: Contiguous Purchase Module & Full Specifications
@@ -2512,12 +2519,21 @@
           if (state.supabaseClient) {
             try {
               const col = state.productId ? 'id' : 'sku';
-              const { data, error } = await state.supabaseClient
+              let sbDetailRes = await state.supabaseClient
                 .from('products')
                 .select(SB_PRODUCT_DETAIL_COLUMNS)
                 .eq(col, targetKey)
                 .limit(1)
                 .maybeSingle();
+              if (sbDetailRes.error && String(sbDetailRes.error.message || '').toLowerCase().includes('images')) {
+                sbDetailRes = await state.supabaseClient
+                  .from('products')
+                  .select(SB_PRODUCT_DETAIL_COLUMNS_BASE)
+                  .eq(col, targetKey)
+                  .limit(1)
+                  .maybeSingle();
+              }
+              const { data, error } = sbDetailRes;
               if (!error && data) {
                 const norm = normalizeProduct(data);
                 const idx = (state.products || []).findIndex((p) => p && p.id === norm.id);
@@ -2627,11 +2643,19 @@
 
             if (state.isSupabaseActive && state.supabaseClient) {
               try {
-                const { data, error } = await state.supabaseClient
+                let sbListRes = await state.supabaseClient
                   .from('products')
                   .select(SB_PRODUCT_DETAIL_COLUMNS)
                   .order('created_at', { ascending: false })
                   .range(0, 23);
+                if (sbListRes.error && String(sbListRes.error.message || '').toLowerCase().includes('images')) {
+                  sbListRes = await state.supabaseClient
+                    .from('products')
+                    .select(SB_PRODUCT_DETAIL_COLUMNS_BASE)
+                    .order('created_at', { ascending: false })
+                    .range(0, 23);
+                }
+                const { data, error } = sbListRes;
                 if (error) throw error;
                 if (Array.isArray(data)) {
                   state.products = data.map(normalizeProduct);
