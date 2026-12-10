@@ -154,7 +154,7 @@ For each item in Admin Inventory:
 2. **Consistent Links Across Social Channels**
    - Link directly to `https://www.neydhalclothing.in/` (not a Linktree/shortener) in your **Instagram bio**, **WhatsApp Business catalog/profile**, **YouTube**, and **Pinterest**.
 3. **Share Product Links Directly**
-   - Share specific category and product URLs (`https://www.neydhalclothing.in/product.html?id=...`) on WhatsApp Status and Instagram Stories—social traffic + OG thumbnails (`neydhal-whatsapp-thumb.png`) increase direct engagement and repeat brand searches.
+   - Share specific category and product URLs (`https://www.neydhalclothing.in/product.html?id=...`) on WhatsApp Status and Instagram Stories—social traffic + OG thumbnails (`neydhal-whatsapp-thumb-v2.png`) increase direct engagement and repeat brand searches.
 
 ---
 
