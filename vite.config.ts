@@ -79,6 +79,7 @@ export default defineConfig(() => {
           main: path.resolve(__dirname, 'index.html'),
           category: path.resolve(__dirname, 'category.html'),
           short: path.resolve(__dirname, 'short.html'),
+          banner: path.resolve(__dirname, 'banner.html'),
           search: path.resolve(__dirname, 'search.html'),
           products: path.resolve(__dirname, 'products.html'),
           product: path.resolve(__dirname, 'product.html'),

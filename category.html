@@ -401,21 +401,6 @@
                   <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
                 </button>
               </div>
-
-              <div class="relative w-36 sm:w-56 shrink-0">
-                <label for="sku-filter-select" class="sr-only">Filter by SKU Code</label>
-                <i
-                  class="fa-solid fa-barcode absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 text-[#431067]/70 text-xs pointer-events-none"
-                  aria-hidden="true"
-                ></i>
-                <select
-                  id="sku-filter-select"
-                  aria-label="Filter by SKU code"
-                  class="w-full pl-7 sm:pl-8 pr-2 sm:pr-3 py-1.5 sm:py-2.5 text-xs sm:text-sm font-mono bg-ivory/70 border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] transition-colors"
-                >
-                  <option value="ALL">All SKU Codes</option>
-                </select>
-              </div>
             </div>
 
             <div class="flex items-center justify-end shrink-0">
@@ -590,7 +575,7 @@
               class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white shadow-sm transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2"
             >
               <i class="fa-solid fa-bag-shopping text-sm text-gold-soft" aria-hidden="true"></i>
-              <span>Place Order</span>
+              <span>Buy</span>
             </button>
           </div>
         </div>
@@ -1998,10 +1983,10 @@
                     ? 'Out of Stock'
                     : isSaree
                       ? selectedSizeQty > 0
-                        ? 'Available'
+                        ? `In Stock (${selectedSizeQty})`
                         : 'Out of Stock'
                       : selectedSizeQty > 0
-                        ? `Available (${escapeHtml(selectedOption)})`
+                        ? `In Stock (${escapeHtml(selectedOption)}: ${selectedSizeQty})`
                         : `Out of Stock (${escapeHtml(selectedOption)})`
                 }
               </span>
@@ -2025,8 +2010,8 @@
               pill.disabled = isProductOutOfStock;
               pill.title =
                 szPricing.finalPrice > 0
-                  ? `${sz}: ₹${formatInr(szPricing.finalPrice)} (${szAvailable ? 'Available' : 'Out of Stock'})`
-                  : `${sz}: ${szAvailable ? 'Available' : 'Out of Stock'}`;
+                  ? `${sz}: ₹${formatInr(szPricing.finalPrice)} (${szAvailable ? `In Stock (${szQty})` : 'Out of Stock'})`
+                  : `${sz}: ${szAvailable ? `In Stock (${szQty})` : 'Out of Stock'}`;
               pill.innerHTML = `<span>${escapeHtml(sz)}</span>`;
               pill.className = isProductOutOfStock
                 ? 'inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-stone-100 text-stone-400 border border-stone-200 cursor-not-allowed'
@@ -2070,7 +2055,7 @@
             orderBtn.type = 'button';
             orderBtn.className =
               'inline-flex items-center justify-center gap-1.5 py-1.5 sm:py-2 px-2 sm:px-2.5 text-[11px] sm:text-xs font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white transition-colors whitespace-nowrap';
-            orderBtn.innerHTML = '<i class="fa-solid fa-bag-shopping text-gold-soft" aria-hidden="true"></i><span>Place Order</span>';
+            orderBtn.innerHTML = '<i class="fa-solid fa-bag-shopping text-gold-soft" aria-hidden="true"></i><span>Buy</span>';
             orderBtn.addEventListener('click', () => {
               navigateToPlaceOrder([{ productId: product.id, size: selectedOption, quantity: 1 }], 'card');
             });
@@ -2399,7 +2384,7 @@
             details.innerHTML = `
               <p class="text-[10px] font-bold uppercase tracking-wider text-[#431067]">${catLabel} · ${escapeHtml(prod.sku)}${optionSuffix}</p>
               <h4 class="font-display text-sm font-semibold text-stone-900 truncate">${escapeHtml(prod.title)}</h4>
-              <p class="text-xs text-stone-600 mt-0.5">${unitPriceHtml} <span class="text-stone-400">·</span> <span class="text-[11px] ${maxStock > 0 && !prod.out_of_stock ? 'text-emerald-700 font-medium' : 'text-rose-700 font-medium'}">${maxStock > 0 && !prod.out_of_stock ? 'Available' : 'Out of Stock'}</span></p>
+              <p class="text-xs text-stone-600 mt-0.5">${unitPriceHtml} <span class="text-stone-400">·</span> <span class="text-[11px] ${maxStock > 0 && !prod.out_of_stock ? 'text-emerald-700 font-medium' : 'text-rose-700 font-medium'}">${maxStock > 0 && !prod.out_of_stock ? `In Stock (${maxStock})` : 'Out of Stock'}</span></p>
             `;
 
             const controlsRow = document.createElement('div');

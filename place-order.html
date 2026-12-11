@@ -14,15 +14,15 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Neydhal" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <title>Place Order — Neydhal Clothing</title>
+    <title>Buy — Neydhal Clothing</title>
     <meta
       name="description"
-      content="Enter your delivery details, calculate state-wise shipping charges, and confirm your order summary at Neydhal Clothing."
+      content="Enter your delivery details, calculate state-wise shipping charges, and confirm your purchase summary at Neydhal Clothing."
     />
     <meta property="og:site_name" content="Neydhal Clothing" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="/place-order.html" />
-    <meta property="og:title" content="Place Order — Neydhal Clothing" />
+    <meta property="og:title" content="Buy — Neydhal Clothing" />
     <meta
       property="og:description"
       content="Complete your delivery details and review your order summary to place your order online at Neydhal Clothing."
@@ -34,7 +34,7 @@
     <meta property="og:image:height" content="256" />
     <meta property="og:image:alt" content="Neydhal Clothing Store Logo" />
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Place Order — Neydhal Clothing" />
+    <meta name="twitter:title" content="Buy — Neydhal Clothing" />
     <meta
       name="twitter:description"
       content="Complete your delivery details and review your order summary to place your order online at Neydhal Clothing."
@@ -317,7 +317,7 @@
             <i class="fa-solid fa-chevron-right text-[9px] text-gold" aria-hidden="true"></i>
             <a href="search.html" class="hover:text-[#431067] font-medium transition-colors">Collection</a>
             <i class="fa-solid fa-chevron-right text-[9px] text-gold" aria-hidden="true"></i>
-            <span class="text-[#431067] font-semibold">Place Order</span>
+            <span class="text-[#431067] font-semibold">Buy</span>
           </nav>
 
           <a
@@ -334,8 +334,8 @@
       <!-- Checkout Content -->
       <section class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         <div class="mb-6">
-          <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#431067] mb-1">Neydhal Clothing · Order Desk</p>
-          <h1 class="font-display text-3xl sm:text-4xl font-semibold text-stone-900">Place Your Order</h1>
+          <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#431067] mb-1">Neydhal Clothing · Checkout Desk</p>
+          <h1 class="font-display text-3xl sm:text-4xl font-semibold text-stone-900">Buy Now</h1>
           <p class="mt-1.5 text-sm text-stone-600">
             First enter your compulsory delivery details below, then review your Order Summary at the bottom before confirming.
           </p>
@@ -538,7 +538,7 @@
                   class="inline-flex items-center justify-center gap-2 px-7 py-3 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] disabled:opacity-60 disabled:cursor-wait rounded-lg shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2"
                 >
                   <i class="fa-solid fa-check text-xs text-gold-soft" aria-hidden="true"></i>
-                  <span>Confirm &amp; Place Order</span>
+                  <span>Confirm &amp; Buy</span>
                 </button>
               </div>
             </div>
@@ -700,7 +700,7 @@
           <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-[#431067] text-[#F5E0A1] shadow-sm transition-colors">
             <i class="fa-solid fa-bag-shopping text-sm" aria-hidden="true"></i>
           </span>
-          <span class="whitespace-nowrap leading-tight">Order</span>
+          <span class="whitespace-nowrap leading-tight">Buy</span>
         </a>
       </div>
     </nav>
@@ -1814,8 +1814,8 @@
           if (!btn) return;
           btn.disabled = Boolean(loading);
           btn.innerHTML = loading
-            ? '<i class="fa-solid fa-spinner fa-spin text-xs text-gold-soft" aria-hidden="true"></i><span>Placing Order…</span>'
-            : '<i class="fa-solid fa-check text-xs text-gold-soft" aria-hidden="true"></i><span>Confirm &amp; Place Order</span>';
+            ? '<i class="fa-solid fa-spinner fa-spin text-xs text-gold-soft" aria-hidden="true"></i><span>Processing Order…</span>'
+            : '<i class="fa-solid fa-check text-xs text-gold-soft" aria-hidden="true"></i><span>Confirm &amp; Buy</span>';
         }
 
         async function submitCustomerOrder(e) {
@@ -1914,7 +1914,11 @@
                   state.serverSupabaseDisabled = true;
                   useLocalFallback = true;
                 } else if (!orderResp.ok || !orderPayload.order) {
-                  showToast(orderPayload.error || 'Could not place order. Please try again.');
+                  if (orderResp.status === 409) {
+                    writeStoreCacheTimestamp(0);
+                    loadProducts(true);
+                  }
+                  showToast(orderPayload.error || 'Could not complete order. Please try again.');
                   return;
                 } else {
                   state.isServerSupabase = true;
@@ -1925,6 +1929,12 @@
                   finalTotalPayable = orderRecord.subtotal;
                   finalDeliveryCharge = orderRecord.deliveryCharge;
                   finalItemsSubtotal = orderRecord.itemsSubtotal;
+                  if (Array.isArray(orderPayload.updatedProducts) && orderPayload.updatedProducts.length > 0) {
+                    const updatedMap = new Map(orderPayload.updatedProducts.map((p) => [p.id, normalizeProduct(p)]));
+                    state.products = (state.products || []).map((p) => updatedMap.get(p.id) || p);
+                    saveLocalProducts(state.products);
+                  }
+                  writeStoreCacheTimestamp(0);
                 }
               } catch (err) {
                 showToast('Network error while placing order. Please try again.');
@@ -1933,9 +1943,44 @@
             }
 
             if (useLocalFallback) {
+              const localDeductedSummaries = [];
+              const nextProducts = (state.products || []).map((p) => ({
+                ...p,
+                size_stock: { ...(p.size_stock || {}) },
+              }));
+              for (const item of state.pendingCheckout.items) {
+                const idx = nextProducts.findIndex((p) => p.id === item.productId);
+                if (idx === -1) continue;
+                const prod = nextProducts[idx];
+                const sizeKey = prod.category === 'saree' ? (prod.sizes[0] || 'Standard') : (item.size || prod.sizes[0] || 'M');
+                const currentSizeQty = Math.max(0, parseInt((prod.size_stock && prod.size_stock[sizeKey]) || 0, 10) || 0);
+                const qtyOrdered = Math.max(1, parseInt(item.quantity, 10) || 1);
+                if (prod.out_of_stock || currentSizeQty < qtyOrdered) {
+                  showToast(
+                    currentSizeQty <= 0
+                      ? `"${prod.title}" is currently out of stock.`
+                      : `Only ${currentSizeQty} unit${currentSizeQty === 1 ? '' : 's'} of "${prod.title}" left in stock.`
+                  );
+                  return;
+                }
+                const nextSizeQty = Math.max(0, currentSizeQty - qtyOrdered);
+                const nextSizeStock = { ...(prod.size_stock || {}), [sizeKey]: nextSizeQty };
+                nextProducts[idx] = normalizeProduct({
+                  ...prod,
+                  size_stock: nextSizeStock,
+                  out_of_stock: false,
+                });
+                localDeductedSummaries.push(
+                  `${prod.sku}${prod.category === 'saree' ? '' : ` (${sizeKey})`}: ${currentSizeQty} → ${nextSizeQty}`
+                );
+              }
+              state.products = nextProducts;
+              saveLocalProducts(state.products);
+
               const existingOrders = loadLocalOrders();
               const orderNumber = generateNextOrderNumber(existingOrders);
               const placedAtIso = new Date().toISOString();
+              const stockNote = localDeductedSummaries.length > 0 ? ` · Stock reduced (${localDeductedSummaries.join(', ')})` : '';
               orderRecord = {
                 id: `ord-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
                 orderNumber,
@@ -1959,12 +2004,14 @@
                 totalSavings: state.pendingCheckout.totalSavings,
                 orderStatus: 'New',
                 paymentStatus: 'Pending',
+                stockDeducted: localDeductedSummaries.length > 0,
+                stockDeductedAt: localDeductedSummaries.length > 0 ? placedAtIso : null,
                 activityLog: [
                   {
                     id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
                     timestamp: placedAtIso,
                     action: 'Order Placed',
-                    details: `Placed by ${name} (${state.pendingCheckout.totalUnits} pcs · Items ₹${itemsSubtotal.toLocaleString('en-IN')} + Delivery ${deliveryCharge > 0 ? `₹${deliveryCharge.toLocaleString('en-IN')}` : 'Free'} · Total ₹${totalPayable.toLocaleString('en-IN')}, ${formattedAddress})`,
+                    details: `Placed by ${name} (${state.pendingCheckout.totalUnits} pcs · Items ₹${itemsSubtotal.toLocaleString('en-IN')} + Delivery ${deliveryCharge > 0 ? `₹${deliveryCharge.toLocaleString('en-IN')}` : 'Free'} · Total ₹${totalPayable.toLocaleString('en-IN')}, ${formattedAddress})${stockNote}`,
                   },
                 ],
               };
@@ -2001,6 +2048,10 @@
                   type: 'ORDERS_UPDATED',
                   order: state.isServerSupabase && orderRecord ? orderRecord : null,
                   dbToken: state.isServerSupabase ? orderDbToken : null,
+                  timestamp: Date.now(),
+                });
+                syncChannel.postMessage({
+                  type: 'CATALOG_UPDATED',
                   timestamp: Date.now(),
                 });
               } catch (_) {}

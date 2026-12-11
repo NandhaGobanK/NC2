@@ -55,7 +55,7 @@
       ]
     },
     {
-      "source": "/(index\\.html|category\\.html|short\\.html|search\\.html|products\\.html|product\\.html|place-order\\.html|payment-guide\\.html|wishlist\\.html|my-orders\\.html)?",
+      "source": "/(index\\.html|category\\.html|short\\.html|banner\\.html|search\\.html|products\\.html|product\\.html|place-order\\.html|payment-guide\\.html|wishlist\\.html|my-orders\\.html)?",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
       ]

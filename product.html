@@ -377,6 +377,19 @@
           </div>
         </div>
 
+        <!-- Same Pattern · Different Colours Section -->
+        <section id="color-variants-section" class="hidden space-y-5 pt-6 border-t border-stonewarm">
+          <div class="flex items-baseline justify-between gap-4">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#431067]">Same Pattern · Different Colours</p>
+              <h2 id="color-variants-title" class="font-display text-xl sm:text-2xl font-semibold text-stone-900 mt-0.5">
+                Other Colourways
+              </h2>
+            </div>
+          </div>
+          <div id="color-variants-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6"></div>
+        </section>
+
         <!-- Blouse Size Guide Section (Blouses Only) -->
         <section id="sizing" class="hidden pt-8 border-t border-stonewarm">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start bg-sand/40 border border-stonewarm rounded-2xl p-5 sm:p-8">
@@ -568,7 +581,7 @@
               class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white shadow-sm transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2"
             >
               <i class="fa-solid fa-bag-shopping text-sm text-gold-soft" aria-hidden="true"></i>
-              <span>Place Order</span>
+              <span>Buy</span>
             </button>
           </div>
         </div>
@@ -815,7 +828,7 @@
         const STORE_CACHE_TTL_MS = 5 * 1000;
         const SB_PRODUCT_DETAIL_COLUMNS_BASE =
           'id, sku, category, subcategory, title, fabric, description, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, out_of_stock, updated_at';
-        const SB_PRODUCT_DETAIL_COLUMNS = `${SB_PRODUCT_DETAIL_COLUMNS_BASE}, images`;
+        const SB_PRODUCT_DETAIL_COLUMNS = `${SB_PRODUCT_DETAIL_COLUMNS_BASE}, images, color_variants`;
 
         const SYNC_CHANNEL_NAME = 'ananta_couture_sync';
         const DEFAULT_WHATSAPP_NUMBER = '919876543210';
@@ -1058,6 +1071,9 @@
           backNavigationBtn: document.getElementById('back-navigation-btn'),
           productDetailContainer: document.getElementById('product-detail-container'),
           productNotFound: document.getElementById('product-not-found'),
+          colorVariantsSection: document.getElementById('color-variants-section'),
+          colorVariantsTitle: document.getElementById('color-variants-title'),
+          colorVariantsGrid: document.getElementById('color-variants-grid'),
           sizeGuideSection: document.getElementById('sizing'),
           relatedProductsSection: document.getElementById('related-products-section'),
           relatedSectionTitle: document.getElementById('related-section-title'),
@@ -1266,6 +1282,34 @@
           return `NC-BLS-${200 + num}`;
         }
 
+        function sanitizeColorVariantsList(rawVal, selfId) {
+          let list = rawVal;
+          if (typeof rawVal === 'string') {
+            const trimmed = rawVal.trim();
+            if (!trimmed) return [];
+            if (trimmed.startsWith('[')) {
+              try {
+                list = JSON.parse(trimmed);
+              } catch (_) {
+                list = [];
+              }
+            } else {
+              list = trimmed.split(',').map((s) => s.trim()).filter(Boolean);
+            }
+          }
+          if (!Array.isArray(list)) return [];
+          const out = [];
+          const seen = new Set();
+          const selfKey = selfId ? String(selfId).trim() : '';
+          list.forEach((item) => {
+            const clean = typeof item === 'string' || typeof item === 'number' ? String(item).trim() : '';
+            if (!clean || (selfKey && clean === selfKey) || seen.has(clean)) return;
+            seen.add(clean);
+            out.push(clean);
+          });
+          return out.slice(0, 24);
+        }
+
         function normalizeProduct(raw) {
           const category = normalizeCategory(raw.category, raw.title);
           const subcategory = String(raw.subcategory || '').trim() || inferSubcategory(category, raw.title, raw.fabric);
@@ -1323,6 +1367,7 @@
             return out;
           })();
           const image_url = images[0] || '';
+          const color_variants = sanitizeColorVariantsList(raw.color_variants, id);
 
           return {
             id,
@@ -1342,6 +1387,7 @@
             hidden: Boolean(raw.hidden),
             image_url,
             images,
+            color_variants,
             description: String(raw.description || '').trim(),
           };
         }
@@ -1824,7 +1870,7 @@
             </div>
             <div class="pt-2 border-t border-stonewarm/60 flex items-center justify-between gap-1.5 flex-wrap">
               <span class="text-sm sm:text-base font-bold text-[#431067] tabular-nums">${pricing.finalPrice > 0 ? `₹${formatInr(pricing.finalPrice)}` : 'Price Unavailable'}</span>
-              <span class="text-[11px] sm:text-xs font-medium ${isOut ? 'text-rose-700' : 'text-emerald-700'}">${isOut ? 'Out of Stock' : 'Available'}</span>
+              <span class="text-[11px] sm:text-xs font-medium ${isOut ? 'text-rose-700' : 'text-emerald-700'}">${isOut ? 'Out of Stock' : `In Stock (${product.stock_quantity})`}</span>
             </div>
           `;
 
@@ -2361,6 +2407,33 @@
           });
         }
 
+        function resolveProductColorVariants(product) {
+          if (!product) return [];
+          const byId = new Map();
+          (state.products || []).forEach((p) => {
+            if (p && p.id) byId.set(p.id, p);
+          });
+          const seen = new Set([product.id]);
+          const variants = [];
+          const pushCandidate = (candidate) => {
+            if (!candidate || !candidate.id || seen.has(candidate.id)) return;
+            if (isProductHiddenOnStorefront(candidate)) return;
+            seen.add(candidate.id);
+            variants.push(candidate);
+          };
+          const directIds = Array.isArray(product.color_variants) ? product.color_variants : [];
+          directIds.forEach((vid) => {
+            pushCandidate(byId.get(vid));
+          });
+          (state.products || []).forEach((p) => {
+            if (!p || p.id === product.id) return;
+            if (Array.isArray(p.color_variants) && p.color_variants.includes(product.id)) {
+              pushCandidate(p);
+            }
+          });
+          return variants;
+        }
+
         function renderProductDetailPage() {
           const product = findActiveProduct();
           if (!els.productDetailContainer || !els.productNotFound) return;
@@ -2368,6 +2441,7 @@
           if (!product) {
             els.productDetailContainer.innerHTML = '';
             els.productNotFound.classList.remove('hidden');
+            if (els.colorVariantsSection) els.colorVariantsSection.classList.add('hidden');
             if (els.sizeGuideSection) els.sizeGuideSection.classList.add('hidden');
             if (els.relatedProductsSection) els.relatedProductsSection.classList.add('hidden');
             document.title = 'Product Not Found — Neydhal Clothing';
@@ -2654,7 +2728,7 @@
           if (pricing.hasDiscount && !isProductOutOfStock) {
             const discountTag = document.createElement('div');
             discountTag.className =
-              'absolute top-3 left-3 z-10 px-3 py-1 bg-[#431067] text-white text-xs font-bold uppercase tracking-wider rounded shadow-md border border-gold-soft/50 tabular-nums pointer-events-none';
+              'absolute bottom-3 left-3 z-20 px-3 py-1 bg-[#431067] text-white text-xs font-bold uppercase tracking-wider rounded shadow-md border border-gold-soft/50 tabular-nums pointer-events-none';
             discountTag.textContent = `${pricing.discountPercent}% OFF`;
             mediaFrame.appendChild(discountTag);
           }
@@ -2710,8 +2784,8 @@
                 ? 'Out of Stock'
                 : `Out of Stock (${selectedOption})`
               : isSaree
-                ? 'Available'
-                : `Available (${selectedOption})`;
+                ? `In Stock (${selectedSizeQty})`
+                : `In Stock (${selectedOption}: ${selectedSizeQty})`;
 
           const availabilityColor = !isProductOutOfStock && selectedSizeQty > 0 ? 'text-emerald-700' : 'text-rose-700';
 
@@ -2739,6 +2813,82 @@
           `;
           infoCol.appendChild(headerSection);
 
+          // Same Pattern · Different Colourways Quick Switcher
+          const colorVariants = resolveProductColorVariants(product);
+          if (colorVariants.length > 0) {
+            const variantsStrip = document.createElement('div');
+            variantsStrip.className = 'space-y-2.5 pb-1';
+            variantsStrip.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-stone-700">Same Pattern · Other Colours</span>
+                <a href="#color-variants-section" class="text-xs font-semibold text-[#431067] hover:underline underline-offset-4">
+                  ${colorVariants.length + 1} Colourways
+                </a>
+              </div>
+            `;
+            const stripGrid = document.createElement('div');
+            stripGrid.className = 'flex flex-wrap gap-2.5';
+
+            const buildVariantThumb = (item, isCurrent) => {
+              const vIsSaree = item.category === 'saree';
+              const vDefaultSize = vIsSaree
+                ? 'Standard'
+                : (item.sizes || []).find((sz) => getSizeStock(item, sz) > 0) || (item.sizes && item.sizes[0]) || 'M';
+              const vPricing = getPricingInfo(item, vDefaultSize);
+              const vOut = Boolean(item.out_of_stock) || item.stock_quantity <= 0 || vPricing.finalPrice <= 0;
+
+              const el = document.createElement(isCurrent ? 'div' : 'a');
+              if (!isCurrent) {
+                el.href = buildProductUrl(item.id, vDefaultSize);
+              }
+              el.title = `${item.title}${vOut ? ' (Out of Stock)' : ''}`;
+              el.className = [
+                'group flex items-center gap-2.5 p-1.5 pr-3 rounded-xl border transition-all text-left max-w-[230px]',
+                isCurrent
+                  ? 'border-[#431067] bg-sand/70 ring-1 ring-[#431067]/25 shadow-sm'
+                  : 'border-stonewarm bg-white hover:border-[#431067]/70 hover:bg-ivory shadow-xs',
+                vOut && !isCurrent ? 'opacity-70' : '',
+              ].join(' ');
+
+              const thumb = document.createElement('div');
+              thumb.className = 'w-11 h-11 rounded-lg bg-[#FAF7F2] border border-stonewarm/80 overflow-hidden shrink-0 flex items-center justify-center';
+              if (item.image_url) {
+                const tImg = document.createElement('img');
+                tImg.src = item.image_url;
+                tImg.alt = item.title;
+                tImg.setAttribute('referrerpolicy', 'no-referrer');
+                tImg.className = `w-full h-full object-cover object-center ${vOut ? 'grayscale' : ''}`;
+                tImg.addEventListener('error', () => {
+                  tImg.remove();
+                  thumb.innerHTML = `<i class="fa-solid ${vIsSaree ? 'fa-rug' : 'fa-vest-patches'} text-xs text-[#431067]" aria-hidden="true"></i>`;
+                });
+                thumb.appendChild(tImg);
+              } else {
+                thumb.innerHTML = `<i class="fa-solid ${vIsSaree ? 'fa-rug' : 'fa-vest-patches'} text-xs text-[#431067]" aria-hidden="true"></i>`;
+              }
+
+              const meta = document.createElement('div');
+              meta.className = 'min-w-0';
+              meta.innerHTML = `
+                <p class="text-[11px] font-semibold ${isCurrent ? 'text-[#431067]' : 'text-stone-900 group-hover:text-[#431067]'} truncate">${escapeHtml(item.title)}</p>
+                <p class="text-[10px] ${isCurrent ? 'text-[#431067]/90 font-semibold' : vOut ? 'text-rose-700 font-medium' : 'text-stone-500'} tabular-nums truncate">
+                  ${isCurrent ? 'Viewing Now' : vOut ? 'Out of Stock' : vPricing.finalPrice > 0 ? `₹${formatInr(vPricing.finalPrice)}` : item.sku}
+                </p>
+              `;
+
+              el.appendChild(thumb);
+              el.appendChild(meta);
+              return el;
+            };
+
+            stripGrid.appendChild(buildVariantThumb(product, true));
+            colorVariants.forEach((variant) => {
+              stripGrid.appendChild(buildVariantThumb(variant, false));
+            });
+            variantsStrip.appendChild(stripGrid);
+            infoCol.appendChild(variantsStrip);
+          }
+
           // Size Picker (Blouses)
           if (!isSaree) {
             const sizeSection = document.createElement('div');
@@ -2761,7 +2911,7 @@
               const btn = document.createElement('button');
               btn.type = 'button';
               btn.disabled = isProductOutOfStock;
-              btn.title = `${sz}: ${szAvailable ? 'Available' : 'Out of Stock'}${szPricing.finalPrice > 0 ? ` · ₹${formatInr(szPricing.finalPrice)}` : ''}`;
+              btn.title = `${sz}: ${szAvailable ? `In Stock (${szQty})` : 'Out of Stock'}${szPricing.finalPrice > 0 ? ` · ₹${formatInr(szPricing.finalPrice)}` : ''}`;
               btn.textContent = sz;
               btn.className = isProductOutOfStock
                 ? 'px-4 py-2 text-xs font-medium rounded-lg border border-stone-200 bg-stone-100 text-stone-400 cursor-not-allowed whitespace-nowrap'
@@ -2884,7 +3034,7 @@
             orderBtn.className =
               'w-full h-12 inline-flex items-center justify-center gap-2 px-6 text-sm font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white shadow-sm transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2';
             orderBtn.innerHTML =
-              `<i class="fa-solid fa-bag-shopping text-xs text-gold-soft" aria-hidden="true"></i><span>Place Order · ₹${formatInr(totalFinalPrice)}</span>`;
+              `<i class="fa-solid fa-bag-shopping text-xs text-gold-soft" aria-hidden="true"></i><span>Buy · ₹${formatInr(totalFinalPrice)}</span>`;
             orderBtn.addEventListener('click', () => {
               navigateToPlaceOrder([{ productId: product.id, size: selectedOption, quantity: activeQty }], 'product');
             });
@@ -2909,11 +3059,11 @@
           const specsCard = document.createElement('div');
           specsCard.className = 'bg-white border border-stonewarm rounded-xl p-5 space-y-3 text-sm';
           const availabilityBreakdown = isSaree
-            ? `Standard Saree Length · ${isProductOutOfStock ? 'Out of Stock' : 'Available'}`
+            ? `Standard Saree Length · ${isProductOutOfStock ? 'Out of Stock' : `In Stock (${getSizeStock(product, 'Standard')})`}`
             : product.sizes
                 .map(
                   (sz) =>
-                    `${sz} (${!isProductOutOfStock && getSizeStock(product, sz) > 0 ? 'Available' : 'Out of Stock'} · ₹${formatInr(getPricingInfo(product, sz).finalPrice)})`
+                    `${sz} (${!isProductOutOfStock && getSizeStock(product, sz) > 0 ? `In Stock (${getSizeStock(product, sz)})` : 'Out of Stock'} · ₹${formatInr(getPricingInfo(product, sz).finalPrice)})`
                 )
                 .join(' · ');
 
@@ -2991,15 +3141,58 @@
           layout.appendChild(infoCol);
           els.productDetailContainer.appendChild(layout);
 
-          // Render Related Pieces
+          // Render Same Pattern · Different Colours Section Separately
+          if (els.colorVariantsSection && els.colorVariantsGrid) {
+            if (colorVariants.length > 0) {
+              els.colorVariantsSection.classList.remove('hidden');
+              if (els.colorVariantsTitle) {
+                els.colorVariantsTitle.textContent = isSaree
+                  ? 'Same Saree Pattern in Other Colours'
+                  : 'Same Blouse Pattern in Other Colours';
+              }
+              els.colorVariantsGrid.innerHTML = '';
+              colorVariants.forEach((variant) => els.colorVariantsGrid.appendChild(createRelatedCard(variant)));
+            } else {
+              els.colorVariantsSection.classList.add('hidden');
+              els.colorVariantsGrid.innerHTML = '';
+            }
+          }
+
+          // Render Related Pieces (Same Category Below)
           if (els.relatedProductsSection && els.relatedProductsGrid) {
-            const related = state.products
-              .filter((p) => p.id !== product.id && p.category === product.category && p.subcategory === product.subcategory && !isProductHiddenOnStorefront(p))
-              .slice(0, 4);
+            const variantIdSet = new Set(colorVariants.map((v) => v.id));
+            const sameSubcategory = state.products.filter(
+              (p) =>
+                p.id !== product.id &&
+                !variantIdSet.has(p.id) &&
+                p.category === product.category &&
+                p.subcategory === product.subcategory &&
+                !isProductHiddenOnStorefront(p)
+            );
+            const otherSameCategory = state.products.filter(
+              (p) =>
+                p.id !== product.id &&
+                !variantIdSet.has(p.id) &&
+                p.category === product.category &&
+                p.subcategory !== product.subcategory &&
+                !isProductHiddenOnStorefront(p)
+            );
+            const related = [...sameSubcategory, ...otherSameCategory].slice(0, 4);
+
             if (related.length > 0) {
               els.relatedProductsSection.classList.remove('hidden');
-              if (els.relatedSectionTitle) els.relatedSectionTitle.textContent = `More in ${product.subcategory}`;
-              if (els.relatedViewAllLink) els.relatedViewAllLink.href = catHref;
+              if (els.relatedSectionTitle) {
+                els.relatedSectionTitle.textContent =
+                  sameSubcategory.length > 0
+                    ? `More in ${product.subcategory}`
+                    : `More ${isSaree ? 'Sarees' : 'Blouses'}`;
+              }
+              if (els.relatedViewAllLink) {
+                els.relatedViewAllLink.href =
+                  sameSubcategory.length > 0
+                    ? catHref
+                    : `category.html?type=${encodeURIComponent(product.category)}`;
+              }
               els.relatedProductsGrid.innerHTML = '';
               related.forEach((rel) => els.relatedProductsGrid.appendChild(createRelatedCard(rel)));
             } else {
@@ -3072,7 +3265,7 @@
             details.innerHTML = `
               <p class="text-[10px] font-bold uppercase tracking-wider text-[#431067]">${catLabel} · ${escapeHtml(prod.sku)}${optionSuffix}</p>
               <h4 class="font-display text-sm font-semibold text-stone-900 truncate">${escapeHtml(prod.title)}</h4>
-              <p class="text-xs text-stone-600 mt-0.5">${unitPriceHtml} <span class="text-stone-400">·</span> <span class="text-[11px] ${maxStock > 0 && !prod.out_of_stock ? 'text-emerald-700 font-medium' : 'text-rose-700 font-medium'}">${maxStock > 0 && !prod.out_of_stock ? 'Available' : 'Out of Stock'}</span></p>
+              <p class="text-xs text-stone-600 mt-0.5">${unitPriceHtml} <span class="text-stone-400">·</span> <span class="text-[11px] ${maxStock > 0 && !prod.out_of_stock ? 'text-emerald-700 font-medium' : 'text-rose-700 font-medium'}">${maxStock > 0 && !prod.out_of_stock ? `In Stock (${maxStock})` : 'Out of Stock'}</span></p>
             `;
 
             const controlsRow = document.createElement('div');
@@ -3194,11 +3387,85 @@
           } catch (_) {}
         }
 
+        async function hydrateMissingVariantProducts(variantIds, forceFresh = false) {
+          if (!Array.isArray(variantIds) || variantIds.length === 0 || !state.isSupabaseActive) return;
+          const existingIds = new Set((state.products || []).map((p) => p && p.id).filter(Boolean));
+          const missingIds = variantIds.filter((vid) => {
+            if (!vid || existingIds.has(vid)) return false;
+            const key = `variant::${String(vid).toLowerCase()}`;
+            if (!forceFresh && state.fetchedDetailKeys.has(key)) return false;
+            state.fetchedDetailKeys.add(key);
+            return true;
+          });
+          if (missingIds.length === 0) return;
+
+          const fetchedList = await Promise.all(
+            missingIds.map(async (vid) => {
+              try {
+                const resp = await fetch(
+                  `/api/store/products/${encodeURIComponent(vid)}${forceFresh ? '?fresh=1' : ''}`,
+                  { cache: forceFresh ? 'no-store' : 'no-cache' }
+                );
+                if (resp.ok) {
+                  const data = await resp.json();
+                  if (data && data.product) return normalizeProduct(data.product);
+                }
+              } catch (_) {}
+              if (state.supabaseClient) {
+                try {
+                  let sbRes = await state.supabaseClient
+                    .from('products')
+                    .select(SB_PRODUCT_DETAIL_COLUMNS)
+                    .eq('id', vid)
+                    .limit(1)
+                    .maybeSingle();
+                  if (
+                    sbRes.error &&
+                    (String(sbRes.error.message || '').toLowerCase().includes('images') ||
+                      String(sbRes.error.message || '').toLowerCase().includes('color_variants'))
+                  ) {
+                    sbRes = await state.supabaseClient
+                      .from('products')
+                      .select(SB_PRODUCT_DETAIL_COLUMNS_BASE)
+                      .eq('id', vid)
+                      .limit(1)
+                      .maybeSingle();
+                  }
+                  if (!sbRes.error && sbRes.data) return normalizeProduct(sbRes.data);
+                } catch (_) {}
+              }
+              return null;
+            })
+          );
+
+          let added = false;
+          fetchedList.forEach((norm) => {
+            if (!norm) return;
+            const idx = (state.products || []).findIndex((p) => p && p.id === norm.id);
+            if (idx >= 0) {
+              state.products[idx] = norm;
+            } else {
+              state.products.push(norm);
+            }
+            added = true;
+          });
+          if (added) {
+            saveLocalProducts(state.products);
+            renderCatalogAndBag();
+          }
+        }
+
         async function fetchActiveProductDetailIfNeeded(forceFresh = false) {
           const targetKey = state.productId || state.productSku;
           if (!targetKey || !state.isSupabaseActive) return;
           const dedupeKey = `${targetKey.toLowerCase()}`;
-          if (!forceFresh && state.fetchedDetailKeys.has(dedupeKey)) return;
+          if (!forceFresh && state.fetchedDetailKeys.has(dedupeKey)) {
+            const active = findActiveProduct();
+            if (active && Array.isArray(active.color_variants) && active.color_variants.length > 0) {
+              await hydrateMissingVariantProducts(active.color_variants, false);
+            }
+            return;
+          }
           state.fetchedDetailKeys.add(dedupeKey);
 
           try {
@@ -3218,6 +3485,9 @@
                 }
                 saveLocalProducts(state.products);
                 renderCatalogAndBag();
+                if (Array.isArray(norm.color_variants) && norm.color_variants.length > 0) {
+                  await hydrateMissingVariantProducts(norm.color_variants, forceFresh);
+                }
                 return;
               }
             }
@@ -3232,7 +3502,11 @@
                 .eq(col, targetKey)
                 .limit(1)
                 .maybeSingle();
-              if (sbDetailRes.error && String(sbDetailRes.error.message || '').toLowerCase().includes('images')) {
+              if (
+                sbDetailRes.error &&
+                (String(sbDetailRes.error.message || '').toLowerCase().includes('images') ||
+                  String(sbDetailRes.error.message || '').toLowerCase().includes('color_variants'))
+              ) {
                 sbDetailRes = await state.supabaseClient
                   .from('products')
                   .select(SB_PRODUCT_DETAIL_COLUMNS_BASE)
@@ -3250,6 +3524,9 @@
                   state.products.unshift(norm);
                 }
                 renderCatalogAndBag();
+                if (Array.isArray(norm.color_variants) && norm.color_variants.length > 0) {
+                  await hydrateMissingVariantProducts(norm.color_variants, forceFresh);
+                }
               }
             } catch (_) {}
           }
@@ -3355,7 +3632,11 @@
                   .select(SB_PRODUCT_DETAIL_COLUMNS)
                   .order('created_at', { ascending: false })
                   .range(0, 23);
-                if (sbListRes.error && String(sbListRes.error.message || '').toLowerCase().includes('images')) {
+                if (
+                  sbListRes.error &&
+                  (String(sbListRes.error.message || '').toLowerCase().includes('images') ||
+                    String(sbListRes.error.message || '').toLowerCase().includes('color_variants'))
+                ) {
                   sbListRes = await state.supabaseClient
                     .from('products')
                     .select(SB_PRODUCT_DETAIL_COLUMNS_BASE)

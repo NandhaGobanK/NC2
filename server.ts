@@ -628,6 +628,11 @@ async function deleteR2MediaUrlsIfUnused(rawUrls: Array<string | null | undefine
           if (clean) stillUsedSet.add(clean);
         });
       });
+      const activeBanners = extractHomeBannersFromSettingsRow(settingsRefRow);
+      activeBanners.forEach((banner) => {
+        const clean = String(banner.imageUrl || '').trim();
+        if (clean) stillUsedSet.add(clean);
+      });
     }
     for (const row of catRefRes.data || []) {
       const u = String((row as Record<string, unknown>).image_url || '').trim();
@@ -694,7 +699,7 @@ function sanitizeR2EntitySegment(raw: string, fallback: string): string {
 
 async function offloadImageDataUriToR2(
   imageUrl: string,
-  folder: 'products' | 'categories',
+  folder: 'products' | 'categories' | 'banners',
   entityId: string,
   throwOnError = false
 ): Promise<string> {
@@ -709,7 +714,10 @@ async function offloadImageDataUriToR2(
     }
     return trimmed;
   }
-  const safeName = sanitizeR2EntitySegment(entityId, folder === 'products' ? 'item' : 'category');
+  const safeName = sanitizeR2EntitySegment(
+    entityId,
+    folder === 'products' ? 'item' : folder === 'banners' ? 'banner' : 'category'
+  );
   const hash8 = sha256Hex(parsed.buffer).slice(0, 8);
   const key = `${folder}/${safeName}-${hash8}.${parsed.ext}`;
   try {
@@ -1285,6 +1293,8 @@ function normalizeServerProduct(raw: Record<string, unknown>, usedSkus?: Set<str
   };
   const images = normalizeImagesList();
   const image_url = images[0] || '';
+  const color_variants = sanitizeColorVariantsList(raw.color_variants ?? raw.colorVariants, id);
+  const offer_zone = Boolean(raw.offer_zone ?? raw.offerZone);
   const createdAt = raw.created_at ? String(raw.created_at) : raw.createdAt ? String(raw.createdAt) : '';
 
   return {
@@ -1304,9 +1314,36 @@ function normalizeServerProduct(raw: Record<string, unknown>, usedSkus?: Set<str
     size_prices,
     image_url,
     images,
+    color_variants,
+    offer_zone,
     out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
     ...(createdAt ? { createdAt } : {}),
   };
+}
+
+function sanitizeColorVariantsList(rawVal: unknown, selfId?: string): string[] {
+  let list: unknown[] = [];
+  if (Array.isArray(rawVal)) {
+    list = rawVal;
+  } else if (typeof rawVal === 'string' && rawVal.trim().startsWith('[')) {
+    try {
+      const parsed = JSON.parse(rawVal);
+      if (Array.isArray(parsed)) list = parsed;
+    } catch {
+      list = [];
+    }
+  }
+  const seen = new Set<string>();
+  const out: string[] = [];
+  const cleanSelf = String(selfId || '').trim();
+  for (const item of list) {
+    const pid = String(item || '').trim();
+    if (!pid || pid === cleanSelf || seen.has(pid)) continue;
+    seen.add(pid);
+    out.push(pid);
+    if (out.length >= 24) break;
+  }
+  return out;
 }
 
 function parseRefundDetailsFromActivityLog(
@@ -1436,7 +1473,7 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
     lastPaymentRequestedAt: row.last_payment_requested_at ? String(row.last_payment_requested_at) : null,
     paidAt,
     stockDeducted,
-    stockDeductedAt: paidAt,
+    stockDeductedAt: paidAt || (stockDeducted ? String(row.created_at || '') || null : null),
     dispatchDetails: row.dispatch_details || null,
     dispatchedAt: row.dispatched_at ? String(row.dispatched_at) : null,
     cancellationReason: String(row.cancellation_reason || ''),
@@ -1569,7 +1606,19 @@ interface StoreYoutubeShort {
   createdAt: string;
 }
 
+interface StoreHomeBanner {
+  id: string;
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  ctaLabel: string;
+  imageUrl: string;
+  productIds: string[];
+  createdAt: string;
+}
+
 const YOUTUBE_SHORTS_FILE = path.resolve(DATA_DIR, 'youtube-shorts.json');
+const HOME_BANNERS_FILE = path.resolve(DATA_DIR, 'home-banners.json');
 const YT_THUMBS_DIR = path.resolve(DATA_DIR, 'yt-thumbs');
 const YT_THUMB_CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 const YT_THUMB_MAX_MEM_ITEMS = 100;
@@ -1856,6 +1905,117 @@ function extractYoutubeShortsFromSettingsRow(row: Record<string, unknown> | null
   if (embeddedVal) return sanitizeYoutubeShorts(embeddedVal);
   if (colVal) return [];
   return readYoutubeShortsFallbackFile();
+}
+
+function sanitizeBannerImageUrl(raw: unknown): string {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('data:image/')) return trimmed.slice(0, 2_500_000);
+  if (trimmed.startsWith('/')) return trimmed.slice(0, 1000);
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString().slice(0, 1000);
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+function sanitizeHomeBanners(raw: unknown): StoreHomeBanner[] {
+  if (!Array.isArray(raw)) return [];
+  const seenIds = new Set<string>();
+  const out: StoreHomeBanner[] = [];
+  raw.slice(0, 15).forEach((entry, idx) => {
+    if (!entry || typeof entry !== 'object') return;
+    const rec = entry as Record<string, unknown>;
+    const imageUrl = sanitizeBannerImageUrl(rec.imageUrl ?? rec.image_url);
+    if (!imageUrl) return;
+    let id = String(rec.id || `banner-${idx + 1}`).trim().replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!id) id = `banner-${idx + 1}`;
+    if (seenIds.has(id)) id = `${id}-${idx + 1}`;
+    seenIds.add(id);
+    const eyebrow = String(rec.eyebrow || '').trim().slice(0, 48);
+    const title = String(rec.title || '').trim().slice(0, 120) || `Featured Collection #${idx + 1}`;
+    const subtitle = String(rec.subtitle || '').trim().slice(0, 180);
+    const ctaLabel = String(rec.ctaLabel || '').trim().slice(0, 40) || 'View Collection';
+    const rawProductIds = Array.isArray(rec.productIds) ? rec.productIds : [];
+    const seenPids = new Set<string>();
+    const productIds: string[] = [];
+    rawProductIds.forEach((pid) => {
+      const cleanPid = String(pid || '').trim();
+      if (cleanPid && !seenPids.has(cleanPid)) {
+        seenPids.add(cleanPid);
+        productIds.push(cleanPid);
+      }
+    });
+    const createdAt = String(rec.createdAt || new Date().toISOString());
+    out.push({
+      id,
+      eyebrow,
+      title,
+      subtitle,
+      ctaLabel,
+      imageUrl,
+      productIds: productIds.slice(0, 80),
+      createdAt,
+    });
+  });
+  return out;
+}
+
+function readHomeBannersFallbackFile(): StoreHomeBanner[] {
+  try {
+    if (!fs.existsSync(HOME_BANNERS_FILE)) return [];
+    const parsed = JSON.parse(fs.readFileSync(HOME_BANNERS_FILE, 'utf8'));
+    return sanitizeHomeBanners(parsed);
+  } catch {
+    return [];
+  }
+}
+
+function writeHomeBannersFallbackFile(banners: StoreHomeBanner[]): void {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    const tmp = `${HOME_BANNERS_FILE}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(banners, null, 2), 'utf8');
+    fs.renameSync(tmp, HOME_BANNERS_FILE);
+  } catch {
+    // ignore read-only fs errors
+  }
+}
+
+function extractHomeBannersFromSettingsRow(row: Record<string, unknown> | null | undefined): StoreHomeBanner[] {
+  const colVal = row && Array.isArray(row.home_banners) ? row.home_banners : null;
+  const stateMap =
+    row && row.delivery_state_prices && typeof row.delivery_state_prices === 'object'
+      ? (row.delivery_state_prices as Record<string, unknown>)
+      : {};
+  const embeddedVal = Array.isArray(stateMap.__homeBanners) ? stateMap.__homeBanners : null;
+  if (colVal && colVal.length > 0) return sanitizeHomeBanners(colVal);
+  if (embeddedVal) return sanitizeHomeBanners(embeddedVal);
+  if (colVal) return [];
+  return readHomeBannersFallbackFile();
+}
+
+async function offloadHomeBannersToR2(banners: StoreHomeBanner[]): Promise<StoreHomeBanner[]> {
+  if (!isR2Configured() || banners.length === 0) return banners;
+  const out: StoreHomeBanner[] = [];
+  for (const banner of banners) {
+    let imageUrl = banner.imageUrl;
+    if (imageUrl.startsWith('data:image/')) {
+      try {
+        imageUrl = await offloadImageDataUriToR2(imageUrl, 'banners', banner.id, false);
+      } catch (err) {
+        console.warn(`[R2] Banner image offload failed for ${banner.id}:`, err instanceof Error ? err.message : err);
+      }
+    }
+    out.push({ ...banner, imageUrl });
+  }
+  return out;
 }
 
 const VISIBILITY_FILE = path.resolve(DATA_DIR, 'visibility.json');
@@ -3241,42 +3401,80 @@ function extractSocialLinksFromSettingsRow(row: Record<string, unknown>): StoreS
 
 const PRODUCT_LIST_COLUMNS_BASE =
   'id, sku, category, subcategory, title, fabric, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, out_of_stock, created_at, updated_at';
-const PRODUCT_LIST_COLUMNS_WITH_IMAGES =
-  'id, sku, category, subcategory, title, fabric, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, images, out_of_stock, created_at, updated_at';
 const PRODUCT_DETAIL_COLUMNS_BASE =
   'id, sku, category, subcategory, title, fabric, description, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, out_of_stock, created_at, updated_at';
-const PRODUCT_DETAIL_COLUMNS_WITH_IMAGES =
-  'id, sku, category, subcategory, title, fabric, description, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, images, out_of_stock, created_at, updated_at';
-const PRODUCT_ORDER_COLUMNS =
-  'id, sku, category, subcategory, title, price, discount_price, discount_percent, size_prices, image_url';
 const CATEGORY_COLUMNS = 'id, type, name, image_url, sort_order';
 
 let productsImagesColumnSupported = true;
+let productsColorVariantsColumnSupported = true;
+let productsOfferZoneColumnSupported = true;
 
 function getProductColumns(kind: 'list' | 'detail'): '*' {
-  if (kind === 'detail') {
-    return (productsImagesColumnSupported
-      ? PRODUCT_DETAIL_COLUMNS_WITH_IMAGES
-      : PRODUCT_DETAIL_COLUMNS_BASE) as '*';
-  }
-  return (productsImagesColumnSupported
-    ? PRODUCT_LIST_COLUMNS_WITH_IMAGES
-    : PRODUCT_LIST_COLUMNS_BASE) as '*';
+  const cols: string[] = [
+    kind === 'detail' ? PRODUCT_DETAIL_COLUMNS_BASE : PRODUCT_LIST_COLUMNS_BASE,
+  ];
+  if (productsImagesColumnSupported) cols.push('images');
+  if (productsColorVariantsColumnSupported) cols.push('color_variants');
+  if (productsOfferZoneColumnSupported) cols.push('offer_zone');
+  return cols.join(', ') as '*';
 }
 
-function isMissingImagesColumnError(err: unknown): boolean {
+function isMissingColumnNamedError(err: unknown, colName: string): boolean {
   if (!err || typeof err !== 'object') return false;
   const e = err as Record<string, unknown>;
   const code = String(e.code || '').toUpperCase();
   const msg = String(e.message || e.details || e.hint || '').toLowerCase();
   return (
-    msg.includes('images') &&
+    msg.includes(colName.toLowerCase()) &&
     (code === '42703' ||
       code === 'PGRST204' ||
       msg.includes('does not exist') ||
       msg.includes('schema cache') ||
       msg.includes('could not find'))
   );
+}
+
+function isMissingImagesColumnError(err: unknown): boolean {
+  return isMissingColumnNamedError(err, 'images');
+}
+
+function isMissingColorVariantsColumnError(err: unknown): boolean {
+  return isMissingColumnNamedError(err, 'color_variants');
+}
+
+function isMissingOfferZoneColumnError(err: unknown): boolean {
+  return isMissingColumnNamedError(err, 'offer_zone');
+}
+
+function detectAndDisableUnsupportedProductColumn(err: unknown): boolean {
+  let changed = false;
+  if (productsImagesColumnSupported && isMissingImagesColumnError(err)) {
+    productsImagesColumnSupported = false;
+    changed = true;
+  }
+  if (productsColorVariantsColumnSupported && isMissingColorVariantsColumnError(err)) {
+    productsColorVariantsColumnSupported = false;
+    changed = true;
+  }
+  if (productsOfferZoneColumnSupported && isMissingOfferZoneColumnError(err)) {
+    productsOfferZoneColumnSupported = false;
+    changed = true;
+  }
+  return changed;
+}
+
+function stripUnsupportedProductFields<T extends Record<string, unknown>>(row: T): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...row };
+  if (!productsImagesColumnSupported) {
+    delete next.images;
+  }
+  if (!productsColorVariantsColumnSupported) {
+    delete next.color_variants;
+  }
+  if (!productsOfferZoneColumnSupported) {
+    delete next.offer_zone;
+  }
+  return next;
 }
 
 function extractFallbackProductImagesMap(settingsRow: Record<string, unknown> | null | undefined): Record<string, string[]> {
@@ -3295,31 +3493,78 @@ function extractFallbackProductImagesMap(settingsRow: Record<string, unknown> | 
   return out;
 }
 
+function extractFallbackProductColorVariantsMap(
+  settingsRow: Record<string, unknown> | null | undefined
+): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  const stateMap =
+    settingsRow && settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+      ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+      : {};
+  const rawMap = stateMap.__productColorVariants;
+  if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) return out;
+  Object.entries(rawMap as Record<string, unknown>).forEach(([pid, arr]) => {
+    if (!pid || !Array.isArray(arr)) return;
+    const clean = sanitizeColorVariantsList(arr, pid);
+    if (clean.length > 0) out[pid] = clean;
+  });
+  return out;
+}
+
+function extractFallbackOfferZoneSet(settingsRow: Record<string, unknown> | null | undefined): Set<string> {
+  const out = new Set<string>();
+  const stateMap =
+    settingsRow && settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+      ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+      : {};
+  const rawArr = stateMap.__offerZoneIds;
+  if (!Array.isArray(rawArr)) return out;
+  rawArr.forEach((pid) => {
+    const clean = String(pid || '').trim();
+    if (clean) out.add(clean);
+  });
+  return out;
+}
+
 function mergeFallbackProductImagesRow(
   row: Record<string, unknown>,
-  fallbackMap: Record<string, string[]>
+  fallbackMap: Record<string, string[]>,
+  fallbackColorVariantsMap?: Record<string, string[]>,
+  fallbackOfferZoneSet?: Set<string>
 ): Record<string, unknown> {
   const pid = String(row.id || '').trim();
   const primary = String(row.image_url || '').trim();
   const rowImgs = Array.isArray(row.images) ? row.images.map((u) => String(u || '').trim()).filter(Boolean) : [];
-  if (rowImgs.length > 1 || (rowImgs.length === 1 && rowImgs[0])) {
-    return row;
-  }
-  const fb = pid ? fallbackMap[pid] : undefined;
-  if (!fb || fb.length === 0) return row;
-  const merged: string[] = [];
-  const seen = new Set<string>();
-  if (primary) {
-    seen.add(primary);
-    merged.push(primary);
-  }
-  fb.forEach((u) => {
-    if (u && !seen.has(u)) {
-      seen.add(u);
-      merged.push(u);
+  let nextRow: Record<string, unknown> = row;
+  if (!(rowImgs.length > 1 || (rowImgs.length === 1 && rowImgs[0]))) {
+    const fb = pid ? fallbackMap[pid] : undefined;
+    if (fb && fb.length > 0) {
+      const merged: string[] = [];
+      const seen = new Set<string>();
+      if (primary) {
+        seen.add(primary);
+        merged.push(primary);
+      }
+      fb.forEach((u) => {
+        if (u && !seen.has(u)) {
+          seen.add(u);
+          merged.push(u);
+        }
+      });
+      nextRow = { ...nextRow, image_url: merged[0] || primary, images: merged };
     }
-  });
-  return { ...row, image_url: merged[0] || primary, images: merged };
+  }
+  if (fallbackColorVariantsMap && pid) {
+    const rowVariants = sanitizeColorVariantsList(nextRow.color_variants, pid);
+    const fbVariants = fallbackColorVariantsMap[pid];
+    if (rowVariants.length === 0 && Array.isArray(fbVariants) && fbVariants.length > 0) {
+      nextRow = { ...nextRow, color_variants: fbVariants };
+    }
+  }
+  if (fallbackOfferZoneSet && pid && nextRow.offer_zone === undefined && fallbackOfferZoneSet.has(pid)) {
+    nextRow = { ...nextRow, offer_zone: true };
+  }
+  return nextRow;
 }
 
 async function persistFallbackProductImagesUpdates(
@@ -3366,6 +3611,94 @@ async function persistFallbackProductImagesUpdates(
     }
   } catch (err) {
     console.warn('[Products] Fallback image map update skipped:', err instanceof Error ? err.message : err);
+  }
+}
+
+async function persistFallbackProductColorVariantsUpdates(
+  updates: Record<string, string[] | null>
+): Promise<void> {
+  if (!supabaseAdmin) return;
+  const entries = Object.entries(updates);
+  if (entries.length === 0) return;
+  try {
+    const settingsRow = await fetchStoreSettingsRow(supabaseAdmin, 'admin');
+    const existingMap =
+      settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+        ? { ...(settingsRow.delivery_state_prices as Record<string, unknown>) }
+        : {};
+    const nextFb = { ...extractFallbackProductColorVariantsMap(settingsRow) };
+    let changed = false;
+    for (const [pid, ids] of entries) {
+      const clean = Array.isArray(ids) ? sanitizeColorVariantsList(ids, pid) : [];
+      if (clean.length > 0) {
+        const prev = nextFb[pid] || [];
+        if (prev.length !== clean.length || prev.some((v, i) => v !== clean[i])) {
+          nextFb[pid] = clean;
+          changed = true;
+        }
+      } else if (nextFb[pid]) {
+        delete nextFb[pid];
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    if (Object.keys(nextFb).length > 0) {
+      existingMap.__productColorVariants = nextFb;
+    } else {
+      delete existingMap.__productColorVariants;
+    }
+    const { error: fbUpdateErr } = await supabaseAdmin
+      .from('store_settings')
+      .update({ delivery_state_prices: existingMap, updated_at: new Date().toISOString() })
+      .eq('id', 'default');
+    if (fbUpdateErr) {
+      console.warn('[Products] Fallback colour variants map update skipped:', fbUpdateErr.message);
+    }
+  } catch (err) {
+    console.warn('[Products] Fallback colour variants map update skipped:', err instanceof Error ? err.message : err);
+  }
+}
+
+async function persistFallbackOfferZoneUpdates(updates: Record<string, boolean>): Promise<void> {
+  if (!supabaseAdmin) return;
+  const entries = Object.entries(updates);
+  if (entries.length === 0) return;
+  try {
+    const settingsRow = await fetchStoreSettingsRow(supabaseAdmin, 'admin');
+    const existingMap =
+      settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+        ? { ...(settingsRow.delivery_state_prices as Record<string, unknown>) }
+        : {};
+    const nextSet = new Set(extractFallbackOfferZoneSet(settingsRow));
+    let changed = false;
+    for (const [pid, inOffer] of entries) {
+      const cleanPid = String(pid || '').trim();
+      if (!cleanPid) continue;
+      if (inOffer) {
+        if (!nextSet.has(cleanPid)) {
+          nextSet.add(cleanPid);
+          changed = true;
+        }
+      } else if (nextSet.has(cleanPid)) {
+        nextSet.delete(cleanPid);
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    if (nextSet.size > 0) {
+      existingMap.__offerZoneIds = Array.from(nextSet);
+    } else {
+      delete existingMap.__offerZoneIds;
+    }
+    const { error: fbUpdateErr } = await supabaseAdmin
+      .from('store_settings')
+      .update({ delivery_state_prices: existingMap, updated_at: new Date().toISOString() })
+      .eq('id', 'default');
+    if (fbUpdateErr) {
+      console.warn('[Products] Fallback offer zone list update skipped:', fbUpdateErr.message);
+    }
+  } catch (err) {
+    console.warn('[Products] Fallback offer zone list update skipped:', err instanceof Error ? err.message : err);
   }
 }
 
@@ -3432,26 +3765,35 @@ async function syncProductImagesTable(productId: string, images: string[]): Prom
 const NOTICE_COLUMNS = 'id, message, sort_order, is_active';
 const STORE_SETTINGS_PUBLIC_COLUMNS_BASE =
   'id, whatsapp_number, payee_name, upi_id, upi_details, delivery_default_price, delivery_state_prices, social_links, updated_at';
-const STORE_SETTINGS_PUBLIC_COLUMNS_WITH_SHORTS =
-  'id, whatsapp_number, payee_name, upi_id, upi_details, delivery_default_price, delivery_state_prices, social_links, youtube_shorts, updated_at';
 const STORE_SETTINGS_ADMIN_COLUMNS_BASE =
   'id, whatsapp_number, payee_name, upi_id, upi_details, delivery_default_price, delivery_state_prices, social_links, order_deletion_locked, updated_at';
-const STORE_SETTINGS_ADMIN_COLUMNS_WITH_SHORTS =
-  'id, whatsapp_number, payee_name, upi_id, upi_details, delivery_default_price, delivery_state_prices, social_links, youtube_shorts, order_deletion_locked, updated_at';
 let storeSettingsYoutubeShortsColumnSupported = true;
+let storeSettingsHomeBannersColumnSupported = true;
 function isMissingYoutubeShortsColumnError(err: unknown): boolean {
-  if (!err || typeof err !== 'object') return false;
-  const e = err as Record<string, unknown>;
-  const code = String(e.code || '').toUpperCase();
-  const msg = String(e.message || e.details || e.hint || '').toLowerCase();
-  return (
-    msg.includes('youtube_shorts') &&
-    (code === '42703' ||
-      code === 'PGRST204' ||
-      msg.includes('does not exist') ||
-      msg.includes('schema cache') ||
-      msg.includes('could not find'))
-  );
+  return isMissingColumnNamedError(err, 'youtube_shorts');
+}
+function isMissingHomeBannersColumnError(err: unknown): boolean {
+  return isMissingColumnNamedError(err, 'home_banners');
+}
+function getStoreSettingsColumns(scope: 'public' | 'admin'): string {
+  const cols = [
+    scope === 'public' ? STORE_SETTINGS_PUBLIC_COLUMNS_BASE : STORE_SETTINGS_ADMIN_COLUMNS_BASE,
+  ];
+  if (storeSettingsYoutubeShortsColumnSupported) cols.push('youtube_shorts');
+  if (storeSettingsHomeBannersColumnSupported) cols.push('home_banners');
+  return cols.join(', ');
+}
+function detectAndDisableUnsupportedSettingsColumn(err: unknown): boolean {
+  let changed = false;
+  if (storeSettingsYoutubeShortsColumnSupported && isMissingYoutubeShortsColumnError(err)) {
+    storeSettingsYoutubeShortsColumnSupported = false;
+    changed = true;
+  }
+  if (storeSettingsHomeBannersColumnSupported && isMissingHomeBannersColumnError(err)) {
+    storeSettingsHomeBannersColumnSupported = false;
+    changed = true;
+  }
+  return changed;
 }
 const ORDER_ADMIN_COLUMNS =
   'id, order_number, created_at, updated_at, customer_name, customer_phone, customer_phone_wa, door_number, street_name, town_village, city_name, delivery_state, pincode, delivery_notes, delivery_address, items, total_units, items_subtotal, delivery_charge, subtotal, total_savings, order_status, payment_status, payment_mode, payment_utr, payment_send_count, last_payment_requested_at, paid_at, dispatch_details, dispatched_at, cancellation_reason, cancelled_at, refund_details, refunded_at, activity_log';
@@ -3489,26 +3831,16 @@ async function fetchStoreSettingsRow(
   client: SupabaseClient,
   scope: 'public' | 'admin' = 'admin'
 ): Promise<Record<string, unknown>> {
-  const getCols = (withShorts: boolean) =>
-    scope === 'public'
-      ? withShorts
-        ? STORE_SETTINGS_PUBLIC_COLUMNS_WITH_SHORTS
-        : STORE_SETTINGS_PUBLIC_COLUMNS_BASE
-      : withShorts
-        ? STORE_SETTINGS_ADMIN_COLUMNS_WITH_SHORTS
-        : STORE_SETTINGS_ADMIN_COLUMNS_BASE;
-
   let { data, error } = await client
     .from('store_settings')
-    .select(getCols(storeSettingsYoutubeShortsColumnSupported))
+    .select(getStoreSettingsColumns(scope))
     .eq('id', 'default')
     .maybeSingle();
 
-  if (error && storeSettingsYoutubeShortsColumnSupported && isMissingYoutubeShortsColumnError(error)) {
-    storeSettingsYoutubeShortsColumnSupported = false;
+  for (let attempt = 0; attempt < 2 && error && detectAndDisableUnsupportedSettingsColumn(error); attempt++) {
     const retry = await client
       .from('store_settings')
-      .select(getCols(false))
+      .select(getStoreSettingsColumns(scope))
       .eq('id', 'default')
       .maybeSingle();
     data = retry.data;
@@ -3638,6 +3970,7 @@ export function createApiApp(): express.Express {
       upiDetails: string;
       socialLinks: StoreSocialLinks;
       youtubeShorts: StoreYoutubeShort[];
+      homeBanners: StoreHomeBanner[];
       hiddenCategories: string[];
       deliveryCharges: {
         defaultPrice: number;
@@ -4502,6 +4835,9 @@ export function createApiApp(): express.Express {
           youtubeShorts: sanitizeYoutubeShorts(
             (parsed.settings as Record<string, unknown>)?.youtubeShorts
           ),
+          homeBanners: sanitizeHomeBanners(
+            (parsed.settings as Record<string, unknown>)?.homeBanners
+          ),
         },
       };
       rebuildStoreCacheFromData(cleanData);
@@ -4540,20 +4876,19 @@ export function createApiApp(): express.Express {
       }
 
       const fetchStoreProductsInitial = async () => {
-        const first = await supabaseAdmin!
+        let res = await supabaseAdmin!
           .from('products')
           .select(getProductColumns('list'), { count: 'exact' })
           .order('created_at', { ascending: false })
           .range(0, MAX_PAGE_LIMIT - 1);
-        if (first.error && isMissingImagesColumnError(first.error)) {
-          productsImagesColumnSupported = false;
-          return supabaseAdmin!
+        for (let attempt = 0; attempt < 2 && res.error && detectAndDisableUnsupportedProductColumn(res.error); attempt++) {
+          res = await supabaseAdmin!
             .from('products')
-            .select(PRODUCT_LIST_COLUMNS_BASE, { count: 'exact' })
+            .select(getProductColumns('list'), { count: 'exact' })
             .order('created_at', { ascending: false })
             .range(0, MAX_PAGE_LIMIT - 1);
         }
-        return first;
+        return res;
       };
 
       const fetchBestSellerSalesSummary = async (): Promise<Array<{ items?: unknown; order_status?: string }>> => {
@@ -4593,7 +4928,10 @@ export function createApiApp(): express.Express {
       const visibility = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
       const hiddenProdSet = new Set(visibility.hiddenProducts);
       const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
+      const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
+      const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
       const youtubeShorts = extractYoutubeShortsFromSettingsRow(settingsRow as Record<string, unknown>);
+      const homeBanners = extractHomeBannersFromSettingsRow(settingsRow as Record<string, unknown>);
       const prodRows = (productsRes.data || []) as Array<Record<string, unknown>>;
       const productsTotal = productsRes.count ?? prodRows.length;
 
@@ -4618,22 +4956,34 @@ export function createApiApp(): express.Express {
         .slice(0, 24)
         .map(([pid]) => pid);
 
-      // Ensure products tagged inside YouTube Shorts or top Best Sellers are always hydrated even if beyond initial page
+      // Ensure products tagged inside YouTube Shorts, Home Banners, Colour Variants, or top Best Sellers are always hydrated even if beyond initial page
       const loadedIds = new Set(prodRows.map((r) => String(r.id || '').trim()).filter(Boolean));
+      const rowVariantIds = prodRows.flatMap((r) => {
+        const pid = String(r.id || '').trim();
+        return sanitizeColorVariantsList(r.color_variants ?? (pid ? fallbackColorVariantsMap[pid] : undefined), pid);
+      });
       const referencedIds = Array.from(
         new Set([
           ...youtubeShorts.flatMap((s) => s.productIds),
+          ...homeBanners.flatMap((b) => b.productIds),
           ...bestSellerIds.slice(0, 12),
+          ...rowVariantIds,
         ])
       ).filter((id) => id && !loadedIds.has(id));
 
       let extraProdRows: Array<Record<string, unknown>> = [];
       if (referencedIds.length > 0) {
         try {
-          const extraRes = await supabaseAdmin!
+          let extraRes = await supabaseAdmin!
             .from('products')
             .select(getProductColumns('list'))
-            .in('id', referencedIds.slice(0, 40));
+            .in('id', referencedIds.slice(0, 80));
+          for (let attempt = 0; attempt < 3 && extraRes.error && detectAndDisableUnsupportedProductColumn(extraRes.error); attempt++) {
+            extraRes = await supabaseAdmin!
+              .from('products')
+              .select(getProductColumns('list'))
+              .in('id', referencedIds.slice(0, 80));
+          }
           if (!extraRes.error && Array.isArray(extraRes.data)) {
             extraProdRows = extraRes.data as Array<Record<string, unknown>>;
           }
@@ -4643,7 +4993,7 @@ export function createApiApp(): express.Express {
       }
 
       const products: StoreListProduct[] = [...prodRows, ...extraProdRows].map((row) => {
-        const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap));
+        const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet));
         return {
           ...norm,
           hidden: hiddenProdSet.has(norm.id),
@@ -4705,6 +5055,7 @@ export function createApiApp(): express.Express {
           upiDetails: String(settingsRow.upi_details || ''),
           socialLinks: extractSocialLinksFromSettingsRow(settingsRow as Record<string, unknown>),
           youtubeShorts,
+          homeBanners,
           hiddenCategories: visibility.hiddenCategories,
           deliveryCharges: {
             defaultPrice: Math.max(0, Number(settingsRow.delivery_default_price) || 0),
@@ -4745,20 +5096,19 @@ export function createApiApp(): express.Express {
 
     const run = (async () => {
       const fetchAdminProductsInitial = async () => {
-        const first = await supabaseAdmin!
+        let res = await supabaseAdmin!
           .from('products')
           .select(getProductColumns('list'), { count: 'exact' })
           .order('created_at', { ascending: false })
           .range(0, MAX_PAGE_LIMIT - 1);
-        if (first.error && isMissingImagesColumnError(first.error)) {
-          productsImagesColumnSupported = false;
-          return supabaseAdmin!
+        for (let attempt = 0; attempt < 2 && res.error && detectAndDisableUnsupportedProductColumn(res.error); attempt++) {
+          res = await supabaseAdmin!
             .from('products')
-            .select(PRODUCT_LIST_COLUMNS_BASE, { count: 'exact' })
+            .select(getProductColumns('list'), { count: 'exact' })
             .order('created_at', { ascending: false })
             .range(0, MAX_PAGE_LIMIT - 1);
         }
-        return first;
+        return res;
       };
 
       const [productsRes, catData, noticesRes, ordersRes, couriersRes, notifsRes, settingsRow] =
@@ -4798,6 +5148,8 @@ export function createApiApp(): express.Express {
       const visibility = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
       const hiddenProdSet = new Set(visibility.hiddenProducts);
       const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
+      const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
+      const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
       const prodRows = (productsRes.data || []) as Array<Record<string, unknown>>;
       const orderRows = (ordersRes.data || []) as Array<Record<string, unknown>>;
       const prodTotal = productsRes.count ?? prodRows.length;
@@ -4820,7 +5172,7 @@ export function createApiApp(): express.Express {
         version: adminVersion,
         dbToken: formatAdminDbToken(lastAdminDbFp),
         products: prodRows.map((row) => {
-          const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap));
+          const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet));
           return {
             ...norm,
             hidden: hiddenProdSet.has(norm.id),
@@ -4880,6 +5232,7 @@ export function createApiApp(): express.Express {
           upiDetails: String(settingsRow.upi_details || ''),
           socialLinks: extractSocialLinksFromSettingsRow(settingsRow as Record<string, unknown>),
           youtubeShorts: extractYoutubeShortsFromSettingsRow(settingsRow as Record<string, unknown>),
+          homeBanners: extractHomeBannersFromSettingsRow(settingsRow as Record<string, unknown>),
           hiddenCategories: visibility.hiddenCategories,
           orderDeletionLocked: settingsRow.order_deletion_locked !== false,
           deliveryCharges: {
@@ -5341,9 +5694,8 @@ export function createApiApp(): express.Express {
         runStoreProductsQuery(getProductColumns('list')),
         warmSettings ? Promise.resolve(warmSettings) : fetchStoreSettingsRow(supabaseAdmin, 'public'),
       ]);
-      if (prodRes.error && isMissingImagesColumnError(prodRes.error)) {
-        productsImagesColumnSupported = false;
-        prodRes = await runStoreProductsQuery(PRODUCT_LIST_COLUMNS_BASE as '*');
+      for (let attempt = 0; attempt < 2 && prodRes.error && detectAndDisableUnsupportedProductColumn(prodRes.error); attempt++) {
+        prodRes = await runStoreProductsQuery(getProductColumns('list'));
       }
       if (prodRes.error) throw prodRes.error;
       if (!warmSettings) {
@@ -5352,11 +5704,13 @@ export function createApiApp(): express.Express {
 
       const visibility = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
       const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
+      const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
+      const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
       const hiddenProdSet = new Set(visibility.hiddenProducts);
       const rows = (prodRes.data || []) as Array<Record<string, unknown>>;
       const total = prodRes.count ?? rows.length;
       const products = rows.map((row) => {
-        const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap));
+        const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet));
         return { ...norm, hidden: hiddenProdSet.has(norm.id) };
       });
       const payloadJson = JSON.stringify({
@@ -5434,11 +5788,10 @@ export function createApiApp(): express.Express {
           .limit(1),
         warmSettings ? Promise.resolve(warmSettings) : fetchStoreSettingsRow(supabaseAdmin, 'public'),
       ]);
-      if (byIdRes.error && isMissingImagesColumnError(byIdRes.error)) {
-        productsImagesColumnSupported = false;
+      for (let attempt = 0; attempt < 2 && byIdRes.error && detectAndDisableUnsupportedProductColumn(byIdRes.error); attempt++) {
         byIdRes = await supabaseAdmin
           .from('products')
-          .select(PRODUCT_DETAIL_COLUMNS_BASE as '*')
+          .select(getProductColumns('detail'))
           .eq('id', idOrSku)
           .limit(1);
       }
@@ -5454,11 +5807,10 @@ export function createApiApp(): express.Express {
           .select(getProductColumns('detail'))
           .ilike('sku', idOrSku)
           .limit(1);
-        if (bySkuRes.error && isMissingImagesColumnError(bySkuRes.error)) {
-          productsImagesColumnSupported = false;
+        for (let attempt = 0; attempt < 2 && bySkuRes.error && detectAndDisableUnsupportedProductColumn(bySkuRes.error); attempt++) {
           bySkuRes = await supabaseAdmin
             .from('products')
-            .select(PRODUCT_DETAIL_COLUMNS_BASE as '*')
+            .select(getProductColumns('detail'))
             .ilike('sku', idOrSku)
             .limit(1);
         }
@@ -5472,7 +5824,9 @@ export function createApiApp(): express.Express {
 
       const visibility = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
       const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
-      const norm = normalizeServerProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap));
+      const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
+      const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
+      const norm = normalizeServerProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet));
       const product = { ...norm, hidden: visibility.hiddenProducts.includes(norm.id) };
       const payloadJson = JSON.stringify({ supabaseConfigured: true, version: storeVersion, product });
       const etag = `W/"store-prod-${storeVersion}-${norm.id}-${computeShortPayloadHash(payloadJson)}"`;
@@ -5535,7 +5889,6 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      const now = Date.now();
       const requestedProductIds: string[] = Array.from(
         new Set<string>(
           rawItems
@@ -5544,58 +5897,76 @@ export function createApiApp(): express.Express {
         )
       ).slice(0, MAX_PAGE_LIMIT);
 
-      const cachedProductsList =
-        storeBootstrapCache && now - storeBootstrapCache.cachedAt < ORDER_LOOKUP_CACHE_TTL_MS
-          ? storeBootstrapCache.data.products
-          : adminBootstrapCache && now - adminBootstrapCache.cachedAt < ORDER_LOOKUP_CACHE_TTL_MS
-            ? adminBootstrapCache.data.products
-            : null;
-      const cachedProductIds = new Set((cachedProductsList || []).map((p) => p.id));
-      const allRequestedWarm =
-        Boolean(cachedProductsList) &&
-        requestedProductIds.length > 0 &&
-        requestedProductIds.every((id) => cachedProductIds.has(id));
+      if (requestedProductIds.length === 0) {
+        res.status(400).json({ error: 'Please select at least one valid product to order.' });
+        return;
+      }
+
+      const fetchOrderProductsFresh = async () => {
+        let productsRes = await supabaseAdmin!
+          .from('products')
+          .select(getProductColumns('list'))
+          .in('id', requestedProductIds)
+          .limit(MAX_PAGE_LIMIT);
+        for (let attempt = 0; attempt < 2 && productsRes.error && detectAndDisableUnsupportedProductColumn(productsRes.error); attempt++) {
+          productsRes = await supabaseAdmin!
+            .from('products')
+            .select(getProductColumns('list'))
+            .in('id', requestedProductIds)
+            .limit(MAX_PAGE_LIMIT);
+        }
+        if (productsRes.error) throw productsRes.error;
+        return (productsRes.data || []) as Record<string, unknown>[];
+      };
+
+      const now = Date.now();
       const warmSettings =
         rawSettingsCache && now - rawSettingsCache.cachedAt < ORDER_LOOKUP_CACHE_TTL_MS
           ? rawSettingsCache.row
           : null;
 
-      const [productsRes, fetchedSettings, existingOrdersRes] = await Promise.all([
-        allRequestedWarm || requestedProductIds.length === 0
-          ? Promise.resolve(null)
-          : supabaseAdmin
-              .from('products')
-              .select(PRODUCT_ORDER_COLUMNS)
-              .in('id', requestedProductIds)
-              .limit(MAX_PAGE_LIMIT),
-        warmSettings ? Promise.resolve(warmSettings) : fetchStoreSettingsRow(supabaseAdmin, 'public'),
+      const [freshProductRows, fetchedSettings, existingOrdersRes] = await Promise.all([
+        fetchOrderProductsFresh(),
+        warmSettings ? Promise.resolve(warmSettings) : fetchStoreSettingsRow(supabaseAdmin, 'admin'),
         supabaseAdmin
           .from('orders')
           .select('order_number')
           .order('created_at', { ascending: false })
           .limit(20),
       ]);
-      if (productsRes && productsRes.error) throw productsRes.error;
       if (existingOrdersRes.error) throw existingOrdersRes.error;
 
       const settingsRow = fetchedSettings as Record<string, unknown>;
-      if (!warmSettings) {
+      if (!warmSettings && settingsRow.delivery_state_prices !== undefined) {
         rawSettingsCache = { row: settingsRow, cachedAt: Date.now() };
       }
 
-      const productMap = new Map<string, ReturnType<typeof normalizeServerProduct>>();
-      if (allRequestedWarm && cachedProductsList) {
-        cachedProductsList.forEach((p) => {
-          productMap.set(p.id, normalizeServerProduct(p as unknown as Record<string, unknown>));
-        });
-      } else {
-        (productsRes?.data || []).forEach((row) => {
-          const norm = normalizeServerProduct(row as Record<string, unknown>);
-          productMap.set(norm.id, norm);
-        });
-      }
+      const visibility = extractVisibilityFromSettingsRow(settingsRow);
+      const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow);
+      const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow);
+      const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow);
+      const cachedProductById = new Map<string, StoreListProduct>();
+      (storeBootstrapCache?.data.products || adminBootstrapCache?.data.products || []).forEach((p) => {
+        cachedProductById.set(p.id, p);
+      });
+
+      const productMap = new Map<string, ReturnType<typeof normalizeServerProduct> & { hidden: boolean }>();
+      freshProductRows.forEach((row) => {
+        const mergedRow = mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet);
+        const norm = normalizeServerProduct(mergedRow);
+        const cached = cachedProductById.get(norm.id);
+        if (norm.images.length === 0 && cached && Array.isArray(cached.images) && cached.images.length > 0) {
+          norm.images = cached.images;
+          norm.image_url = cached.image_url || cached.images[0] || '';
+        }
+        const isHidden =
+          visibility.hiddenProducts.includes(norm.id) ||
+          visibility.hiddenCategories.includes(`${norm.category}::${norm.subcategory}`);
+        productMap.set(norm.id, { ...norm, hidden: isHidden });
+      });
 
       const validatedItems: Array<Record<string, unknown>> = [];
+      const requestedQtyByProdAndSize = new Map<string, { prodId: string; sizeKey: string; qty: number }>();
       let itemsSubtotal = 0;
       let totalUnits = 0;
       let totalSavings = 0;
@@ -5606,12 +5977,31 @@ export function createApiApp(): express.Express {
         const qty = Math.max(1, Math.min(99, Math.floor(Number(rawIt?.quantity) || 1)));
         const reqSize = String(rawIt?.size || (prod?.category === 'saree' ? 'Standard' : 'M')).trim();
 
-        if (!prod) {
+        if (!prod || prod.hidden) {
           res.status(400).json({ error: `Product "${String(rawIt?.title || prodId)}" is no longer available.` });
           return;
         }
-        const sizeKey = prod.category === 'saree' ? 'Standard' : reqSize;
+        const sizeKey = prod.category === 'saree' ? (prod.sizes[0] || 'Standard') : reqSize;
+        if (prod.category === 'blouse' && !prod.sizes.includes(sizeKey)) {
+          res.status(409).json({
+            error: `Size "${sizeKey}" is not available for "${prod.title}".`,
+          });
+          return;
+        }
         const { unitPrice, originalUnitPrice } = computeProductUnitPrice(prod, sizeKey);
+        if (unitPrice <= 0) {
+          res.status(400).json({ error: `Product "${prod.title}" currently has no valid price.` });
+          return;
+        }
+
+        const dedupeKey = `${prod.id}::${sizeKey}`;
+        const prevAgg = requestedQtyByProdAndSize.get(dedupeKey);
+        requestedQtyByProdAndSize.set(dedupeKey, {
+          prodId: prod.id,
+          sizeKey,
+          qty: (prevAgg ? prevAgg.qty : 0) + qty,
+        });
+
         const lineTotal = unitPrice * qty;
         const lineSavings = Math.max(0, (originalUnitPrice - unitPrice) * qty);
 
@@ -5632,6 +6022,147 @@ export function createApiApp(): express.Express {
           lineTotal,
           image_url: prod.image_url && !prod.image_url.startsWith('data:') ? prod.image_url : '',
         });
+      }
+
+      // Validate live stock availability per product & size before deducting
+      type ProductStockPlan = {
+        prod: ReturnType<typeof normalizeServerProduct> & { hidden: boolean };
+        prevStockQty: number;
+        prevOutOfStock: boolean;
+        prevSizeStock: Record<string, number>;
+        nextSizeStock: Record<string, number>;
+        nextStockQty: number;
+        nextOutOfStock: boolean;
+      };
+      const stockPlans = new Map<string, ProductStockPlan>();
+      const deductedSummaries: string[] = [];
+
+      for (const { prodId, sizeKey, qty } of requestedQtyByProdAndSize.values()) {
+        const prod = productMap.get(prodId)!;
+        if (prod.out_of_stock || prod.stock_quantity <= 0) {
+          res.status(409).json({
+            error: `"${prod.title}" is currently out of stock.`,
+          });
+          return;
+        }
+        const plan: ProductStockPlan = stockPlans.get(prodId) || {
+          prod,
+          prevStockQty: Math.max(0, Math.floor(Number(prod.stock_quantity) || 0)),
+          prevOutOfStock: Boolean(prod.out_of_stock),
+          prevSizeStock: { ...(prod.size_stock || {}) },
+          nextSizeStock: { ...(prod.size_stock || {}) },
+          nextStockQty: Math.max(0, Math.floor(Number(prod.stock_quantity) || 0)),
+          nextOutOfStock: Boolean(prod.out_of_stock),
+        };
+        const currentSizeQty = Math.max(0, Math.floor(Number(plan.nextSizeStock[sizeKey]) || 0));
+        if (currentSizeQty <= 0) {
+          res.status(409).json({
+            error:
+              prod.category === 'saree'
+                ? `"${prod.title}" is currently out of stock.`
+                : `"${prod.title}" (Size ${sizeKey}) is currently out of stock.`,
+          });
+          return;
+        }
+        if (qty > currentSizeQty) {
+          res.status(409).json({
+            error:
+              prod.category === 'saree'
+                ? `Only ${currentSizeQty} unit${currentSizeQty === 1 ? '' : 's'} of "${prod.title}" left in stock.`
+                : `Only ${currentSizeQty} unit${currentSizeQty === 1 ? '' : 's'} of "${prod.title}" (Size ${sizeKey}) left in stock.`,
+          });
+          return;
+        }
+        const nextSizeQty = Math.max(0, currentSizeQty - qty);
+        plan.nextSizeStock[sizeKey] = nextSizeQty;
+        plan.nextStockQty = prod.sizes.reduce((sum, sz) => sum + Math.max(0, Number(plan.nextSizeStock[sz]) || 0), 0);
+        plan.nextOutOfStock = plan.nextStockQty <= 0;
+        stockPlans.set(prodId, plan);
+        deductedSummaries.push(
+          `${prod.sku}${prod.category === 'saree' ? '' : ` (${sizeKey})`}: ${currentSizeQty} → ${nextSizeQty}`
+        );
+      }
+
+      const nowIso = new Date().toISOString();
+      const updatedProductsMap = new Map<
+        string,
+        {
+          plan: ProductStockPlan;
+          savedProduct: ReturnType<typeof normalizeServerProduct> & { hidden: boolean };
+          updatedMs: number | undefined;
+        }
+      >();
+
+      const rollbackUpdatedProducts = async () => {
+        for (const [pid, entry] of updatedProductsMap.entries()) {
+          try {
+            await supabaseAdmin!
+              .from('products')
+              .update({
+                stock_quantity: entry.plan.prevStockQty,
+                size_stock: entry.plan.prevSizeStock,
+                out_of_stock: entry.plan.prevOutOfStock,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('id', pid);
+          } catch (rollbackErr) {
+            console.error(`Stock rollback failed for product ${pid}:`, rollbackErr);
+          }
+        }
+      };
+
+      // Persist stock deduction atomically with optimistic concurrency check
+      for (const [pid, plan] of stockPlans.entries()) {
+        const updatePayload = {
+          stock_quantity: plan.nextStockQty,
+          size_stock: plan.nextSizeStock,
+          out_of_stock: plan.nextOutOfStock,
+          updated_at: nowIso,
+        };
+        let stockUpdateRes = await supabaseAdmin
+          .from('products')
+          .update(updatePayload)
+          .eq('id', pid)
+          .eq('stock_quantity', plan.prevStockQty)
+          .select(getProductColumns('list'))
+          .maybeSingle();
+
+        for (let attempt = 0; attempt < 2 && stockUpdateRes.error && detectAndDisableUnsupportedProductColumn(stockUpdateRes.error); attempt++) {
+          stockUpdateRes = await supabaseAdmin
+            .from('products')
+            .update(updatePayload)
+            .eq('id', pid)
+            .eq('stock_quantity', plan.prevStockQty)
+            .select(getProductColumns('list'))
+            .maybeSingle();
+        }
+
+        if (stockUpdateRes.error) {
+          await rollbackUpdatedProducts();
+          throw stockUpdateRes.error;
+        }
+
+        if (!stockUpdateRes.data) {
+          await rollbackUpdatedProducts();
+          res.status(409).json({
+            error: `Stock for "${plan.prod.title}" just changed. Please review availability and try again.`,
+          });
+          return;
+        }
+
+        const rawSaved = mergeFallbackProductImagesRow(
+          stockUpdateRes.data as Record<string, unknown>,
+          fallbackImagesMap,
+          fallbackColorVariantsMap
+        );
+        const normSaved = normalizeServerProduct(rawSaved);
+        if (normSaved.images.length === 0 && plan.prod.images.length > 0) {
+          normSaved.images = plan.prod.images;
+          normSaved.image_url = plan.prod.image_url || plan.prod.images[0] || '';
+        }
+        const savedWithHidden = { ...normSaved, hidden: plan.prod.hidden };
+        const updatedMs = toTsMs(rawSaved.updated_at) || toTsMs(rawSaved.created_at);
+        updatedProductsMap.set(pid, { plan, savedProduct: savedWithHidden, updatedMs });
       }
 
       const statePrices =
@@ -5659,98 +6190,177 @@ export function createApiApp(): express.Express {
       const customerPhoneWa = digits.length === 10 ? `91${digits}` : digits;
       const formattedAddress = `Door/Flat: ${doorNumber}, ${streetName}, ${townVillage}, ${cityName}, ${deliveryState} - ${pincode}`;
       const fullAddress = deliveryNotes ? `${formattedAddress} | Notes: ${deliveryNotes}` : formattedAddress;
-      const nowIso = new Date().toISOString();
       const orderId = `ord-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
       const notifId = `notif-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`;
+      const stockSummaryNote = deductedSummaries.length > 0 ? ` · Stock reduced (${deductedSummaries.join(', ')})` : '';
 
       let attemptNum = maxNum + 1;
       let insertedOrder: Record<string, unknown> | null = null;
       let orderNumber = `NC-ORD-${attemptNum}`;
       let notifRowClient: AdminBootstrapData['notifications'][number] | null = null;
 
-      for (let attempt = 0; attempt < 3; attempt += 1) {
-        orderNumber = `NC-ORD-${attemptNum}`;
-        const activityLog = [
-          {
-            id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
-            timestamp: nowIso,
-            action: 'Order Placed',
-            details: `Placed by ${customerName} (${totalUnits} pcs · Items ₹${itemsSubtotal.toLocaleString('en-IN')} + Delivery ${deliveryCharge > 0 ? `₹${deliveryCharge.toLocaleString('en-IN')}` : 'Free'} · Total ₹${totalPayable.toLocaleString('en-IN')}, ${formattedAddress})`,
-          },
-        ];
+      try {
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          orderNumber = `NC-ORD-${attemptNum}`;
+          const activityLog = [
+            {
+              id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+              timestamp: nowIso,
+              action: 'Order Placed',
+              details: `Placed by ${customerName} (${totalUnits} pcs · Items ₹${itemsSubtotal.toLocaleString('en-IN')} + Delivery ${deliveryCharge > 0 ? `₹${deliveryCharge.toLocaleString('en-IN')}` : 'Free'} · Total ₹${totalPayable.toLocaleString('en-IN')}, ${formattedAddress})${stockSummaryNote}`,
+            },
+          ];
 
-        const rowToInsert = {
-          id: orderId,
-          order_number: orderNumber,
-          customer_name: customerName,
-          customer_phone: customerPhone,
-          customer_phone_wa: customerPhoneWa,
-          door_number: doorNumber,
-          street_name: streetName,
-          town_village: townVillage,
-          city_name: cityName,
-          delivery_state: deliveryState,
-          pincode,
-          delivery_notes: deliveryNotes,
-          delivery_address: fullAddress,
-          items: validatedItems,
-          total_units: totalUnits,
-          items_subtotal: itemsSubtotal,
-          delivery_charge: deliveryCharge,
-          subtotal: totalPayable,
-          total_savings: totalSavings,
-          order_status: 'New',
-          payment_status: 'Pending',
-          activity_log: activityLog,
-          created_at: nowIso,
-        };
+          const rowToInsert = {
+            id: orderId,
+            order_number: orderNumber,
+            customer_name: customerName,
+            customer_phone: customerPhone,
+            customer_phone_wa: customerPhoneWa,
+            door_number: doorNumber,
+            street_name: streetName,
+            town_village: townVillage,
+            city_name: cityName,
+            delivery_state: deliveryState,
+            pincode,
+            delivery_notes: deliveryNotes,
+            delivery_address: fullAddress,
+            items: validatedItems,
+            total_units: totalUnits,
+            items_subtotal: itemsSubtotal,
+            delivery_charge: deliveryCharge,
+            subtotal: totalPayable,
+            total_savings: totalSavings,
+            order_status: 'New',
+            payment_status: 'Pending',
+            activity_log: activityLog,
+            created_at: nowIso,
+          };
 
-        const notifRow = {
-          id: notifId,
-          order_id: orderId,
-          category: 'order',
-          severity: 'primary',
-          badge: 'New Order',
-          title: `New Order ${orderNumber} · ${customerName}`,
-          message: `${totalUnits} item${totalUnits === 1 ? '' : 's'} · ₹${totalPayable.toLocaleString('en-IN')} (${deliveryState})`,
-          is_read: false,
-          created_at: nowIso,
-        };
+          const notifRow = {
+            id: notifId,
+            order_id: orderId,
+            category: 'order',
+            severity: 'primary',
+            badge: 'New Order',
+            title: `New Order ${orderNumber} · ${customerName}`,
+            message: `${totalUnits} item${totalUnits === 1 ? '' : 's'} · ₹${totalPayable.toLocaleString('en-IN')} (${deliveryState})`,
+            is_read: false,
+            created_at: nowIso,
+          };
 
-        const [orderInsertRes, notifInsertRes] = await Promise.all([
-          supabaseAdmin.from('orders').insert([rowToInsert]).select(ORDER_ADMIN_COLUMNS).single(),
-          supabaseAdmin.from('admin_notifications').upsert([notifRow], { onConflict: 'id' }),
-        ]);
+          const [orderInsertRes, notifInsertRes] = await Promise.all([
+            supabaseAdmin.from('orders').insert([rowToInsert]).select(ORDER_ADMIN_COLUMNS).single(),
+            supabaseAdmin.from('admin_notifications').upsert([notifRow], { onConflict: 'id' }),
+          ]);
 
-        if (!orderInsertRes.error && orderInsertRes.data) {
-          insertedOrder = orderInsertRes.data as Record<string, unknown>;
-          if (!notifInsertRes.error) {
-            notifRowClient = {
-              id: notifRow.id,
-              dedupeKey: `new-order:${orderId}`,
-              orderId,
-              category: notifRow.category,
-              severity: notifRow.severity,
-              badge: notifRow.badge,
-              title: notifRow.title,
-              message: notifRow.message,
-              read: false,
-              createdAt: nowIso,
-            };
+          if (!orderInsertRes.error && orderInsertRes.data) {
+            insertedOrder = orderInsertRes.data as Record<string, unknown>;
+            if (!notifInsertRes.error) {
+              notifRowClient = {
+                id: notifRow.id,
+                dedupeKey: `new-order:${orderId}`,
+                orderId,
+                category: notifRow.category,
+                severity: notifRow.severity,
+                badge: notifRow.badge,
+                title: notifRow.title,
+                message: notifRow.message,
+                read: false,
+                createdAt: nowIso,
+              };
+            }
+            break;
           }
-          break;
-        }
 
-        const errCode = (orderInsertRes.error as { code?: string } | null)?.code;
-        if (errCode === '23505' && attempt < 2) {
-          attemptNum += 1;
-          continue;
+          const errCode = (orderInsertRes.error as { code?: string } | null)?.code;
+          if (errCode === '23505' && attempt < 2) {
+            attemptNum += 1;
+            continue;
+          }
+          throw orderInsertRes.error;
         }
-        throw orderInsertRes.error;
+      } catch (insertErr) {
+        await rollbackUpdatedProducts();
+        throw insertErr;
       }
 
       if (!insertedOrder) {
+        await rollbackUpdatedProducts();
         throw new Error('Could not assign a unique order number.');
+      }
+
+      // Propagate stock write-through, SSE product updates, and stock transition alerts
+      const updatedProductsList: Array<ReturnType<typeof normalizeServerProduct> & { hidden: boolean }> = [];
+      for (const { plan, savedProduct, updatedMs } of updatedProductsMap.values()) {
+        updatedProductsList.push(savedProduct);
+        applyProductWriteThrough('upsert', savedProduct, updatedMs);
+
+        const nextQty = Number(savedProduct.stock_quantity || 0);
+        if (plan.prevStockQty > 0 && nextQty <= 0) {
+          void sendAdminWebPush({
+            category: 'restock',
+            severity: 'rose',
+            badge: 'Out of Stock',
+            title: `Out of Stock Alert · ${savedProduct.sku} ${savedProduct.title}`,
+            body: `${savedProduct.category === 'saree' ? 'Saree' : 'Blouse'} stock reached 0 after order ${orderNumber}. Tap to restock.`,
+            tag: `oos-transition:${savedProduct.id}:${nextQty}`,
+            productId: savedProduct.id,
+            taskType: 'product_restock',
+            url: `/admin.html?productId=${encodeURIComponent(savedProduct.id)}#inventory`,
+          }).catch(() => {});
+        } else if (plan.prevStockQty > 1 && nextQty === 1) {
+          void sendAdminWebPush({
+            category: 'restock',
+            severity: 'amber',
+            badge: 'Low Stock',
+            title: `Low Stock Alert · ${savedProduct.sku} ${savedProduct.title}`,
+            body: `Only 1 unit remaining after order ${orderNumber}. Tap to update inventory.`,
+            tag: `low-transition:${savedProduct.id}:${nextQty}`,
+            productId: savedProduct.id,
+            taskType: 'product_restock',
+            url: `/admin.html?productId=${encodeURIComponent(savedProduct.id)}#inventory`,
+          }).catch(() => {});
+        }
+
+        const nextSizesObj =
+          savedProduct.size_stock && typeof savedProduct.size_stock === 'object'
+            ? (savedProduct.size_stock as Record<string, number>)
+            : {};
+        const wasAvailable = !plan.prevOutOfStock && plan.prevStockQty > 0;
+        const isNowOutOfStock = Boolean(savedProduct.out_of_stock) || nextQty <= 0;
+        const becameOutOfStock = wasAvailable && isNowOutOfStock;
+        const outOfStockSizes = Object.keys(plan.prevSizeStock).filter(
+          (sz) => Number(plan.prevSizeStock[sz] || 0) > 0 && Number(nextSizesObj[sz] || 0) <= 0
+        );
+
+        if (!savedProduct.hidden) {
+          if (becameOutOfStock) {
+            await emitCustomerStoreNotification({
+              category: 'out_of_stock',
+              badge: 'Out of Stock',
+              title: `Out of Stock · ${savedProduct.title}`,
+              message: `${savedProduct.subcategory} (${savedProduct.sku}) is currently out of stock.`,
+              productId: savedProduct.id,
+              productSku: savedProduct.sku,
+              productImage: savedProduct.image_url,
+              targetUrl: `/product.html?id=${encodeURIComponent(savedProduct.id)}`,
+              tag: `oos:${savedProduct.id}`,
+            }).catch(() => {});
+          } else if (savedProduct.category === 'blouse' && outOfStockSizes.length > 0 && nextQty > 0) {
+            await emitCustomerStoreNotification({
+              category: 'out_of_stock',
+              badge: 'Size Out of Stock',
+              title: `Size Out of Stock · ${savedProduct.title}`,
+              message: `${savedProduct.subcategory} (${savedProduct.sku}) — ${outOfStockSizes.join(', ')} ${outOfStockSizes.length === 1 ? 'size is' : 'sizes are'} currently out of stock.`,
+              productId: savedProduct.id,
+              productSku: savedProduct.sku,
+              productImage: savedProduct.image_url,
+              targetUrl: `/product.html?id=${encodeURIComponent(savedProduct.id)}`,
+              tag: `oos-size:${savedProduct.id}:${outOfStockSizes.join(',')}`,
+            }).catch(() => {});
+          }
+        }
       }
 
       const clientOrder = mapOrderRowToClient(insertedOrder);
@@ -5818,16 +6428,21 @@ export function createApiApp(): express.Express {
         taskType: 'order_review',
         url: `/admin.html?orderId=${encodeURIComponent(orderId)}#orders`,
       };
-      await Promise.race([
-        sendAdminWebPush(webPushPayload).catch((pushErr) => {
-          console.warn('Web push order notification failed:', pushErr);
-        }),
-        new Promise<void>((resolve) => setTimeout(resolve, 8000)),
+      await Promise.all([
+        flushR2CatalogSync(),
+        Promise.race([
+          sendAdminWebPush(webPushPayload).catch((pushErr) => {
+            console.warn('Web push order notification failed:', pushErr);
+          }),
+          new Promise<void>((resolve) => setTimeout(resolve, 8000)),
+        ]),
       ]);
 
       res.status(201).json({
         ok: true,
         order: clientOrder,
+        updatedProducts: updatedProductsList,
+        storeVersion,
         adminVersion,
         ...(currentDbToken ? { dbToken: currentDbToken } : {}),
       });
@@ -6487,19 +7102,20 @@ export function createApiApp(): express.Express {
           ? Promise.resolve(rawSettingsCache.row)
           : fetchStoreSettingsRow(supabaseAdmin, 'admin'),
       ]);
-      if (prodRes.error && isMissingImagesColumnError(prodRes.error)) {
-        productsImagesColumnSupported = false;
-        prodRes = await runAdminProductsQuery(PRODUCT_LIST_COLUMNS_BASE as '*');
+      for (let attempt = 0; attempt < 3 && prodRes.error && detectAndDisableUnsupportedProductColumn(prodRes.error); attempt++) {
+        prodRes = await runAdminProductsQuery(getProductColumns('list'));
       }
       if (prodRes.error) throw prodRes.error;
 
       const vis = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
       const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
+      const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
+      const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
       const hiddenProdSet = new Set(vis.hiddenProducts);
       const rows = (prodRes.data || []) as Array<Record<string, unknown>>;
       const total = prodRes.count ?? rows.length;
       const products = rows.map((row) => {
-        const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap));
+        const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet));
         return { ...norm, hidden: hiddenProdSet.has(norm.id) };
       });
       res.setHeader('Cache-Control', PRIVATE_ADMIN_CACHE_CONTROL);
@@ -6532,11 +7148,10 @@ export function createApiApp(): express.Express {
           ? Promise.resolve(rawSettingsCache.row)
           : fetchStoreSettingsRow(supabaseAdmin, 'admin'),
       ]);
-      if (detailRes.error && isMissingImagesColumnError(detailRes.error)) {
-        productsImagesColumnSupported = false;
+      for (let attempt = 0; attempt < 3 && detailRes.error && detectAndDisableUnsupportedProductColumn(detailRes.error); attempt++) {
         detailRes = await supabaseAdmin
           .from('products')
-          .select(PRODUCT_DETAIL_COLUMNS_BASE as '*')
+          .select(getProductColumns('detail'))
           .eq('id', productId)
           .maybeSingle();
       }
@@ -6547,8 +7162,10 @@ export function createApiApp(): express.Express {
       }
       const vis = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
       const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
+      const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
+      const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
       const norm = normalizeServerProduct(
-        mergeFallbackProductImagesRow(detailRes.data as Record<string, unknown>, fallbackImagesMap)
+        mergeFallbackProductImagesRow(detailRes.data as Record<string, unknown>, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet)
       );
       res.setHeader('Cache-Control', PRIVATE_ADMIN_CACHE_CONTROL);
       res.json({
@@ -6654,15 +7271,11 @@ export function createApiApp(): express.Express {
         (c) => c.toLowerCase() === normalized.subcategory.toLowerCase()
       );
 
-      const buildInsertPayload = (includeImagesCol: boolean) => {
-        if (includeImagesCol) return [normalized];
-        const { images: _omitImages, ...withoutImages } = normalized;
-        return [withoutImages];
-      };
+      const buildInsertPayload = () => [stripUnsupportedProductFields(normalized)];
 
       const productInsertPromise = supabaseAdmin
         .from('products')
-        .insert(buildInsertPayload(productsImagesColumnSupported))
+        .insert(buildInsertPayload())
         .select(getProductColumns('detail'))
         .single();
 
@@ -6682,12 +7295,11 @@ export function createApiApp(): express.Express {
             ])
           )[1];
 
-      if (productInsertRes.error && isMissingImagesColumnError(productInsertRes.error)) {
-        productsImagesColumnSupported = false;
+      for (let attempt = 0; attempt < 3 && productInsertRes.error && detectAndDisableUnsupportedProductColumn(productInsertRes.error); attempt++) {
         productInsertRes = await supabaseAdmin
           .from('products')
-          .insert(buildInsertPayload(false))
-          .select(PRODUCT_DETAIL_COLUMNS_BASE as '*')
+          .insert(buildInsertPayload())
+          .select(getProductColumns('detail'))
           .single();
       }
 
@@ -6696,14 +7308,71 @@ export function createApiApp(): express.Express {
       if (!productsImagesColumnSupported && normalized.images.length > 1) {
         await persistFallbackProductImagesUpdates({ [normalized.id]: normalized.images });
       }
+      if (!productsColorVariantsColumnSupported && normalized.color_variants.length > 0) {
+        await persistFallbackProductColorVariantsUpdates({ [normalized.id]: normalized.color_variants });
+      }
+      if (!productsOfferZoneColumnSupported && normalized.offer_zone) {
+        await persistFallbackOfferZoneUpdates({ [normalized.id]: true });
+      }
       await syncProductImagesTable(normalized.id, normalized.images);
-      const savedProduct = normalizeServerProduct(
-        !productsImagesColumnSupported
-          ? { ...insertedRec, images: normalized.images, image_url: normalized.image_url }
-          : insertedRec
-      );
+      const savedProduct = normalizeServerProduct({
+        ...insertedRec,
+        ...(!productsImagesColumnSupported ? { images: normalized.images, image_url: normalized.image_url } : {}),
+        ...(!productsColorVariantsColumnSupported ? { color_variants: normalized.color_variants } : {}),
+        ...(!productsOfferZoneColumnSupported ? { offer_zone: normalized.offer_zone } : {}),
+      });
       const updatedMs = toTsMs(insertedRec.updated_at) || toTsMs(insertedRec.created_at);
       applyProductWriteThrough('upsert', savedProduct, updatedMs, { isNewProduct: true });
+
+      const updatedLinkedProducts: Array<ReturnType<typeof normalizeServerProduct> & { hidden?: boolean }> = [];
+      if (savedProduct.color_variants.length > 0) {
+        const settingsForSync = await getCachedAdminSettingsRow().catch(() => null);
+        const visForSync = extractVisibilityFromSettingsRow(settingsForSync);
+        const fbImgsSync = extractFallbackProductImagesMap(settingsForSync);
+        const fbVarsSync = extractFallbackProductColorVariantsMap(settingsForSync);
+        let linkedRowsRes = await supabaseAdmin
+          .from('products')
+          .select(getProductColumns('list'))
+          .in('id', savedProduct.color_variants);
+        for (let attempt = 0; attempt < 2 && linkedRowsRes.error && detectAndDisableUnsupportedProductColumn(linkedRowsRes.error); attempt++) {
+          linkedRowsRes = await supabaseAdmin
+            .from('products')
+            .select(getProductColumns('list'))
+            .in('id', savedProduct.color_variants);
+        }
+        const fbVariantUpdates: Record<string, string[] | null> = {};
+        for (const lRow of (linkedRowsRes.data || []) as Array<Record<string, unknown>>) {
+          const mergedL = mergeFallbackProductImagesRow(lRow, fbImgsSync, fbVarsSync);
+          const normL = normalizeServerProduct(mergedL);
+          const nextVars = sanitizeColorVariantsList([...normL.color_variants, savedProduct.id], normL.id);
+          if (nextVars.length === normL.color_variants.length && nextVars.every((v, i) => v === normL.color_variants[i])) {
+            continue;
+          }
+          if (productsColorVariantsColumnSupported) {
+            const { error: lUpdErr } = await supabaseAdmin
+              .from('products')
+              .update({ color_variants: nextVars, updated_at: new Date().toISOString() })
+              .eq('id', normL.id);
+            if (lUpdErr && isMissingColorVariantsColumnError(lUpdErr)) {
+              productsColorVariantsColumnSupported = false;
+            }
+          }
+          if (!productsColorVariantsColumnSupported) {
+            fbVariantUpdates[normL.id] = nextVars;
+          }
+          const updatedTarget = {
+            ...normL,
+            color_variants: nextVars,
+            hidden: visForSync.hiddenProducts.includes(normL.id),
+          };
+          applyProductWriteThrough('upsert', updatedTarget, Date.now());
+          updatedLinkedProducts.push(updatedTarget);
+        }
+        if (Object.keys(fbVariantUpdates).length > 0) {
+          await persistFallbackProductColorVariantsUpdates(fbVariantUpdates);
+        }
+      }
+
       if (body.hidden !== true && !savedProduct.out_of_stock && Number(savedProduct.stock_quantity || 0) > 0) {
         const effPrice =
           savedProduct.discount_price !== null &&
@@ -6724,7 +7393,7 @@ export function createApiApp(): express.Express {
         }).catch(() => {});
       }
       await flushR2CatalogSync();
-      res.status(201).json({ ok: true, product: savedProduct, storeVersion, adminVersion });
+      res.status(201).json({ ok: true, product: savedProduct, updatedLinkedProducts, storeVersion, adminVersion });
     } catch (err) {
       console.error('Create product failed:', err);
       res.status(500).json({ error: 'Could not create product in Supabase.' });
@@ -6793,13 +7462,17 @@ export function createApiApp(): express.Express {
           res.status(404).json({ error: 'Product not found.' });
           return;
         }
-        if (!fallbackSettingsRow && !productsImagesColumnSupported) {
+        if (!fallbackSettingsRow && (!productsImagesColumnSupported || !productsOfferZoneColumnSupported || !productsColorVariantsColumnSupported)) {
           fallbackSettingsRow = await fetchStoreSettingsRow(supabaseAdmin, 'admin').catch(() => null);
         }
         const fbMap = extractFallbackProductImagesMap(fallbackSettingsRow);
+        const fbVarsMap = extractFallbackProductColorVariantsMap(fallbackSettingsRow);
+        const fbOfferSet = extractFallbackOfferZoneSet(fallbackSettingsRow);
         const existingRec = mergeFallbackProductImagesRow(
           existingFetch.data as Record<string, unknown>,
-          fbMap
+          fbMap,
+          fbVarsMap,
+          fbOfferSet
         );
         prevStockQty = Number(existingRec.stock_quantity || 0);
         prevOutOfStock = Boolean(existingRec.out_of_stock);
@@ -6849,6 +7522,20 @@ export function createApiApp(): express.Express {
         }
       }
 
+      let prevColorVariants: string[] = [];
+      if (cachedExisting) {
+        prevColorVariants = sanitizeColorVariantsList((cachedExisting as { color_variants?: unknown }).color_variants, productId);
+      } else {
+        const fbVarsExisting = extractFallbackProductColorVariantsMap(fallbackSettingsRow);
+        prevColorVariants = sanitizeColorVariantsList(baseRecord.color_variants ?? fbVarsExisting[productId], productId);
+      }
+      if (!cachedExisting && fallbackSettingsRow) {
+        const fbVarsExisting = extractFallbackProductColorVariantsMap(fallbackSettingsRow);
+        if (sanitizeColorVariantsList(baseRecord.color_variants, productId).length === 0 && fbVarsExisting[productId]) {
+          baseRecord.color_variants = fbVarsExisting[productId];
+        }
+      }
+
       const updateFields: Record<string, unknown> = {
         sku: merged.sku,
         category: merged.category,
@@ -6864,6 +7551,8 @@ export function createApiApp(): express.Express {
         size_prices: merged.size_prices,
         image_url: merged.image_url,
         ...(productsImagesColumnSupported ? { images: merged.images } : {}),
+        ...(productsColorVariantsColumnSupported ? { color_variants: merged.color_variants } : {}),
+        ...(productsOfferZoneColumnSupported ? { offer_zone: merged.offer_zone } : {}),
         out_of_stock: merged.out_of_stock,
         updated_at: new Date().toISOString(),
       };
@@ -6872,26 +7561,27 @@ export function createApiApp(): express.Express {
       }
 
       const needSettingsForUpdate =
-        body.hidden !== undefined || (!cachedExisting && !rawSettingsCache);
+        body.hidden !== undefined ||
+        body.color_variants !== undefined ||
+        body.colorVariants !== undefined ||
+        (!cachedExisting && !rawSettingsCache);
 
       let [updateRes, fetchedSettings] = await Promise.all([
         supabaseAdmin
           .from('products')
-          .update(updateFields)
+          .update(stripUnsupportedProductFields(updateFields))
           .eq('id', productId)
           .select(getProductColumns('detail'))
           .maybeSingle(),
         needSettingsForUpdate ? getCachedAdminSettingsRow() : Promise.resolve(null),
       ]);
 
-      if (updateRes.error && isMissingImagesColumnError(updateRes.error)) {
-        productsImagesColumnSupported = false;
-        const { images: _omitImages, ...fallbackUpdateFields } = updateFields;
+      for (let attempt = 0; attempt < 3 && updateRes.error && detectAndDisableUnsupportedProductColumn(updateRes.error); attempt++) {
         updateRes = await supabaseAdmin
           .from('products')
-          .update(fallbackUpdateFields)
+          .update(stripUnsupportedProductFields(updateFields))
           .eq('id', productId)
-          .select(PRODUCT_DETAIL_COLUMNS_BASE as '*')
+          .select(getProductColumns('detail'))
           .maybeSingle();
       }
 
@@ -6905,13 +7595,20 @@ export function createApiApp(): express.Express {
       if (!productsImagesColumnSupported) {
         await persistFallbackProductImagesUpdates({ [productId]: merged.images });
       }
+      if (!productsColorVariantsColumnSupported && (body.color_variants !== undefined || body.colorVariants !== undefined)) {
+        await persistFallbackProductColorVariantsUpdates({ [productId]: merged.color_variants });
+      }
+      if (!productsOfferZoneColumnSupported && (body.offer_zone !== undefined || body.offerZone !== undefined)) {
+        await persistFallbackOfferZoneUpdates({ [productId]: merged.offer_zone });
+      }
       await syncProductImagesTable(productId, merged.images);
       const savedRec = data as Record<string, unknown>;
-      const savedBase = normalizeServerProduct(
-        !productsImagesColumnSupported
-          ? { ...savedRec, images: merged.images, image_url: merged.image_url }
-          : savedRec
-      );
+      const savedBase = normalizeServerProduct({
+        ...savedRec,
+        ...(!productsImagesColumnSupported ? { images: merged.images, image_url: merged.image_url } : {}),
+        ...(!productsColorVariantsColumnSupported ? { color_variants: merged.color_variants } : {}),
+        ...(!productsOfferZoneColumnSupported ? { offer_zone: merged.offer_zone } : {}),
+      });
       let isProductHidden = Boolean((cachedExisting as { hidden?: boolean } | null)?.hidden);
       if (body.hidden !== undefined && fetchedSettings) {
         isProductHidden = Boolean(body.hidden);
@@ -6947,6 +7644,65 @@ export function createApiApp(): express.Express {
         toTsMs((data as Record<string, unknown>).updated_at) ||
         toTsMs((data as Record<string, unknown>).created_at);
       applyProductWriteThrough('upsert', savedProduct, updatedMs);
+
+      const updatedLinkedProducts: Array<ReturnType<typeof normalizeServerProduct> & { hidden?: boolean }> = [];
+      if (body.color_variants !== undefined || body.colorVariants !== undefined) {
+        const prevSet = new Set(prevColorVariants);
+        const nextSet = new Set(savedProduct.color_variants);
+        const addedIds = savedProduct.color_variants.filter((id) => id !== productId && !prevSet.has(id));
+        const removedIds = prevColorVariants.filter((id) => id !== productId && !nextSet.has(id));
+        const affectedIds = Array.from(new Set([...addedIds, ...removedIds]));
+        if (affectedIds.length > 0) {
+          const settingsForSync = fetchedSettings || (await getCachedAdminSettingsRow().catch(() => null));
+          const visForSync = extractVisibilityFromSettingsRow(settingsForSync);
+          const fbImgsSync = extractFallbackProductImagesMap(settingsForSync);
+          const fbVarsSync = extractFallbackProductColorVariantsMap(settingsForSync);
+          let linkedRowsRes = await supabaseAdmin
+            .from('products')
+            .select(getProductColumns('list'))
+            .in('id', affectedIds);
+          for (let attempt = 0; attempt < 2 && linkedRowsRes.error && detectAndDisableUnsupportedProductColumn(linkedRowsRes.error); attempt++) {
+            linkedRowsRes = await supabaseAdmin
+              .from('products')
+              .select(getProductColumns('list'))
+              .in('id', affectedIds);
+          }
+          const addedSet = new Set(addedIds);
+          const fbVariantUpdates: Record<string, string[] | null> = {};
+          for (const lRow of (linkedRowsRes.data || []) as Array<Record<string, unknown>>) {
+            const mergedL = mergeFallbackProductImagesRow(lRow, fbImgsSync, fbVarsSync);
+            const normL = normalizeServerProduct(mergedL);
+            const nextVars = addedSet.has(normL.id)
+              ? sanitizeColorVariantsList([...normL.color_variants, productId], normL.id)
+              : normL.color_variants.filter((id) => id !== productId);
+            if (nextVars.length === normL.color_variants.length && nextVars.every((v, i) => v === normL.color_variants[i])) {
+              continue;
+            }
+            if (productsColorVariantsColumnSupported) {
+              const { error: lUpdErr } = await supabaseAdmin
+                .from('products')
+                .update({ color_variants: nextVars, updated_at: new Date().toISOString() })
+                .eq('id', normL.id);
+              if (lUpdErr && isMissingColorVariantsColumnError(lUpdErr)) {
+                productsColorVariantsColumnSupported = false;
+              }
+            }
+            if (!productsColorVariantsColumnSupported) {
+              fbVariantUpdates[normL.id] = nextVars;
+            }
+            const updatedTarget = {
+              ...normL,
+              color_variants: nextVars,
+              hidden: visForSync.hiddenProducts.includes(normL.id),
+            };
+            applyProductWriteThrough('upsert', updatedTarget, Date.now());
+            updatedLinkedProducts.push(updatedTarget);
+          }
+          if (Object.keys(fbVariantUpdates).length > 0) {
+            await persistFallbackProductColorVariantsUpdates(fbVariantUpdates);
+          }
+        }
+      }
 
       if (prevStockQty !== null) {
         const nextQty = Number(savedProduct.stock_quantity || 0);
@@ -7049,7 +7805,7 @@ export function createApiApp(): express.Express {
       }
 
       await flushR2CatalogSync();
-      res.json({ ok: true, product: savedProduct, storeVersion, adminVersion });
+      res.json({ ok: true, product: savedProduct, updatedLinkedProducts, storeVersion, adminVersion });
     } catch (err) {
       console.error('Update product failed:', err);
       res.status(500).json({ error: 'Could not update product in Supabase.' });
@@ -7111,6 +7867,21 @@ export function createApiApp(): express.Express {
           fbMap[productId].forEach(addTargetImg);
           await persistFallbackProductImagesUpdates({ [productId]: null });
         }
+        const fbVarMap = extractFallbackProductColorVariantsMap(settingsRow);
+        const fbVarUpdates: Record<string, string[] | null> = {};
+        if (fbVarMap[productId]) fbVarUpdates[productId] = null;
+        Object.entries(fbVarMap).forEach(([otherId, list]) => {
+          if (otherId !== productId && list.includes(productId)) {
+            fbVarUpdates[otherId] = list.filter((id) => id !== productId);
+          }
+        });
+        if (Object.keys(fbVarUpdates).length > 0) {
+          await persistFallbackProductColorVariantsUpdates(fbVarUpdates);
+        }
+        const fbOfferSet = extractFallbackOfferZoneSet(settingsRow);
+        if (fbOfferSet.has(productId)) {
+          await persistFallbackOfferZoneUpdates({ [productId]: false });
+        }
         try {
           const vis = extractVisibilityFromSettingsRow(settingsRow);
           if (vis.hiddenProducts.includes(productId)) {
@@ -7120,6 +7891,26 @@ export function createApiApp(): express.Express {
             });
           }
         } catch (_) {}
+      }
+
+      // Clean up dangling references to deleted product from any linked colour variants
+      const referencingCached = (
+        adminBootstrapCache?.data.products ||
+        storeBootstrapCache?.data.products ||
+        []
+      ).filter((p) => p.id !== productId && Array.isArray(p.color_variants) && p.color_variants.includes(productId));
+      for (const refProd of referencingCached) {
+        const nextVars = refProd.color_variants.filter((id) => id !== productId);
+        if (productsColorVariantsColumnSupported) {
+          const { error: cleanErr } = await supabaseAdmin
+            .from('products')
+            .update({ color_variants: nextVars, updated_at: new Date().toISOString() })
+            .eq('id', refProd.id);
+          if (cleanErr && isMissingColorVariantsColumnError(cleanErr)) {
+            productsColorVariantsColumnSupported = false;
+          }
+        }
+        applyProductWriteThrough('upsert', { ...refProd, description: '', color_variants: nextVars }, Date.now());
       }
 
       const deletedR2Images =
@@ -7155,16 +7946,12 @@ export function createApiApp(): express.Express {
         }
       }
       if (normalized.length > 0) {
-        const buildRows = (includeImagesCol: boolean) =>
-          includeImagesCol
-            ? normalized
-            : normalized.map(({ images: _omitImages, ...rest }) => rest);
+        const buildRows = () => normalized.map((item) => stripUnsupportedProductFields(item));
         let { error } = await supabaseAdmin
           .from('products')
-          .upsert(buildRows(productsImagesColumnSupported), { onConflict: 'id' });
-        if (error && isMissingImagesColumnError(error)) {
-          productsImagesColumnSupported = false;
-          const retry = await supabaseAdmin.from('products').upsert(buildRows(false), { onConflict: 'id' });
+          .upsert(buildRows(), { onConflict: 'id' });
+        for (let attempt = 0; attempt < 2 && error && detectAndDisableUnsupportedProductColumn(error); attempt++) {
+          const retry = await supabaseAdmin.from('products').upsert(buildRows(), { onConflict: 'id' });
           error = retry.error;
         }
         if (error) throw error;
@@ -7175,6 +7962,15 @@ export function createApiApp(): express.Express {
           });
           if (Object.keys(fbUpdates).length > 0) {
             await persistFallbackProductImagesUpdates(fbUpdates);
+          }
+        }
+        if (!productsColorVariantsColumnSupported) {
+          const fbVarUpdates: Record<string, string[] | null> = {};
+          normalized.forEach((item) => {
+            if (item.color_variants.length > 0) fbVarUpdates[item.id] = item.color_variants;
+          });
+          if (Object.keys(fbVarUpdates).length > 0) {
+            await persistFallbackProductColorVariantsUpdates(fbVarUpdates);
           }
         }
         await Promise.all(normalized.map((item) => syncProductImagesTable(item.id, item.images)));
@@ -7927,6 +8723,17 @@ export function createApiApp(): express.Express {
         void Promise.allSettled(nextYoutubeShorts.map((s) => resolveAndCacheYoutubeThumb(s.videoId)));
       }
 
+      const prevHomeBanners = extractHomeBannersFromSettingsRow(currentSettings);
+      let nextHomeBanners: StoreHomeBanner[] | null = null;
+      if (body.homeBanners !== undefined) {
+        const sanitizedBanners = sanitizeHomeBanners(body.homeBanners);
+        nextHomeBanners = await offloadHomeBannersToR2(sanitizedBanners);
+        writeHomeBannersFallbackFile(nextHomeBanners);
+        if (storeSettingsHomeBannersColumnSupported) {
+          dbUpdate.home_banners = nextHomeBanners;
+        }
+      }
+
       if (body.deliveryCharges && typeof body.deliveryCharges === 'object') {
         if (body.deliveryCharges.defaultPrice !== undefined) {
           dbUpdate.delivery_default_price = Math.max(
@@ -7947,18 +8754,22 @@ export function createApiApp(): express.Express {
           if (nextYoutubeShorts !== null) {
             nextMap.__youtubeShorts = nextYoutubeShorts;
           }
+          if (nextHomeBanners !== null) {
+            nextMap.__homeBanners = nextHomeBanners;
+          }
           dbUpdate.delivery_state_prices = nextMap;
         }
       }
 
-      if (nextYoutubeShorts !== null && !dbUpdate.delivery_state_prices) {
+      if ((nextYoutubeShorts !== null || nextHomeBanners !== null) && !dbUpdate.delivery_state_prices) {
         const cleanExisting = extractCleanStatePrices(currentSettings.delivery_state_prices);
         const preservedMeta = extractInternalStatePriceMeta(existingMap);
         dbUpdate.delivery_state_prices = {
           ...preservedMeta,
           ...cleanExisting,
           ...(nextSocialLinks ? { __socialLinks: nextSocialLinks } : {}),
-          __youtubeShorts: nextYoutubeShorts,
+          ...(nextYoutubeShorts !== null ? { __youtubeShorts: nextYoutubeShorts } : {}),
+          ...(nextHomeBanners !== null ? { __homeBanners: nextHomeBanners } : {}),
         };
       }
 
@@ -7972,7 +8783,12 @@ export function createApiApp(): express.Express {
         .update(dbUpdate)
         .eq('id', 'default');
 
-      if (error && (/social_links/i.test(String(error.message || '')) || isMissingYoutubeShortsColumnError(error))) {
+      if (
+        error &&
+        (/social_links/i.test(String(error.message || '')) ||
+          isMissingYoutubeShortsColumnError(error) ||
+          isMissingHomeBannersColumnError(error))
+      ) {
         const fallbackUpdate = { ...dbUpdate };
         if (/social_links/i.test(String(error.message || ''))) {
           delete fallbackUpdate.social_links;
@@ -7981,7 +8797,11 @@ export function createApiApp(): express.Express {
           storeSettingsYoutubeShortsColumnSupported = false;
           delete fallbackUpdate.youtube_shorts;
         }
-        if ((nextSocialLinks || nextYoutubeShorts !== null) && !fallbackUpdate.delivery_state_prices) {
+        if (isMissingHomeBannersColumnError(error)) {
+          storeSettingsHomeBannersColumnSupported = false;
+          delete fallbackUpdate.home_banners;
+        }
+        if ((nextSocialLinks || nextYoutubeShorts !== null || nextHomeBanners !== null) && !fallbackUpdate.delivery_state_prices) {
           const cleanExisting = extractCleanStatePrices(currentSettings.delivery_state_prices);
           const preservedMeta = extractInternalStatePriceMeta(existingMap);
           fallbackUpdate.delivery_state_prices = {
@@ -7989,6 +8809,7 @@ export function createApiApp(): express.Express {
             ...cleanExisting,
             ...(nextSocialLinks ? { __socialLinks: nextSocialLinks } : {}),
             ...(nextYoutubeShorts !== null ? { __youtubeShorts: nextYoutubeShorts } : {}),
+            ...(nextHomeBanners !== null ? { __homeBanners: nextHomeBanners } : {}),
           };
         }
         if (Object.keys(fallbackUpdate).length > 0) {
@@ -8004,9 +8825,24 @@ export function createApiApp(): express.Express {
 
       if (error) throw error;
 
+      if (nextHomeBanners !== null) {
+        const nextBannerImgs = new Set(nextHomeBanners.map((b) => String(b.imageUrl || '').trim()).filter(Boolean));
+        const removedBannerImgs = prevHomeBanners
+          .map((b) => String(b.imageUrl || '').trim())
+          .filter((u) => u && !nextBannerImgs.has(u));
+        if (removedBannerImgs.length > 0) {
+          await deleteR2MediaUrlsIfUnused(removedBannerImgs).catch(() => {});
+        }
+      }
+
       notifyStoreDataChanged('catalog-updated');
       await flushR2CatalogSync();
-      res.json({ ok: true, storeVersion, adminVersion });
+      res.json({
+        ok: true,
+        storeVersion,
+        adminVersion,
+        ...(nextHomeBanners !== null ? { homeBanners: nextHomeBanners } : {}),
+      });
     } catch (err) {
       console.error('Update store settings failed:', err);
       res.status(500).json({ error: 'Could not update store settings in Supabase.' });
@@ -8225,14 +9061,12 @@ export function createApiApp(): express.Express {
             item.image_url = offloaded.image_url;
           }
         }
-        const buildRows = (includeImagesCol: boolean) =>
-          includeImagesCol ? prodRows : prodRows.map(({ images: _omitImages, ...rest }) => rest);
+        const buildRows = () => prodRows.map((item) => stripUnsupportedProductFields(item));
         let { error } = await supabaseAdmin
           .from('products')
-          .upsert(buildRows(productsImagesColumnSupported), { onConflict: 'id' });
-        if (error && isMissingImagesColumnError(error)) {
-          productsImagesColumnSupported = false;
-          const retry = await supabaseAdmin.from('products').upsert(buildRows(false), { onConflict: 'id' });
+          .upsert(buildRows(), { onConflict: 'id' });
+        for (let attempt = 0; attempt < 3 && error && detectAndDisableUnsupportedProductColumn(error); attempt++) {
+          const retry = await supabaseAdmin.from('products').upsert(buildRows(), { onConflict: 'id' });
           error = retry.error;
         }
         if (error) throw error;
@@ -8243,6 +9077,24 @@ export function createApiApp(): express.Express {
           });
           if (Object.keys(fbUpdates).length > 0) {
             await persistFallbackProductImagesUpdates(fbUpdates);
+          }
+        }
+        if (!productsColorVariantsColumnSupported) {
+          const fbVarUpdates: Record<string, string[] | null> = {};
+          prodRows.forEach((item) => {
+            if (item.color_variants.length > 0) fbVarUpdates[item.id] = item.color_variants;
+          });
+          if (Object.keys(fbVarUpdates).length > 0) {
+            await persistFallbackProductColorVariantsUpdates(fbVarUpdates);
+          }
+        }
+        if (!productsOfferZoneColumnSupported) {
+          const fbOfferUpdates: Record<string, boolean> = {};
+          prodRows.forEach((item) => {
+            if (item.offer_zone) fbOfferUpdates[item.id] = true;
+          });
+          if (Object.keys(fbOfferUpdates).length > 0) {
+            await persistFallbackOfferZoneUpdates(fbOfferUpdates);
           }
         }
         await Promise.all(prodRows.map((item) => syncProductImagesTable(item.id, item.images)));
@@ -8373,10 +9225,18 @@ export function createApiApp(): express.Express {
           writeYoutubeShortsFallbackFile(youtubeShorts);
           void Promise.allSettled(youtubeShorts.map((item) => resolveAndCacheYoutubeThumb(item.videoId)));
         }
+        const homeBanners =
+          s.homeBanners !== undefined
+            ? await offloadHomeBannersToR2(sanitizeHomeBanners(s.homeBanners))
+            : extractHomeBannersFromSettingsRow(existingRow);
+        if (s.homeBanners !== undefined) {
+          writeHomeBannersFallbackFile(homeBanners);
+        }
         const preservedStateMap: Record<string, unknown> = {
           ...preservedMeta,
           ...cleanStatePrices,
           __youtubeShorts: youtubeShorts,
+          __homeBanners: homeBanners,
         };
         const updatePayload: Record<string, unknown> = {
           whatsapp_number: socialLinks.whatsapp || waNum,
@@ -8387,13 +9247,19 @@ export function createApiApp(): express.Express {
           delivery_state_prices: preservedStateMap,
           social_links: socialLinks,
           ...(storeSettingsYoutubeShortsColumnSupported ? { youtube_shorts: youtubeShorts } : {}),
+          ...(storeSettingsHomeBannersColumnSupported ? { home_banners: homeBanners } : {}),
           order_deletion_locked: s.orderDeletionLocked !== false,
         };
         let { error } = await supabaseAdmin
           .from('store_settings')
           .update(updatePayload)
           .eq('id', 'default');
-        if (error && (/social_links/i.test(String(error.message || '')) || isMissingYoutubeShortsColumnError(error))) {
+        if (
+          error &&
+          (/social_links/i.test(String(error.message || '')) ||
+            isMissingYoutubeShortsColumnError(error) ||
+            isMissingHomeBannersColumnError(error))
+        ) {
           if (/social_links/i.test(String(error.message || ''))) {
             delete updatePayload.social_links;
           }
@@ -8401,10 +9267,15 @@ export function createApiApp(): express.Express {
             storeSettingsYoutubeShortsColumnSupported = false;
             delete updatePayload.youtube_shorts;
           }
+          if (isMissingHomeBannersColumnError(error)) {
+            storeSettingsHomeBannersColumnSupported = false;
+            delete updatePayload.home_banners;
+          }
           updatePayload.delivery_state_prices = {
             ...preservedStateMap,
             __socialLinks: socialLinks,
             __youtubeShorts: youtubeShorts,
+            __homeBanners: homeBanners,
           };
           const retry = await supabaseAdmin
             .from('store_settings')
@@ -8493,7 +9364,8 @@ export function createApiApp(): express.Express {
       return;
     }
     try {
-      const scope = req.body?.scope === 'category' ? 'categories' : 'products';
+      const rawScope = String(req.body?.scope || '').trim();
+      const scope = rawScope === 'category' ? 'categories' : rawScope === 'banner' ? 'banners' : 'products';
       const entityId = String(req.body?.entityId || `${scope}-${Date.now()}`).trim();
       const rawType = String(req.body?.contentType || '').trim();
       const byteSize = Number(req.body?.byteSize);
@@ -8506,7 +9378,10 @@ export function createApiApp(): express.Express {
         res.status(400).json({ error: 'Image file size must be between 1 byte and 5 MB.' });
         return;
       }
-      const safeName = sanitizeR2EntitySegment(entityId, scope === 'products' ? 'item' : 'category');
+      const safeName = sanitizeR2EntitySegment(
+        entityId,
+        scope === 'products' ? 'item' : scope === 'banners' ? 'banner' : 'category'
+      );
       const rand8 = crypto.randomBytes(4).toString('hex');
       const key = `${scope}/${safeName}-${rand8}.${fmt.ext}`;
       const { uploadUrl, publicUrl } = createR2PresignedPutUrl(key, 300);
@@ -8548,9 +9423,13 @@ export function createApiApp(): express.Express {
           res.status(400).json({ error: 'Unsupported image format. Use JPEG, PNG, WebP, AVIF, or GIF.' });
           return;
         }
-        const scope = String(req.get('x-r2-scope') || '').trim() === 'category' ? 'categories' : 'products';
+        const rawScope = String(req.get('x-r2-scope') || '').trim();
+        const scope = rawScope === 'category' ? 'categories' : rawScope === 'banner' ? 'banners' : 'products';
         const entityId = String(req.get('x-r2-entity-id') || `${scope}-${Date.now()}`).trim();
-        const safeName = sanitizeR2EntitySegment(entityId, scope === 'products' ? 'item' : 'category');
+        const safeName = sanitizeR2EntitySegment(
+          entityId,
+          scope === 'products' ? 'item' : scope === 'banners' ? 'banner' : 'category'
+        );
         const hash8 = sha256Hex(buffer).slice(0, 8);
         const key = `${scope}/${safeName}-${hash8}.${fmt.ext}`;
         const url = await r2PutObject(key, buffer, fmt.contentType, 'public, max-age=31536000, immutable');
@@ -8573,7 +9452,8 @@ export function createApiApp(): express.Express {
     }
     try {
       const dataUrl = typeof req.body?.dataUrl === 'string' ? req.body.dataUrl.trim() : '';
-      const scope = req.body?.scope === 'category' ? 'categories' : 'products';
+      const rawScope = String(req.body?.scope || '').trim();
+      const scope = rawScope === 'category' ? 'categories' : rawScope === 'banner' ? 'banners' : 'products';
       const entityId = String(req.body?.entityId || `${scope}-${Date.now()}`).trim();
       if (!dataUrl.startsWith('data:image/')) {
         res.status(400).json({ error: 'Valid base64 image data URI is required.' });
@@ -8805,6 +9685,14 @@ export function createApiApp(): express.Express {
             if (!seenLocs.has(loc)) {
               seenLocs.add(loc);
               entries.push({ loc, changefreq: 'weekly', priority: '0.7' });
+            }
+          });
+          (entry.data.settings?.homeBanners || []).slice(0, 15).forEach((bn) => {
+            if (!bn?.id) return;
+            const loc = `${origin}/banner.html?id=${encodeURIComponent(bn.id)}`;
+            if (!seenLocs.has(loc)) {
+              seenLocs.add(loc);
+              entries.push({ loc, changefreq: 'weekly', priority: '0.8' });
             }
           });
         }

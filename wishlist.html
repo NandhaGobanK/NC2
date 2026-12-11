@@ -502,7 +502,7 @@
               class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white shadow-sm transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2"
             >
               <i class="fa-solid fa-bag-shopping text-sm text-gold-soft" aria-hidden="true"></i>
-              <span>Place Order</span>
+              <span>Buy</span>
             </button>
           </div>
         </div>
@@ -1415,7 +1415,7 @@
                  </span>`
               : `<span class="inline-flex items-center gap-1 text-[11px] sm:text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 px-1.5 sm:px-2 py-0.5 rounded">
                    <i class="fa-solid fa-check text-[10px]" aria-hidden="true"></i>
-                   <span>${isSaree ? 'Available' : `Available (${escapeHtml(selectedOption)})`}</span>
+                   <span>${isSaree ? `In Stock (${selectedSizeQty})` : `In Stock (${escapeHtml(selectedOption)}: ${selectedSizeQty})`}</span>
                  </span>`;
 
           const priceDisplay =
@@ -1525,7 +1525,7 @@
               'w-full inline-flex items-center justify-center gap-1.5 sm:gap-2 py-1.5 sm:py-2 px-2.5 sm:px-4 text-xs sm:text-sm font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white shadow-sm transition-colors whitespace-nowrap';
             orderBtn.innerHTML = `
               <i class="fa-solid fa-bag-shopping text-[11px] sm:text-xs text-gold-soft" aria-hidden="true"></i>
-              <span>Place Order</span>
+              <span>Buy</span>
             `;
             orderBtn.addEventListener('click', () => {
               navigateToPlaceOrder([{ productId: product.id, size: selectedOption, quantity: 1, snapshot: product }], 'card');
