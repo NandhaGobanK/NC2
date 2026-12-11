@@ -7,6 +7,13 @@
       "includeFiles": "supabase/schema.sql"
     }
   },
+  "redirects": [
+    {
+      "source": "/collection.html",
+      "destination": "/search.html",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/robots.txt",
@@ -42,13 +49,13 @@
       ]
     },
     {
-      "source": "/(sw\\.js|manifest\\.webmanifest|storefront-pwa\\.js|admin-alert-sw\\.js|admin-manifest\\.webmanifest|admin-auth-gate\\.js)",
+      "source": "/(sw\\.js|manifest\\.webmanifest|storefront-pwa\\.js|storefront-wishlist\\.js|admin-alert-sw\\.js|admin-manifest\\.webmanifest|admin-auth-gate\\.js)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
       ]
     },
     {
-      "source": "/(index\\.html|category\\.html|short\\.html|collection\\.html|products\\.html|product\\.html|place-order\\.html|payment-guide\\.html)?",
+      "source": "/(index\\.html|category\\.html|short\\.html|search\\.html|products\\.html|product\\.html|place-order\\.html|payment-guide\\.html|wishlist\\.html|my-orders\\.html)?",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
       ]

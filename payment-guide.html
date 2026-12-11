@@ -146,6 +146,7 @@
         }
       }
     </style>
+    <script src="/storefront-wishlist.js?v=1"></script>
   </head>
 
   <body class="min-h-screen flex flex-col overflow-x-hidden selection:bg-[#431067] selection:text-white">
@@ -166,7 +167,7 @@
         </a>
 
         <!-- Zone 2: Clean Single-Line Nav Links -->
-        <nav aria-label="Primary Navigation" class="hidden lg:flex items-center gap-7 text-sm font-medium text-white/85">
+        <nav aria-label="Primary Navigation" class="hidden lg:flex items-center gap-6 text-sm font-medium text-white/85">
           <a
             href="index.html"
             class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
@@ -180,41 +181,67 @@
             Category
           </a>
           <a
-            href="collection.html"
+            href="my-orders.html"
             class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
           >
-            Collection
+            My Orders
           </a>
           <a
             href="payment-guide.html"
+            aria-current="page"
             class="text-white underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
           >
             Payment Guide
           </a>
         </nav>
 
-        <!-- Zone 3: Updates & Primary Action -->
-        <div class="flex items-center gap-2 shrink-0">
+        <!-- Zone 3: Wishlist, Search, Updates & Primary Action -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <a
+            href="wishlist.html"
+            id="header-wishlist-btn"
+            aria-label="Open Wishlist"
+            title="Saved Wishlist"
+            class="hidden lg:inline-flex items-center justify-center px-3 py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-heart text-gold-soft text-xs" aria-hidden="true"></i>
+            <span class="hidden xl:inline ml-1.5">Wishlist</span>
+            <span
+              id="header-wishlist-count"
+              class="hidden ml-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[18px] text-center tabular-nums"
+            >0</span>
+          </a>
+          <a
+            href="search.html"
+            id="header-search-btn"
+            aria-label="Search Products &amp; SKU"
+            title="Search Sarees, Blouses &amp; SKUs"
+            class="inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-magnifying-glass text-gold-soft text-xs" aria-hidden="true"></i>
+            <span class="hidden md:inline ml-1.5">Search</span>
+          </a>
           <button
             id="nc-header-notif-btn"
             type="button"
-            aria-label="Store Updates & Alerts"
-            title="New Stock, Restock & Notice Board Alerts"
-            class="relative inline-flex items-center justify-center w-9 h-9 sm:w-auto sm:px-3 sm:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+            aria-label="Store Updates &amp; Alerts"
+            title="New Stock, Restock &amp; Notice Board Alerts"
+            class="relative inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
           >
             <i class="fa-solid fa-bell text-gold-soft text-xs" aria-hidden="true"></i>
-            <span class="hidden sm:inline ml-1.5">Updates</span>
+            <span class="hidden md:inline ml-1.5">Updates</span>
             <span
               id="nc-header-notif-badge"
               class="hidden ml-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[18px] text-center tabular-nums"
             >0</span>
           </button>
           <a
-            href="collection.html"
-            class="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg border border-gold-soft/60 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft focus-visible:ring-offset-2 focus-visible:ring-offset-[#431067]"
+            href="search.html"
+            class="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg border border-gold-soft/60 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft focus-visible:ring-offset-2 focus-visible:ring-offset-[#431067]"
           >
             <i class="fa-solid fa-bag-shopping text-[#431067] text-xs" aria-hidden="true"></i>
-            <span>Browse Store</span>
+            <span class="sm:hidden">Store</span>
+            <span class="hidden sm:inline">Browse Store</span>
           </a>
         </div>
       </div>
@@ -290,17 +317,17 @@
           <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-stone-600 flex-wrap">
             <a href="index.html" class="hover:text-[#431067] font-medium transition-colors">Home</a>
             <i class="fa-solid fa-chevron-right text-[9px] text-gold" aria-hidden="true"></i>
-            <a href="collection.html" class="hover:text-[#431067] font-medium transition-colors">Collection</a>
+            <a href="search.html" class="hover:text-[#431067] font-medium transition-colors">Search</a>
             <i class="fa-solid fa-chevron-right text-[9px] text-gold" aria-hidden="true"></i>
             <span class="text-[#431067] font-semibold">Payment Screenshot &amp; Transaction ID Guide</span>
           </nav>
 
           <a
-            href="collection.html"
+            href="search.html"
             class="inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0"
           >
             <i class="fa-solid fa-arrow-left text-[11px]" aria-hidden="true"></i>
-            <span>Back to Collection</span>
+            <span>Search Collection</span>
           </a>
         </div>
       </section>
@@ -645,12 +672,12 @@
       aria-label="Mobile Navigation"
       class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E] backdrop-blur-md border-t border-[#9E6F24]/50 shadow-[0_-4px_20px_rgba(184,134,59,0.28)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto px-1 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]">
+      <div class="grid grid-cols-6 items-stretch max-w-xl mx-auto px-1 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]">
         <a
           href="index.html"
-          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="inline-flex items-center justify-center w-10 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-house text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Home</span>
@@ -658,30 +685,44 @@
 
         <a
           href="category.html"
-          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="inline-flex items-center justify-center w-10 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-table-cells-large text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Category</span>
         </a>
 
         <a
-          href="collection.html"
-          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          href="wishlist.html"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="inline-flex items-center justify-center w-10 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
-            <i class="fa-solid fa-store text-sm" aria-hidden="true"></i>
+          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+            <i class="fa-solid fa-heart text-sm" aria-hidden="true"></i>
+            <span
+              id="bottom-wishlist-count"
+              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-[#431067] text-[#F5E0A1] text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
+            >0</span>
           </span>
-          <span class="whitespace-nowrap leading-tight">Collection</span>
+          <span class="whitespace-nowrap leading-tight">Wishlist</span>
+        </a>
+
+        <a
+          href="my-orders.html"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+        >
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+            <i class="fa-solid fa-box-open text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">My Orders</span>
         </a>
 
         <a
           href="payment-guide.html"
           aria-current="page"
-          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-bold text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-bold text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="inline-flex items-center justify-center w-10 h-7 rounded-full bg-[#431067] text-[#F5E0A1] shadow-sm transition-colors">
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-[#431067] text-[#F5E0A1] shadow-sm transition-colors">
             <i class="fa-solid fa-book-open text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Guide</span>
@@ -689,15 +730,15 @@
 
         <a
           id="bottom-nav-bag-link"
-          href="collection.html?openBag=1"
+          href="search.html?openBag=1"
           aria-label="Open Shopping Bag"
-          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="relative inline-flex items-center justify-center w-10 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-bag-shopping text-sm" aria-hidden="true"></i>
             <span
               id="bottom-bag-count"
-              class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#431067] text-[#F5E0A1] text-[9px] font-bold leading-4 text-center tabular-nums shadow-sm"
+              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-[#431067] text-[#F5E0A1] text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
             >0</span>
           </span>
           <span class="whitespace-nowrap leading-tight">Bag</span>

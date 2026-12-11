@@ -1,0 +1,1816 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#431067" />
+    <meta name="robots" content="noindex, follow" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Neydhal" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>My Orders — Neydhal Clothing</title>
+    <meta
+      name="description"
+      content="Track your Neydhal Clothing orders, payment verification, courier partner details, AWB tracking links, and order history."
+    />
+    <meta property="og:site_name" content="Neydhal Clothing" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="/my-orders.html" />
+    <meta property="og:title" content="My Orders — Neydhal Clothing" />
+    <meta
+      property="og:description"
+      content="Live order tracking, courier dispatch updates, and order history for Neydhal Clothing."
+    />
+    <meta property="og:image" content="/assets/aistudio/neydhal-whatsapp-thumb-v3.png" />
+    <meta property="og:image:secure_url" content="/assets/aistudio/neydhal-whatsapp-thumb-v3.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="256" />
+    <meta property="og:image:height" content="256" />
+    <meta property="og:image:alt" content="Neydhal Clothing Store Logo" />
+
+    <!-- Google Fonts: Playfair Display & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- FontAwesome Icons CDN -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              ivory: '#FAF7FC',
+              sand: '#F3ECF8',
+              stonewarm: '#E2D6EC',
+              rosewood: {
+                DEFAULT: '#431067',
+                dark: '#2F094B',
+                light: '#5D1B8C',
+              },
+              gold: {
+                DEFAULT: '#B8863B',
+                soft: '#E3C17D',
+                muted: '#F5EFFA',
+              },
+            },
+            fontFamily: {
+              serif: ['"Playfair Display"', 'Georgia', 'serif'],
+              sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            },
+          },
+        },
+      };
+    </script>
+
+    <!-- Supabase JS Client v2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+      body {
+        background-color: #FAF7FC;
+        color: #1B1224;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .font-display {
+        font-family: 'Playfair Display', Georgia, serif;
+      }
+
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .text-balance {
+        text-wrap: balance;
+      }
+
+      .notice-marquee-viewport {
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-x;
+        cursor: grab;
+      }
+
+      .notice-marquee-viewport::-webkit-scrollbar {
+        display: none;
+      }
+
+      .notice-marquee-viewport.is-dragging {
+        cursor: grabbing;
+      }
+
+      .notice-marquee-track {
+        display: flex;
+        width: max-content;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+    <script src="/storefront-wishlist.js?v=1"></script>
+  </head>
+
+  <body class="min-h-screen flex flex-col selection:bg-[#431067] selection:text-white">
+    <!-- Top Bar Navigation (Strict 3-Zone Customer Header) -->
+    <header class="sticky top-0 z-40 bg-[#431067]/95 backdrop-blur-md border-b border-[#5D1B8C] text-white">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6 lg:gap-8">
+        <!-- Zone 1: Logo (left) + Brand Wordmark -->
+        <a
+          href="index.html"
+          class="inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap min-w-0 truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
+        >
+          <img
+            src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
+            alt="Neydhal Clothing logo"
+            class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white p-0.5 object-contain shrink-0 shadow-sm"
+          />
+          <span class="truncate">Neydhal Clothing</span>
+        </a>
+
+        <!-- Zone 2: Clean Single-Line Nav Links -->
+        <nav aria-label="Primary Navigation" class="hidden lg:flex items-center gap-6 text-sm font-medium text-white/85">
+          <a
+            href="index.html"
+            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            Home
+          </a>
+          <a
+            href="category.html"
+            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            Category
+          </a>
+          <a
+            href="my-orders.html"
+            aria-current="page"
+            class="text-white underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            My Orders
+          </a>
+          <a
+            href="payment-guide.html"
+            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            Payment Guide
+          </a>
+        </nav>
+
+        <!-- Zone 3: Wishlist, Search, Updates & Shopping Bag -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <a
+            href="wishlist.html"
+            id="header-wishlist-btn"
+            aria-label="Open Wishlist"
+            title="Saved Wishlist"
+            class="hidden lg:inline-flex items-center justify-center px-3 py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-heart text-gold-soft text-xs" aria-hidden="true"></i>
+            <span class="hidden xl:inline ml-1.5">Wishlist</span>
+            <span
+              id="header-wishlist-count"
+              class="hidden ml-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[18px] text-center tabular-nums"
+            >0</span>
+          </a>
+          <a
+            href="search.html"
+            id="header-search-btn"
+            aria-label="Search Products &amp; SKU"
+            title="Search Sarees, Blouses &amp; SKUs"
+            class="inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-magnifying-glass text-gold-soft text-xs" aria-hidden="true"></i>
+            <span class="hidden md:inline ml-1.5">Search</span>
+          </a>
+          <button
+            id="nc-header-notif-btn"
+            type="button"
+            aria-label="Store Updates &amp; Alerts"
+            title="New Stock, Restock &amp; Notice Board Alerts"
+            class="relative inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+          >
+            <i class="fa-solid fa-bell text-gold-soft text-xs" aria-hidden="true"></i>
+            <span class="hidden md:inline ml-1.5">Updates</span>
+            <span
+              id="nc-header-notif-badge"
+              class="hidden ml-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[18px] text-center tabular-nums"
+            >0</span>
+          </button>
+          <button
+            id="open-bag-btn"
+            type="button"
+            aria-label="Open Shopping Bag"
+            class="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg border border-gold-soft/60 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft focus-visible:ring-offset-2 focus-visible:ring-offset-[#431067]"
+          >
+            <i class="fa-solid fa-bag-shopping text-[#431067] text-xs" aria-hidden="true"></i>
+            <span>Bag (<span id="header-bag-count" class="tabular-nums">0</span>)</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <!-- Running Notice Board -->
+      <section
+        id="running-notice-board"
+        aria-label="Store Notice Board"
+        class="border-b border-[#5D1B8C] bg-[#431067] text-white"
+      >
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex items-center gap-2 sm:gap-3">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#561883] border border-gold-soft/40 text-[11px] font-bold uppercase tracking-[0.14em] text-gold-soft whitespace-nowrap shrink-0">
+            <i class="fa-solid fa-bullhorn text-[10px]" aria-hidden="true"></i>
+            <span>Notice</span>
+          </span>
+
+          <button
+            id="notice-scroll-left-btn"
+            type="button"
+            aria-label="Scroll notice left"
+            title="Scroll notice left"
+            class="w-6 h-6 sm:w-7 sm:h-7 rounded-md inline-flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 active:scale-95 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-chevron-left text-[10px]" aria-hidden="true"></i>
+          </button>
+
+          <div
+            id="notice-marquee-viewport"
+            tabindex="0"
+            role="region"
+            aria-label="Running Announcements — swipe, drag, or scroll to read"
+            class="notice-marquee-viewport flex-1 min-w-0 select-none rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <div id="notice-marquee-track" class="notice-marquee-track text-xs sm:text-sm font-medium text-white/95">
+              <div class="flex items-center gap-8 pr-8 whitespace-nowrap">
+                <span>Track your order verification, courier dispatch, and AWB tracking link right here anytime</span>
+                <span class="text-gold-soft" aria-hidden="true">✦</span>
+                <span>Need payment help? Check the Payment Guide or verify your Order ID &amp; 10-digit Mobile below</span>
+                <span class="text-gold-soft" aria-hidden="true">✦</span>
+              </div>
+              <div class="flex items-center gap-8 pr-8 whitespace-nowrap" aria-hidden="true">
+                <span>Track your order verification, courier dispatch, and AWB tracking link right here anytime</span>
+                <span class="text-gold-soft">✦</span>
+                <span>Need payment help? Check the Payment Guide or verify your Order ID &amp; 10-digit Mobile below</span>
+                <span class="text-gold-soft">✦</span>
+              </div>
+            </div>
+          </div>
+
+          <button
+            id="notice-scroll-right-btn"
+            type="button"
+            aria-label="Scroll notice right"
+            title="Scroll notice right"
+            class="w-6 h-6 sm:w-7 sm:h-7 rounded-md inline-flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 active:scale-95 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-chevron-right text-[10px]" aria-hidden="true"></i>
+          </button>
+
+          <button
+            id="close-notice-btn"
+            type="button"
+            aria-label="Close notice board"
+            title="Close notice"
+            class="w-7 h-7 rounded-md flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- Main My Orders Content -->
+      <section aria-labelledby="my-orders-heading" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10 pb-20 lg:pb-16 space-y-6 sm:space-y-8">
+        <!-- Header & Actions -->
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-stonewarm">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#431067] mb-1">
+              Neydhal Clothing · Order Tracker
+            </p>
+            <div class="flex items-center gap-3 flex-wrap">
+              <h1 id="my-orders-heading" class="font-display text-2xl sm:text-4xl font-semibold text-stone-900">
+                My Orders
+              </h1>
+              <span
+                id="orders-count-pill"
+                class="inline-flex items-center px-2.5 py-1 rounded-full bg-sand border border-stonewarm text-xs font-semibold text-[#431067] tabular-nums"
+              >
+                0 orders
+              </span>
+            </div>
+            <p class="mt-1.5 text-xs sm:text-sm text-stone-600">
+              Live payment status, courier partner updates, and AWB shipment links for your Neydhal orders.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              id="refresh-orders-btn"
+              type="button"
+              class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg shadow-sm transition-colors whitespace-nowrap"
+            >
+              <i id="refresh-orders-icon" class="fa-solid fa-arrows-rotate text-xs" aria-hidden="true"></i>
+              <span>Refresh Status</span>
+            </button>
+            <button
+              id="toggle-lookup-btn"
+              type="button"
+              aria-expanded="true"
+              class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap"
+            >
+              <i class="fa-solid fa-magnifying-glass text-xs text-gold-soft" aria-hidden="true"></i>
+              <span>Find Order</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Find / Track Any Order Card -->
+        <div id="lookup-card" class="bg-white border border-stonewarm rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h2 class="font-display text-base sm:text-lg font-semibold text-stone-900">
+                Find or Import Order by ID &amp; Mobile
+              </h2>
+              <p class="text-xs text-stone-600 mt-0.5">
+                Placed an order on another device? Enter your Order ID and 10-digit WhatsApp / Mobile number to load its live status.
+              </p>
+            </div>
+          </div>
+
+          <form id="order-lookup-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 sm:gap-3 items-end">
+            <div class="sm:col-span-5">
+              <label for="lookup-order-id" class="block text-[11px] font-semibold uppercase tracking-wider text-stone-600 mb-1">
+                Order ID
+              </label>
+              <input
+                id="lookup-order-id"
+                type="text"
+                required
+                placeholder="e.g. NC-20260412-1042"
+                class="w-full px-3 py-2 text-xs sm:text-sm font-mono uppercase bg-ivory border border-stonewarm rounded-lg text-stone-900 placeholder:text-stone-400 placeholder:normal-case focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+              />
+            </div>
+
+            <div class="sm:col-span-4">
+              <label for="lookup-phone" class="block text-[11px] font-semibold uppercase tracking-wider text-stone-600 mb-1">
+                10-Digit Mobile Number
+              </label>
+              <input
+                id="lookup-phone"
+                type="tel"
+                inputmode="numeric"
+                required
+                placeholder="e.g. 9876543210"
+                class="w-full px-3 py-2 text-xs sm:text-sm tabular-nums bg-ivory border border-stonewarm rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+              />
+            </div>
+
+            <div class="sm:col-span-3">
+              <button
+                id="lookup-submit-btn"
+                type="submit"
+                class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap"
+              >
+                <i class="fa-solid fa-truck-fast text-xs text-gold-soft" aria-hidden="true"></i>
+                <span>Check &amp; Save</span>
+              </button>
+            </div>
+          </form>
+
+          <p id="lookup-feedback" class="hidden text-xs font-medium px-3 py-2 rounded-lg"></p>
+        </div>
+
+        <!-- Status Filter Tabs -->
+        <div id="orders-filter-bar" class="hidden flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-order-filter="ALL"
+            class="order-filter-btn px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#431067] text-white shadow-sm transition-colors"
+          >
+            All Orders (<span data-filter-count="ALL" class="tabular-nums">0</span>)
+          </button>
+          <button
+            type="button"
+            data-order-filter="ACTIVE"
+            class="order-filter-btn px-3.5 py-1.5 text-xs font-medium rounded-lg bg-white text-stone-700 border border-stonewarm hover:border-[#431067]/40 transition-colors"
+          >
+            Active (<span data-filter-count="ACTIVE" class="tabular-nums">0</span>)
+          </button>
+          <button
+            type="button"
+            data-order-filter="DISPATCHED"
+            class="order-filter-btn px-3.5 py-1.5 text-xs font-medium rounded-lg bg-white text-stone-700 border border-stonewarm hover:border-[#431067]/40 transition-colors"
+          >
+            Dispatched (<span data-filter-count="DISPATCHED" class="tabular-nums">0</span>)
+          </button>
+          <button
+            type="button"
+            data-order-filter="CLOSED"
+            class="order-filter-btn px-3.5 py-1.5 text-xs font-medium rounded-lg bg-white text-stone-700 border border-stonewarm hover:border-[#431067]/40 transition-colors"
+          >
+            Cancelled / Refunded (<span data-filter-count="CLOSED" class="tabular-nums">0</span>)
+          </button>
+        </div>
+
+        <!-- Orders List -->
+        <div id="orders-list" class="space-y-5"></div>
+
+        <!-- Empty Orders State -->
+        <div
+          id="orders-empty-state"
+          class="hidden text-center py-14 px-4 bg-white border border-stonewarm rounded-2xl shadow-sm"
+        >
+          <div class="w-14 h-14 rounded-full bg-sand text-[#431067] mx-auto flex items-center justify-center mb-4 border border-stonewarm">
+            <i class="fa-solid fa-box-open text-2xl" aria-hidden="true"></i>
+          </div>
+          <h2 id="orders-empty-title" class="font-display text-2xl font-semibold text-stone-900">
+            No orders saved on this device yet
+          </h2>
+          <p id="orders-empty-desc" class="mt-2 text-sm text-stone-600 max-w-md mx-auto">
+            Orders you place here appear automatically with live courier &amp; payment updates. You can also load an existing order above using its Order ID and 10-digit mobile number.
+          </p>
+          <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <a
+              href="search.html"
+              class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors"
+            >
+              <i class="fa-solid fa-magnifying-glass text-xs text-gold-soft" aria-hidden="true"></i>
+              <span>Search Collection</span>
+            </a>
+            <a
+              href="payment-guide.html"
+              class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#431067] bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors"
+            >
+              <span>Payment Guide</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Quiet Editorial Footer -->
+    <footer class="border-t border-[#5D1B8C] bg-[#431067] text-ivory">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">
+          <div class="inline-flex items-center gap-2">
+            <img
+              src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
+              alt="Neydhal Clothing logo"
+              class="w-7 h-7 rounded-full bg-white p-0.5 object-contain shrink-0"
+            />
+            <span class="font-display text-lg font-semibold text-white">Neydhal Clothing</span>
+          </div>
+        </div>
+        <div class="flex flex-col items-center sm:items-end gap-3 text-xs text-ivory/85">
+          <div id="footer-social-links" class="flex items-center gap-2.5" aria-label="Social Media &amp; Contact Handles"></div>
+          <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2.5">
+            <button
+              id="nc-footer-pwa-install-btn"
+              type="button"
+              aria-label="Install Neydhal Clothing App"
+              class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#2F094B] bg-gold-soft hover:bg-[#EDD090] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+            >
+              <i class="fa-solid fa-mobile-screen-button text-[11px]" aria-hidden="true"></i>
+              <span>Install App</span>
+            </button>
+            <a
+              href="search.html"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#561883] hover:bg-[#651E98] border border-white/25 rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+            >
+              <i class="fa-solid fa-magnifying-glass text-[11px]" aria-hidden="true"></i>
+              <span>Search Collection</span>
+            </a>
+            <button
+              type="button"
+              aria-label="Scroll back to top"
+              class="back-to-top-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+            >
+              <i class="fa-solid fa-arrow-up text-[11px]" aria-hidden="true"></i>
+              <span>Back to Top</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Slide-Over Shopping Bag Drawer -->
+    <div
+      id="bag-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="bag-drawer-title"
+      class="hidden fixed inset-0 z-50 justify-end bg-stone-950/55 backdrop-blur-sm"
+    >
+      <div class="w-full max-w-md h-full bg-ivory border-l border-stonewarm shadow-2xl flex flex-col">
+        <div class="px-5 py-4 bg-[#431067] text-white flex items-center justify-between gap-4 shrink-0">
+          <div>
+            <h2 id="bag-drawer-title" class="font-display text-xl font-semibold">Shopping Bag</h2>
+            <p id="bag-drawer-subtitle" class="text-xs text-ivory/80 mt-0.5 tabular-nums">0 items selected</p>
+          </div>
+          <button
+            id="close-bag-btn"
+            type="button"
+            aria-label="Close Shopping Bag"
+            class="w-9 h-9 rounded-lg flex items-center justify-center text-white/85 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div id="bag-items-container" class="flex-1 overflow-y-auto p-5 space-y-3">
+          <div id="bag-empty-state" class="text-center py-16 px-4">
+            <div class="w-12 h-12 rounded-full bg-sand text-[#431067] mx-auto flex items-center justify-center mb-3">
+              <i class="fa-solid fa-bag-shopping text-lg" aria-hidden="true"></i>
+            </div>
+            <h3 class="font-display text-lg font-semibold text-stone-900">Your bag is empty</h3>
+            <p class="mt-1 text-xs text-stone-600 max-w-xs mx-auto">
+              Add sarees and blouses from our Collection to place an order.
+            </p>
+            <a
+              href="search.html"
+              class="mt-5 inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors"
+            >
+              Search Collection
+            </a>
+          </div>
+          <div id="bag-items-list" class="space-y-3"></div>
+        </div>
+
+        <div id="bag-footer" class="hidden border-t border-stonewarm bg-white p-5 space-y-4 shrink-0">
+          <div class="flex items-center justify-between font-semibold text-stone-900 text-base tabular-nums">
+            <span>Bulk Order Total</span>
+            <span id="bag-subtotal-amount" class="text-lg font-bold text-[#431067]">₹0</span>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <button
+              id="clear-bag-btn"
+              type="button"
+              class="px-3.5 py-2.5 text-xs font-medium text-stone-700 bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap shrink-0"
+            >
+              Clear Bag
+            </button>
+            <button
+              id="place-bag-order-btn"
+              type="button"
+              class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white shadow-sm transition-colors whitespace-nowrap"
+            >
+              <i class="fa-solid fa-bag-shopping text-sm text-gold-soft" aria-hidden="true"></i>
+              <span>Place Order</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Android-style Bottom Navigation Bar (Mobile & Tablet Only) -->
+    <nav
+      id="mobile-bottom-nav"
+      aria-label="Mobile Navigation"
+      class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E] backdrop-blur-md border-t border-[#9E6F24]/50 shadow-[0_-4px_20px_rgba(184,134,59,0.28)] pb-[env(safe-area-inset-bottom)]"
+    >
+      <div class="grid grid-cols-6 items-stretch max-w-xl mx-auto px-1 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]">
+        <a
+          href="index.html"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+        >
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+            <i class="fa-solid fa-house text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Home</span>
+        </a>
+
+        <a
+          href="category.html"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+        >
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+            <i class="fa-solid fa-table-cells-large text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Category</span>
+        </a>
+
+        <a
+          href="wishlist.html"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+        >
+          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+            <i class="fa-solid fa-heart text-sm" aria-hidden="true"></i>
+            <span
+              id="bottom-wishlist-count"
+              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-[#431067] text-[#F5E0A1] text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
+            >0</span>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Wishlist</span>
+        </a>
+
+        <a
+          href="my-orders.html"
+          aria-current="page"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-bold text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+        >
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-[#431067] text-[#F5E0A1] shadow-sm transition-colors">
+            <i class="fa-solid fa-box-open text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">My Orders</span>
+        </a>
+
+        <a
+          href="payment-guide.html"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+        >
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+            <i class="fa-solid fa-book-open text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Guide</span>
+        </a>
+
+        <button
+          id="bottom-nav-bag-btn"
+          type="button"
+          aria-label="Open Shopping Bag"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+        >
+          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+            <i class="fa-solid fa-bag-shopping text-sm" aria-hidden="true"></i>
+            <span
+              id="bottom-bag-count"
+              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-[#431067] text-[#F5E0A1] text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
+            >0</span>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Bag</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Floating Upward Navigation Button -->
+    <button
+      id="floating-back-to-top-btn"
+      type="button"
+      aria-label="Scroll back to top"
+      title="Back to Top"
+      class="back-to-top-btn fixed bottom-20 left-4 lg:bottom-6 lg:left-6 z-40 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#431067] hover:bg-[#2F094B] text-white border border-gold-soft/70 shadow-lg flex items-center justify-center opacity-0 pointer-events-none translate-y-2 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+    >
+      <i class="fa-solid fa-arrow-up text-sm text-gold-soft" aria-hidden="true"></i>
+    </button>
+
+    <!-- Subtle Feedback Toast -->
+    <div
+      id="toast-banner"
+      role="status"
+      aria-live="polite"
+      class="pointer-events-none fixed bottom-24 lg:bottom-6 right-4 sm:right-6 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-stone-900 text-ivory text-xs sm:text-sm font-medium px-4 py-3 rounded-lg shadow-lg border border-stone-700 flex items-center gap-2.5 max-w-sm"
+    >
+      <i class="fa-solid fa-check text-gold-soft" aria-hidden="true"></i>
+      <span id="toast-message">Updated</span>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        const STORAGE_KEYS = {
+          PRODUCTS: 'ananta_couture_products_v3',
+          NOTICES: 'ananta_couture_notices_v1',
+          BAG: 'ananta_couture_bag_v1',
+          PENDING_CHECKOUT: 'ananta_couture_pending_checkout_v1',
+          ORDERS: 'ananta_couture_orders_v1',
+          MY_ORDERS: 'neydhal_customer_orders_v1',
+          WHATSAPP: 'ananta_couture_whatsapp_v1',
+          SOCIAL_LINKS: 'ananta_couture_social_links_v1',
+        };
+        const DEFAULT_WHATSAPP_NUMBER = '918110858697';
+        const DEFAULT_NOTICES = [
+          'Track your order verification, courier dispatch, and AWB tracking link right here anytime',
+          'Need payment help? Check the Payment Guide or verify your Order ID & 10-digit Mobile below',
+        ];
+
+        const state = {
+          orders: [],
+          filter: 'ALL',
+          isRefreshing: false,
+          products: [],
+          bag: [],
+          whatsappNumber: DEFAULT_WHATSAPP_NUMBER,
+          socialLinks: {
+            facebook: '',
+            instagram: '',
+            youtube: '',
+            gmail: '',
+            whatsapp: DEFAULT_WHATSAPP_NUMBER,
+          },
+          lastSyncAt: 0,
+        };
+
+        const els = {
+          ordersList: document.getElementById('orders-list'),
+          ordersEmptyState: document.getElementById('orders-empty-state'),
+          ordersEmptyTitle: document.getElementById('orders-empty-title'),
+          ordersEmptyDesc: document.getElementById('orders-empty-desc'),
+          ordersCountPill: document.getElementById('orders-count-pill'),
+          ordersFilterBar: document.getElementById('orders-filter-bar'),
+          orderFilterBtns: document.querySelectorAll('.order-filter-btn'),
+          refreshOrdersBtn: document.getElementById('refresh-orders-btn'),
+          refreshOrdersIcon: document.getElementById('refresh-orders-icon'),
+          toggleLookupBtn: document.getElementById('toggle-lookup-btn'),
+          lookupCard: document.getElementById('lookup-card'),
+          orderLookupForm: document.getElementById('order-lookup-form'),
+          lookupOrderIdInput: document.getElementById('lookup-order-id'),
+          lookupPhoneInput: document.getElementById('lookup-phone'),
+          lookupSubmitBtn: document.getElementById('lookup-submit-btn'),
+          lookupFeedback: document.getElementById('lookup-feedback'),
+          footerSocialLinks: document.getElementById('footer-social-links'),
+          openBagBtn: document.getElementById('open-bag-btn'),
+          headerBagCount: document.getElementById('header-bag-count'),
+          bottomNavBagBtn: document.getElementById('bottom-nav-bag-btn'),
+          bottomBagCount: document.getElementById('bottom-bag-count'),
+          bagDrawer: document.getElementById('bag-drawer'),
+          closeBagBtn: document.getElementById('close-bag-btn'),
+          bagDrawerSubtitle: document.getElementById('bag-drawer-subtitle'),
+          bagEmptyState: document.getElementById('bag-empty-state'),
+          bagItemsList: document.getElementById('bag-items-list'),
+          bagFooter: document.getElementById('bag-footer'),
+          bagSubtotalAmount: document.getElementById('bag-subtotal-amount'),
+          clearBagBtn: document.getElementById('clear-bag-btn'),
+          placeBagOrderBtn: document.getElementById('place-bag-order-btn'),
+          runningNoticeBoard: document.getElementById('running-notice-board'),
+          noticeMarqueeTrack: document.getElementById('notice-marquee-track'),
+          closeNoticeBtn: document.getElementById('close-notice-btn'),
+          toastBanner: document.getElementById('toast-banner'),
+          toastMessage: document.getElementById('toast-message'),
+        };
+
+        function escapeHtml(value) {
+          const div = document.createElement('div');
+          div.textContent = value == null ? '' : String(value);
+          return div.innerHTML;
+        }
+
+        function formatInr(amount) {
+          const num = Number(amount);
+          if (!Number.isFinite(num) || num <= 0) return '0';
+          return Math.round(num).toLocaleString('en-IN');
+        }
+
+        function sanitizePhone(phone) {
+          const digits = String(phone || '').replace(/\D/g, '');
+          return digits || DEFAULT_WHATSAPP_NUMBER;
+        }
+
+        function normalizeLast10(raw) {
+          const digits = String(raw || '').replace(/\D/g, '');
+          return digits.length >= 10 ? digits.slice(-10) : '';
+        }
+
+        function sanitizeSafeHttpUrl(url) {
+          const raw = String(url || '').trim();
+          if (!raw) return '';
+          try {
+            const parsed = new URL(raw.startsWith('http://') || raw.startsWith('https://') ? raw : `https://${raw}`);
+            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+              return parsed.href;
+            }
+          } catch (_) {}
+          return '';
+        }
+
+        function sanitizeEmail(email) {
+          const clean = String(email || '').trim();
+          if (!clean) return '';
+          return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean) ? clean : '';
+        }
+
+        function formatOrderTimestamp(iso) {
+          if (!iso) return 'Date unavailable';
+          try {
+            const d = new Date(iso);
+            if (Number.isNaN(d.getTime())) return 'Date unavailable';
+            return d.toLocaleString('en-IN', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+            });
+          } catch {
+            return 'Date unavailable';
+          }
+        }
+
+        let toastTimer = null;
+        function showToast(message) {
+          if (!els.toastBanner || !els.toastMessage) return;
+          els.toastMessage.textContent = message;
+          els.toastBanner.classList.remove('translate-y-4', 'opacity-0');
+          els.toastBanner.classList.add('translate-y-0', 'opacity-100');
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            els.toastBanner.classList.add('translate-y-4', 'opacity-0');
+            els.toastBanner.classList.remove('translate-y-0', 'opacity-100');
+          }, 2600);
+        }
+
+        function copyTextWithToast(text, label) {
+          if (!text) return;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(
+              () => showToast(`${label} copied: ${text}`),
+              () => showToast(`${label}: ${text}`)
+            );
+          } else {
+            showToast(`${label}: ${text}`);
+          }
+        }
+
+        function readStoredOrders() {
+          const mergedByOrderNumber = new Map();
+          const ingestList = (rawJson) => {
+            if (!rawJson) return;
+            try {
+              const parsed = JSON.parse(rawJson);
+              if (!Array.isArray(parsed)) return;
+              parsed.forEach((o) => {
+                if (!o || !o.orderNumber) return;
+                const key = String(o.orderNumber).trim().toUpperCase();
+                if (!key) return;
+                const prev = mergedByOrderNumber.get(key);
+                if (!prev) {
+                  mergedByOrderNumber.set(key, { ...o, orderNumber: key });
+                } else {
+                  mergedByOrderNumber.set(key, { ...prev, ...o, orderNumber: key });
+                }
+              });
+            } catch (_) {}
+          };
+
+          try {
+            ingestList(localStorage.getItem(STORAGE_KEYS.ORDERS));
+            ingestList(localStorage.getItem(STORAGE_KEYS.MY_ORDERS));
+          } catch (_) {}
+
+          const list = Array.from(mergedByOrderNumber.values());
+          list.sort((a, b) => {
+            const ta = new Date(a.createdAt || a.savedAt || 0).getTime() || 0;
+            const tb = new Date(b.createdAt || b.savedAt || 0).getTime() || 0;
+            return tb - ta;
+          });
+          return list;
+        }
+
+        function writeMyOrders(orders) {
+          try {
+            localStorage.setItem(STORAGE_KEYS.MY_ORDERS, JSON.stringify((orders || []).slice(0, 50)));
+          } catch (_) {}
+        }
+
+        function removeLocalOrderRecord(orderNumber) {
+          const target = String(orderNumber || '').trim().toUpperCase();
+          if (!target) return;
+          state.orders = state.orders.filter((o) => String(o.orderNumber || '').trim().toUpperCase() !== target);
+          writeMyOrders(state.orders);
+          try {
+            const rawLocalOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
+            if (rawLocalOrders) {
+              const parsed = JSON.parse(rawLocalOrders);
+              if (Array.isArray(parsed)) {
+                localStorage.setItem(
+                  STORAGE_KEYS.ORDERS,
+                  JSON.stringify(parsed.filter((o) => String((o && o.orderNumber) || '').trim().toUpperCase() !== target))
+                );
+              }
+            }
+          } catch (_) {}
+          renderOrders();
+          showToast(`Removed ${target} from this device`);
+        }
+
+        function getOrderStatusTone(status) {
+          const st = String(status || 'New').trim();
+          switch (st) {
+            case 'Dispatched':
+              return { cls: 'bg-emerald-50 text-emerald-800 border-emerald-200', icon: 'fa-truck-fast' };
+            case 'Paid':
+              return { cls: 'bg-indigo-50 text-indigo-800 border-indigo-200', icon: 'fa-circle-check' };
+            case 'Confirmed':
+            case 'Payment Sent':
+              return { cls: 'bg-amber-50 text-amber-800 border-amber-200', icon: 'fa-clock' };
+            case 'Cancelled':
+              return { cls: 'bg-rose-50 text-rose-800 border-rose-200', icon: 'fa-ban' };
+            case 'Refunded':
+              return { cls: 'bg-purple-50 text-[#431067] border-stonewarm', icon: 'fa-rotate-left' };
+            default:
+              return { cls: 'bg-sand text-[#431067] border-stonewarm', icon: 'fa-receipt' };
+          }
+        }
+
+        function getPaymentBadgeHtml(order) {
+          const ps = String(order.paymentStatus || (order.orderStatus === 'Paid' || order.orderStatus === 'Dispatched' ? 'Paid' : 'Pending')).trim();
+          if (order.refundStatus === 'Refunded' || ps === 'Refunded') {
+            return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-[#431067] border border-stonewarm"><i class="fa-solid fa-rotate-left text-[10px]" aria-hidden="true"></i><span>Refunded</span></span>';
+          }
+          if (ps === 'Paid') {
+            return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200"><i class="fa-solid fa-check text-[10px]" aria-hidden="true"></i><span>Payment Verified</span></span>';
+          }
+          if (ps === 'Link Sent') {
+            return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200"><i class="fa-solid fa-link text-[10px]" aria-hidden="true"></i><span>UPI Link Sent</span></span>';
+          }
+          return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-700 border border-stone-200"><i class="fa-regular fa-clock text-[10px]" aria-hidden="true"></i><span>Payment Pending</span></span>';
+        }
+
+        function isOrderClosedStatus(order) {
+          const st = String(order.orderStatus || '').trim();
+          return st === 'Cancelled' || st === 'Refunded' || order.refundStatus === 'Refunded';
+        }
+
+        function filterMatches(order, filterKey) {
+          if (filterKey === 'ALL') return true;
+          if (filterKey === 'DISPATCHED') return String(order.orderStatus || '').trim() === 'Dispatched';
+          if (filterKey === 'CLOSED') return isOrderClosedStatus(order);
+          if (filterKey === 'ACTIVE') {
+            return !isOrderClosedStatus(order) && String(order.orderStatus || '').trim() !== 'Dispatched';
+          }
+          return true;
+        }
+
+        function buildStepperHtml(order) {
+          if (isOrderClosedStatus(order)) return '';
+          const st = String(order.orderStatus || 'New').trim();
+          const ps = String(order.paymentStatus || '').trim();
+          const stepIndex =
+            st === 'Dispatched'
+              ? 4
+              : st === 'Paid' || ps === 'Paid'
+                ? 3
+                : st === 'Confirmed' || st === 'Payment Sent' || ps === 'Link Sent'
+                  ? 2
+                  : 1;
+
+          const steps = [
+            { num: 1, label: 'Placed' },
+            { num: 2, label: 'Confirmed' },
+            { num: 3, label: 'Paid' },
+            { num: 4, label: 'Dispatched' },
+          ];
+
+          return `
+            <div class="bg-ivory/80 border border-stonewarm/80 rounded-xl p-3 sm:px-5 sm:py-3.5">
+              <div class="grid grid-cols-4 gap-2">
+                ${steps
+                  .map((s) => {
+                    const reached = stepIndex >= s.num;
+                    const current = stepIndex === s.num;
+                    return `
+                      <div class="flex flex-col items-center text-center gap-1">
+                        <span class="w-6 h-6 rounded-full inline-flex items-center justify-center text-[11px] font-bold border ${
+                          reached
+                            ? 'bg-[#431067] text-white border-[#431067]'
+                            : 'bg-white text-stone-400 border-stonewarm'
+                        } ${current ? 'ring-2 ring-gold-soft ring-offset-1' : ''}">
+                          ${reached ? '<i class="fa-solid fa-check text-[10px]" aria-hidden="true"></i>' : s.num}
+                        </span>
+                        <span class="text-[10px] sm:text-xs font-semibold ${reached ? 'text-[#431067]' : 'text-stone-400'}">${s.label}</span>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        function createOrderCard(order) {
+          const card = document.createElement('article');
+          card.className = 'bg-white border border-stonewarm rounded-2xl shadow-sm overflow-hidden';
+
+          const st = String(order.orderStatus || 'New').trim();
+          const tone = getOrderStatusTone(st);
+          const createdLabel = formatOrderTimestamp(order.createdAt || order.savedAt);
+          const items = Array.isArray(order.items) ? order.items : [];
+          const itemsCount = Number(order.totalUnits) || items.reduce((s, it) => s + (Number(it && it.quantity) || 0), 0);
+          const addressText =
+            order.deliveryAddress ||
+            [order.doorNumber, order.streetName, order.townVillage, order.cityName, order.deliveryState, order.pincode]
+              .filter(Boolean)
+              .join(', ');
+
+          const dispatch = order.dispatchDetails && typeof order.dispatchDetails === 'object' ? order.dispatchDetails : null;
+          const hasDispatchInfo = Boolean(
+            st === 'Dispatched' ||
+              (dispatch && (dispatch.courierName || dispatch.awbNumber || dispatch.trackingLink))
+          );
+          const safeTrackHref = dispatch && dispatch.trackingLink ? sanitizeSafeHttpUrl(dispatch.trackingLink) : '';
+
+          const refund = order.refundDetails && typeof order.refundDetails === 'object' ? order.refundDetails : null;
+          const hasCancelOrRefund = Boolean(
+            isOrderClosedStatus(order) || order.cancellationReason || (refund && (refund.amount || refund.refNumber))
+          );
+
+          let dispatchHtml = '';
+          if (hasDispatchInfo) {
+            dispatchHtml = `
+              <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="space-y-1 min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-900">
+                      <i class="fa-solid fa-truck-fast text-emerald-700" aria-hidden="true"></i>
+                      <span>Courier Dispatch Details</span>
+                    </span>
+                    ${order.dispatchedAt || (dispatch && dispatch.dispatchedAt)
+                      ? `<span class="text-[11px] text-emerald-800/80">${escapeHtml(formatOrderTimestamp(order.dispatchedAt || dispatch.dispatchedAt))}</span>`
+                      : ''}
+                  </div>
+                  <div class="text-xs sm:text-sm text-stone-800 flex flex-wrap items-center gap-x-4 gap-y-1">
+                    ${dispatch && dispatch.courierName ? `<span><strong>Partner:</strong> ${escapeHtml(dispatch.courierName)}</span>` : ''}
+                    ${dispatch && dispatch.awbNumber ? `<span class="inline-flex items-center gap-1.5"><strong>AWB:</strong> <code class="font-mono font-semibold text-[#431067]">${escapeHtml(dispatch.awbNumber)}</code> <button type="button" data-copy-text="${escapeHtml(dispatch.awbNumber)}" data-copy-label="AWB" class="text-[11px] text-[#431067] hover:underline font-medium cursor-pointer">Copy</button></span>` : ''}
+                    ${dispatch && dispatch.customerCarePhone ? `<span><strong>Care:</strong> ${escapeHtml(dispatch.customerCarePhone)}</span>` : ''}
+                  </div>
+                </div>
+                ${
+                  safeTrackHref
+                    ? `<a href="${escapeHtml(safeTrackHref)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0">
+                         <i class="fa-solid fa-arrow-up-right-from-square text-[11px]" aria-hidden="true"></i>
+                         <span>Track Shipment</span>
+                       </a>`
+                    : ''
+                }
+              </div>
+            `;
+          }
+
+          let cancelRefundHtml = '';
+          if (hasCancelOrRefund) {
+            cancelRefundHtml = `
+              <div class="bg-rose-50/70 border border-rose-200 rounded-xl p-3.5 sm:p-4 space-y-1.5">
+                <p class="text-xs font-bold uppercase tracking-wider text-rose-800 flex items-center gap-1.5">
+                  <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                  <span>${order.refundStatus === 'Refunded' || st === 'Refunded' ? 'Cancellation & Refund Summary' : 'Order Cancellation Note'}</span>
+                </p>
+                ${order.cancellationReason ? `<p class="text-xs sm:text-sm text-stone-800"><strong>Reason:</strong> ${escapeHtml(order.cancellationReason)}</p>` : ''}
+                ${
+                  refund && (refund.amount || refund.mode || refund.refNumber)
+                    ? `<p class="text-xs text-stone-700 flex flex-wrap gap-x-4 gap-y-1">
+                         ${refund.amount ? `<span><strong>Refunded:</strong> ₹${formatInr(refund.amount)}</span>` : ''}
+                         ${refund.mode ? `<span><strong>Mode:</strong> ${escapeHtml(refund.mode)}</span>` : ''}
+                         ${refund.refNumber ? `<span><strong>Ref No:</strong> <code class="font-mono">${escapeHtml(refund.refNumber)}</code></span>` : ''}
+                         ${order.refundedAt || refund.refundedAt ? `<span><strong>Date:</strong> ${escapeHtml(formatOrderTimestamp(order.refundedAt || refund.refundedAt))}</span>` : ''}
+                       </p>`
+                    : ''
+                }
+              </div>
+            `;
+          }
+
+          const itemsHtml = items
+            .map((it) => {
+              const title = escapeHtml(it.title || 'Neydhal Piece');
+              const sku = escapeHtml(it.sku || '');
+              const size = escapeHtml(it.size || 'Standard');
+              const qty = Math.max(1, parseInt(it.quantity, 10) || 1);
+              const unitPrice = Number(it.unitPrice) || 0;
+              const lineTotal = Number(it.lineTotal) || unitPrice * qty;
+              const pid = it.productId ? String(it.productId).trim() : '';
+              const titleNode = pid
+                ? `<a href="product.html?id=${encodeURIComponent(pid)}&size=${encodeURIComponent(it.size || 'Standard')}" class="font-display text-sm sm:text-base font-semibold text-stone-900 hover:text-[#431067] transition-colors">${title}</a>`
+                : `<span class="font-display text-sm sm:text-base font-semibold text-stone-900">${title}</span>`;
+
+              return `
+                <div class="flex items-start justify-between gap-3 py-2.5 border-b border-stonewarm/50 last:border-b-0">
+                  <div class="min-w-0">
+                    ${titleNode}
+                    <p class="text-[11px] sm:text-xs text-stone-600 mt-0.5 flex flex-wrap items-center gap-x-2">
+                      ${sku ? `<span class="font-mono font-semibold text-[#431067]">${sku}</span><span>·</span>` : ''}
+                      <span>Size: ${size}</span>
+                      <span>·</span>
+                      <span class="tabular-nums">Qty: ${qty}</span>
+                      ${unitPrice > 0 ? `<span>× ₹${formatInr(unitPrice)}</span>` : ''}
+                    </p>
+                  </div>
+                  <div class="text-right shrink-0 tabular-nums font-bold text-sm text-stone-900">
+                    ₹${formatInr(lineTotal)}
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+
+          const paymentPending =
+            !isOrderClosedStatus(order) &&
+            st !== 'Paid' &&
+            st !== 'Dispatched' &&
+            String(order.paymentStatus || '').trim() !== 'Paid';
+
+          card.innerHTML = `
+            <div class="px-4 sm:px-5 py-3.5 bg-sand/65 border-b border-stonewarm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <div class="inline-flex items-center gap-1.5">
+                  <span class="text-[11px] uppercase tracking-wider font-semibold text-stone-500">Order</span>
+                  <code class="font-mono text-xs sm:text-sm font-bold text-[#431067]">${escapeHtml(order.orderNumber)}</code>
+                  <button
+                    type="button"
+                    data-copy-text="${escapeHtml(order.orderNumber)}"
+                    data-copy-label="Order ID"
+                    aria-label="Copy Order ID ${escapeHtml(order.orderNumber)}"
+                    class="text-stone-400 hover:text-[#431067] p-0.5 cursor-pointer"
+                  >
+                    <i class="fa-regular fa-copy text-xs" aria-hidden="true"></i>
+                  </button>
+                </div>
+                <span class="text-stone-300 hidden sm:inline">•</span>
+                <span class="text-xs text-stone-600">${escapeHtml(createdLabel)}</span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${tone.cls}">
+                  <i class="fa-solid ${tone.icon} text-[10px]" aria-hidden="true"></i>
+                  <span>${escapeHtml(st)}</span>
+                </span>
+                ${getPaymentBadgeHtml(order)}
+              </div>
+            </div>
+
+            <div class="p-4 sm:p-5 space-y-4">
+              ${buildStepperHtml(order)}
+              ${dispatchHtml}
+              ${cancelRefundHtml}
+
+              <div>
+                <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#431067] mb-1">
+                  Items (${itemsCount} ${itemsCount === 1 ? 'piece' : 'pieces'})
+                </p>
+                <div class="divide-y divide-stonewarm/50">${itemsHtml || '<p class="text-xs text-stone-500 py-2">Item details unavailable</p>'}</div>
+              </div>
+
+              <div class="pt-3 border-t border-stonewarm/70 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+                <div class="space-y-1 text-stone-600">
+                  <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500">Delivery To</p>
+                  <p class="font-semibold text-stone-900">${escapeHtml(order.customerName || 'Customer')}${order.customerPhone ? ` · <span class="tabular-nums font-normal text-stone-600">${escapeHtml(order.customerPhone)}</span>` : ''}</p>
+                  ${addressText ? `<p class="text-xs text-stone-600 leading-relaxed">${escapeHtml(addressText)}</p>` : ''}
+                  ${order.paymentUtr ? `<p class="text-[11px] text-emerald-700 font-medium">UTR / Ref: <code class="font-mono">${escapeHtml(order.paymentUtr)}</code></p>` : ''}
+                </div>
+
+                <div class="bg-ivory border border-stonewarm/80 rounded-xl p-3.5 space-y-1.5 tabular-nums">
+                  ${Number(order.itemsSubtotal) > 0 ? `<div class="flex justify-between text-xs text-stone-600"><span>Items Subtotal</span><span>₹${formatInr(order.itemsSubtotal)}</span></div>` : ''}
+                  <div class="flex justify-between text-xs text-stone-600">
+                    <span>Delivery Charge</span>
+                    <span>${Number(order.deliveryCharge) > 0 ? `₹${formatInr(order.deliveryCharge)}` : 'Free'}</span>
+                  </div>
+                  ${Number(order.totalSavings) > 0 ? `<div class="flex justify-between text-xs text-emerald-700 font-medium"><span>Discount Savings</span><span>-₹${formatInr(order.totalSavings)}</span></div>` : ''}
+                  <div class="flex justify-between text-sm sm:text-base font-bold text-[#431067] pt-1.5 border-t border-stonewarm/70">
+                    <span>Order Total</span>
+                    <span>₹${formatInr(order.subtotal)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                  ${
+                    paymentPending
+                      ? `<a href="payment-guide.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 rounded-lg border border-stonewarm transition-colors">
+                           <i class="fa-solid fa-book-open text-[11px]" aria-hidden="true"></i>
+                           <span>Payment Guide</span>
+                         </a>`
+                      : ''
+                  }
+                </div>
+                <button
+                  type="button"
+                  data-remove-order="${escapeHtml(order.orderNumber)}"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium text-stone-500 hover:text-rose-700 rounded-lg transition-colors cursor-pointer"
+                >
+                  <i class="fa-regular fa-trash-can text-[11px]" aria-hidden="true"></i>
+                  <span>Remove from Device</span>
+                </button>
+              </div>
+            </div>
+          `;
+
+          card.querySelectorAll('[data-copy-text]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              copyTextWithToast(btn.getAttribute('data-copy-text'), btn.getAttribute('data-copy-label') || 'Copied');
+            });
+          });
+
+          const removeBtn = card.querySelector('[data-remove-order]');
+          if (removeBtn) {
+            removeBtn.addEventListener('click', () => {
+              removeLocalOrderRecord(removeBtn.getAttribute('data-remove-order'));
+            });
+          }
+
+          return card;
+        }
+
+        function renderOrders() {
+          const allCount = state.orders.length;
+          if (els.ordersCountPill) {
+            els.ordersCountPill.textContent = `${allCount} ${allCount === 1 ? 'order' : 'orders'}`;
+          }
+
+          const counts = {
+            ALL: allCount,
+            ACTIVE: state.orders.filter((o) => filterMatches(o, 'ACTIVE')).length,
+            DISPATCHED: state.orders.filter((o) => filterMatches(o, 'DISPATCHED')).length,
+            CLOSED: state.orders.filter((o) => filterMatches(o, 'CLOSED')).length,
+          };
+
+          document.querySelectorAll('[data-filter-count]').forEach((span) => {
+            const key = span.getAttribute('data-filter-count');
+            if (key && counts[key] !== undefined) span.textContent = String(counts[key]);
+          });
+
+          els.orderFilterBtns.forEach((btn) => {
+            const key = btn.getAttribute('data-order-filter');
+            const active = key === state.filter;
+            btn.className = active
+              ? 'order-filter-btn px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#431067] text-white shadow-sm transition-colors'
+              : 'order-filter-btn px-3.5 py-1.5 text-xs font-medium rounded-lg bg-white text-stone-700 border border-stonewarm hover:border-[#431067]/40 transition-colors';
+          });
+
+          if (els.ordersFilterBar) {
+            if (allCount > 0) {
+              els.ordersFilterBar.classList.remove('hidden');
+              els.ordersFilterBar.classList.add('flex');
+            } else {
+              els.ordersFilterBar.classList.add('hidden');
+              els.ordersFilterBar.classList.remove('flex');
+            }
+          }
+
+          const filtered = state.orders.filter((o) => filterMatches(o, state.filter));
+          if (!els.ordersList) return;
+          els.ordersList.innerHTML = '';
+
+          if (filtered.length === 0) {
+            els.ordersList.classList.add('hidden');
+            if (els.ordersEmptyState) {
+              els.ordersEmptyState.classList.remove('hidden');
+              if (allCount > 0 && state.filter !== 'ALL') {
+                if (els.ordersEmptyTitle) els.ordersEmptyTitle.textContent = 'No orders in this filter';
+                if (els.ordersEmptyDesc) els.ordersEmptyDesc.textContent = 'Switch back to All Orders above to view your saved order history.';
+              } else {
+                if (els.ordersEmptyTitle) els.ordersEmptyTitle.textContent = 'No orders saved on this device yet';
+                if (els.ordersEmptyDesc) {
+                  els.ordersEmptyDesc.textContent =
+                    'Orders you place here appear automatically with live courier & payment updates. You can also load an existing order above using its Order ID and 10-digit mobile number.';
+                }
+              }
+            }
+            return;
+          }
+
+          if (els.ordersEmptyState) els.ordersEmptyState.classList.add('hidden');
+          els.ordersList.classList.remove('hidden');
+          const frag = document.createDocumentFragment();
+          filtered.forEach((order) => frag.appendChild(createOrderCard(order)));
+          els.ordersList.appendChild(frag);
+        }
+
+        async function syncStoredOrdersFromServer(showFeedback = false) {
+          if (state.isRefreshing) return;
+          const lookups = state.orders
+            .map((o) => ({
+              orderNumber: String(o.orderNumber || '').trim().toUpperCase(),
+              phone: normalizeLast10(o.customerPhoneWa || o.customerPhone),
+            }))
+            .filter((x) => x.orderNumber && x.phone);
+
+          if (lookups.length === 0) {
+            if (showFeedback) showToast('No saved orders to refresh');
+            return;
+          }
+
+          state.isRefreshing = true;
+          if (els.refreshOrdersIcon) els.refreshOrdersIcon.classList.add('animate-spin');
+
+          try {
+            const resp = await fetch('/api/store/orders/lookup', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ lookups }),
+            });
+            if (!resp.ok) {
+              if (showFeedback) showToast('Using saved local order details');
+              return;
+            }
+            const data = await resp.json();
+            if (data && Array.isArray(data.orders)) {
+              const liveByNo = new Map();
+              data.orders.forEach((o) => {
+                if (o && o.orderNumber) {
+                  liveByNo.set(String(o.orderNumber).trim().toUpperCase(), o);
+                }
+              });
+              state.orders = state.orders.map((existing) => {
+                const key = String(existing.orderNumber || '').trim().toUpperCase();
+                const live = liveByNo.get(key);
+                return live ? { ...existing, ...live, orderNumber: key } : existing;
+              });
+              writeMyOrders(state.orders);
+              renderOrders();
+              state.lastSyncAt = Date.now();
+              if (showFeedback) showToast('Order statuses refreshed');
+            }
+          } catch (_) {
+            if (showFeedback) showToast('Could not reach server; showing saved details');
+          } finally {
+            state.isRefreshing = false;
+            if (els.refreshOrdersIcon) els.refreshOrdersIcon.classList.remove('animate-spin');
+          }
+        }
+
+        function setLookupFeedback(msg, isError) {
+          if (!els.lookupFeedback) return;
+          els.lookupFeedback.textContent = msg;
+          els.lookupFeedback.className = isError
+            ? 'text-xs font-medium px-3 py-2 rounded-lg bg-rose-50 text-rose-700 border border-rose-200'
+            : 'text-xs font-medium px-3 py-2 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200';
+          els.lookupFeedback.classList.remove('hidden');
+        }
+
+        async function handleManualOrderLookup(e) {
+          e.preventDefault();
+          const orderNumber = String(els.lookupOrderIdInput?.value || '').trim().toUpperCase();
+          const phoneLast10 = normalizeLast10(els.lookupPhoneInput?.value || '');
+          if (!orderNumber || !phoneLast10) {
+            setLookupFeedback('Enter a valid Order ID and a 10-digit mobile number.', true);
+            return;
+          }
+
+          if (els.lookupSubmitBtn) els.lookupSubmitBtn.disabled = true;
+          try {
+            const resp = await fetch('/api/store/orders/lookup', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ orderNumber, customerPhone: phoneLast10 }),
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (resp.ok && Array.isArray(data.orders) && data.orders.length > 0) {
+              const found = data.orders[0];
+              const key = String(found.orderNumber || orderNumber).trim().toUpperCase();
+              const rest = state.orders.filter((o) => String(o.orderNumber || '').trim().toUpperCase() !== key);
+              state.orders = [{ ...found, orderNumber: key, savedAt: new Date().toISOString() }, ...rest];
+              writeMyOrders(state.orders);
+              state.filter = 'ALL';
+              renderOrders();
+              setLookupFeedback(`Loaded live details for Order ${key}.`, false);
+              showToast(`Order ${key} added to My Orders`);
+              return;
+            }
+
+            // Fallback check in local orders storage when backend DB isn't active
+            const localOrders = readStoredOrders();
+            const localMatch = localOrders.find((o) => {
+              const noMatch = String(o.orderNumber || '').trim().toUpperCase() === orderNumber;
+              const phMatch =
+                normalizeLast10(o.customerPhone) === phoneLast10 ||
+                normalizeLast10(o.customerPhoneWa) === phoneLast10;
+              return noMatch && phMatch;
+            });
+            if (localMatch) {
+              setLookupFeedback(`Order ${orderNumber} is already saved on this device.`, false);
+              renderOrders();
+              return;
+            }
+
+            setLookupFeedback(data.error || 'No matching order found for that Order ID and 10-digit mobile number.', true);
+          } catch (_) {
+            setLookupFeedback('Could not check order status right now. Please try again.', true);
+          } finally {
+            if (els.lookupSubmitBtn) els.lookupSubmitBtn.disabled = false;
+          }
+        }
+
+        function renderNoticeBoard(customNotices) {
+          if (!els.noticeMarqueeTrack) return;
+          let items = Array.isArray(customNotices) ? customNotices : null;
+          if (!items) {
+            try {
+              const raw = localStorage.getItem(STORAGE_KEYS.NOTICES);
+              const parsed = raw ? JSON.parse(raw) : null;
+              if (Array.isArray(parsed) && parsed.length > 0) items = parsed;
+            } catch (_) {}
+          }
+          const finalNotices = (items && items.length > 0 ? items : DEFAULT_NOTICES)
+            .map((n) => String(n || '').trim())
+            .filter(Boolean);
+
+          const buildStrip = (isClone) => {
+            const strip = document.createElement('div');
+            strip.className = 'flex items-center gap-8 pr-8 whitespace-nowrap';
+            if (isClone) strip.setAttribute('aria-hidden', 'true');
+            finalNotices.forEach((txt) => {
+              const span = document.createElement('span');
+              span.textContent = txt;
+              const sep = document.createElement('span');
+              sep.className = 'text-gold-soft';
+              sep.textContent = '✦';
+              if (!isClone) sep.setAttribute('aria-hidden', 'true');
+              strip.appendChild(span);
+              strip.appendChild(sep);
+            });
+            return strip;
+          };
+
+          els.noticeMarqueeTrack.innerHTML = '';
+          els.noticeMarqueeTrack.appendChild(buildStrip(false));
+          els.noticeMarqueeTrack.appendChild(buildStrip(true));
+        }
+
+        function renderFooterSocialLinks() {
+          if (!els.footerSocialLinks) return;
+          const s = state.socialLinks || {};
+          const waNum = sanitizePhone(s.whatsapp || state.whatsappNumber || DEFAULT_WHATSAPP_NUMBER);
+          const items = [
+            { label: 'Facebook', icon: 'fa-brands fa-facebook-f', href: sanitizeSafeHttpUrl(s.facebook), external: true },
+            { label: 'Instagram', icon: 'fa-brands fa-instagram', href: sanitizeSafeHttpUrl(s.instagram), external: true },
+            { label: 'YouTube', icon: 'fa-brands fa-youtube', href: sanitizeSafeHttpUrl(s.youtube), external: true },
+            { label: 'Gmail', icon: 'fa-solid fa-envelope', href: sanitizeEmail(s.gmail) ? `mailto:${sanitizeEmail(s.gmail)}` : '', external: false },
+            { label: 'WhatsApp', icon: 'fa-brands fa-whatsapp', href: waNum ? `https://wa.me/${waNum}` : '', external: true },
+          ];
+          els.footerSocialLinks.innerHTML = '';
+          items.forEach((item) => {
+            if (item.href) {
+              const a = document.createElement('a');
+              a.href = item.href;
+              a.ariaLabel = item.label;
+              if (item.external) {
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+              }
+              a.className =
+                'w-9 h-9 rounded-full inline-flex items-center justify-center bg-white/10 hover:bg-white text-white hover:text-[#431067] border border-white/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft';
+              a.innerHTML = `<i class="${item.icon} text-sm" aria-hidden="true"></i>`;
+              els.footerSocialLinks.appendChild(a);
+            } else {
+              const span = document.createElement('span');
+              span.ariaLabel = item.label;
+              span.className =
+                'w-9 h-9 rounded-full inline-flex items-center justify-center bg-white/5 text-white/35 border border-white/10 cursor-default';
+              span.innerHTML = `<i class="${item.icon} text-sm" aria-hidden="true"></i>`;
+              els.footerSocialLinks.appendChild(span);
+            }
+          });
+        }
+
+        function hydrateLocalMetaAndBag() {
+          try {
+            const rawProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+            if (rawProducts) {
+              const parsed = JSON.parse(rawProducts);
+              if (Array.isArray(parsed)) state.products = parsed;
+            }
+            const rawBag = localStorage.getItem(STORAGE_KEYS.BAG);
+            if (rawBag) {
+              const parsedBag = JSON.parse(rawBag);
+              if (Array.isArray(parsedBag)) {
+                state.bag = parsedBag.filter((b) => b && b.productId && b.size && Number(b.quantity) > 0);
+              }
+            }
+            const wa = localStorage.getItem(STORAGE_KEYS.WHATSAPP);
+            if (wa) state.whatsappNumber = sanitizePhone(wa);
+            const rawSocial = localStorage.getItem(STORAGE_KEYS.SOCIAL_LINKS);
+            if (rawSocial) {
+              const parsedSocial = JSON.parse(rawSocial);
+              if (parsedSocial && typeof parsedSocial === 'object') state.socialLinks = { ...state.socialLinks, ...parsedSocial };
+            }
+          } catch (_) {}
+          renderFooterSocialLinks();
+          renderBagUI();
+        }
+
+        function renderBagUI() {
+          const totalUnits = state.bag.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+          if (els.headerBagCount) els.headerBagCount.textContent = String(totalUnits);
+          if (els.bottomBagCount) {
+            els.bottomBagCount.textContent = totalUnits > 99 ? '99+' : String(totalUnits);
+            els.bottomBagCount.classList.toggle('hidden', totalUnits === 0);
+          }
+          if (els.bagDrawerSubtitle) {
+            els.bagDrawerSubtitle.textContent = `${totalUnits} ${totalUnits === 1 ? 'item' : 'items'} selected`;
+          }
+          if (!els.bagItemsList || !els.bagEmptyState || !els.bagFooter) return;
+          els.bagItemsList.innerHTML = '';
+
+          if (state.bag.length === 0) {
+            els.bagEmptyState.classList.remove('hidden');
+            els.bagFooter.classList.add('hidden');
+            return;
+          }
+
+          els.bagEmptyState.classList.add('hidden');
+          els.bagFooter.classList.remove('hidden');
+
+          let subtotal = 0;
+          state.bag.forEach((entry) => {
+            const prod = state.products.find((p) => p && p.id === entry.productId);
+            if (!prod) return;
+            const customPrice =
+              prod.category === 'blouse' && prod.size_prices && Number(prod.size_prices[entry.size]) > 0
+                ? Number(prod.size_prices[entry.size])
+                : Number(prod.discount_price) > 0 && Number(prod.discount_price) < Number(prod.price)
+                  ? Number(prod.discount_price)
+                  : Number(prod.price) || 0;
+            const lineTotal = customPrice * entry.quantity;
+            subtotal += lineTotal;
+
+            const row = document.createElement('div');
+            row.className = 'bg-white border border-stonewarm rounded-xl p-3 flex items-center justify-between gap-3';
+            row.innerHTML = `
+              <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#431067]">${escapeHtml(prod.sku || '')} · ${escapeHtml(entry.size)}</p>
+                <p class="font-display text-sm font-semibold text-stone-900 truncate">${escapeHtml(prod.title || 'Item')}</p>
+                <p class="text-xs text-stone-600 tabular-nums">Qty ${entry.quantity} × ₹${formatInr(customPrice)}</p>
+              </div>
+              <span class="text-sm font-bold text-stone-900 tabular-nums shrink-0">₹${formatInr(lineTotal)}</span>
+            `;
+            els.bagItemsList.appendChild(row);
+          });
+          if (els.bagSubtotalAmount) els.bagSubtotalAmount.textContent = `₹${formatInr(subtotal)}`;
+        }
+
+        function openBagDrawer() {
+          if (!els.bagDrawer) return;
+          els.bagDrawer.classList.remove('hidden');
+          els.bagDrawer.classList.add('flex');
+          document.body.style.overflow = 'hidden';
+        }
+
+        function closeBagDrawer() {
+          if (!els.bagDrawer) return;
+          els.bagDrawer.classList.add('hidden');
+          els.bagDrawer.classList.remove('flex');
+          document.body.style.overflow = '';
+        }
+
+        async function hydrateBootstrapNoticesAndProducts() {
+          try {
+            const resp = await fetch('/api/store/bootstrap', { cache: 'no-cache' });
+            if (!resp.ok) return;
+            const boot = await resp.json();
+            if (!boot || !boot.supabaseConfigured) return;
+            if (Array.isArray(boot.products)) {
+              state.products = boot.products;
+            }
+            if (boot.settings) {
+              if (boot.settings.whatsappNumber) state.whatsappNumber = sanitizePhone(boot.settings.whatsappNumber);
+              if (boot.settings.socialLinks && typeof boot.settings.socialLinks === 'object') {
+                state.socialLinks = { ...state.socialLinks, ...boot.settings.socialLinks };
+              }
+            }
+            if (Array.isArray(boot.notices) && boot.notices.length > 0) {
+              renderNoticeBoard(boot.notices);
+            }
+            renderFooterSocialLinks();
+            renderBagUI();
+          } catch (_) {}
+        }
+
+        function initNoticeBoardAndTopBtn() {
+          if (els.closeNoticeBtn && els.runningNoticeBoard) {
+            let noticeClosedByUser = false;
+            let closeScrollY = 0;
+            let hasScrolledDownAfterClose = false;
+            els.closeNoticeBtn.addEventListener('click', () => {
+              els.runningNoticeBoard.classList.add('hidden');
+              noticeClosedByUser = true;
+              closeScrollY = window.scrollY || window.pageYOffset || 0;
+              hasScrolledDownAfterClose = false;
+            });
+            window.addEventListener(
+              'scroll',
+              () => {
+                if (!noticeClosedByUser) return;
+                const y = window.scrollY || window.pageYOffset || 0;
+                const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+                const downThreshold = Math.min(60, Math.max(15, Math.floor(maxScroll * 0.35)));
+                if (y >= closeScrollY + downThreshold) {
+                  hasScrolledDownAfterClose = true;
+                } else if (hasScrolledDownAfterClose && y <= 12) {
+                  els.runningNoticeBoard.classList.remove('hidden');
+                  noticeClosedByUser = false;
+                  hasScrolledDownAfterClose = false;
+                }
+              },
+              { passive: true }
+            );
+          }
+
+          (function setupMarquee() {
+            const viewport = document.getElementById('notice-marquee-viewport');
+            const track = els.noticeMarqueeTrack;
+            const leftBtn = document.getElementById('notice-scroll-left-btn');
+            const rightBtn = document.getElementById('notice-scroll-right-btn');
+            if (!viewport || !track) return;
+            const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            let isHovered = false;
+            let isTouching = false;
+            let isDragging = false;
+            let dragStartX = 0;
+            let dragStartScroll = 0;
+            let pauseUntil = 0;
+            let exactScrollLeft = 0;
+            let lastTs = 0;
+
+            const getHalfWidth = () => {
+              const firstGroup = track.firstElementChild;
+              if (firstGroup && firstGroup.offsetWidth > 0) return firstGroup.offsetWidth;
+              return track.scrollWidth > 0 ? track.scrollWidth / 2 : 0;
+            };
+            const pauseAuto = (ms = 2200) => {
+              pauseUntil = Math.max(pauseUntil, Date.now() + ms);
+            };
+            const scrollByStep = (direction) => {
+              const half = getHalfWidth();
+              const step = Math.max(140, Math.round(viewport.clientWidth * 0.48));
+              pauseAuto(2600);
+              if (direction < 0 && viewport.scrollLeft <= 2 && half > 0) viewport.scrollLeft = half;
+              else if (direction > 0 && half > 0 && viewport.scrollLeft >= half - 2) viewport.scrollLeft -= half;
+              viewport.scrollBy({ left: direction * step, behavior: reducedMotion ? 'auto' : 'smooth' });
+              setTimeout(() => { exactScrollLeft = viewport.scrollLeft; }, 360);
+            };
+
+            leftBtn?.addEventListener('click', () => scrollByStep(-1));
+            rightBtn?.addEventListener('click', () => scrollByStep(1));
+            viewport.addEventListener('mouseenter', () => { isHovered = true; });
+            viewport.addEventListener('mouseleave', () => { isHovered = false; exactScrollLeft = viewport.scrollLeft; });
+            viewport.addEventListener('touchstart', () => { isTouching = true; pauseAuto(2500); }, { passive: true });
+            viewport.addEventListener('touchend', () => { isTouching = false; exactScrollLeft = viewport.scrollLeft; pauseAuto(2200); }, { passive: true });
+            viewport.addEventListener('pointerdown', (e) => {
+              if (e.pointerType !== 'mouse' || e.button !== 0) return;
+              isDragging = true;
+              dragStartX = e.clientX;
+              dragStartScroll = viewport.scrollLeft;
+              viewport.classList.add('is-dragging');
+              pauseAuto(2200);
+            });
+            window.addEventListener('pointermove', (e) => {
+              if (!isDragging) return;
+              const half = getHalfWidth();
+              let next = dragStartScroll - (e.clientX - dragStartX);
+              if (half > 0) {
+                while (next < 0) next += half;
+                while (next >= half) next -= half;
+              }
+              viewport.scrollLeft = next;
+              exactScrollLeft = viewport.scrollLeft;
+            });
+            const endDrag = () => {
+              if (!isDragging) return;
+              isDragging = false;
+              viewport.classList.remove('is-dragging');
+              exactScrollLeft = viewport.scrollLeft;
+              pauseAuto(2200);
+            };
+            window.addEventListener('pointerup', endDrag);
+            window.addEventListener('pointercancel', endDrag);
+
+            if (!reducedMotion) {
+              const step = (ts) => {
+                if (!lastTs) lastTs = ts;
+                const dt = Math.min(64, Math.max(0, ts - lastTs));
+                lastTs = ts;
+                const boardHidden = els.runningNoticeBoard && els.runningNoticeBoard.classList.contains('hidden');
+                if (!boardHidden && !isHovered && !isTouching && !isDragging && Date.now() >= pauseUntil) {
+                  const half = getHalfWidth();
+                  if (half > 0) {
+                    if (Math.abs(exactScrollLeft - viewport.scrollLeft) > 2) exactScrollLeft = viewport.scrollLeft;
+                    exactScrollLeft += (40 * dt) / 1000;
+                    if (exactScrollLeft >= half) exactScrollLeft -= half;
+                    viewport.scrollLeft = exactScrollLeft;
+                  }
+                }
+                window.requestAnimationFrame(step);
+              };
+              window.requestAnimationFrame(step);
+            }
+          })();
+
+          document.querySelectorAll('.back-to-top-btn').forEach((btn) => {
+            btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+          });
+          const floatingTopBtn = document.getElementById('floating-back-to-top-btn');
+          const footerEl = document.querySelector('footer');
+          const updateFloatingTopBtn = () => {
+            if (!floatingTopBtn) return;
+            const scrolledEnough = window.scrollY > 220;
+            const footerVisible = footerEl ? footerEl.getBoundingClientRect().top <= window.innerHeight - 16 : false;
+            if (scrolledEnough && !footerVisible) {
+              floatingTopBtn.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
+              floatingTopBtn.classList.add('opacity-100', 'translate-y-0');
+            } else {
+              floatingTopBtn.classList.add('opacity-0', 'pointer-events-none', 'translate-y-2');
+              floatingTopBtn.classList.remove('opacity-100', 'translate-y-0');
+            }
+          };
+          window.addEventListener('scroll', updateFloatingTopBtn, { passive: true });
+          window.addEventListener('resize', updateFloatingTopBtn, { passive: true });
+          updateFloatingTopBtn();
+        }
+
+        function bindEvents() {
+          els.orderFilterBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+              state.filter = btn.getAttribute('data-order-filter') || 'ALL';
+              renderOrders();
+            });
+          });
+          els.refreshOrdersBtn?.addEventListener('click', () => syncStoredOrdersFromServer(true));
+          els.toggleLookupBtn?.addEventListener('click', () => {
+            if (!els.lookupCard) return;
+            const hidden = els.lookupCard.classList.toggle('hidden');
+            els.toggleLookupBtn.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+            if (!hidden) els.lookupOrderIdInput?.focus();
+          });
+          els.orderLookupForm?.addEventListener('submit', handleManualOrderLookup);
+
+          els.openBagBtn?.addEventListener('click', openBagDrawer);
+          els.bottomNavBagBtn?.addEventListener('click', openBagDrawer);
+          els.closeBagBtn?.addEventListener('click', closeBagDrawer);
+          els.bagDrawer?.addEventListener('click', (e) => {
+            if (e.target === els.bagDrawer) closeBagDrawer();
+          });
+          els.clearBagBtn?.addEventListener('click', () => {
+            state.bag = [];
+            try { localStorage.setItem(STORAGE_KEYS.BAG, '[]'); } catch (_) {}
+            renderBagUI();
+            showToast('Shopping Bag cleared');
+          });
+          els.placeBagOrderBtn?.addEventListener('click', () => {
+            try {
+              localStorage.setItem(
+                STORAGE_KEYS.PENDING_CHECKOUT,
+                JSON.stringify({ source: 'bag', items: state.bag, returnUrl: window.location.href })
+              );
+            } catch (_) {}
+            window.location.href = `place-order.html?source=bag&return=${encodeURIComponent(window.location.href)}`;
+          });
+
+          window.addEventListener('focus', () => {
+            if (Date.now() - state.lastSyncAt > 15000) {
+              syncStoredOrdersFromServer(false);
+            }
+          });
+          window.addEventListener('storage', (e) => {
+            if (!e) return;
+            if (e.key === STORAGE_KEYS.MY_ORDERS || e.key === STORAGE_KEYS.ORDERS) {
+              state.orders = readStoredOrders();
+              renderOrders();
+            } else if (e.key === STORAGE_KEYS.BAG) {
+              hydrateLocalMetaAndBag();
+            }
+          });
+          document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && els.bagDrawer && !els.bagDrawer.classList.contains('hidden')) {
+              closeBagDrawer();
+            }
+          });
+        }
+
+        function init() {
+          renderNoticeBoard();
+          hydrateLocalMetaAndBag();
+          state.orders = readStoredOrders();
+          renderOrders();
+          initNoticeBoardAndTopBtn();
+          bindEvents();
+          hydrateBootstrapNoticesAndProducts();
+          if (state.orders.length > 0) {
+            syncStoredOrdersFromServer(false);
+          }
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+      })();
+    </script>
+    <script src="/admin-auth-gate.js"></script>
+    <script src="/storefront-pwa.js?v=3" defer></script>
+  </body>
+</html>

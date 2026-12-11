@@ -150,6 +150,23 @@
         display: none;
       }
 
+      .short-player-frame {
+        width: 100%;
+        max-width: 340px;
+      }
+
+      @media (min-width: 768px) {
+        .short-player-frame {
+          max-width: min(100%, clamp(220px, calc((100vh - 14.5rem) * 9 / 16), 410px));
+          max-width: min(100%, clamp(220px, calc((100dvh - 14.5rem) * 9 / 16), 410px));
+        }
+
+        .short-items-loop-viewport {
+          height: clamp(250px, calc(100vh - 21rem), 440px);
+          height: clamp(250px, calc(100dvh - 21rem), 440px);
+        }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         *,
         *::before,
@@ -161,27 +178,28 @@
         }
       }
     </style>
+    <script src="/storefront-wishlist.js?v=1"></script>
   </head>
 
   <body class="min-h-screen flex flex-col selection:bg-[#431067] selection:text-white">
     <!-- Top Bar Navigation -->
     <header class="sticky top-0 z-40 bg-[#431067]/95 backdrop-blur-md border-b border-[#5D1B8C] text-white">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6 lg:gap-8">
         <!-- Zone 1: Logo + Brand Wordmark -->
         <a
           href="index.html"
-          class="inline-flex items-center gap-2.5 font-display text-xl sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
+          class="inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap min-w-0 truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
         >
           <img
             src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
             alt="Neydhal Clothing logo"
-            class="w-9 h-9 rounded-full bg-white p-0.5 object-contain shrink-0 shadow-sm"
+            class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white p-0.5 object-contain shrink-0 shadow-sm"
           />
-          <span>Neydhal Clothing</span>
+          <span class="truncate">Neydhal Clothing</span>
         </a>
 
         <!-- Zone 2: Clean Single-Line Nav Links -->
-        <nav aria-label="Primary Navigation" class="hidden lg:flex items-center gap-7 text-sm font-medium text-white/85">
+        <nav aria-label="Primary Navigation" class="hidden lg:flex items-center gap-6 text-sm font-medium text-white/85">
           <a
             href="index.html"
             class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
@@ -195,10 +213,10 @@
             Category
           </a>
           <a
-            href="collection.html"
+            href="my-orders.html"
             class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
           >
-            Collection
+            My Orders
           </a>
           <a
             href="payment-guide.html"
@@ -208,17 +226,41 @@
           </a>
         </nav>
 
-        <!-- Zone 3: Updates & Shopping Bag -->
-        <div class="flex items-center gap-2 shrink-0">
+        <!-- Zone 3: Wishlist, Search, Updates & Shopping Bag -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <a
+            href="wishlist.html"
+            id="header-wishlist-btn"
+            aria-label="Open Wishlist"
+            title="Saved Wishlist"
+            class="hidden lg:inline-flex items-center justify-center px-3 py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-heart text-gold-soft text-xs" aria-hidden="true"></i>
+            <span class="hidden xl:inline ml-1.5">Wishlist</span>
+            <span
+              id="header-wishlist-count"
+              class="hidden ml-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[18px] text-center tabular-nums"
+            >0</span>
+          </a>
+          <a
+            href="search.html"
+            id="header-search-btn"
+            aria-label="Search Products &amp; SKU"
+            title="Search Sarees, Blouses &amp; SKUs"
+            class="inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-magnifying-glass text-gold-soft text-xs" aria-hidden="true"></i>
+            <span class="hidden md:inline ml-1.5">Search</span>
+          </a>
           <button
             id="nc-header-notif-btn"
             type="button"
-            aria-label="Store Updates & Alerts"
-            title="New Stock, Restock & Notice Board Alerts"
-            class="relative inline-flex items-center justify-center w-10 h-9 sm:w-auto sm:px-3 sm:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+            aria-label="Store Updates &amp; Alerts"
+            title="New Stock, Restock &amp; Notice Board Alerts"
+            class="relative inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
           >
             <i class="fa-solid fa-bell text-gold-soft text-xs" aria-hidden="true"></i>
-            <span class="hidden sm:inline ml-1.5">Updates</span>
+            <span class="hidden md:inline ml-1.5">Updates</span>
             <span
               id="nc-header-notif-badge"
               class="hidden ml-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[18px] text-center tabular-nums"
@@ -303,7 +345,7 @@
 
       <!-- Breadcrumb & Back Strip -->
       <section class="border-b border-stonewarm bg-sand/50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col gap-2.5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 lg:py-2.5 flex flex-col gap-1.5 lg:gap-2">
           <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-stone-600 flex-wrap min-w-0 w-full">
             <a href="index.html" class="hover:text-[#431067] font-medium transition-colors">Home</a>
             <i class="fa-solid fa-chevron-right text-[9px] text-gold" aria-hidden="true"></i>
@@ -315,7 +357,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 w-full">
             <a
               id="short-explore-btn"
-              href="collection.html"
+              href="search.html"
               class="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-1"
             >
               <i class="fa-solid fa-sparkles text-gold-soft text-xs" aria-hidden="true"></i>
@@ -334,7 +376,7 @@
       </section>
 
       <!-- Main Short Player & Featured Items Stage -->
-      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 lg:py-6">
         <div id="short-loading-state" class="text-center py-16">
           <div class="w-10 h-10 border-2 border-[#431067]/20 border-t-[#431067] rounded-full animate-spin mx-auto mb-3"></div>
           <p class="text-sm text-stone-600">Loading video &amp; featured pieces…</p>
@@ -356,18 +398,18 @@
               Back to Home
             </a>
             <a
-              href="collection.html"
+              href="search.html"
               class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-[#431067]/25 rounded-lg transition-colors"
             >
-              Browse Full Collection
+              Search Collection
             </a>
           </div>
         </div>
 
         <div id="short-viewer-stage" class="hidden grid grid-cols-12 gap-3 sm:gap-5 lg:gap-8 items-start">
           <!-- Vertical 9:16 Video Player Column (Always Left) -->
-          <div class="col-span-7 sm:col-span-6 md:col-span-5 md:row-span-2 md:sticky md:top-20 flex flex-col items-center">
-            <div class="w-full max-w-[380px] lg:max-w-[420px] aspect-[9/16] bg-transparent border-2 border-[#5D1B8C] rounded-2xl overflow-hidden shadow-none">
+          <div class="col-span-7 sm:col-span-6 md:col-span-5 md:row-span-2 md:sticky md:top-[4.5rem] flex flex-col items-center">
+            <div class="short-player-frame aspect-[9/16] bg-transparent border-2 border-[#5D1B8C] rounded-2xl overflow-hidden shadow-none">
               <div id="short-embed-wrap" class="relative w-full h-full overflow-hidden bg-transparent"></div>
             </div>
 
@@ -401,7 +443,7 @@
                 </div>
                 <a
                   id="short-explore-inline-link"
-                  href="collection.html"
+                  href="search.html"
                   class="hidden sm:inline-flex text-xs font-semibold text-[#431067] hover:underline underline-offset-4 whitespace-nowrap shrink-0"
                 >
                   Explore All →
@@ -583,12 +625,12 @@
       aria-label="Mobile Navigation"
       class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E] backdrop-blur-md border-t border-[#9E6F24]/50 shadow-[0_-4px_20px_rgba(184,134,59,0.28)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto px-1 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]">
+      <div class="grid grid-cols-6 items-stretch max-w-xl mx-auto px-1 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]">
         <a
           href="index.html"
-          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] sm:text-[11px] font-bold text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-bold text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="inline-flex items-center justify-center w-10 h-7 rounded-full bg-[#431067] text-[#F5E0A1] shadow-sm transition-colors">
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-[#431067] text-[#F5E0A1] shadow-sm transition-colors">
             <i class="fa-solid fa-house text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Home</span>
@@ -596,29 +638,43 @@
 
         <a
           href="category.html"
-          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] sm:text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="inline-flex items-center justify-center w-10 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-table-cells-large text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Category</span>
         </a>
 
         <a
-          href="collection.html"
-          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] sm:text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          href="wishlist.html"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="inline-flex items-center justify-center w-10 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
-            <i class="fa-solid fa-store text-sm" aria-hidden="true"></i>
+          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+            <i class="fa-solid fa-heart text-sm" aria-hidden="true"></i>
+            <span
+              id="bottom-wishlist-count"
+              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-[#431067] text-[#F5E0A1] text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
+            >0</span>
           </span>
-          <span class="whitespace-nowrap leading-tight">Collection</span>
+          <span class="whitespace-nowrap leading-tight">Wishlist</span>
+        </a>
+
+        <a
+          href="my-orders.html"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+        >
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+            <i class="fa-solid fa-box-open text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">My Orders</span>
         </a>
 
         <a
           href="payment-guide.html"
-          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] sm:text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="inline-flex items-center justify-center w-10 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-book-open text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Guide</span>
@@ -628,13 +684,13 @@
           id="bottom-nav-bag-btn"
           type="button"
           aria-label="Open Shopping Bag"
-          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] sm:text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="relative inline-flex items-center justify-center w-10 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-bag-shopping text-sm" aria-hidden="true"></i>
             <span
               id="bottom-bag-count"
-              class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#431067] text-[#F5E0A1] text-[9px] font-bold leading-4 text-center tabular-nums shadow-sm"
+              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-[#431067] text-[#F5E0A1] text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
             >0</span>
           </span>
           <span class="whitespace-nowrap leading-tight">Bag</span>
@@ -956,25 +1012,54 @@
           }
           if (!notices || notices.length === 0) notices = DEFAULT_NOTICES;
 
-          const makeGroup = (clone) => {
-            const div = document.createElement('div');
-            div.className = 'flex items-center gap-8 pr-8 whitespace-nowrap';
-            if (clone) div.setAttribute('aria-hidden', 'true');
+          const viewport = document.getElementById('notice-marquee-viewport');
+          const appendNoticesToGroup = (group, isClone) => {
             notices.forEach((msg) => {
               const s = document.createElement('span');
               s.textContent = String(msg);
               const sep = document.createElement('span');
               sep.className = 'text-gold-soft';
-              if (!clone) sep.setAttribute('aria-hidden', 'true');
+              if (!isClone) sep.setAttribute('aria-hidden', 'true');
               sep.textContent = '✦';
-              div.appendChild(s);
-              div.appendChild(sep);
+              group.appendChild(s);
+              group.appendChild(sep);
             });
-            return div;
           };
+
+          const groupA = document.createElement('div');
+          groupA.className = 'flex items-center gap-8 pr-8 whitespace-nowrap shrink-0';
+          appendNoticesToGroup(groupA, false);
+
           els.noticeMarqueeTrack.innerHTML = '';
-          els.noticeMarqueeTrack.appendChild(makeGroup(false));
-          els.noticeMarqueeTrack.appendChild(makeGroup(true));
+          els.noticeMarqueeTrack.appendChild(groupA);
+
+          const minGroupWidth = Math.max((viewport && viewport.clientWidth) || 0, 1080) + 240;
+          let repeats = 1;
+          while (groupA.offsetWidth > 0 && groupA.offsetWidth < minGroupWidth && repeats < 16) {
+            appendNoticesToGroup(groupA, false);
+            repeats += 1;
+          }
+
+          const groupB = groupA.cloneNode(true);
+          groupB.setAttribute('aria-hidden', 'true');
+          els.noticeMarqueeTrack.appendChild(groupB);
+
+          if (groupA.offsetWidth === 0) {
+            requestAnimationFrame(() => {
+              if (!groupA.isConnected) return;
+              const targetW = Math.max((viewport && viewport.clientWidth) || 0, 1080) + 240;
+              let guard = 0;
+              while (groupA.offsetWidth > 0 && groupA.offsetWidth < targetW && guard < 16) {
+                appendNoticesToGroup(groupA, false);
+                guard += 1;
+              }
+              if (guard > 0 && groupB.isConnected) {
+                const freshClone = groupA.cloneNode(true);
+                freshClone.setAttribute('aria-hidden', 'true');
+                groupB.replaceWith(freshClone);
+              }
+            });
+          }
         }
 
         function sanitizeUrl(raw) {
@@ -1204,7 +1289,7 @@
               const boxW = rect.width;
               const boxH = rect.height;
               if (!boxW || !boxH) return;
-              const virtualW = boxW >= 720 ? boxW : boxW >= 280 ? 720 : 540;
+              const virtualW = boxW >= 720 ? boxW : boxW >= 220 ? 720 : 540;
               const virtualH = Math.ceil((virtualW * boxH) / boxW);
               const scale = boxW / virtualW;
               iframe.style.position = 'absolute';
@@ -1334,7 +1419,7 @@
           const exploreHref =
             activeShort.productIds.length > 0
               ? `products.html?short=${encodeURIComponent(activeShort.id)}`
-              : 'collection.html';
+              : 'search.html';
           if (els.exploreBtn) els.exploreBtn.href = exploreHref;
           if (els.exploreInlineLink) els.exploreInlineLink.href = exploreHref;
 
@@ -1360,11 +1445,14 @@
                   ? 'Standard'
                   : product.sizes.find((sz) => getSizeStock(product, sz) > 0) || product.sizes[0] || 'M';
                 const pricing = getPricingInfo(product, defaultOpt);
+                const wrapper = document.createElement('div');
+                wrapper.className = 'relative';
+
                 const card = document.createElement('a');
                 card.href = `product.html?id=${encodeURIComponent(product.id)}&from=${encodeURIComponent(window.location.href)}`;
                 if (isClone) card.tabIndex = -1;
                 card.className =
-                  'group flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 p-2 sm:p-2.5 rounded-xl bg-ivory/80 border border-stonewarm hover:border-[#431067] hover:bg-white transition-all shadow-sm/50';
+                  'group flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 p-2 sm:p-2.5 sm:pr-11 rounded-xl bg-ivory/80 border border-stonewarm hover:border-[#431067] hover:bg-white transition-all shadow-sm/50';
                 card.innerHTML = `
                   <div class="w-full aspect-[3/4] sm:w-16 sm:h-20 sm:aspect-auto rounded-lg bg-[#FAF7F2] border border-stonewarm/70 overflow-hidden shrink-0 flex items-center justify-center">
                     ${product.image_url ? `<img src="${escapeHtml(product.image_url)}" alt="${escapeHtml(product.title)}" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" />` : `<i class="fa-solid ${product.category === 'saree' ? 'fa-rug' : 'fa-vest-patches'} text-[#431067]"></i>`}
@@ -1374,9 +1462,20 @@
                     <h3 class="font-display text-[11px] sm:text-sm font-semibold text-stone-900 line-clamp-2 sm:truncate leading-snug group-hover:text-[#431067]">${escapeHtml(product.title)}</h3>
                     <p class="text-[11px] sm:text-xs font-bold text-[#431067] tabular-nums mt-0.5">₹${formatInr(pricing.finalPrice)}</p>
                   </div>
-                  <i class="hidden sm:inline-block fa-solid fa-chevron-right text-[10px] text-stone-400 group-hover:text-[#431067] pr-1" aria-hidden="true"></i>
                 `;
-                return card;
+                wrapper.appendChild(card);
+
+                if (window.NeydhalWishlist && typeof window.NeydhalWishlist.createHeartButton === 'function') {
+                  const wlBtn = window.NeydhalWishlist.createHeartButton(product, {
+                    preferredSize: defaultOpt,
+                    className:
+                      'absolute top-2.5 right-2.5 sm:top-1/2 sm:-translate-y-1/2 sm:right-2.5 z-20 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/95 hover:bg-white border border-stonewarm/90 shadow-sm flex items-center justify-center transition-all duration-150 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] cursor-pointer',
+                  });
+                  if (isClone) wlBtn.tabIndex = -1;
+                  wrapper.appendChild(wlBtn);
+                }
+
+                return wrapper;
               };
 
               const groupA = document.createElement('div');
@@ -1393,8 +1492,8 @@
 
               const groupB = groupA.cloneNode(true);
               groupB.setAttribute('aria-hidden', 'true');
-              groupB.querySelectorAll('a').forEach((a) => {
-                a.tabIndex = -1;
+              groupB.querySelectorAll('a, button').forEach((node) => {
+                node.tabIndex = -1;
               });
               els.previewGrid.appendChild(groupB);
 
@@ -1528,9 +1627,34 @@
           }
 
           if (els.closeNoticeBtn && els.runningNoticeBoard) {
+            let noticeClosedByUser = false;
+            let closeScrollY = 0;
+            let hasScrolledDownAfterClose = false;
+
             els.closeNoticeBtn.addEventListener('click', () => {
               els.runningNoticeBoard.classList.add('hidden');
+              noticeClosedByUser = true;
+              closeScrollY = window.scrollY || window.pageYOffset || 0;
+              hasScrolledDownAfterClose = closeScrollY > 40;
             });
+
+            window.addEventListener(
+              'scroll',
+              () => {
+                if (!noticeClosedByUser) return;
+                const y = window.scrollY || window.pageYOffset || 0;
+                const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+                const downThreshold = Math.min(60, Math.max(15, Math.floor(maxScroll * 0.35)));
+                if (y >= closeScrollY + downThreshold) {
+                  hasScrolledDownAfterClose = true;
+                } else if (hasScrolledDownAfterClose && y <= 12) {
+                  els.runningNoticeBoard.classList.remove('hidden');
+                  noticeClosedByUser = false;
+                  hasScrolledDownAfterClose = false;
+                }
+              },
+              { passive: true }
+            );
           }
 
           (function setupNoticeMarquee() {
@@ -1549,6 +1673,7 @@
             let dragStartScroll = 0;
             let pauseUntil = 0;
             let programmaticUntil = 0;
+            let lastProgrammaticLeft = 0;
             let wheelDoneTimer = null;
             let manualScrollDoneTimer = null;
             let exact = 0;
@@ -1580,6 +1705,7 @@
               viewport.scrollBy({ left: dir * 180, behavior: reduced ? 'auto' : 'smooth' });
               setTimeout(() => {
                 exact = viewport.scrollLeft;
+                lastProgrammaticLeft = exact;
               }, 380);
             };
             leftBtn?.addEventListener('click', () => stepBy(-1));
@@ -1590,6 +1716,7 @@
             viewport.addEventListener('mouseleave', () => {
               isHovered = false;
               exact = viewport.scrollLeft;
+              lastProgrammaticLeft = exact;
             });
             viewport.addEventListener('touchstart', () => {
               isTouching = true;
@@ -1603,6 +1730,7 @@
               if (e && e.touches && e.touches.length > 0) return;
               isTouching = false;
               exact = viewport.scrollLeft;
+              lastProgrammaticLeft = exact;
               pauseAuto(2200);
             };
             viewport.addEventListener('touchend', onTouchEnd, { passive: true });
@@ -1622,6 +1750,7 @@
               programmaticUntil = Date.now() + 120;
               viewport.scrollLeft = next;
               exact = viewport.scrollLeft;
+              lastProgrammaticLeft = exact;
               if (wheelDoneTimer) clearTimeout(wheelDoneTimer);
               wheelDoneTimer = setTimeout(() => {
                 isWheelScrolling = false;
@@ -1648,6 +1777,7 @@
               programmaticUntil = Date.now() + 120;
               viewport.scrollLeft = next;
               exact = viewport.scrollLeft;
+              lastProgrammaticLeft = exact;
               pauseAuto(2200);
             });
             const endDrag = () => {
@@ -1655,6 +1785,7 @@
               isDragging = false;
               viewport.classList.remove('is-dragging');
               exact = viewport.scrollLeft;
+              lastProgrammaticLeft = exact;
               pauseAuto(2200);
             };
             window.addEventListener('pointerup', endDrag);
@@ -1672,47 +1803,60 @@
               const half = halfW();
               if (half > 0 && viewport.scrollLeft >= half && !isDragging) {
                 viewport.scrollLeft -= half;
+                lastProgrammaticLeft = viewport.scrollLeft;
               }
-              if (isTouching || isDragging || isWheelScrolling || Date.now() > programmaticUntil) {
+              const isExternalScroll =
+                isTouching ||
+                isDragging ||
+                isWheelScrolling ||
+                (Date.now() > programmaticUntil && Math.abs(viewport.scrollLeft - lastProgrammaticLeft) > 3);
+              if (isExternalScroll) {
                 isManualScrolling = true;
                 exact = viewport.scrollLeft;
+                lastProgrammaticLeft = exact;
                 pauseAuto(2000);
                 if (manualScrollDoneTimer) clearTimeout(manualScrollDoneTimer);
                 manualScrollDoneTimer = setTimeout(() => {
                   isManualScrolling = false;
                   exact = viewport.scrollLeft;
-                  pauseAuto(1800);
+                  lastProgrammaticLeft = exact;
+                  pauseAuto(1600);
                 }, 300);
               }
             }, { passive: true });
             viewport.addEventListener('scrollend', () => {
-              isManualScrolling = false;
-              if (manualScrollDoneTimer) clearTimeout(manualScrollDoneTimer);
-              exact = viewport.scrollLeft;
-              pauseAuto(1600);
+              if (isManualScrolling || isTouching || isDragging || isWheelScrolling) {
+                isManualScrolling = false;
+                if (manualScrollDoneTimer) clearTimeout(manualScrollDoneTimer);
+                exact = viewport.scrollLeft;
+                lastProgrammaticLeft = exact;
+                pauseAuto(1400);
+              }
             }, { passive: true });
-            if (!reduced) {
-              const tick = (ts) => {
-                if (!lastTs) lastTs = ts;
-                const dt = Math.min(64, Math.max(0, ts - lastTs));
-                lastTs = ts;
-                const hidden = els.runningNoticeBoard && els.runningNoticeBoard.classList.contains('hidden');
-                if (hidden || isPaused()) {
-                  exact = viewport.scrollLeft;
-                } else {
-                  const h = halfW();
-                  if (h > 0) {
-                    if (Math.abs(exact - viewport.scrollLeft) > 2) exact = viewport.scrollLeft;
-                    exact += (38 * dt) / 1000;
-                    if (exact >= h) exact -= h;
-                    programmaticUntil = Date.now() + 80;
-                    viewport.scrollLeft = exact;
-                  }
+            const tick = (ts) => {
+              if (!lastTs) lastTs = ts;
+              const dt = Math.min(64, Math.max(0, ts - lastTs));
+              lastTs = ts;
+              const hidden = els.runningNoticeBoard && els.runningNoticeBoard.classList.contains('hidden');
+              if (hidden || isPaused()) {
+                exact = viewport.scrollLeft;
+                lastProgrammaticLeft = exact;
+              } else {
+                const h = halfW();
+                const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+                if (h > 0 && maxScroll > 2) {
+                  if (Math.abs(exact - viewport.scrollLeft) > 3) exact = viewport.scrollLeft;
+                  exact += (40 * dt) / 1000;
+                  if (exact >= h) exact -= h;
+                  if (exact > maxScroll) exact = 0;
+                  programmaticUntil = Date.now() + 180;
+                  lastProgrammaticLeft = exact;
+                  viewport.scrollLeft = exact;
                 }
-                requestAnimationFrame(tick);
-              };
+              }
               requestAnimationFrame(tick);
-            }
+            };
+            requestAnimationFrame(tick);
           })();
 
           (function setupShortItemsVerticalLoop() {

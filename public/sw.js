@@ -1,5 +1,5 @@
 /* Neydhal Clothing Customer Storefront Service Worker (scope: '/') */
-const STORE_CACHE_NAME = 'neydhal-store-pwa-v9';
+const STORE_CACHE_NAME = 'neydhal-store-pwa-v11';
 const DEFAULT_ICON = '/pwa-192x192.png';
 const DEFAULT_BADGE = '/push-badge-96x96.png';
 const STORE_PRECACHE_URLS = [
@@ -7,14 +7,17 @@ const STORE_PRECACHE_URLS = [
   '/index.html',
   '/category.html',
   '/short.html',
-  '/collection.html',
+  '/search.html',
   '/products.html',
   '/product.html',
   '/place-order.html',
   '/payment-guide.html',
+  '/wishlist.html',
+  '/my-orders.html',
   '/favicon.ico',
   '/manifest.webmanifest',
   '/storefront-pwa.js',
+  '/storefront-wishlist.js',
   '/pwa-192x192.png',
   '/pwa-512x512.png',
   '/pwa-maskable-512x512.png',
@@ -147,7 +150,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Storefront PWA script & manifest: always network-first so UI updates appear immediately
-  if (pathname === '/storefront-pwa.js' || pathname === '/manifest.webmanifest') {
+  if (pathname === '/storefront-pwa.js' || pathname === '/storefront-wishlist.js' || pathname === '/manifest.webmanifest') {
     event.respondWith(
       fetch(req, { cache: 'no-cache' })
         .then((res) => {

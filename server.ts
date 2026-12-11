@@ -5838,6 +5838,116 @@ export function createApiApp(): express.Express {
     }
   });
 
+  app.post('/api/store/orders/lookup', async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.', fallbackLocal: true });
+      return;
+    }
+
+    try {
+      const normalizeLast10 = (raw: unknown): string => {
+        const digits = String(raw || '').replace(/\D/g, '');
+        return digits.length >= 10 ? digits.slice(-10) : '';
+      };
+
+      const body = req.body || {};
+      const rawLookups = Array.isArray(body.lookups)
+        ? body.lookups
+        : body.orderNumber
+          ? [{ orderNumber: body.orderNumber, phone: body.customerPhone || body.phone }]
+          : [];
+
+      const cleanedPairs: Array<{ orderNumber: string; phoneLast10: string }> = [];
+      const seenPairs = new Set<string>();
+      for (const entry of rawLookups) {
+        if (!entry || typeof entry !== 'object') continue;
+        const rec = entry as Record<string, unknown>;
+        const orderNumber = String(rec.orderNumber || '').trim().toUpperCase();
+        const phoneLast10 = normalizeLast10(rec.phone || rec.customerPhone || rec.customerPhoneWa);
+        if (!orderNumber || !phoneLast10) continue;
+        const pairKey = `${orderNumber}::${phoneLast10}`;
+        if (seenPairs.has(pairKey)) continue;
+        seenPairs.add(pairKey);
+        cleanedPairs.push({ orderNumber, phoneLast10 });
+        if (cleanedPairs.length >= 30) break;
+      }
+
+      if (cleanedPairs.length === 0) {
+        res.status(400).json({ error: 'Please provide a valid Order ID and 10-digit mobile number.' });
+        return;
+      }
+
+      const uniqueOrderNumbers = Array.from(new Set(cleanedPairs.map((p) => p.orderNumber)));
+      const { data: rows, error } = await supabaseAdmin
+        .from('orders')
+        .select(ORDER_ADMIN_COLUMNS)
+        .in('order_number', uniqueOrderNumbers)
+        .limit(50);
+
+      if (error) throw error;
+
+      const rowByNumber = new Map<string, ReturnType<typeof mapOrderRowToClient>>();
+      (rows || []).forEach((row) => {
+        const mapped = mapOrderRowToClient(row as Record<string, unknown>);
+        rowByNumber.set(mapped.orderNumber.trim().toUpperCase(), mapped);
+      });
+
+      const matchedOrders: Array<Record<string, unknown>> = [];
+      for (const pair of cleanedPairs) {
+        const found = rowByNumber.get(pair.orderNumber);
+        if (!found) continue;
+        const phoneA = normalizeLast10(found.customerPhone);
+        const phoneB = normalizeLast10(found.customerPhoneWa);
+        if (pair.phoneLast10 !== phoneA && pair.phoneLast10 !== phoneB) continue;
+
+        matchedOrders.push({
+          id: found.id,
+          orderNumber: found.orderNumber,
+          createdAt: found.createdAt,
+          customerName: found.customerName,
+          customerPhone: found.customerPhone,
+          customerPhoneWa: found.customerPhoneWa,
+          doorNumber: found.doorNumber,
+          streetName: found.streetName,
+          townVillage: found.townVillage,
+          cityName: found.cityName,
+          deliveryState: found.deliveryState,
+          pincode: found.pincode,
+          deliveryNotes: found.deliveryNotes,
+          deliveryAddress: found.deliveryAddress,
+          items: found.items,
+          totalUnits: found.totalUnits,
+          itemsSubtotal: found.itemsSubtotal,
+          deliveryCharge: found.deliveryCharge,
+          subtotal: found.subtotal,
+          totalSavings: found.totalSavings,
+          orderStatus: found.orderStatus,
+          paymentStatus: found.paymentStatus,
+          refundStatus: found.refundStatus,
+          paymentMode: found.paymentMode,
+          paymentUtr: found.paymentUtr,
+          paidAt: found.paidAt,
+          dispatchDetails: found.dispatchDetails,
+          dispatchedAt: found.dispatchedAt,
+          cancellationReason: found.cancellationReason,
+          cancelledAt: found.cancelledAt,
+          refundDetails: found.refundDetails,
+          refundedAt: found.refundedAt,
+        });
+      }
+
+      res.set('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        orders: matchedOrders,
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.warn(`[Storefront Order Lookup] Query error: ${diag.friendlyMessage}`);
+      res.status(500).json({ error: 'Could not look up orders right now.' });
+    }
+  });
+
   // =========================================================================
   // ADMIN AUTH ROUTES
   // =========================================================================
@@ -8655,7 +8765,7 @@ export function createApiApp(): express.Express {
     const entries: Array<{ loc: string; changefreq: string; priority: string }> = [
       { loc: `${origin}/`, changefreq: 'daily', priority: '1.0' },
       { loc: `${origin}/category.html`, changefreq: 'daily', priority: '0.9' },
-      { loc: `${origin}/collection.html`, changefreq: 'daily', priority: '0.9' },
+      { loc: `${origin}/search.html`, changefreq: 'daily', priority: '0.9' },
       { loc: `${origin}/products.html`, changefreq: 'daily', priority: '0.8' },
       { loc: `${origin}/payment-guide.html`, changefreq: 'monthly', priority: '0.6' },
     ];
@@ -8721,6 +8831,12 @@ export function createApiApp(): express.Express {
       .send(xml);
   });
 
+  app.get('/collection.html', (req, res) => {
+    const qsIndex = req.originalUrl.indexOf('?');
+    const qs = qsIndex >= 0 ? req.originalUrl.slice(qsIndex) : '';
+    res.redirect(301, `/search.html${qs}`);
+  });
+
   return app;
 }
 
@@ -8729,11 +8845,13 @@ const HTML_PAGE_FILE_BY_PATH: Record<string, string> = {
   '/index.html': 'index.html',
   '/category.html': 'category.html',
   '/short.html': 'short.html',
-  '/collection.html': 'collection.html',
+  '/search.html': 'search.html',
   '/products.html': 'products.html',
   '/product.html': 'product.html',
   '/place-order.html': 'place-order.html',
   '/payment-guide.html': 'payment-guide.html',
+  '/wishlist.html': 'wishlist.html',
+  '/my-orders.html': 'my-orders.html',
   '/admin.html': 'admin.html',
 };
 
