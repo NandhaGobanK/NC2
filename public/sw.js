@@ -1,10 +1,12 @@
 /* Neydhal Clothing Customer Storefront Service Worker (scope: '/') */
-const STORE_CACHE_NAME = 'neydhal-store-pwa-v6';
+const STORE_CACHE_NAME = 'neydhal-store-pwa-v9';
 const DEFAULT_ICON = '/pwa-192x192.png';
 const DEFAULT_BADGE = '/push-badge-96x96.png';
 const STORE_PRECACHE_URLS = [
   '/',
   '/index.html',
+  '/category.html',
+  '/short.html',
   '/collection.html',
   '/products.html',
   '/product.html',
@@ -22,19 +24,19 @@ const STORE_PRECACHE_URLS = [
 
 function sanitizeCustomerPath(rawUrl) {
   if (typeof rawUrl !== 'string' || !rawUrl.trim()) {
-    return '/index.html#customer-notifications-section';
+    return '/index.html';
   }
   try {
     const parsed = new URL(rawUrl, self.location.origin);
     if (parsed.origin !== self.location.origin) {
-      return '/index.html#customer-notifications-section';
+      return '/index.html';
     }
     if (parsed.pathname.startsWith('/admin')) {
-      return '/index.html#customer-notifications-section';
+      return '/index.html';
     }
     return `${parsed.pathname}${parsed.search}${parsed.hash || ''}`;
   } catch {
-    return '/index.html#customer-notifications-section';
+    return '/index.html';
   }
 }
 
@@ -163,8 +165,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin static assets: stale-while-revalidate
+  // Same-origin static assets & cached YouTube HD thumbnails: stale-while-revalidate
   if (
+    pathname.startsWith('/api/store/youtube-thumb/') ||
     pathname.startsWith('/assets/') ||
     pathname.endsWith('.png') ||
     pathname.endsWith('.webp') ||

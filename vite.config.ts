@@ -77,6 +77,8 @@ export default defineConfig(() => {
       rollupOptions: {
         input: {
           main: path.resolve(__dirname, 'index.html'),
+          category: path.resolve(__dirname, 'category.html'),
+          short: path.resolve(__dirname, 'short.html'),
           collection: path.resolve(__dirname, 'collection.html'),
           products: path.resolve(__dirname, 'products.html'),
           product: path.resolve(__dirname, 'product.html'),

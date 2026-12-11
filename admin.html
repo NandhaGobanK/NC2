@@ -22,11 +22,11 @@
       property="og:description"
       content="Store owner inventory management console for Neydhal Clothing sarees and tailored blouses."
     />
-    <meta property="og:image" content="/assets/aistudio/neydhal-whatsapp-thumb-v2.png" />
-    <meta property="og:image:secure_url" content="/assets/aistudio/neydhal-whatsapp-thumb-v2.png" />
+    <meta property="og:image" content="/assets/aistudio/neydhal-whatsapp-thumb-v3.png" />
+    <meta property="og:image:secure_url" content="/assets/aistudio/neydhal-whatsapp-thumb-v3.png" />
     <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="512" />
-    <meta property="og:image:height" content="512" />
+    <meta property="og:image:width" content="256" />
+    <meta property="og:image:height" content="256" />
     <meta property="og:image:alt" content="Neydhal Clothing Store Logo" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Admin Inventory — Neydhal Clothing" />
@@ -34,7 +34,7 @@
       name="twitter:description"
       content="Store owner inventory management console for Neydhal Clothing sarees and tailored blouses."
     />
-    <meta name="twitter:image" content="/assets/aistudio/neydhal-whatsapp-thumb-v2.png" />
+    <meta name="twitter:image" content="/assets/aistudio/neydhal-whatsapp-thumb-v3.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="NC Admin" />
@@ -2379,6 +2379,14 @@
               <i class="fa-solid fa-share-nodes text-[11px]" aria-hidden="true"></i>
               <span>Social Media Updates</span>
             </button>
+            <button
+              type="button"
+              data-settings-filter="youtube-shorts-settings"
+              class="settings-section-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors"
+            >
+              <i class="fa-brands fa-youtube text-[11px]" aria-hidden="true"></i>
+              <span>YouTube Shorts</span>
+            </button>
           </div>
         </div>
 
@@ -3194,6 +3202,144 @@
               </button>
             </form>
           </div>
+
+          <!-- YouTube Shorts Showcase & Product Tagging Card -->
+          <div id="youtube-shorts-settings" data-settings-card="youtube-shorts-settings" class="scroll-mt-20 lg:col-span-2 bg-white border border-stonewarm rounded-xl p-5 sm:p-6 shadow-sm space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stonewarm">
+              <div>
+                <h2 class="font-display text-xl font-semibold text-stone-900 flex items-center gap-2">
+                  <i class="fa-brands fa-youtube text-rose-600 text-lg" aria-hidden="true"></i>
+                  <span>YouTube Shorts</span>
+                </h2>
+                <p class="text-xs text-stone-500 mt-0.5">
+                  Add YouTube Shorts links and attach matching sarees or blouses. Visitors can watch each Short in full view and tap Explore to shop its tagged items.
+                </p>
+              </div>
+              <span
+                id="youtube-shorts-count-badge"
+                class="px-3 py-1 rounded-full bg-sand border border-stonewarm text-[11px] font-semibold text-[#431067] self-start sm:self-auto whitespace-nowrap tabular-nums"
+              >
+                0 Shorts Published
+              </span>
+            </div>
+
+            <form id="youtube-short-form" class="bg-ivory/80 border border-stonewarm rounded-xl p-4 sm:p-5 space-y-4">
+              <input id="short-edit-id" type="hidden" value="" />
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-stonewarm/70">
+                <h3 id="youtube-short-form-title" class="text-sm font-semibold text-[#431067] uppercase tracking-wider">
+                  Add YouTube Short &amp; Tag Items
+                </h3>
+                <button
+                  id="short-cancel-edit-btn"
+                  type="button"
+                  class="hidden px-3 py-1 text-xs font-medium text-stone-700 bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors"
+                >
+                  Cancel Edit
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                <div class="lg:col-span-8 space-y-3.5">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label for="short-url-input" class="block text-xs font-semibold text-stone-800 mb-1">
+                        YouTube Shorts URL *
+                      </label>
+                      <input
+                        id="short-url-input"
+                        type="url"
+                        required
+                        placeholder="https://youtube.com/shorts/XXXXXXXXXXX"
+                        class="w-full px-3.5 py-2 text-sm bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                      />
+                      <p class="mt-1 text-[11px] text-stone-500">
+                        Paste any YouTube Shorts, youtu.be, or YouTube video URL.
+                      </p>
+                    </div>
+
+                    <div>
+                      <label for="short-title-input" class="block text-xs font-semibold text-stone-800 mb-1">
+                        Short Title / Caption
+                      </label>
+                      <input
+                        id="short-title-input"
+                        type="text"
+                        maxlength="120"
+                        placeholder="e.g. Royal Plum Kanjivaram Silk Draping"
+                        class="w-full px-3.5 py-2 text-sm bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                      />
+                      <p class="mt-1 text-[11px] text-stone-500">
+                        Shown on the Home carousel card and player page.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="bg-white border border-stonewarm rounded-xl p-3.5 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <span class="block text-xs font-semibold text-stone-800">
+                          Featured Product Items for Explore Button
+                        </span>
+                        <span id="short-selected-count" class="text-[11px] text-[#431067] font-semibold tabular-nums">
+                          0 items selected
+                        </span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <div class="relative flex-1 sm:w-56">
+                          <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-stone-400 text-[11px]" aria-hidden="true"></i>
+                          <input
+                            id="short-products-search"
+                            type="search"
+                            placeholder="Search SKU, title, category…"
+                            aria-label="Search products to attach to YouTube Short"
+                            class="w-full pl-8 pr-2.5 py-1.5 text-xs bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                          />
+                        </div>
+                        <button
+                          id="short-clear-products-btn"
+                          type="button"
+                          class="hidden px-2.5 py-1.5 text-[11px] font-medium text-stone-700 hover:text-rose-700 bg-ivory border border-stonewarm rounded-lg transition-colors whitespace-nowrap"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    </div>
+
+                    <div
+                      id="short-products-picker"
+                      class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto custom-scroll pr-1"
+                    ></div>
+                  </div>
+                </div>
+
+                <!-- Vertical Thumbnail Preview -->
+                <div class="lg:col-span-4 bg-white border border-stonewarm rounded-xl p-3.5 flex flex-col items-center text-center space-y-2.5">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-[#431067]">Shorts Preview</span>
+                  <div
+                    id="short-url-preview"
+                    class="w-36 aspect-[9/16] rounded-xl bg-gradient-to-br from-[#2F094B] via-[#431067] to-[#67219A] border border-stonewarm overflow-hidden flex flex-col items-center justify-center p-3 text-white/80 text-xs"
+                  >
+                    <i class="fa-brands fa-youtube text-2xl text-gold-soft mb-2" aria-hidden="true"></i>
+                    <span>Enter Shorts URL to preview</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-end gap-2.5 pt-1">
+                <button
+                  id="short-submit-btn"
+                  type="submit"
+                  class="inline-flex items-center gap-2 px-5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors"
+                >
+                  <i class="fa-solid fa-plus text-xs text-gold-soft" aria-hidden="true"></i>
+                  <span id="short-submit-label">Save YouTube Short</span>
+                </button>
+              </div>
+            </form>
+
+            <!-- Saved YouTube Shorts List -->
+            <div id="youtube-shorts-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+          </div>
         </section>
       </div>
 
@@ -3402,26 +3548,26 @@
       </div>
     </footer>
 
-    <!-- Android-style Bottom Navigation Bar (Mobile & Tablet Only) -->
+    <!-- Android-style Golden Bottom Navigation Bar (Mobile & Tablet Only) -->
     <nav
       id="admin-bottom-nav"
       aria-label="Mobile Admin Navigation"
-      class="hidden lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-stonewarm shadow-[0_-4px_20px_rgba(67,16,103,0.08)] pb-[env(safe-area-inset-bottom)]"
+      class="hidden lg:hidden fixed bottom-0 inset-x-0 z-40 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E] backdrop-blur-md border-t border-[#9E6F24]/50 shadow-[0_-4px_20px_rgba(184,134,59,0.28)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto px-1 h-16" role="tablist" aria-label="Mobile Admin Sections">
+      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto px-1.5 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]" role="tablist" aria-label="Mobile Admin Sections">
         <button
           id="mobile-tab-btn-orders"
           type="button"
           role="tab"
           aria-selected="true"
           data-admin-tab="orders"
-          class="admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-semibold text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+          class="admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-bold text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-12 h-7 rounded-full bg-[#F3ECF8] text-[#431067] transition-colors">
+          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-11 h-7 rounded-full bg-[#431067] text-[#F5E0A1] shadow-sm transition-colors">
             <i class="fa-solid fa-receipt text-sm" aria-hidden="true"></i>
             <span
               id="mobile-orders-tab-badge"
-              class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-gold-soft text-[#2F094B] text-[9px] font-bold leading-4 text-center tabular-nums shadow-sm"
+              class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#2F094B] border border-[#F5E0A1]/70 text-[#F5E0A1] text-[9px] font-bold leading-4 text-center tabular-nums shadow-sm"
             >0</span>
           </span>
           <span class="whitespace-nowrap leading-tight">Orders</span>
@@ -3433,9 +3579,9 @@
           role="tab"
           aria-selected="false"
           data-admin-tab="inventory"
-          class="admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-medium text-stone-600 hover:text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+          class="admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-12 h-7 rounded-full bg-transparent text-stone-500 group-hover:text-[#431067] transition-colors">
+          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-11 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-boxes-stacked text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Inventory</span>
@@ -3447,9 +3593,9 @@
           role="tab"
           aria-selected="false"
           data-admin-tab="analytics"
-          class="admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-medium text-stone-600 hover:text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+          class="admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-12 h-7 rounded-full bg-transparent text-stone-500 group-hover:text-[#431067] transition-colors">
+          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-11 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-chart-column text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Analytics</span>
@@ -3461,13 +3607,13 @@
           role="tab"
           aria-selected="false"
           data-admin-tab="notifications"
-          class="admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-medium text-stone-600 hover:text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+          class="admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-12 h-7 rounded-full bg-transparent text-stone-500 group-hover:text-[#431067] transition-colors">
+          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-11 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-bell text-sm" aria-hidden="true"></i>
             <span
               id="mobile-notifications-tab-badge"
-              class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-gold-soft text-[#2F094B] text-[9px] font-bold leading-4 text-center tabular-nums shadow-sm"
+              class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#2F094B] border border-[#F5E0A1]/70 text-[#F5E0A1] text-[9px] font-bold leading-4 text-center tabular-nums shadow-sm"
             >0</span>
           </span>
           <span class="whitespace-nowrap leading-tight">Alerts</span>
@@ -3479,9 +3625,9 @@
           role="tab"
           aria-selected="false"
           data-admin-tab="settings"
-          class="admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-medium text-stone-600 hover:text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+          class="admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-12 h-7 rounded-full bg-transparent text-stone-500 group-hover:text-[#431067] transition-colors">
+          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-11 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-sliders text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Settings</span>
@@ -4633,6 +4779,7 @@
           NOTICES: 'ananta_couture_notices_v1',
           WHATSAPP: 'ananta_couture_whatsapp_v1',
           SOCIAL_LINKS: 'ananta_couture_social_links_v1',
+          YOUTUBE_SHORTS: 'ananta_couture_youtube_shorts_v1',
           ORDERS: 'ananta_couture_orders_v1',
           UPI_ID: 'ananta_couture_upi_v1',
           PAYEE_NAME: 'ananta_couture_payee_v1',
@@ -4940,6 +5087,10 @@
             gmail: '',
             whatsapp: DEFAULT_WHATSAPP_NUMBER,
           },
+          youtubeShorts: [],
+          editingShortId: null,
+          shortSelectedProductIds: [],
+          shortProductSearch: '',
           payeeName: DEFAULT_PAYEE_NAME,
           upiId: DEFAULT_UPI_ID,
           upiDetails: DEFAULT_UPI_DETAILS,
@@ -5311,6 +5462,21 @@
           addNoticeForm: document.getElementById('add-notice-form'),
           newNoticeInput: document.getElementById('new-notice-input'),
           resetNoticesBtn: document.getElementById('reset-notices-btn'),
+          youtubeShortsCountBadge: document.getElementById('youtube-shorts-count-badge'),
+          youtubeShortForm: document.getElementById('youtube-short-form'),
+          youtubeShortFormTitle: document.getElementById('youtube-short-form-title'),
+          shortEditId: document.getElementById('short-edit-id'),
+          shortCancelEditBtn: document.getElementById('short-cancel-edit-btn'),
+          shortUrlInput: document.getElementById('short-url-input'),
+          shortTitleInput: document.getElementById('short-title-input'),
+          shortSelectedCount: document.getElementById('short-selected-count'),
+          shortProductsSearch: document.getElementById('short-products-search'),
+          shortClearProductsBtn: document.getElementById('short-clear-products-btn'),
+          shortProductsPicker: document.getElementById('short-products-picker'),
+          shortUrlPreview: document.getElementById('short-url-preview'),
+          shortSubmitBtn: document.getElementById('short-submit-btn'),
+          shortSubmitLabel: document.getElementById('short-submit-label'),
+          youtubeShortsList: document.getElementById('youtube-shorts-list'),
           categoryCardsDirectory: document.getElementById('category-cards-directory'),
           openedCategoryWorkspace: document.getElementById('opened-category-workspace'),
           closeOpenedCategoryBtn: document.getElementById('close-opened-category-btn'),
@@ -7366,13 +7532,13 @@
               const isTab = btn.getAttribute('data-admin-tab') === target;
               btn.setAttribute('aria-selected', isTab ? 'true' : 'false');
               btn.className = isTab
-                ? 'admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-semibold text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]'
-                : 'admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-medium text-stone-600 hover:text-[#431067] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]';
+                ? 'admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-bold text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]'
+                : 'admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]';
               const pill = btn.querySelector('.admin-bottom-pill');
               if (pill) {
                 pill.className = isTab
-                  ? 'admin-bottom-pill relative inline-flex items-center justify-center w-12 h-7 rounded-full bg-[#F3ECF8] text-[#431067] transition-colors'
-                  : 'admin-bottom-pill relative inline-flex items-center justify-center w-12 h-7 rounded-full bg-transparent text-stone-500 group-hover:text-[#431067] transition-colors';
+                  ? 'admin-bottom-pill relative inline-flex items-center justify-center w-11 h-7 rounded-full bg-[#431067] text-[#F5E0A1] shadow-sm transition-colors'
+                  : 'admin-bottom-pill relative inline-flex items-center justify-center w-11 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors';
               }
             });
           }
@@ -9672,6 +9838,369 @@
           syncSocialInputsFromState();
         }
 
+        function extractAdminYoutubeVideoId(rawUrl) {
+          const text = String(rawUrl || '').trim();
+          if (!text) return '';
+          if (/^[a-zA-Z0-9_-]{11}$/.test(text)) return text;
+          const candidate = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(text) ? text : `https://${text}`;
+          try {
+            const parsed = new URL(candidate);
+            const host = parsed.hostname.toLowerCase();
+            if (host === 'youtu.be' || host.endsWith('.youtu.be')) {
+              const seg = parsed.pathname.split('/').filter(Boolean)[0] || '';
+              return /^[a-zA-Z0-9_-]{6,20}$/.test(seg) ? seg : '';
+            }
+            if (host.includes('youtube.com') || host.includes('youtube-nocookie.com')) {
+              const parts = parsed.pathname.split('/').filter(Boolean);
+              if (parts.length >= 2 && (parts[0] === 'shorts' || parts[0] === 'embed' || parts[0] === 'live' || parts[0] === 'v')) {
+                return /^[a-zA-Z0-9_-]{6,20}$/.test(parts[1]) ? parts[1] : '';
+              }
+              const v = parsed.searchParams.get('v') || '';
+              return /^[a-zA-Z0-9_-]{6,20}$/.test(v) ? v : '';
+            }
+          } catch (_) {}
+          return '';
+        }
+
+        function sanitizeYoutubeShortsList(rawList) {
+          if (!Array.isArray(rawList)) return [];
+          const out = [];
+          const seenIds = new Set();
+          rawList.forEach((raw, idx) => {
+            if (!raw || typeof raw !== 'object') return;
+            const rawUrl = String(raw.url || '').trim();
+            const videoId = extractAdminYoutubeVideoId(rawUrl || raw.videoId);
+            if (!videoId) return;
+            let id = String(raw.id || '').trim() || `short-${videoId}-${idx + 1}`;
+            if (seenIds.has(id)) id = `${id}-${idx + 1}`;
+            seenIds.add(id);
+            const canonicalUrl = sanitizeAdminSocialUrl(rawUrl) || `https://www.youtube.com/shorts/${videoId}`;
+            const productIds = Array.isArray(raw.productIds)
+              ? [...new Set(raw.productIds.map((pid) => String(pid || '').trim()).filter(Boolean))].slice(0, 60)
+              : [];
+            out.push({
+              id,
+              url: canonicalUrl,
+              videoId,
+              title: String(raw.title || '').trim().slice(0, 120),
+              productIds,
+            });
+          });
+          return out;
+        }
+
+        function loadYoutubeShortsFromStorage() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.YOUTUBE_SHORTS);
+            const parsed = raw ? JSON.parse(raw) : [];
+            state.youtubeShorts = sanitizeYoutubeShortsList(parsed);
+          } catch {
+            state.youtubeShorts = [];
+          }
+          renderShortUrlPreviewUI();
+          renderShortProductsPickerUI();
+          renderYoutubeShortsSettingsUI();
+        }
+
+        function saveYoutubeShortsList(list) {
+          const clean = sanitizeYoutubeShortsList(list);
+          state.youtubeShorts = clean;
+          try {
+            localStorage.setItem(STORAGE_KEYS.YOUTUBE_SHORTS, JSON.stringify(clean));
+          } catch (_) {}
+          syncAdminSettingsToServer({ youtubeShorts: clean });
+          renderYoutubeShortsSettingsUI();
+          notifyCustomerStorefront();
+          return clean;
+        }
+
+        function renderShortUrlPreviewUI() {
+          if (!els.shortUrlPreview) return;
+          const rawUrl = els.shortUrlInput ? els.shortUrlInput.value.trim() : '';
+          const videoId = extractAdminYoutubeVideoId(rawUrl);
+          if (!videoId) {
+            els.shortUrlPreview.innerHTML = `
+              <i class="fa-brands fa-youtube text-2xl text-gold-soft mb-2" aria-hidden="true"></i>
+              <span>${rawUrl ? 'Invalid YouTube URL' : 'Enter Shorts URL to preview'}</span>
+            `;
+            return;
+          }
+          els.shortUrlPreview.innerHTML = '';
+          const encodedVid = encodeURIComponent(videoId);
+          const img = document.createElement('img');
+          img.src = `/api/store/youtube-thumb/${encodedVid}`;
+          img.alt = 'YouTube Short thumbnail preview';
+          img.decoding = 'async';
+          img.className = 'w-full h-full object-cover object-center';
+          img.addEventListener('error', () => {
+            const step = img.dataset.thumbStep || '0';
+            if (step === '0') {
+              img.dataset.thumbStep = '1';
+              img.src = `https://i.ytimg.com/vi/${encodedVid}/maxresdefault.jpg`;
+            } else if (step === '1') {
+              img.dataset.thumbStep = '2';
+              img.src = `https://i.ytimg.com/vi/${encodedVid}/hqdefault.jpg`;
+            }
+          });
+          els.shortUrlPreview.appendChild(img);
+        }
+
+        function updateShortSelectedCountUI() {
+          const count = Array.isArray(state.shortSelectedProductIds) ? state.shortSelectedProductIds.length : 0;
+          if (els.shortSelectedCount) {
+            els.shortSelectedCount.textContent = `${count} ${count === 1 ? 'item' : 'items'} selected`;
+          }
+          if (els.shortClearProductsBtn) {
+            els.shortClearProductsBtn.classList.toggle('hidden', count === 0);
+          }
+        }
+
+        function renderShortProductsPickerUI() {
+          if (!els.shortProductsPicker) return;
+          updateShortSelectedCountUI();
+          const selectedSet = new Set(state.shortSelectedProductIds || []);
+          const q = (state.shortProductSearch || '').trim().toLowerCase();
+          const products = (state.products || [])
+            .filter((p) => {
+              if (!p || !p.id) return false;
+              if (!q) return true;
+              const hay = `${p.title || ''} ${p.sku || ''} ${p.subcategory || ''} ${p.category || ''}`.toLowerCase();
+              return hay.includes(q);
+            })
+            .slice()
+            .sort((a, b) => {
+              const aSel = selectedSet.has(a.id) ? 0 : 1;
+              const bSel = selectedSet.has(b.id) ? 0 : 1;
+              if (aSel !== bSel) return aSel - bSel;
+              return String(a.sku || '').localeCompare(String(b.sku || ''));
+            });
+
+          els.shortProductsPicker.innerHTML = '';
+          if (products.length === 0) {
+            const empty = document.createElement('p');
+            empty.className = 'sm:col-span-2 text-xs text-stone-500 text-center py-6';
+            empty.textContent = q ? 'No products match that search.' : 'No products in inventory yet.';
+            els.shortProductsPicker.appendChild(empty);
+            return;
+          }
+
+          const frag = document.createDocumentFragment();
+          products.forEach((p) => {
+            const checked = selectedSet.has(p.id);
+            const label = document.createElement('label');
+            label.className = checked
+              ? 'flex items-center gap-2.5 p-2 rounded-lg border border-[#431067] bg-sand/70 cursor-pointer transition-colors'
+              : 'flex items-center gap-2.5 p-2 rounded-lg border border-stonewarm bg-ivory/60 hover:bg-sand/40 cursor-pointer transition-colors';
+
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.checked = checked;
+            cb.className = 'w-4 h-4 rounded text-[#431067] border-stone-300 focus:ring-[#431067] shrink-0';
+            cb.addEventListener('change', () => {
+              const next = new Set(state.shortSelectedProductIds || []);
+              if (cb.checked) next.add(p.id);
+              else next.delete(p.id);
+              state.shortSelectedProductIds = Array.from(next);
+              updateShortSelectedCountUI();
+              renderShortProductsPickerUI();
+            });
+
+            const thumb = document.createElement('div');
+            thumb.className = 'w-10 h-10 rounded bg-white border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center';
+            if (p.image_url) {
+              const img = document.createElement('img');
+              img.src = p.image_url;
+              img.alt = p.title;
+              img.className = 'w-full h-full object-cover object-center';
+              img.onerror = () => {
+                img.remove();
+                thumb.innerHTML = `<i class="fa-solid ${p.category === 'saree' ? 'fa-rug' : 'fa-vest-patches'} text-[#431067] text-xs"></i>`;
+              };
+              thumb.appendChild(img);
+            } else {
+              thumb.innerHTML = `<i class="fa-solid ${p.category === 'saree' ? 'fa-rug' : 'fa-vest-patches'} text-[#431067] text-xs"></i>`;
+            }
+
+            const info = document.createElement('div');
+            info.className = 'min-w-0 flex-1';
+            const sellingPrice = Number(p.discount_price) > 0 && Number(p.discount_price) < Number(p.price) ? Number(p.discount_price) : Number(p.price);
+            info.innerHTML = `
+              <p class="text-[11px] font-mono font-bold text-[#431067] truncate">${escapeHtml(p.sku)} · ${escapeHtml(p.subcategory || '')}</p>
+              <p class="text-xs font-medium text-stone-900 truncate">${escapeHtml(p.title)}</p>
+              <p class="text-[10px] text-stone-500 tabular-nums">₹${formatInr(sellingPrice)}</p>
+            `;
+
+            label.appendChild(cb);
+            label.appendChild(thumb);
+            label.appendChild(info);
+            frag.appendChild(label);
+          });
+          els.shortProductsPicker.appendChild(frag);
+        }
+
+        function resetYoutubeShortForm() {
+          state.editingShortId = null;
+          state.shortSelectedProductIds = [];
+          if (els.shortEditId) els.shortEditId.value = '';
+          if (els.shortUrlInput) els.shortUrlInput.value = '';
+          if (els.shortTitleInput) els.shortTitleInput.value = '';
+          if (els.youtubeShortFormTitle) els.youtubeShortFormTitle.textContent = 'Add YouTube Short & Tag Items';
+          if (els.shortSubmitLabel) els.shortSubmitLabel.textContent = 'Save YouTube Short';
+          if (els.shortCancelEditBtn) els.shortCancelEditBtn.classList.add('hidden');
+          renderShortUrlPreviewUI();
+          renderShortProductsPickerUI();
+        }
+
+        function startEditYoutubeShort(shortId) {
+          const found = (state.youtubeShorts || []).find((s) => s.id === shortId);
+          if (!found) return;
+          state.editingShortId = found.id;
+          state.shortSelectedProductIds = Array.isArray(found.productIds) ? [...found.productIds] : [];
+          if (els.shortEditId) els.shortEditId.value = found.id;
+          if (els.shortUrlInput) els.shortUrlInput.value = found.url;
+          if (els.shortTitleInput) els.shortTitleInput.value = found.title || '';
+          if (els.youtubeShortFormTitle) els.youtubeShortFormTitle.textContent = 'Edit YouTube Short & Tagged Items';
+          if (els.shortSubmitLabel) els.shortSubmitLabel.textContent = 'Update YouTube Short';
+          if (els.shortCancelEditBtn) els.shortCancelEditBtn.classList.remove('hidden');
+          renderShortUrlPreviewUI();
+          renderShortProductsPickerUI();
+          els.youtubeShortForm?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function renderYoutubeShortsSettingsUI() {
+          const shorts = state.youtubeShorts || [];
+          if (els.youtubeShortsCountBadge) {
+            els.youtubeShortsCountBadge.textContent = `${shorts.length} ${shorts.length === 1 ? 'Short' : 'Shorts'} Published`;
+          }
+          if (!els.youtubeShortsList) return;
+          els.youtubeShortsList.innerHTML = '';
+
+          if (shorts.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'md:col-span-2 bg-ivory border border-dashed border-stonewarm rounded-xl p-6 text-center text-xs text-stone-500';
+            empty.textContent = 'No YouTube Shorts added yet. Paste a Shorts URL above and select featured products to publish it to the homepage.';
+            els.youtubeShortsList.appendChild(empty);
+            return;
+          }
+
+          const productById = new Map((state.products || []).map((p) => [p.id, p]));
+          shorts.forEach((item, index) => {
+            const card = document.createElement('div');
+            card.className = 'bg-ivory/90 border border-stonewarm rounded-xl p-3.5 flex gap-3.5 items-start';
+
+            const encodedItemVid = encodeURIComponent(item.videoId);
+            const thumbBox = document.createElement('div');
+            thumbBox.className = 'w-20 aspect-[9/16] rounded-lg bg-[#2F094B] overflow-hidden border border-stonewarm shrink-0 relative';
+            thumbBox.innerHTML = `
+              <img src="/api/store/youtube-thumb/${encodedItemVid}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover object-center" />
+              <span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/75 text-white text-[9px] font-bold">#${index + 1}</span>
+            `;
+            const thumbImg = thumbBox.querySelector('img');
+            if (thumbImg) {
+              thumbImg.addEventListener('error', () => {
+                const step = thumbImg.dataset.thumbStep || '0';
+                if (step === '0') {
+                  thumbImg.dataset.thumbStep = '1';
+                  thumbImg.src = `https://i.ytimg.com/vi/${encodedItemVid}/maxresdefault.jpg`;
+                } else if (step === '1') {
+                  thumbImg.dataset.thumbStep = '2';
+                  thumbImg.src = `https://i.ytimg.com/vi/${encodedItemVid}/hqdefault.jpg`;
+                }
+              });
+            }
+
+            const body = document.createElement('div');
+            body.className = 'flex-1 min-w-0 space-y-2';
+
+            const taggedProducts = (item.productIds || []).map((pid) => productById.get(pid)).filter(Boolean);
+            const taggedSummary =
+              taggedProducts.length > 0
+                ? taggedProducts.slice(0, 3).map((p) => `${p.sku} (${p.title})`).join(', ') +
+                  (taggedProducts.length > 3 ? ` +${taggedProducts.length - 3} more` : '')
+                : (item.productIds || []).length > 0
+                  ? `${item.productIds.length} tagged product ID(s)`
+                  : 'No featured products attached yet';
+
+            body.innerHTML = `
+              <div>
+                <h4 class="font-display text-sm font-semibold text-stone-900 truncate">
+                  ${escapeHtml(item.title || `Neydhal Short #${index + 1}`)}
+                </h4>
+                <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-mono text-[#431067] hover:underline truncate block">
+                  ${escapeHtml(item.url)}
+                </a>
+              </div>
+              <p class="text-[11px] text-stone-600 line-clamp-2">
+                <strong class="text-stone-800">Explore Items (${(item.productIds || []).length}):</strong> ${escapeHtml(taggedSummary)}
+              </p>
+            `;
+
+            const actions = document.createElement('div');
+            actions.className = 'flex flex-wrap items-center gap-1.5 pt-1';
+
+            const upBtn = document.createElement('button');
+            upBtn.type = 'button';
+            upBtn.disabled = index === 0;
+            upBtn.title = 'Move up';
+            upBtn.className = 'px-2 py-1 text-[11px] font-medium bg-white hover:bg-sand border border-stonewarm rounded text-stone-700 disabled:opacity-40';
+            upBtn.innerHTML = '<i class="fa-solid fa-arrow-up" aria-hidden="true"></i>';
+            upBtn.addEventListener('click', () => {
+              if (index <= 0) return;
+              const copy = state.youtubeShorts.slice();
+              const tmp = copy[index - 1];
+              copy[index - 1] = copy[index];
+              copy[index] = tmp;
+              saveYoutubeShortsList(copy);
+              showToast('Updated YouTube Shorts order');
+            });
+
+            const downBtn = document.createElement('button');
+            downBtn.type = 'button';
+            downBtn.disabled = index === shorts.length - 1;
+            downBtn.title = 'Move down';
+            downBtn.className = 'px-2 py-1 text-[11px] font-medium bg-white hover:bg-sand border border-stonewarm rounded text-stone-700 disabled:opacity-40';
+            downBtn.innerHTML = '<i class="fa-solid fa-arrow-down" aria-hidden="true"></i>';
+            downBtn.addEventListener('click', () => {
+              if (index >= shorts.length - 1) return;
+              const copy = state.youtubeShorts.slice();
+              const tmp = copy[index + 1];
+              copy[index + 1] = copy[index];
+              copy[index] = tmp;
+              saveYoutubeShortsList(copy);
+              showToast('Updated YouTube Shorts order');
+            });
+
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold bg-white hover:bg-sand border border-stonewarm rounded text-[#431067]';
+            editBtn.innerHTML = '<i class="fa-regular fa-pen-to-square" aria-hidden="true"></i><span>Edit</span>';
+            editBtn.addEventListener('click', () => startEditYoutubeShort(item.id));
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium bg-white hover:bg-rose-50 border border-rose-200 rounded text-rose-700';
+            delBtn.innerHTML = '<i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>Remove</span>';
+            delBtn.addEventListener('click', () => {
+              const remaining = (state.youtubeShorts || []).filter((s) => s.id !== item.id);
+              saveYoutubeShortsList(remaining);
+              if (state.editingShortId === item.id) {
+                resetYoutubeShortForm();
+              }
+              showToast('Removed YouTube Short from homepage');
+            });
+
+            actions.appendChild(upBtn);
+            actions.appendChild(downBtn);
+            actions.appendChild(editBtn);
+            actions.appendChild(delBtn);
+            body.appendChild(actions);
+
+            card.appendChild(thumbBox);
+            card.appendChild(body);
+            els.youtubeShortsList.appendChild(card);
+          });
+        }
+
         function normalizeDeliveryCharges(raw) {
           const defaultNum = Number(raw && raw.defaultPrice);
           const defaultPrice =
@@ -11875,6 +12404,9 @@
                       localStorage.setItem(STORAGE_KEYS.DELIVERY_CHARGES, JSON.stringify(state.deliveryCharges));
                     } catch (_) {}
                   }
+                  if (Array.isArray(boot.settings.youtubeShorts)) {
+                    state.youtubeShorts = sanitizeYoutubeShortsList(boot.settings.youtubeShorts);
+                  }
                   state.orderDeletionLocked = boot.settings.orderDeletionLocked !== false;
                 }
 
@@ -11889,7 +12421,17 @@
                   localStorage.setItem(STORAGE_KEYS.NOTICES, JSON.stringify(state.notices));
                   localStorage.setItem(STORAGE_KEYS.WHATSAPP, state.whatsappNumber);
                   localStorage.setItem(STORAGE_KEYS.SOCIAL_LINKS, JSON.stringify(state.socialLinks));
+                  localStorage.setItem(STORAGE_KEYS.YOUTUBE_SHORTS, JSON.stringify(state.youtubeShorts || []));
                 } catch (_) {}
+
+                const shortsSection = document.getElementById('youtube-shorts-settings');
+                const editingShorts = Boolean(shortsSection && shortsSection.contains(document.activeElement)) || Boolean(state.editingShortId);
+                if (!editingShorts) {
+                  renderShortProductsPickerUI();
+                  renderYoutubeShortsSettingsUI();
+                } else {
+                  renderYoutubeShortsSettingsUI();
+                }
 
                 const editingNotices = isElementFocused(els.newNoticeInput);
                 if (!editingNotices) {
@@ -13968,6 +14510,8 @@
         function renderAdminUI() {
           renderCategoryManagers();
           renderNotificationsUI();
+          renderShortProductsPickerUI();
+          renderYoutubeShortsSettingsUI();
           populateFlatInventorySubcategoryFilter();
           if (state.activeTab === 'analytics') {
             renderOrderAnalyticsUI();
@@ -14480,6 +15024,61 @@
               });
               notifyCustomerStorefront();
               showToast('Social media handles saved & synced to storefront');
+            });
+          }
+
+          if (els.shortUrlInput) {
+            els.shortUrlInput.addEventListener('input', renderShortUrlPreviewUI);
+          }
+          if (els.shortProductsSearch) {
+            els.shortProductsSearch.addEventListener('input', (e) => {
+              state.shortProductSearch = e.target.value;
+              renderShortProductsPickerUI();
+            });
+          }
+          if (els.shortClearProductsBtn) {
+            els.shortClearProductsBtn.addEventListener('click', () => {
+              state.shortSelectedProductIds = [];
+              renderShortProductsPickerUI();
+            });
+          }
+          if (els.shortCancelEditBtn) {
+            els.shortCancelEditBtn.addEventListener('click', resetYoutubeShortForm);
+          }
+          if (els.youtubeShortForm) {
+            els.youtubeShortForm.addEventListener('submit', (e) => {
+              e.preventDefault();
+              const rawUrl = els.shortUrlInput ? els.shortUrlInput.value.trim() : '';
+              const videoId = extractAdminYoutubeVideoId(rawUrl);
+              if (!videoId) {
+                showToast('Please enter a valid YouTube Shorts URL (e.g. https://youtube.com/shorts/...)');
+                els.shortUrlInput?.focus();
+                return;
+              }
+              const canonicalUrl = sanitizeAdminSocialUrl(rawUrl) || `https://www.youtube.com/shorts/${videoId}`;
+              const title = els.shortTitleInput ? els.shortTitleInput.value.trim().slice(0, 120) : '';
+              const editId = els.shortEditId ? els.shortEditId.value.trim() : '';
+              const productIds = Array.isArray(state.shortSelectedProductIds) ? [...new Set(state.shortSelectedProductIds)] : [];
+
+              if (editId) {
+                const updated = (state.youtubeShorts || []).map((s) =>
+                  s.id === editId ? { ...s, url: canonicalUrl, videoId, title, productIds } : s
+                );
+                saveYoutubeShortsList(updated);
+                resetYoutubeShortForm();
+                showToast('Updated YouTube Short & Explore items');
+              } else {
+                const newEntry = {
+                  id: `short-${videoId}-${Date.now().toString(36)}`,
+                  url: canonicalUrl,
+                  videoId,
+                  title,
+                  productIds,
+                };
+                saveYoutubeShortsList([...(state.youtubeShorts || []), newEntry]);
+                resetYoutubeShortForm();
+                showToast('Published YouTube Short to homepage');
+              }
             });
           }
 
@@ -15324,6 +15923,7 @@
                   settings: {
                     whatsappNumber: state.whatsappNumber,
                     socialLinks: state.socialLinks,
+                    youtubeShorts: state.youtubeShorts,
                     payeeName: state.payeeName,
                     upiId: state.upiId,
                     upiDetails: state.upiDetails,
@@ -16940,6 +17540,7 @@
           registerAlertServiceWorker();
           loadNotificationsFromStorage();
           loadSocialLinksFromStorage();
+          loadYoutubeShortsFromStorage();
           loadPaymentSettingsFromStorage();
           loadCouriersFromStorage();
           loadDeliveryChargesFromStorage();
@@ -16953,6 +17554,7 @@
           } else if (
             window.location.hash === '#settings' ||
             window.location.hash === '#social-media-settings' ||
+            window.location.hash === '#youtube-shorts-settings' ||
             window.location.hash === '#supabase-settings' ||
             window.location.hash === '#payment-settings' ||
             window.location.hash === '#courier-settings' ||

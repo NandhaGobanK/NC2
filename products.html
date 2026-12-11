@@ -26,11 +26,11 @@
       property="og:description"
       content="Browse handloom sarees and tailored silk blouses by category at Neydhal Clothing."
     />
-    <meta property="og:image" content="/assets/aistudio/neydhal-whatsapp-thumb-v2.png" />
-    <meta property="og:image:secure_url" content="/assets/aistudio/neydhal-whatsapp-thumb-v2.png" />
+    <meta property="og:image" content="/assets/aistudio/neydhal-whatsapp-thumb-v3.png" />
+    <meta property="og:image:secure_url" content="/assets/aistudio/neydhal-whatsapp-thumb-v3.png" />
     <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="512" />
-    <meta property="og:image:height" content="512" />
+    <meta property="og:image:width" content="256" />
+    <meta property="og:image:height" content="256" />
     <meta property="og:image:alt" content="Neydhal Clothing Store Logo" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Category Collection — Neydhal Clothing" />
@@ -38,7 +38,7 @@
       name="twitter:description"
       content="Browse handloom sarees and tailored silk blouses by category at Neydhal Clothing."
     />
-    <meta name="twitter:image" content="/assets/aistudio/neydhal-whatsapp-thumb-v2.png" />
+    <meta name="twitter:image" content="/assets/aistudio/neydhal-whatsapp-thumb-v3.png" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -176,6 +176,12 @@
             Home
           </a>
           <a
+            href="category.html"
+            class="text-white underline underline-offset-4 decoration-gold-soft font-semibold whitespace-nowrap shrink-0"
+          >
+            Category
+          </a>
+          <a
             href="collection.html"
             class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
           >
@@ -288,16 +294,17 @@
           <div class="flex items-center justify-between gap-2 mb-1.5 sm:mb-2">
             <div class="flex items-center gap-2 sm:gap-3 min-w-0">
               <a
-                href="index.html"
+                id="products-back-btn"
+                href="category.html"
                 class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs font-medium text-white bg-[#561883] hover:bg-[#651E98] border border-white/25 rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
                 <i class="fa-solid fa-arrow-left text-[10px]" aria-hidden="true"></i>
-                <span class="sm:hidden">Home</span><span class="hidden sm:inline">Back to Home</span>
+                <span id="products-back-label-mobile" class="sm:hidden">Category</span><span id="products-back-label-desktop" class="hidden sm:inline">Back to Categories</span>
               </a>
               <nav aria-label="Breadcrumb" class="hidden sm:flex items-center gap-2 text-xs text-white/80 flex-wrap">
                 <a href="index.html" class="hover:text-white transition-colors">Home</a>
                 <i class="fa-solid fa-chevron-right text-[9px] text-gold-soft" aria-hidden="true"></i>
-                <a id="breadcrumb-type-link" href="index.html" class="hover:text-white transition-colors">Sarees</a>
+                <a id="breadcrumb-type-link" href="category.html" class="hover:text-white transition-colors">Sarees</a>
                 <i class="fa-solid fa-chevron-right text-[9px] text-gold-soft" aria-hidden="true"></i>
                 <span id="breadcrumb-category-name" class="text-gold-soft font-semibold">Category</span>
               </nav>
@@ -398,7 +405,7 @@
               Reset Filters
             </button>
             <a
-              href="index.html"
+              href="category.html"
               class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-[#431067] bg-sand hover:bg-stonewarm/70 border border-[#431067]/25 rounded-lg transition-colors"
             >
               Browse All Categories
@@ -647,48 +654,43 @@
       aria-label="Mobile Navigation"
       class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E] backdrop-blur-md border-t border-[#9E6F24]/50 shadow-[0_-4px_20px_rgba(184,134,59,0.28)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto px-1.5 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]">
+      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto px-1 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]">
         <a
           href="index.html"
-          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-bold text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="inline-flex items-center justify-center w-11 h-7 rounded-full bg-[#431067] text-[#F5E0A1] shadow-sm transition-colors">
+          <span class="inline-flex items-center justify-center w-10 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-house text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Home</span>
         </a>
 
         <a
-          href="collection.html"
-          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          href="category.html"
+          aria-current="page"
+          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-bold text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="inline-flex items-center justify-center w-11 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+          <span class="inline-flex items-center justify-center w-10 h-7 rounded-full bg-[#431067] text-[#F5E0A1] shadow-sm transition-colors">
+            <i class="fa-solid fa-table-cells-large text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Category</span>
+        </a>
+
+        <a
+          href="collection.html"
+          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+        >
+          <span class="inline-flex items-center justify-center w-10 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-store text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Collection</span>
         </a>
 
-        <button
-          id="nc-bottom-notif-btn"
-          type="button"
-          aria-label="Open Store Updates & Alerts"
-          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
-        >
-          <span class="relative inline-flex items-center justify-center w-11 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
-            <i class="fa-solid fa-bell text-sm" aria-hidden="true"></i>
-            <span
-              id="nc-bottom-notif-badge"
-              class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#431067] text-[#F5E0A1] text-[9px] font-bold leading-4 text-center tabular-nums shadow-sm"
-            >0</span>
-          </span>
-          <span class="whitespace-nowrap leading-tight">Updates</span>
-        </button>
-
         <a
           href="payment-guide.html"
-          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="inline-flex items-center justify-center w-11 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+          <span class="inline-flex items-center justify-center w-10 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-book-open text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Guide</span>
@@ -698,9 +700,9 @@
           id="bottom-nav-bag-btn"
           type="button"
           aria-label="Open Shopping Bag"
-          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="relative inline-flex items-center justify-center w-11 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+          <span class="relative inline-flex items-center justify-center w-10 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-bag-shopping text-sm" aria-hidden="true"></i>
             <span
               id="bottom-bag-count"
@@ -750,6 +752,7 @@
           PENDING_CHECKOUT: 'ananta_couture_pending_checkout_v1',
           WHATSAPP: 'ananta_couture_whatsapp_v1',
           SOCIAL_LINKS: 'ananta_couture_social_links_v1',
+          YOUTUBE_SHORTS: 'ananta_couture_youtube_shorts_v1',
           SB_URL: 'ananta_couture_sb_url_v1',
           SB_KEY: 'ananta_couture_sb_key_v1',
           STORE_CACHE_TS: 'ananta_couture_store_cache_ts_v1',
@@ -967,11 +970,14 @@
         const params = new URLSearchParams(window.location.search);
         const initialType = params.get('type') === 'blouse' ? 'blouse' : 'saree';
         const initialSubcat = (params.get('category') || '').trim();
+        const initialShortId = (params.get('short') || '').trim();
 
         const state = {
           products: [],
           categories: { saree: [...DEFAULT_CATEGORIES.saree], blouse: [...DEFAULT_CATEGORIES.blouse] },
           hiddenCategories: [],
+          youtubeShorts: [],
+          activeShortId: initialShortId,
           activeType: initialType,
           activeSubcategory: initialSubcat,
           bag: [],
@@ -1010,6 +1016,9 @@
         };
 
         const els = {
+          productsBackBtn: document.getElementById('products-back-btn'),
+          productsBackLabelMobile: document.getElementById('products-back-label-mobile'),
+          productsBackLabelDesktop: document.getElementById('products-back-label-desktop'),
           breadcrumbTypeLink: document.getElementById('breadcrumb-type-link'),
           breadcrumbCategoryName: document.getElementById('breadcrumb-category-name'),
           categoryPageEyebrow: document.getElementById('category-page-eyebrow'),
@@ -1372,6 +1381,19 @@
               const parsed = JSON.parse(raw);
               if (Array.isArray(parsed)) {
                 return [...new Set(parsed.map((v) => String(v || '').trim()).filter(Boolean))];
+              }
+            }
+          } catch (_) {}
+          return [];
+        }
+
+        function loadLocalYoutubeShorts() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.YOUTUBE_SHORTS);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) {
+                return parsed.filter((s) => s && typeof s === 'object' && s.id);
               }
             }
           } catch (_) {}
@@ -1958,7 +1980,66 @@
           return card;
         }
 
+        function getActiveShortEntry() {
+          if (!state.activeShortId) return null;
+          return (state.youtubeShorts || []).find((s) => s && s.id === state.activeShortId) || null;
+        }
+
+        function getShortProducts(shortEntry) {
+          if (!shortEntry || !Array.isArray(shortEntry.productIds)) return [];
+          const byId = new Map(
+            state.products.filter((p) => !isProductHiddenOnStorefront(p)).map((p) => [p.id, p])
+          );
+          const list = [];
+          const seen = new Set();
+          shortEntry.productIds.forEach((pid) => {
+            const cleanId = String(pid || '').trim();
+            if (!cleanId || seen.has(cleanId)) return;
+            const prod = byId.get(cleanId);
+            if (prod) {
+              seen.add(cleanId);
+              list.push(prod);
+            }
+          });
+          return list;
+        }
+
         function getFilteredCategoryProducts(filterOverride) {
+          const isShortView = !filterOverride && Boolean(state.activeShortId);
+          if (isShortView) {
+            const activeShort = getActiveShortEntry();
+            const categoryProducts = getShortProducts(activeShort);
+            const query = state.searchQuery.trim().toLowerCase();
+            const filtered = categoryProducts.filter((product) => {
+              const activeSize = state.selectedSizes[product.id] || product.sizes[0];
+              const pricing = getPricingInfo(product, activeSize);
+              const totalOut = Boolean(product.out_of_stock) || product.stock_quantity <= 0 || pricing.finalPrice <= 0;
+
+              if (state.skuFilter && state.skuFilter !== 'ALL') {
+                if (state.skuFilter.startsWith('PREFIX:')) {
+                  const prefix = state.skuFilter.slice('PREFIX:'.length).toUpperCase();
+                  if (!product.sku.toUpperCase().startsWith(prefix)) return false;
+                } else if (state.skuFilter.startsWith('QUERY:')) {
+                  const skuQ = state.skuFilter.slice('QUERY:'.length).trim().toUpperCase();
+                  if (skuQ && !product.sku.toUpperCase().includes(skuQ)) return false;
+                } else if (product.sku.toUpperCase() !== state.skuFilter.toUpperCase()) {
+                  return false;
+                }
+              }
+
+              if (state.inStockOnly && totalOut) {
+                return false;
+              }
+
+              if (query) {
+                const hay = `${product.title} ${product.fabric} ${product.sku}`.toLowerCase();
+                if (!hay.includes(query)) return false;
+              }
+              return true;
+            });
+            return { categoryProducts, filtered, targetType: 'short', targetSubcat: '', activeShort };
+          }
+
           const f = filterOverride || {
             type: state.activeType,
             subcategory: state.activeSubcategory,
@@ -2006,7 +2087,7 @@
             }
             return true;
           });
-          return { categoryProducts, filtered, targetType, targetSubcat };
+          return { categoryProducts, filtered, targetType, targetSubcat, activeShort: null };
         }
 
         function updateDrawerTypeUI(selectedType) {
@@ -2257,6 +2338,7 @@
         }
 
         function applyDraftFilters() {
+          state.activeShortId = '';
           const nextType = state.draftFilters.type === 'blouse' ? 'blouse' : 'saree';
           const typeCats = getVisibleCategories(nextType);
           const nextSubcat =
@@ -2288,6 +2370,80 @@
         }
 
         function renderCategoryPage() {
+          if (state.activeShortId) {
+            const activeShort = getActiveShortEntry();
+            const shortTitle = (activeShort && activeShort.title) || 'Featured Short Items';
+            const shortHref = `short.html?id=${encodeURIComponent(state.activeShortId)}`;
+            document.title = `${shortTitle} · Neydhal Shorts — Neydhal Clothing`;
+
+            if (els.productsBackBtn) els.productsBackBtn.href = shortHref;
+            if (els.productsBackLabelMobile) els.productsBackLabelMobile.textContent = 'Short';
+            if (els.productsBackLabelDesktop) els.productsBackLabelDesktop.textContent = 'Back to Short';
+            if (els.breadcrumbTypeLink) {
+              els.breadcrumbTypeLink.textContent = 'Neydhal Shorts';
+              els.breadcrumbTypeLink.href = shortHref;
+            }
+            if (els.breadcrumbCategoryName) {
+              els.breadcrumbCategoryName.textContent = shortTitle;
+            }
+            if (els.categoryPageEyebrow) {
+              els.categoryPageEyebrow.textContent = 'Experience Neydhal Shorts';
+            }
+            if (els.categoryPageTitle) {
+              els.categoryPageTitle.textContent = shortTitle;
+            }
+
+            const { categoryProducts, filtered } = getFilteredCategoryProducts();
+            updateActiveFiltersUI();
+
+            els.categoryItemCount.textContent = `${filtered.length} of ${categoryProducts.length} ${
+              categoryProducts.length === 1 ? 'piece' : 'pieces'
+            }`;
+            if (els.categoryPageSubtitle) {
+              els.categoryPageSubtitle.textContent =
+                categoryProducts.length > 0
+                  ? `Explore ${categoryProducts.length} curated ${
+                      categoryProducts.length === 1 ? 'piece' : 'pieces'
+                    } showcased in this Neydhal styling Short.`
+                  : 'No active items are currently linked to this Short.';
+            }
+
+            els.productGrid.innerHTML = '';
+
+            if (filtered.length === 0) {
+              els.productGrid.classList.add('hidden');
+              els.emptyState.classList.remove('hidden');
+              const query = state.searchQuery.trim();
+              const hasActiveFilter = query || state.skuFilter !== 'ALL' || state.inStockOnly;
+              if (hasActiveFilter && categoryProducts.length > 0) {
+                els.emptyStateTitle.textContent = `No matching items in ${shortTitle}`;
+                els.emptyStateDesc.textContent =
+                  'Try clearing your search term or turning off In Stock Only.';
+                els.resetFiltersBtn.classList.remove('hidden');
+              } else {
+                els.emptyStateTitle.textContent = 'No linked items for this Short yet';
+                els.emptyStateDesc.textContent =
+                  'Tag sarees or blouses to this Short from Admin Settings and they will appear here.';
+                els.resetFiltersBtn.classList.add('hidden');
+              }
+              window.dispatchEvent(new Event('resize'));
+              return;
+            }
+
+            els.emptyState.classList.add('hidden');
+            els.productGrid.classList.remove('hidden');
+
+            const fragment = document.createDocumentFragment();
+            filtered.forEach((product) => fragment.appendChild(createProductCard(product)));
+            els.productGrid.appendChild(fragment);
+            window.dispatchEvent(new Event('resize'));
+            return;
+          }
+
+          if (els.productsBackBtn) els.productsBackBtn.href = `category.html?type=${encodeURIComponent(state.activeType)}`;
+          if (els.productsBackLabelMobile) els.productsBackLabelMobile.textContent = 'Category';
+          if (els.productsBackLabelDesktop) els.productsBackLabelDesktop.textContent = 'Back to Categories';
+
           const typeCats = getVisibleCategories(state.activeType);
           if (!state.activeSubcategory || !typeCats.includes(state.activeSubcategory)) {
             state.activeSubcategory = typeCats[0] || '';
@@ -2301,7 +2457,7 @@
 
           if (els.breadcrumbTypeLink) {
             els.breadcrumbTypeLink.textContent = typeLabel;
-            els.breadcrumbTypeLink.href = `index.html?type=${encodeURIComponent(state.activeType)}`;
+            els.breadcrumbTypeLink.href = `category.html?type=${encodeURIComponent(state.activeType)}`;
           }
           if (els.breadcrumbCategoryName) {
             els.breadcrumbCategoryName.textContent = state.activeSubcategory;
@@ -2526,6 +2682,7 @@
           refreshWhatsappFromStorage();
           state.categories = loadLocalCategories();
           state.hiddenCategories = loadLocalHiddenCategories();
+          state.youtubeShorts = loadLocalYoutubeShorts();
           state.products = loadLocalProducts();
           renderCatalogAndBag();
         }
@@ -2562,7 +2719,7 @@
         function updateCategoryLoadMoreUI() {
           if (!els.productGrid || !els.productGrid.parentElement) return;
           let wrap = document.getElementById('category-load-more-wrap');
-          const hasMore = Boolean(state.isSupabaseActive && state.categoryPagination?.hasMore);
+          const hasMore = Boolean(!state.activeShortId && state.isSupabaseActive && state.categoryPagination?.hasMore);
           if (!hasMore) {
             if (wrap) wrap.remove();
             return;
@@ -2588,7 +2745,7 @@
         }
 
         async function loadCategorySliceIfNeeded(forceFresh = false) {
-          if (!state.isSupabaseActive || (!forceFresh && state.categoryPageLoaded)) return;
+          if (state.activeShortId || !state.isSupabaseActive || (!forceFresh && state.categoryPageLoaded)) return;
           if (!state.productsPagination?.hasMore && state.products.length > 0) return;
           state.categoryPageLoaded = true;
           try {
@@ -2709,6 +2866,10 @@
                     (boot.settings && boot.settings.socialLinks) || state.socialLinks,
                     nextWhatsapp
                   );
+                  const nextYoutubeShorts =
+                    boot.settings && Array.isArray(boot.settings.youtubeShorts)
+                      ? boot.settings.youtubeShorts
+                      : loadLocalYoutubeShorts();
 
                   writeStoreCacheTimestamp(Date.now());
 
@@ -2719,6 +2880,7 @@
                     notices: nextNotices,
                     whatsapp: nextWhatsapp,
                     socialLinks: nextSocialLinks,
+                    youtubeShorts: nextYoutubeShorts,
                   });
 
                   if (sig !== state.lastBootstrapSignature || !state.hasInitialRender) {
@@ -2729,6 +2891,7 @@
                     state.hiddenCategories = nextHiddenCategories;
                     state.whatsappNumber = nextWhatsapp;
                     state.socialLinks = nextSocialLinks;
+                    state.youtubeShorts = nextYoutubeShorts;
 
                     saveLocalProducts(state.products);
                     saveLocalCategories(state.categories);
@@ -2737,6 +2900,7 @@
                       localStorage.setItem(STORAGE_KEYS.NOTICES, JSON.stringify(nextNotices));
                       localStorage.setItem(STORAGE_KEYS.WHATSAPP, state.whatsappNumber);
                       localStorage.setItem(STORAGE_KEYS.SOCIAL_LINKS, JSON.stringify(state.socialLinks));
+                      localStorage.setItem(STORAGE_KEYS.YOUTUBE_SHORTS, JSON.stringify(state.youtubeShorts));
                     } catch (_) {}
 
                     renderNoticeBoard(nextNotices);
@@ -2746,7 +2910,7 @@
                   if (forceFresh) {
                     state.categoryPageLoaded = false;
                   }
-                  if (state.productsPagination?.hasMore) {
+                  if (!state.activeShortId && state.productsPagination?.hasMore) {
                     await loadCategorySliceIfNeeded(forceFresh);
                   }
                   return;
@@ -2763,12 +2927,14 @@
                 let q = state.supabaseClient
                   .from('products')
                   .select(SB_PRODUCT_LIST_COLUMNS)
-                  .eq('category', state.activeType)
                   .order('created_at', { ascending: false });
-                if (state.activeSubcategory) {
-                  q = q.eq('subcategory', state.activeSubcategory);
+                if (!state.activeShortId) {
+                  q = q.eq('category', state.activeType);
+                  if (state.activeSubcategory) {
+                    q = q.eq('subcategory', state.activeSubcategory);
+                  }
                 }
-                const { data, error } = await q.range(0, 23);
+                const { data, error } = await q.range(0, state.activeShortId ? 99 : 23);
                 if (error) throw error;
                 if (Array.isArray(data)) {
                   state.products = data.map(normalizeProduct);

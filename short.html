@@ -1,0 +1,1983 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#431067" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Neydhal" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>Experience Neydhal Shorts — Neydhal Clothing</title>
+    <meta
+      name="description"
+      content="Watch Neydhal Clothing styling shorts and explore featured handloom sarees and tailored silk blouses."
+    />
+    <meta property="og:site_name" content="Neydhal Clothing" />
+    <meta property="og:type" content="video.other" />
+    <meta property="og:url" content="/short.html" />
+    <meta property="og:title" content="Experience Neydhal Shorts — Neydhal Clothing" />
+    <meta
+      property="og:description"
+      content="Watch curated draping shorts and explore matching Kanjivaram, Banarasi, Paithani, and Organza pieces."
+    />
+    <meta property="og:image" content="/assets/aistudio/neydhal-whatsapp-thumb-v3.png" />
+    <meta property="og:image:secure_url" content="/assets/aistudio/neydhal-whatsapp-thumb-v3.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="256" />
+    <meta property="og:image:height" content="256" />
+    <meta property="og:image:alt" content="Neydhal Clothing Store Logo" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Experience Neydhal Shorts — Neydhal Clothing" />
+    <meta
+      name="twitter:description"
+      content="Watch curated draping shorts and explore matching sarees and silk blouses at Neydhal Clothing."
+    />
+    <meta name="twitter:image" content="/assets/aistudio/neydhal-whatsapp-thumb-v3.png" />
+
+    <!-- Google Fonts: Playfair Display & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- FontAwesome Icons CDN -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              ivory: '#FAF7FC',
+              sand: '#F3ECF8',
+              stonewarm: '#E2D6EC',
+              rosewood: {
+                DEFAULT: '#431067',
+                dark: '#2F094B',
+                light: '#5D1B8C',
+              },
+              gold: {
+                DEFAULT: '#B8863B',
+                soft: '#E3C17D',
+                muted: '#F5EFFA',
+              },
+            },
+            fontFamily: {
+              serif: ['"Playfair Display"', 'Georgia', 'serif'],
+              sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            },
+          },
+        },
+      };
+    </script>
+
+    <!-- Supabase JS Client v2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+      body {
+        background-color: #FAF7FC;
+        color: #1B1224;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .font-display {
+        font-family: 'Playfair Display', Georgia, serif;
+      }
+
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .text-balance {
+        text-wrap: balance;
+      }
+
+      .notice-marquee-viewport {
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-x;
+        cursor: grab;
+      }
+
+      .notice-marquee-viewport::-webkit-scrollbar {
+        display: none;
+      }
+
+      .notice-marquee-viewport.is-dragging {
+        cursor: grabbing;
+      }
+
+      .notice-marquee-track {
+        display: flex;
+        width: max-content;
+      }
+
+      .short-items-loop-viewport {
+        overflow-y: auto;
+        overflow-x: hidden;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
+        cursor: grab;
+      }
+
+      .short-items-loop-viewport.is-dragging {
+        cursor: grabbing;
+      }
+
+      .short-items-loop-viewport::-webkit-scrollbar {
+        display: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+  </head>
+
+  <body class="min-h-screen flex flex-col selection:bg-[#431067] selection:text-white">
+    <!-- Top Bar Navigation -->
+    <header class="sticky top-0 z-40 bg-[#431067]/95 backdrop-blur-md border-b border-[#5D1B8C] text-white">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+        <!-- Zone 1: Logo + Brand Wordmark -->
+        <a
+          href="index.html"
+          class="inline-flex items-center gap-2.5 font-display text-xl sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
+        >
+          <img
+            src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
+            alt="Neydhal Clothing logo"
+            class="w-9 h-9 rounded-full bg-white p-0.5 object-contain shrink-0 shadow-sm"
+          />
+          <span>Neydhal Clothing</span>
+        </a>
+
+        <!-- Zone 2: Clean Single-Line Nav Links -->
+        <nav aria-label="Primary Navigation" class="hidden lg:flex items-center gap-7 text-sm font-medium text-white/85">
+          <a
+            href="index.html"
+            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            Home
+          </a>
+          <a
+            href="category.html"
+            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            Category
+          </a>
+          <a
+            href="collection.html"
+            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            Collection
+          </a>
+          <a
+            href="payment-guide.html"
+            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            Payment Guide
+          </a>
+        </nav>
+
+        <!-- Zone 3: Updates & Shopping Bag -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="nc-header-notif-btn"
+            type="button"
+            aria-label="Store Updates & Alerts"
+            title="New Stock, Restock & Notice Board Alerts"
+            class="relative inline-flex items-center justify-center w-10 h-9 sm:w-auto sm:px-3 sm:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+          >
+            <i class="fa-solid fa-bell text-gold-soft text-xs" aria-hidden="true"></i>
+            <span class="hidden sm:inline ml-1.5">Updates</span>
+            <span
+              id="nc-header-notif-badge"
+              class="hidden ml-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[18px] text-center tabular-nums"
+            >0</span>
+          </button>
+          <button
+            id="open-bag-btn"
+            type="button"
+            aria-label="Open Shopping Bag"
+            class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg border border-gold-soft/60 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft focus-visible:ring-offset-2 focus-visible:ring-offset-[#431067]"
+          >
+            <i class="fa-solid fa-bag-shopping text-[#431067] text-xs" aria-hidden="true"></i>
+            <span>Bag (<span id="header-bag-count" class="tabular-nums">0</span>)</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <!-- Running Notice Board -->
+      <section
+        id="running-notice-board"
+        aria-label="Store Notice Board"
+        class="border-b border-[#5D1B8C] bg-[#431067] text-white"
+      >
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex items-center gap-2 sm:gap-3">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#561883] border border-gold-soft/40 text-[11px] font-bold uppercase tracking-[0.14em] text-gold-soft whitespace-nowrap shrink-0">
+            <i class="fa-solid fa-bullhorn text-[10px]" aria-hidden="true"></i>
+            <span>Notice</span>
+          </span>
+
+          <button
+            id="notice-scroll-left-btn"
+            type="button"
+            aria-label="Scroll notice left"
+            title="Scroll notice left"
+            class="w-6 h-6 sm:w-7 sm:h-7 rounded-md inline-flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 active:scale-95 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-chevron-left text-[10px]" aria-hidden="true"></i>
+          </button>
+
+          <div
+            id="notice-marquee-viewport"
+            tabindex="0"
+            role="region"
+            aria-label="Running Announcements — swipe, drag, or scroll to read"
+            class="notice-marquee-viewport flex-1 min-w-0 select-none rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <div id="notice-marquee-track" class="notice-marquee-track text-xs sm:text-sm font-medium text-white/95">
+              <div class="flex items-center gap-8 pr-8 whitespace-nowrap">
+                <span>Welcome to Neydhal Clothing: Watch styling shorts &amp; explore curated handloom sarees and silk blouses</span>
+                <span class="text-gold-soft" aria-hidden="true">✦</span>
+              </div>
+              <div class="flex items-center gap-8 pr-8 whitespace-nowrap" aria-hidden="true">
+                <span>Welcome to Neydhal Clothing: Watch styling shorts &amp; explore curated handloom sarees and silk blouses</span>
+                <span class="text-gold-soft">✦</span>
+              </div>
+            </div>
+          </div>
+
+          <button
+            id="notice-scroll-right-btn"
+            type="button"
+            aria-label="Scroll notice right"
+            title="Scroll notice right"
+            class="w-6 h-6 sm:w-7 sm:h-7 rounded-md inline-flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 active:scale-95 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-chevron-right text-[10px]" aria-hidden="true"></i>
+          </button>
+
+          <button
+            id="close-notice-btn"
+            type="button"
+            aria-label="Close notice board"
+            title="Close notice"
+            class="w-7 h-7 rounded-md flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- Breadcrumb & Back Strip -->
+      <section class="border-b border-stonewarm bg-sand/50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col gap-2.5">
+          <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-stone-600 flex-wrap min-w-0 w-full">
+            <a href="index.html" class="hover:text-[#431067] font-medium transition-colors">Home</a>
+            <i class="fa-solid fa-chevron-right text-[9px] text-gold" aria-hidden="true"></i>
+            <a href="index.html#neydhal-shorts-section" class="hover:text-[#431067] font-medium transition-colors">Experience Neydhal Shorts</a>
+            <i class="fa-solid fa-chevron-right text-[9px] text-gold" aria-hidden="true"></i>
+            <span id="short-breadcrumb-title" class="text-[#431067] font-semibold truncate max-w-[220px] sm:max-w-md">Loading Short…</span>
+          </nav>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 w-full">
+            <a
+              id="short-explore-btn"
+              href="collection.html"
+              class="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-1"
+            >
+              <i class="fa-solid fa-sparkles text-gold-soft text-xs" aria-hidden="true"></i>
+              <span>Explore Featured Items</span>
+              <i class="fa-solid fa-arrow-right text-gold-soft text-xs" aria-hidden="true"></i>
+            </a>
+            <a
+              href="index.html#neydhal-shorts-section"
+              class="ml-auto inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0"
+            >
+              <i class="fa-solid fa-arrow-left text-[11px]" aria-hidden="true"></i>
+              <span>Back to Home</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Short Player & Featured Items Stage -->
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
+        <div id="short-loading-state" class="text-center py-16">
+          <div class="w-10 h-10 border-2 border-[#431067]/20 border-t-[#431067] rounded-full animate-spin mx-auto mb-3"></div>
+          <p class="text-sm text-stone-600">Loading video &amp; featured pieces…</p>
+        </div>
+
+        <div id="short-empty-state" class="hidden text-center py-16 px-6 bg-white border border-stonewarm rounded-2xl shadow-sm max-w-2xl mx-auto">
+          <div class="w-14 h-14 rounded-full bg-sand text-[#431067] mx-auto flex items-center justify-center mb-4">
+            <i class="fa-brands fa-youtube text-2xl" aria-hidden="true"></i>
+          </div>
+          <h1 class="font-display text-2xl sm:text-3xl font-semibold text-stone-900">Video Short Unavailable</h1>
+          <p class="mt-2 text-sm text-stone-600 max-w-md mx-auto">
+            This styling video may have been removed or not published yet. Explore our sarees, categories, and full collection instead.
+          </p>
+          <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <a
+              href="index.html"
+              class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors"
+            >
+              Back to Home
+            </a>
+            <a
+              href="collection.html"
+              class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-[#431067]/25 rounded-lg transition-colors"
+            >
+              Browse Full Collection
+            </a>
+          </div>
+        </div>
+
+        <div id="short-viewer-stage" class="hidden grid grid-cols-12 gap-3 sm:gap-5 lg:gap-8 items-start">
+          <!-- Vertical 9:16 Video Player Column (Always Left) -->
+          <div class="col-span-7 sm:col-span-6 md:col-span-5 md:row-span-2 md:sticky md:top-20 flex flex-col items-center">
+            <div class="w-full max-w-[380px] lg:max-w-[420px] aspect-[9/16] bg-transparent border-2 border-[#5D1B8C] rounded-2xl overflow-hidden shadow-none">
+              <div id="short-embed-wrap" class="relative w-full h-full overflow-hidden bg-transparent"></div>
+            </div>
+
+            <div class="mt-2.5 sm:mt-3 flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-xs text-stone-600">
+              <a
+                id="short-watch-youtube-link"
+                href="https://www.youtube.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white border border-stonewarm hover:border-[#431067] text-[#431067] text-[11px] sm:text-xs font-semibold shadow-sm transition-colors"
+              >
+                <i class="fa-brands fa-youtube text-rose-600" aria-hidden="true"></i>
+                <span>Open on YouTube</span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]" aria-hidden="true"></i>
+              </a>
+            </div>
+          </div>
+
+          <!-- Right Column Top: Bottom-to-Top Looping Selected Items -->
+          <div class="col-span-5 sm:col-span-6 md:col-span-7 md:col-start-6">
+            <div class="bg-white border border-stonewarm rounded-2xl p-2.5 sm:p-4 lg:p-5 shadow-sm flex flex-col">
+              <div class="flex items-center justify-between gap-2 border-b border-stonewarm/70 pb-2 sm:pb-3 mb-2 sm:mb-3">
+                <div class="min-w-0">
+                  <h2 class="font-display text-xs sm:text-lg lg:text-xl font-semibold text-stone-900 leading-tight truncate">
+                    <span class="sm:hidden">Featured Items</span>
+                    <span class="hidden sm:inline">Pieces Featured in This Video</span>
+                  </h2>
+                  <p class="hidden sm:block text-xs text-stone-500 mt-0.5">
+                    Tap any piece to view details — hover or scroll to pause.
+                  </p>
+                </div>
+                <a
+                  id="short-explore-inline-link"
+                  href="collection.html"
+                  class="hidden sm:inline-flex text-xs font-semibold text-[#431067] hover:underline underline-offset-4 whitespace-nowrap shrink-0"
+                >
+                  Explore All →
+                </a>
+              </div>
+
+              <div id="short-items-loop-shell" class="relative">
+                <div
+                  id="short-items-loop-viewport"
+                  tabindex="0"
+                  role="region"
+                  aria-label="Featured items auto-carousel scrolling bottom to top — swipe, drag, scroll, or use arrows"
+                  class="short-items-loop-viewport h-[275px] sm:h-[360px] md:h-[400px] lg:h-[440px] pr-0.5 rounded select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+                >
+                  <div id="short-tagged-preview-grid" class="flex flex-col"></div>
+                </div>
+                <button
+                  id="short-items-prev-btn"
+                  type="button"
+                  aria-label="Scroll featured items up"
+                  class="absolute top-1 left-1/2 -translate-x-1/2 z-10 w-9 h-9 rounded-full bg-transparent hover:bg-black/10 active:bg-black/20 text-[#431067] border-0 shadow-none flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] cursor-pointer"
+                >
+                  <i class="fa-solid fa-chevron-up text-sm drop-shadow-[0_1px_4px_rgba(255,255,255,0.95)]" aria-hidden="true"></i>
+                </button>
+                <button
+                  id="short-items-next-btn"
+                  type="button"
+                  aria-label="Scroll featured items down"
+                  class="absolute bottom-1 left-1/2 -translate-x-1/2 z-10 w-9 h-9 rounded-full bg-transparent hover:bg-black/10 active:bg-black/20 text-[#431067] border-0 shadow-none flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] cursor-pointer"
+                >
+                  <i class="fa-solid fa-chevron-down text-sm drop-shadow-[0_1px_4px_rgba(255,255,255,0.95)]" aria-hidden="true"></i>
+                </button>
+                <div class="pointer-events-none absolute inset-x-0 top-0 h-5 bg-gradient-to-b from-white to-transparent"></div>
+                <div class="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-white to-transparent"></div>
+              </div>
+
+              <p id="short-no-items-msg" class="hidden text-xs text-stone-500 py-6 px-2 text-center bg-ivory rounded-xl border border-stonewarm/60">
+                No specific pieces were tagged to this Short yet. Tap Explore Featured Items above to browse our full catalog.
+              </p>
+            </div>
+          </div>
+
+          <!-- Prev / Next Shorts Switcher -->
+          <div class="col-span-12 md:col-span-7 md:col-start-6">
+            <div id="short-switcher-bar" class="hidden flex items-center justify-between gap-3 pt-1">
+              <a
+                id="short-prev-link"
+                href="#"
+                class="hidden inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg shadow-sm transition-colors"
+              >
+                <i class="fa-solid fa-chevron-left text-[11px]" aria-hidden="true"></i>
+                <span>Previous Short</span>
+              </a>
+              <a
+                id="short-next-link"
+                href="#"
+                class="hidden ml-auto inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg shadow-sm transition-colors"
+              >
+                <span>Next Short</span>
+                <i class="fa-solid fa-chevron-right text-[11px]" aria-hidden="true"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Quiet Editorial Footer -->
+    <footer class="border-t border-[#5D1B8C] bg-[#431067] text-ivory">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">
+          <div class="inline-flex items-center gap-2">
+            <img
+              src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
+              alt="Neydhal Clothing logo"
+              class="w-7 h-7 rounded-full bg-white p-0.5 object-contain shrink-0"
+            />
+            <span class="font-display text-lg font-semibold text-white">Neydhal Clothing</span>
+          </div>
+        </div>
+        <div class="flex flex-col items-center sm:items-end gap-3 text-xs text-ivory/85">
+          <div id="footer-social-links" class="flex items-center gap-2.5" aria-label="Social Media &amp; Contact Handles"></div>
+          <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2.5">
+            <button
+              id="nc-footer-pwa-install-btn"
+              type="button"
+              aria-label="Install Neydhal Clothing App"
+              class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#2F094B] bg-gold-soft hover:bg-[#EDD090] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+            >
+              <i class="fa-solid fa-mobile-screen-button text-[11px]" aria-hidden="true"></i>
+              <span>Install App</span>
+            </button>
+            <button
+              type="button"
+              aria-label="Scroll back to top"
+              class="back-to-top-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+            >
+              <i class="fa-solid fa-arrow-up text-[11px]" aria-hidden="true"></i>
+              <span>Back to Top</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Slide-Over Shopping Bag Drawer -->
+    <div
+      id="bag-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="bag-drawer-title"
+      class="hidden fixed inset-0 z-50 justify-end bg-stone-950/55 backdrop-blur-sm"
+    >
+      <div class="w-full max-w-md h-full bg-ivory border-l border-stonewarm shadow-2xl flex flex-col">
+        <div class="px-5 py-4 bg-[#431067] text-white flex items-center justify-between gap-4 shrink-0">
+          <div>
+            <h2 id="bag-drawer-title" class="font-display text-xl font-semibold">Shopping Bag</h2>
+            <p id="bag-drawer-subtitle" class="text-xs text-ivory/80 mt-0.5 tabular-nums">0 items selected</p>
+          </div>
+          <button
+            id="close-bag-btn"
+            type="button"
+            aria-label="Close Shopping Bag"
+            class="w-9 h-9 rounded-lg flex items-center justify-center text-white/85 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div id="bag-items-container" class="flex-1 overflow-y-auto p-5 space-y-3">
+          <div id="bag-empty-state" class="text-center py-16 px-4">
+            <div class="w-12 h-12 rounded-full bg-sand text-[#431067] mx-auto flex items-center justify-center mb-3">
+              <i class="fa-solid fa-bag-shopping text-lg" aria-hidden="true"></i>
+            </div>
+            <h3 class="font-display text-lg font-semibold text-stone-900">Your bag is empty</h3>
+            <p class="mt-1 text-xs text-stone-600 max-w-xs mx-auto">
+              Add sarees and blouses across sizes to place one combined bulk order.
+            </p>
+          </div>
+          <div id="bag-items-list" class="space-y-3"></div>
+        </div>
+
+        <div id="bag-footer" class="hidden border-t border-stonewarm bg-white p-5 space-y-4 shrink-0">
+          <div class="space-y-1.5 text-sm">
+            <div id="bag-savings-row" class="hidden items-center justify-between text-xs font-medium text-[#431067] tabular-nums">
+              <span>Discount Savings</span>
+              <span id="bag-savings-amount">-₹0</span>
+            </div>
+            <div class="flex items-center justify-between font-semibold text-stone-900 text-base tabular-nums">
+              <span>Bulk Order Total</span>
+              <span id="bag-subtotal-amount" class="text-lg font-bold text-[#431067]">₹0</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <button
+              id="clear-bag-btn"
+              type="button"
+              class="px-3.5 py-2.5 text-xs font-medium text-stone-700 bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap shrink-0"
+            >
+              Clear Bag
+            </button>
+            <button
+              id="place-bag-order-btn"
+              type="button"
+              class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white shadow-sm transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2"
+            >
+              <i class="fa-solid fa-bag-shopping text-sm text-gold-soft" aria-hidden="true"></i>
+              <span>Place Order</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Android-style Bottom Navigation Bar (Mobile & Tablet Only) -->
+    <nav
+      id="mobile-bottom-nav"
+      aria-label="Mobile Navigation"
+      class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E] backdrop-blur-md border-t border-[#9E6F24]/50 shadow-[0_-4px_20px_rgba(184,134,59,0.28)] pb-[env(safe-area-inset-bottom)]"
+    >
+      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto px-1 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]">
+        <a
+          href="index.html"
+          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] sm:text-[11px] font-bold text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+        >
+          <span class="inline-flex items-center justify-center w-10 h-7 rounded-full bg-[#431067] text-[#F5E0A1] shadow-sm transition-colors">
+            <i class="fa-solid fa-house text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Home</span>
+        </a>
+
+        <a
+          href="category.html"
+          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] sm:text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+        >
+          <span class="inline-flex items-center justify-center w-10 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+            <i class="fa-solid fa-table-cells-large text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Category</span>
+        </a>
+
+        <a
+          href="collection.html"
+          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] sm:text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+        >
+          <span class="inline-flex items-center justify-center w-10 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+            <i class="fa-solid fa-store text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Collection</span>
+        </a>
+
+        <a
+          href="payment-guide.html"
+          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] sm:text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+        >
+          <span class="inline-flex items-center justify-center w-10 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+            <i class="fa-solid fa-book-open text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Guide</span>
+        </a>
+
+        <button
+          id="bottom-nav-bag-btn"
+          type="button"
+          aria-label="Open Shopping Bag"
+          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] sm:text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+        >
+          <span class="relative inline-flex items-center justify-center w-10 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+            <i class="fa-solid fa-bag-shopping text-sm" aria-hidden="true"></i>
+            <span
+              id="bottom-bag-count"
+              class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#431067] text-[#F5E0A1] text-[9px] font-bold leading-4 text-center tabular-nums shadow-sm"
+            >0</span>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Bag</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Floating Back to Top -->
+    <button
+      id="floating-back-to-top-btn"
+      type="button"
+      aria-label="Scroll back to top"
+      title="Back to Top"
+      class="back-to-top-btn fixed bottom-20 lg:bottom-5 right-5 z-40 w-11 h-11 rounded-full bg-[#431067] hover:bg-[#2F094B] text-white border border-gold-soft/60 shadow-lg flex items-center justify-center opacity-0 pointer-events-none translate-y-2 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+    >
+      <i class="fa-solid fa-arrow-up text-sm" aria-hidden="true"></i>
+    </button>
+
+    <!-- Toast Notification -->
+    <div
+      id="toast-banner"
+      role="status"
+      aria-live="polite"
+      class="pointer-events-none fixed bottom-24 lg:bottom-6 right-4 sm:right-5 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-[#431067] text-white text-sm px-4 py-2.5 rounded-lg shadow-lg border border-gold-soft/40 flex items-center gap-2.5"
+    >
+      <i class="fa-solid fa-circle-check text-gold-soft" aria-hidden="true"></i>
+      <span id="toast-message">Updated</span>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        const STORAGE_KEYS = {
+          PRODUCTS: 'ananta_couture_products_v3',
+          HIDDEN_CATEGORIES: 'ananta_couture_hidden_categories_v1',
+          NOTICES: 'ananta_couture_notices_v1',
+          BAG: 'ananta_couture_bag_v1',
+          PENDING_CHECKOUT: 'ananta_couture_pending_checkout_v1',
+          WHATSAPP: 'ananta_couture_whatsapp_v1',
+          SOCIAL_LINKS: 'ananta_couture_social_links_v1',
+          YOUTUBE_SHORTS: 'ananta_couture_youtube_shorts_v1',
+        };
+        const DEFAULT_WHATSAPP_NUMBER = '919876543210';
+        const DEFAULT_NOTICES = [
+          'Welcome to Neydhal Clothing: Watch styling shorts & explore curated handloom sarees and silk blouses',
+          'Live Per-Size Stock & Size Pricing Updates on Every Blouse & Saree',
+          'Pan-India Dispatch within 48 Hours',
+        ];
+        const SYNC_CHANNEL_NAME = 'ananta_couture_sync';
+        const syncChannel = 'BroadcastChannel' in window ? new BroadcastChannel(SYNC_CHANNEL_NAME) : null;
+
+        const params = new URLSearchParams(window.location.search);
+        const targetShortId = (params.get('id') || '').trim();
+
+        const state = {
+          youtubeShorts: [],
+          products: [],
+          hiddenCategories: [],
+          bag: [],
+          whatsappNumber: DEFAULT_WHATSAPP_NUMBER,
+          socialLinks: {
+            facebook: '',
+            instagram: '',
+            youtube: '',
+            gmail: '',
+            whatsapp: DEFAULT_WHATSAPP_NUMBER,
+          },
+          loadedFromServer: false,
+          renderedVideoId: null,
+          ytPlayer: null,
+          embedResizeObserver: null,
+          hdRetryCount: 0,
+          itemsLoopActive: false,
+          itemsLoopResetExact: false,
+        };
+
+        const els = {
+          loadingState: document.getElementById('short-loading-state'),
+          emptyState: document.getElementById('short-empty-state'),
+          viewerStage: document.getElementById('short-viewer-stage'),
+          breadcrumbTitle: document.getElementById('short-breadcrumb-title'),
+          embedWrap: document.getElementById('short-embed-wrap'),
+          watchYoutubeLink: document.getElementById('short-watch-youtube-link'),
+          mainTitle: document.getElementById('short-main-title'),
+          taggedSummary: document.getElementById('short-tagged-summary'),
+          exploreBtn: document.getElementById('short-explore-btn'),
+          exploreInlineLink: document.getElementById('short-explore-inline-link'),
+          itemsLoopShell: document.getElementById('short-items-loop-shell'),
+          itemsLoopViewport: document.getElementById('short-items-loop-viewport'),
+          previewGrid: document.getElementById('short-tagged-preview-grid'),
+          noItemsMsg: document.getElementById('short-no-items-msg'),
+          switcherBar: document.getElementById('short-switcher-bar'),
+          prevLink: document.getElementById('short-prev-link'),
+          nextLink: document.getElementById('short-next-link'),
+          footerSocialLinks: document.getElementById('footer-social-links'),
+          runningNoticeBoard: document.getElementById('running-notice-board'),
+          noticeMarqueeTrack: document.getElementById('notice-marquee-track'),
+          closeNoticeBtn: document.getElementById('close-notice-btn'),
+          openBagBtn: document.getElementById('open-bag-btn'),
+          bottomNavBagBtn: document.getElementById('bottom-nav-bag-btn'),
+          headerBagCount: document.getElementById('header-bag-count'),
+          bottomBagCount: document.getElementById('bottom-bag-count'),
+          bagDrawer: document.getElementById('bag-drawer'),
+          closeBagBtn: document.getElementById('close-bag-btn'),
+          bagDrawerSubtitle: document.getElementById('bag-drawer-subtitle'),
+          bagEmptyState: document.getElementById('bag-empty-state'),
+          bagItemsList: document.getElementById('bag-items-list'),
+          bagFooter: document.getElementById('bag-footer'),
+          bagSavingsRow: document.getElementById('bag-savings-row'),
+          bagSavingsAmount: document.getElementById('bag-savings-amount'),
+          bagSubtotalAmount: document.getElementById('bag-subtotal-amount'),
+          clearBagBtn: document.getElementById('clear-bag-btn'),
+          placeBagOrderBtn: document.getElementById('place-bag-order-btn'),
+          toastBanner: document.getElementById('toast-banner'),
+          toastMessage: document.getElementById('toast-message'),
+        };
+
+        function escapeHtml(value) {
+          const div = document.createElement('div');
+          div.textContent = value == null ? '' : String(value);
+          return div.innerHTML;
+        }
+
+        function formatInr(amount) {
+          const num = Number(amount);
+          if (!Number.isFinite(num) || num <= 0) return '0';
+          return num.toLocaleString('en-IN');
+        }
+
+        function sanitizePhone(phone) {
+          const digits = String(phone || '').replace(/\D/g, '');
+          return digits || DEFAULT_WHATSAPP_NUMBER;
+        }
+
+        let toastTimer = null;
+        function showToast(message) {
+          if (!els.toastBanner || !els.toastMessage) return;
+          els.toastMessage.textContent = message;
+          els.toastBanner.classList.remove('translate-y-4', 'opacity-0');
+          els.toastBanner.classList.add('translate-y-0', 'opacity-100');
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            els.toastBanner.classList.add('translate-y-4', 'opacity-0');
+            els.toastBanner.classList.remove('translate-y-0', 'opacity-100');
+          }, 2600);
+        }
+
+        function extractYoutubeVideoId(rawUrl) {
+          const s = String(rawUrl || '').trim();
+          if (!s) return '';
+          if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+          try {
+            const parsed = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`);
+            const host = parsed.hostname.toLowerCase();
+            if (host.includes('youtu.be')) {
+              const id = parsed.pathname.split('/').filter(Boolean)[0] || '';
+              return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : '';
+            }
+            if (host.includes('youtube.com')) {
+              const v = parsed.searchParams.get('v');
+              if (v && /^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+              const segs = parsed.pathname.split('/').filter(Boolean);
+              const idx = segs.findIndex((seg) => seg === 'shorts' || seg === 'embed' || seg === 'live' || seg === 'v');
+              if (idx !== -1 && segs[idx + 1] && /^[A-Za-z0-9_-]{11}$/.test(segs[idx + 1])) {
+                return segs[idx + 1];
+              }
+            }
+          } catch (_) {}
+          const fallback = s.match(/(?:shorts\/|embed\/|youtu\.be\/|[?&]v=)([A-Za-z0-9_-]{11})/);
+          return fallback ? fallback[1] : '';
+        }
+
+        function normalizeShortItem(raw) {
+          if (!raw || typeof raw !== 'object') return null;
+          const url = String(raw.url || '').trim();
+          const videoId = String(raw.videoId || '').trim() || extractYoutubeVideoId(url);
+          if (!videoId) return null;
+          return {
+            id: String(raw.id || `short-${videoId}`),
+            title: String(raw.title || 'Neydhal Styling Short').trim(),
+            url: url || `https://www.youtube.com/shorts/${videoId}`,
+            videoId,
+            productIds: Array.isArray(raw.productIds)
+              ? [...new Set(raw.productIds.map((p) => String(p || '').trim()).filter(Boolean))]
+              : [],
+          };
+        }
+
+        function normalizeProduct(raw) {
+          const category = String(raw.category || '').toLowerCase() === 'saree' ? 'saree' : 'blouse';
+          const sizes = category === 'saree'
+            ? ['Standard']
+            : Array.isArray(raw.sizes) && raw.sizes.length > 0
+              ? raw.sizes
+              : ['S', 'M', 'L', 'XL'];
+          const sizeStock = raw.size_stock && typeof raw.size_stock === 'object' ? raw.size_stock : {};
+          const stockQuantity = Number.isFinite(Number(raw.stock_quantity))
+            ? Number(raw.stock_quantity)
+            : Object.values(sizeStock).reduce((s, n) => s + (parseInt(n, 10) || 0), 0);
+          return {
+            id: String(raw.id || ''),
+            sku: String(raw.sku || '').trim().toUpperCase(),
+            category,
+            subcategory: String(raw.subcategory || '').trim(),
+            title: String(raw.title || '').trim(),
+            fabric: String(raw.fabric || '').trim(),
+            price: Math.max(0, Number(raw.price) || 0),
+            discount_price: raw.discount_price ? Math.round(Number(raw.discount_price)) : null,
+            discount_percent: raw.discount_percent ? Math.round(Number(raw.discount_percent)) : 0,
+            sizes,
+            size_stock: sizeStock,
+            size_prices: raw.size_prices && typeof raw.size_prices === 'object' ? raw.size_prices : {},
+            stock_quantity: stockQuantity,
+            out_of_stock: Boolean(raw.out_of_stock) || stockQuantity <= 0,
+            hidden: Boolean(raw.hidden),
+            image_url: String(raw.image_url || '').trim(),
+          };
+        }
+
+        function getPricingInfo(product, selectedSize) {
+          const sizeCustom =
+            product.category === 'blouse' && selectedSize && product.size_prices && Number(product.size_prices[selectedSize]) > 0
+              ? Math.round(Number(product.size_prices[selectedSize]))
+              : 0;
+          const originalPrice = sizeCustom > 0 ? sizeCustom : product.price;
+          const pct =
+            product.discount_percent > 0 && product.discount_percent < 100
+              ? product.discount_percent
+              : product.discount_price && product.price > 0 && product.discount_price < product.price
+                ? Math.round(((product.price - product.discount_price) / product.price) * 100)
+                : 0;
+          let finalPrice = originalPrice;
+          if (originalPrice > 0) {
+            if (sizeCustom > 0 && sizeCustom !== product.price && pct > 0) {
+              finalPrice = Math.max(1, Math.round(originalPrice * (1 - pct / 100)));
+            } else if (product.discount_price && product.discount_price > 0 && product.discount_price < originalPrice) {
+              finalPrice = Math.round(product.discount_price);
+            } else if (pct > 0) {
+              finalPrice = Math.max(1, Math.round(originalPrice * (1 - pct / 100)));
+            }
+          }
+          const hasDiscount = originalPrice > 0 && finalPrice > 0 && finalPrice < originalPrice;
+          return {
+            hasDiscount,
+            finalPrice,
+            originalPrice,
+            savings: hasDiscount ? originalPrice - finalPrice : 0,
+          };
+        }
+
+        function getSizeStock(product, size) {
+          if (!product.size_stock) return product.stock_quantity || 0;
+          return Math.max(0, parseInt(product.size_stock[size], 10) || 0);
+        }
+
+        function isProductHidden(product) {
+          if (!product) return true;
+          const catKey = `${product.category}::${product.subcategory}`;
+          return Boolean(product.hidden) || state.hiddenCategories.includes(catKey);
+        }
+
+        function loadLocalState() {
+          try {
+            const rawShorts = localStorage.getItem(STORAGE_KEYS.YOUTUBE_SHORTS);
+            if (rawShorts) {
+              const parsed = JSON.parse(rawShorts);
+              if (Array.isArray(parsed)) {
+                state.youtubeShorts = parsed.map(normalizeShortItem).filter(Boolean);
+              }
+            }
+          } catch (_) {}
+
+          try {
+            const rawProds = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+            if (rawProds) {
+              const parsed = JSON.parse(rawProds);
+              if (Array.isArray(parsed)) {
+                state.products = parsed.map(normalizeProduct).filter((p) => p.id);
+              }
+            }
+          } catch (_) {}
+
+          try {
+            const rawHidden = localStorage.getItem(STORAGE_KEYS.HIDDEN_CATEGORIES);
+            if (rawHidden) {
+              const parsed = JSON.parse(rawHidden);
+              if (Array.isArray(parsed)) state.hiddenCategories = parsed;
+            }
+          } catch (_) {}
+
+          try {
+            const rawBag = localStorage.getItem(STORAGE_KEYS.BAG);
+            if (rawBag) {
+              const parsed = JSON.parse(rawBag);
+              if (Array.isArray(parsed)) {
+                state.bag = parsed.filter((b) => b && b.productId && b.size && Number(b.quantity) > 0);
+              }
+            }
+          } catch (_) {}
+
+          const savedWa = localStorage.getItem(STORAGE_KEYS.WHATSAPP);
+          state.whatsappNumber = sanitizePhone(savedWa || DEFAULT_WHATSAPP_NUMBER);
+          try {
+            const rawSocial = localStorage.getItem(STORAGE_KEYS.SOCIAL_LINKS);
+            state.socialLinks = rawSocial ? JSON.parse(rawSocial) : { whatsapp: state.whatsappNumber };
+          } catch (_) {}
+        }
+
+        function renderNoticeBoard(noticesOverride) {
+          if (!els.noticeMarqueeTrack) return;
+          let notices = Array.isArray(noticesOverride) && noticesOverride.length > 0 ? noticesOverride : null;
+          if (!notices) {
+            try {
+              const raw = localStorage.getItem(STORAGE_KEYS.NOTICES);
+              const parsed = raw ? JSON.parse(raw) : null;
+              if (Array.isArray(parsed) && parsed.length > 0) notices = parsed;
+            } catch (_) {}
+          }
+          if (!notices || notices.length === 0) notices = DEFAULT_NOTICES;
+
+          const makeGroup = (clone) => {
+            const div = document.createElement('div');
+            div.className = 'flex items-center gap-8 pr-8 whitespace-nowrap';
+            if (clone) div.setAttribute('aria-hidden', 'true');
+            notices.forEach((msg) => {
+              const s = document.createElement('span');
+              s.textContent = String(msg);
+              const sep = document.createElement('span');
+              sep.className = 'text-gold-soft';
+              if (!clone) sep.setAttribute('aria-hidden', 'true');
+              sep.textContent = '✦';
+              div.appendChild(s);
+              div.appendChild(sep);
+            });
+            return div;
+          };
+          els.noticeMarqueeTrack.innerHTML = '';
+          els.noticeMarqueeTrack.appendChild(makeGroup(false));
+          els.noticeMarqueeTrack.appendChild(makeGroup(true));
+        }
+
+        function sanitizeUrl(raw) {
+          const trimmed = String(raw || '').trim();
+          if (!trimmed) return '';
+          try {
+            const parsed = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+            return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : '';
+          } catch {
+            return '';
+          }
+        }
+
+        function renderFooterSocialLinks() {
+          if (!els.footerSocialLinks) return;
+          const s = state.socialLinks || {};
+          const wa = sanitizePhone(s.whatsapp || state.whatsappNumber);
+          const gmail = String(s.gmail || '').trim().replace(/^mailto:/i, '');
+          const items = [
+            { label: 'YouTube', icon: 'fa-brands fa-youtube', href: sanitizeUrl(s.youtube), ext: true },
+            { label: 'Instagram', icon: 'fa-brands fa-instagram', href: sanitizeUrl(s.instagram), ext: true },
+            { label: 'Facebook', icon: 'fa-brands fa-facebook-f', href: sanitizeUrl(s.facebook), ext: true },
+            { label: 'Gmail', icon: 'fa-solid fa-envelope', href: gmail ? `mailto:${gmail}` : '', ext: false },
+            { label: 'WhatsApp', icon: 'fa-brands fa-whatsapp', href: wa ? `https://wa.me/${wa}` : '', ext: true },
+          ];
+          els.footerSocialLinks.innerHTML = '';
+          items.forEach((item) => {
+            if (item.href) {
+              const a = document.createElement('a');
+              a.href = item.href;
+              if (item.ext) {
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+              }
+              a.setAttribute('aria-label', item.label);
+              a.className =
+                'w-8 h-8 rounded-full inline-flex items-center justify-center bg-white/15 hover:bg-gold-soft text-white hover:text-[#431067] border border-white/30 hover:border-gold-soft shadow-sm transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft';
+              a.innerHTML = `<i class="${item.icon} text-xs" aria-hidden="true"></i>`;
+              els.footerSocialLinks.appendChild(a);
+            } else {
+              const span = document.createElement('span');
+              span.setAttribute('aria-label', `${item.label} not configured`);
+              span.className = 'w-8 h-8 rounded-full inline-flex items-center justify-center bg-white/5 text-white/45 border border-white/15 cursor-default';
+              span.innerHTML = `<i class="${item.icon} text-xs" aria-hidden="true"></i>`;
+              els.footerSocialLinks.appendChild(span);
+            }
+          });
+        }
+
+        function renderBagUI() {
+          const totalUnits = state.bag.reduce((sum, item) => sum + item.quantity, 0);
+          if (els.headerBagCount) els.headerBagCount.textContent = String(totalUnits);
+          if (els.bottomBagCount) {
+            els.bottomBagCount.textContent = totalUnits > 99 ? '99+' : String(totalUnits);
+            els.bottomBagCount.classList.toggle('hidden', totalUnits === 0);
+          }
+          if (els.bagDrawerSubtitle) {
+            els.bagDrawerSubtitle.textContent = `${totalUnits} ${totalUnits === 1 ? 'item' : 'items'} selected`;
+          }
+          if (!els.bagItemsList || !els.bagEmptyState || !els.bagFooter) return;
+          els.bagItemsList.innerHTML = '';
+          if (state.bag.length === 0) {
+            els.bagEmptyState.classList.remove('hidden');
+            els.bagFooter.classList.add('hidden');
+            return;
+          }
+          els.bagEmptyState.classList.add('hidden');
+          els.bagFooter.classList.remove('hidden');
+          let subtotal = 0;
+          let savings = 0;
+          state.bag.forEach((entry) => {
+            const prod = state.products.find((p) => p.id === entry.productId);
+            if (!prod) return;
+            const pricing = getPricingInfo(prod, entry.size);
+            subtotal += pricing.finalPrice * entry.quantity;
+            savings += pricing.savings * entry.quantity;
+            const row = document.createElement('div');
+            row.className = 'bg-white border border-stonewarm rounded-xl p-3 flex gap-3 items-center';
+            row.innerHTML = `
+              <div class="w-14 h-12 rounded-lg bg-[#FAF7F2] border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center">
+                ${prod.image_url ? `<img src="${escapeHtml(prod.image_url)}" alt="${escapeHtml(prod.title)}" referrerpolicy="no-referrer" class="w-full h-full object-contain" />` : `<i class="fa-solid fa-vest-patches text-[#431067]"></i>`}
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#431067]">${escapeHtml(prod.sku)} · Qty ${entry.quantity}</p>
+                <h4 class="font-display text-sm font-semibold text-stone-900 truncate">${escapeHtml(prod.title)}</h4>
+              </div>
+              <span class="text-sm font-bold text-[#431067] tabular-nums">₹${formatInr(pricing.finalPrice * entry.quantity)}</span>
+            `;
+            els.bagItemsList.appendChild(row);
+          });
+          els.bagSubtotalAmount.textContent = `₹${formatInr(subtotal)}`;
+          if (savings > 0) {
+            els.bagSavingsRow.classList.remove('hidden');
+            els.bagSavingsRow.classList.add('flex');
+            els.bagSavingsAmount.textContent = `-₹${formatInr(savings)}`;
+          } else {
+            els.bagSavingsRow.classList.add('hidden');
+            els.bagSavingsRow.classList.remove('flex');
+          }
+        }
+
+        function renderShortView() {
+          if (els.loadingState) els.loadingState.classList.add('hidden');
+
+          const activeShort =
+            (targetShortId && state.youtubeShorts.find((s) => s.id === targetShortId)) ||
+            state.youtubeShorts[0] ||
+            null;
+
+          if (!activeShort) {
+            if (els.viewerStage) els.viewerStage.classList.add('hidden');
+            if (els.emptyState && state.loadedFromServer) {
+              els.emptyState.classList.remove('hidden');
+            }
+            return;
+          }
+
+          if (els.emptyState) els.emptyState.classList.add('hidden');
+          if (els.viewerStage) els.viewerStage.classList.remove('hidden');
+
+          document.title = `${activeShort.title} — Experience Neydhal Shorts`;
+          if (els.breadcrumbTitle) els.breadcrumbTitle.textContent = activeShort.title;
+          if (els.mainTitle) els.mainTitle.textContent = activeShort.title;
+          if (els.watchYoutubeLink) els.watchYoutubeLink.href = activeShort.url;
+
+          if (els.embedWrap && state.renderedVideoId !== activeShort.videoId) {
+            state.renderedVideoId = activeShort.videoId;
+            state.hdRetryCount = 0;
+            if (state.embedResizeObserver && typeof state.embedResizeObserver.disconnect === 'function') {
+              try {
+                state.embedResizeObserver.disconnect();
+              } catch (_) {}
+              state.embedResizeObserver = null;
+            }
+            if (state.ytPlayer && typeof state.ytPlayer.destroy === 'function') {
+              try {
+                state.ytPlayer.destroy();
+              } catch (_) {}
+              state.ytPlayer = null;
+            }
+            els.embedWrap.innerHTML = '';
+            const vid = encodeURIComponent(activeShort.videoId);
+            const originParam =
+              window.location && window.location.origin && /^https?:/i.test(window.location.origin)
+                ? `&origin=${encodeURIComponent(window.location.origin)}`
+                : '';
+            const iframe = document.createElement('iframe');
+            iframe.id = 'short-youtube-iframe';
+            iframe.src = `https://www.youtube.com/embed/${vid}?autoplay=1&mute=1&controls=0&iv_load_policy=3&rel=0&playsinline=1&modestbranding=1&loop=1&playlist=${vid}&hd=1&vq=hd1080&enablejsapi=1${originParam}`;
+            iframe.title = activeShort.title;
+            iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+            iframe.setAttribute('allowfullscreen', '');
+            iframe.setAttribute('allowtransparency', 'true');
+            iframe.style.backgroundColor = 'transparent';
+            iframe.className = 'block w-full h-full border-0 m-0 p-0 bg-transparent';
+            els.embedWrap.appendChild(iframe);
+
+            const posterImg = document.createElement('img');
+            posterImg.id = 'short-loading-poster';
+            posterImg.src = `/api/store/youtube-thumb/${vid}`;
+            posterImg.alt = activeShort.title;
+            posterImg.referrerPolicy = 'no-referrer';
+            posterImg.className = 'absolute inset-0 z-10 w-full h-full object-cover object-center transition-opacity duration-200 cursor-pointer';
+            posterImg.addEventListener('error', () => {
+              const step = posterImg.dataset.thumbStep || '0';
+              if (step === '0') {
+                posterImg.dataset.thumbStep = '1';
+                posterImg.src = `https://i.ytimg.com/vi/${vid}/maxresdefault.jpg`;
+              } else if (step === '1') {
+                posterImg.dataset.thumbStep = '2';
+                posterImg.src = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
+              } else {
+                posterImg.classList.add('hidden');
+              }
+            });
+            const hidePosterCover = () => {
+              if (!posterImg.isConnected || posterImg.classList.contains('hidden')) return;
+              posterImg.classList.add('opacity-0', 'pointer-events-none');
+              setTimeout(() => {
+                if (posterImg.isConnected) posterImg.classList.add('hidden');
+              }, 220);
+            };
+            posterImg.addEventListener('click', () => {
+              try {
+                if (state.ytPlayer && typeof state.ytPlayer.playVideo === 'function') {
+                  state.ytPlayer.playVideo();
+                }
+              } catch (_) {}
+              hidePosterCover();
+            });
+            els.embedWrap.appendChild(posterImg);
+            setTimeout(hidePosterCover, 3200);
+
+            const soundBtn = document.createElement('button');
+            soundBtn.id = 'short-sound-btn';
+            soundBtn.type = 'button';
+            soundBtn.setAttribute('aria-label', 'Unmute video sound');
+            soundBtn.className =
+              'absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#431067]/90 hover:bg-[#431067] text-white border border-gold-soft/60 text-[11px] font-semibold shadow-sm backdrop-blur-sm transition-colors cursor-pointer';
+            soundBtn.innerHTML = '<i class="fa-solid fa-volume-xmark text-gold-soft text-xs" aria-hidden="true"></i><span>Tap for Sound</span>';
+            let isPlayerMuted = true;
+            soundBtn.addEventListener('click', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              const player = state.ytPlayer;
+              if (!player) return;
+              try {
+                if (isPlayerMuted) {
+                  if (typeof player.unMute === 'function') player.unMute();
+                  if (typeof player.setVolume === 'function') player.setVolume(100);
+                  isPlayerMuted = false;
+                  soundBtn.setAttribute('aria-label', 'Mute video sound');
+                  soundBtn.innerHTML = '<i class="fa-solid fa-volume-high text-gold-soft text-xs" aria-hidden="true"></i>';
+                } else {
+                  if (typeof player.mute === 'function') player.mute();
+                  isPlayerMuted = true;
+                  soundBtn.setAttribute('aria-label', 'Unmute video sound');
+                  soundBtn.innerHTML = '<i class="fa-solid fa-volume-xmark text-gold-soft text-xs" aria-hidden="true"></i><span>Tap for Sound</span>';
+                }
+              } catch (_) {}
+            });
+            els.embedWrap.appendChild(soundBtn);
+
+            const syncIframeToFrameAndHd = () => {
+              if (!els.embedWrap || !iframe.isConnected) return;
+              const rect = els.embedWrap.getBoundingClientRect();
+              const boxW = rect.width;
+              const boxH = rect.height;
+              if (!boxW || !boxH) return;
+              const virtualW = boxW >= 720 ? boxW : boxW >= 280 ? 720 : 540;
+              const virtualH = Math.ceil((virtualW * boxH) / boxW);
+              const scale = boxW / virtualW;
+              iframe.style.position = 'absolute';
+              iframe.style.top = '0';
+              iframe.style.left = '0';
+              iframe.style.width = `${virtualW}px`;
+              iframe.style.height = `${virtualH}px`;
+              iframe.style.transformOrigin = 'top left';
+              iframe.style.transform = scale < 0.999 ? `scale(${scale})` : 'none';
+            };
+
+            syncIframeToFrameAndHd();
+            requestAnimationFrame(syncIframeToFrameAndHd);
+            if ('ResizeObserver' in window) {
+              state.embedResizeObserver = new ResizeObserver(syncIframeToFrameAndHd);
+              state.embedResizeObserver.observe(els.embedWrap);
+            }
+
+            const applyHd1080Quality = (player) => {
+              if (!player) return;
+              try {
+                const levels =
+                  typeof player.getAvailableQualityLevels === 'function'
+                    ? player.getAvailableQualityLevels()
+                    : [];
+                const targetQuality =
+                  Array.isArray(levels) && levels.includes('hd1080')
+                    ? 'hd1080'
+                    : Array.isArray(levels) && levels.includes('hd720')
+                      ? 'hd720'
+                      : 'hd1080';
+                if (typeof player.setPlaybackQualityRange === 'function') {
+                  player.setPlaybackQualityRange(targetQuality, 'highres');
+                }
+                if (typeof player.setPlaybackQuality === 'function') {
+                  player.setPlaybackQuality(targetQuality);
+                }
+              } catch (_) {}
+            };
+
+            const attachYoutubePlayer = () => {
+              if (!window.YT || typeof window.YT.Player !== 'function') return;
+              const targetEl = document.getElementById('short-youtube-iframe');
+              if (!targetEl || state.renderedVideoId !== activeShort.videoId) return;
+              try {
+                state.ytPlayer = new window.YT.Player(targetEl, {
+                  events: {
+                    onReady: (ev) => {
+                      syncIframeToFrameAndHd();
+                      applyHd1080Quality(ev.target);
+                      try {
+                        if (typeof ev.target.mute === 'function') ev.target.mute();
+                        if (typeof ev.target.playVideo === 'function') ev.target.playVideo();
+                      } catch (_) {}
+                    },
+                    onPlaybackQualityChange: (ev) => {
+                      const q = ev && ev.data ? String(ev.data) : '';
+                      if (
+                        q &&
+                        q !== 'hd1080' &&
+                        q !== 'hd720' &&
+                        q !== 'highres' &&
+                        state.hdRetryCount < 3
+                      ) {
+                        state.hdRetryCount += 1;
+                        applyHd1080Quality(ev.target);
+                      }
+                    },
+                    onStateChange: (ev) => {
+                      if (!window.YT || !window.YT.PlayerState) return;
+                      if (
+                        ev.data === window.YT.PlayerState.CUED ||
+                        ev.data === window.YT.PlayerState.BUFFERING ||
+                        ev.data === window.YT.PlayerState.PLAYING
+                      ) {
+                        applyHd1080Quality(ev.target);
+                        if (ev.data === window.YT.PlayerState.PLAYING) {
+                          hidePosterCover();
+                          setTimeout(() => applyHd1080Quality(ev.target), 350);
+                        }
+                      } else if (ev.data === window.YT.PlayerState.ENDED) {
+                        try {
+                          ev.target.seekTo(0);
+                          ev.target.playVideo();
+                        } catch (_) {}
+                      }
+                    },
+                  },
+                });
+              } catch (_) {}
+            };
+
+            if (window.YT && typeof window.YT.Player === 'function') {
+              attachYoutubePlayer();
+            } else {
+              window.__ncYtQueue = window.__ncYtQueue || [];
+              window.__ncYtQueue.push(attachYoutubePlayer);
+              if (!window.__ncYtScriptRequested) {
+                window.__ncYtScriptRequested = true;
+                const prevReady = window.onYouTubeIframeAPIReady;
+                window.onYouTubeIframeAPIReady = function () {
+                  if (typeof prevReady === 'function') {
+                    try {
+                      prevReady();
+                    } catch (_) {}
+                  }
+                  const q = window.__ncYtQueue || [];
+                  window.__ncYtQueue = [];
+                  q.forEach((fn) => {
+                    try {
+                      fn();
+                    } catch (_) {}
+                  });
+                };
+                const ytTag = document.createElement('script');
+                ytTag.src = 'https://www.youtube.com/iframe_api';
+                ytTag.async = true;
+                document.head.appendChild(ytTag);
+              }
+            }
+          }
+
+          const taggedProducts = activeShort.productIds
+            .map((id) => state.products.find((p) => p.id === id))
+            .filter((p) => p && !isProductHidden(p));
+
+          const exploreHref =
+            activeShort.productIds.length > 0
+              ? `products.html?short=${encodeURIComponent(activeShort.id)}`
+              : 'collection.html';
+          if (els.exploreBtn) els.exploreBtn.href = exploreHref;
+          if (els.exploreInlineLink) els.exploreInlineLink.href = exploreHref;
+
+          if (els.taggedSummary) {
+            els.taggedSummary.textContent =
+              taggedProducts.length > 0
+                ? `${taggedProducts.length} ${taggedProducts.length === 1 ? 'curated piece' : 'curated pieces'} featured in this video. Click Explore to browse and order.`
+                : 'Watch this styling video and tap Explore to view our full ready-to-ship collection.';
+          }
+
+          if (els.previewGrid && els.noItemsMsg) {
+            els.previewGrid.innerHTML = '';
+            if (taggedProducts.length === 0) {
+              if (els.itemsLoopShell) els.itemsLoopShell.classList.add('hidden');
+              els.noItemsMsg.classList.remove('hidden');
+              state.itemsLoopActive = false;
+            } else {
+              if (els.itemsLoopShell) els.itemsLoopShell.classList.remove('hidden');
+              els.noItemsMsg.classList.add('hidden');
+
+              const createShortProductCard = (product, isClone = false) => {
+                const defaultOpt = product.category === 'saree'
+                  ? 'Standard'
+                  : product.sizes.find((sz) => getSizeStock(product, sz) > 0) || product.sizes[0] || 'M';
+                const pricing = getPricingInfo(product, defaultOpt);
+                const card = document.createElement('a');
+                card.href = `product.html?id=${encodeURIComponent(product.id)}&from=${encodeURIComponent(window.location.href)}`;
+                if (isClone) card.tabIndex = -1;
+                card.className =
+                  'group flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 p-2 sm:p-2.5 rounded-xl bg-ivory/80 border border-stonewarm hover:border-[#431067] hover:bg-white transition-all shadow-sm/50';
+                card.innerHTML = `
+                  <div class="w-full aspect-[3/4] sm:w-16 sm:h-20 sm:aspect-auto rounded-lg bg-[#FAF7F2] border border-stonewarm/70 overflow-hidden shrink-0 flex items-center justify-center">
+                    ${product.image_url ? `<img src="${escapeHtml(product.image_url)}" alt="${escapeHtml(product.title)}" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" />` : `<i class="fa-solid ${product.category === 'saree' ? 'fa-rug' : 'fa-vest-patches'} text-[#431067]"></i>`}
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <p class="hidden sm:block text-[10px] font-semibold uppercase tracking-wider text-[#431067] truncate">${escapeHtml(product.sku)} · ${escapeHtml(product.subcategory)}</p>
+                    <h3 class="font-display text-[11px] sm:text-sm font-semibold text-stone-900 line-clamp-2 sm:truncate leading-snug group-hover:text-[#431067]">${escapeHtml(product.title)}</h3>
+                    <p class="text-[11px] sm:text-xs font-bold text-[#431067] tabular-nums mt-0.5">₹${formatInr(pricing.finalPrice)}</p>
+                  </div>
+                  <i class="hidden sm:inline-block fa-solid fa-chevron-right text-[10px] text-stone-400 group-hover:text-[#431067] pr-1" aria-hidden="true"></i>
+                `;
+                return card;
+              };
+
+              const groupA = document.createElement('div');
+              groupA.className = 'flex flex-col gap-2.5 sm:gap-3 pb-2.5 sm:pb-3';
+              taggedProducts.forEach((product) => groupA.appendChild(createShortProductCard(product, false)));
+              els.previewGrid.appendChild(groupA);
+
+              const viewportH = els.itemsLoopViewport ? els.itemsLoopViewport.clientHeight || 360 : 360;
+              let cycles = 1;
+              while (groupA.offsetHeight < viewportH + 40 && cycles < 6) {
+                taggedProducts.forEach((product) => groupA.appendChild(createShortProductCard(product, true)));
+                cycles += 1;
+              }
+
+              const groupB = groupA.cloneNode(true);
+              groupB.setAttribute('aria-hidden', 'true');
+              groupB.querySelectorAll('a').forEach((a) => {
+                a.tabIndex = -1;
+              });
+              els.previewGrid.appendChild(groupB);
+
+              if (els.itemsLoopViewport) {
+                els.itemsLoopViewport.scrollTop = 0;
+              }
+              state.itemsLoopActive = true;
+              state.itemsLoopResetExact = true;
+            }
+          }
+
+          if (els.switcherBar && els.prevLink && els.nextLink) {
+            const idx = state.youtubeShorts.findIndex((s) => s.id === activeShort.id);
+            if (state.youtubeShorts.length > 1 && idx !== -1) {
+              els.switcherBar.classList.remove('hidden');
+              els.switcherBar.classList.add('flex');
+              const prevShort = idx > 0 ? state.youtubeShorts[idx - 1] : null;
+              const nextShort = idx < state.youtubeShorts.length - 1 ? state.youtubeShorts[idx + 1] : null;
+              if (prevShort) {
+                els.prevLink.href = `short.html?id=${encodeURIComponent(prevShort.id)}`;
+                els.prevLink.classList.remove('hidden');
+              } else {
+                els.prevLink.classList.add('hidden');
+              }
+              if (nextShort) {
+                els.nextLink.href = `short.html?id=${encodeURIComponent(nextShort.id)}`;
+                els.nextLink.classList.remove('hidden');
+              } else {
+                els.nextLink.classList.add('hidden');
+              }
+            } else {
+              els.switcherBar.classList.add('hidden');
+            }
+          }
+        }
+
+        async function loadStoreData() {
+          try {
+            const resp = await fetch('/api/store/bootstrap', { cache: 'no-cache' });
+            if (resp.ok) {
+              const boot = await resp.json();
+              if (boot) {
+                window.__ncStoreBootstrap = boot;
+                try {
+                  window.dispatchEvent(new CustomEvent('nc:store-bootstrap', { detail: boot }));
+                } catch (_) {}
+                if (Array.isArray(boot.products)) {
+                  state.products = boot.products.map(normalizeProduct).filter((p) => p.id);
+                  try {
+                    localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(state.products));
+                  } catch (_) {}
+                }
+                if (Array.isArray(boot.hiddenCategories)) {
+                  state.hiddenCategories = boot.hiddenCategories;
+                }
+                if (boot.settings && Array.isArray(boot.settings.youtubeShorts)) {
+                  state.youtubeShorts = boot.settings.youtubeShorts.map(normalizeShortItem).filter(Boolean);
+                  try {
+                    localStorage.setItem(STORAGE_KEYS.YOUTUBE_SHORTS, JSON.stringify(state.youtubeShorts));
+                  } catch (_) {}
+                }
+                if (Array.isArray(boot.notices) && boot.notices.length > 0) {
+                  renderNoticeBoard(boot.notices);
+                }
+                if (boot.settings && boot.settings.socialLinks) {
+                  state.socialLinks = boot.settings.socialLinks;
+                  renderFooterSocialLinks();
+                }
+              }
+            }
+          } catch (_) {}
+          state.loadedFromServer = true;
+          renderShortView();
+          renderBagUI();
+        }
+
+        function bindEvents() {
+          if (els.openBagBtn) {
+            els.openBagBtn.addEventListener('click', () => {
+              renderBagUI();
+              els.bagDrawer.classList.remove('hidden');
+              els.bagDrawer.classList.add('flex');
+              document.body.style.overflow = 'hidden';
+            });
+          }
+          if (els.bottomNavBagBtn) {
+            els.bottomNavBagBtn.addEventListener('click', () => {
+              renderBagUI();
+              els.bagDrawer.classList.remove('hidden');
+              els.bagDrawer.classList.add('flex');
+              document.body.style.overflow = 'hidden';
+            });
+          }
+          if (els.closeBagBtn) {
+            els.closeBagBtn.addEventListener('click', () => {
+              els.bagDrawer.classList.add('hidden');
+              els.bagDrawer.classList.remove('flex');
+              document.body.style.overflow = '';
+            });
+          }
+          if (els.bagDrawer) {
+            els.bagDrawer.addEventListener('click', (e) => {
+              if (e.target === els.bagDrawer) {
+                els.bagDrawer.classList.add('hidden');
+                els.bagDrawer.classList.remove('flex');
+                document.body.style.overflow = '';
+              }
+            });
+          }
+          if (els.clearBagBtn) {
+            els.clearBagBtn.addEventListener('click', () => {
+              state.bag = [];
+              try {
+                localStorage.setItem(STORAGE_KEYS.BAG, '[]');
+              } catch (_) {}
+              renderBagUI();
+              showToast('Shopping bag cleared');
+            });
+          }
+          if (els.placeBagOrderBtn) {
+            els.placeBagOrderBtn.addEventListener('click', () => {
+              if (state.bag.length === 0) return;
+              try {
+                localStorage.setItem(
+                  STORAGE_KEYS.PENDING_CHECKOUT,
+                  JSON.stringify({ source: 'bag', items: state.bag, returnUrl: window.location.href })
+                );
+              } catch (_) {}
+              window.location.href = `place-order.html?source=bag&return=${encodeURIComponent(window.location.href)}`;
+            });
+          }
+
+          if (els.closeNoticeBtn && els.runningNoticeBoard) {
+            els.closeNoticeBtn.addEventListener('click', () => {
+              els.runningNoticeBoard.classList.add('hidden');
+            });
+          }
+
+          (function setupNoticeMarquee() {
+            const viewport = document.getElementById('notice-marquee-viewport');
+            const track = els.noticeMarqueeTrack;
+            const leftBtn = document.getElementById('notice-scroll-left-btn');
+            const rightBtn = document.getElementById('notice-scroll-right-btn');
+            if (!viewport || !track) return;
+            const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            let isHovered = false;
+            let isTouching = false;
+            let isDragging = false;
+            let isWheelScrolling = false;
+            let isManualScrolling = false;
+            let dragStartX = 0;
+            let dragStartScroll = 0;
+            let pauseUntil = 0;
+            let programmaticUntil = 0;
+            let wheelDoneTimer = null;
+            let manualScrollDoneTimer = null;
+            let exact = 0;
+            let lastTs = 0;
+            const halfW = () =>
+              track.firstElementChild && track.firstElementChild.offsetWidth > 0
+                ? track.firstElementChild.offsetWidth
+                : track.scrollWidth / 2;
+            const pauseAuto = (ms = 2200) => {
+              pauseUntil = Math.max(pauseUntil, Date.now() + ms);
+            };
+            const isPaused = () =>
+              document.hidden ||
+              isHovered ||
+              isTouching ||
+              isDragging ||
+              isWheelScrolling ||
+              isManualScrolling ||
+              Date.now() < pauseUntil;
+            const stepBy = (dir) => {
+              const half = halfW();
+              pauseAuto(2600);
+              programmaticUntil = Date.now() + 500;
+              if (dir < 0 && viewport.scrollLeft <= 2 && half > 0) {
+                viewport.scrollLeft = half;
+              } else if (dir > 0 && half > 0 && viewport.scrollLeft >= half - 2) {
+                viewport.scrollLeft = viewport.scrollLeft - half;
+              }
+              viewport.scrollBy({ left: dir * 180, behavior: reduced ? 'auto' : 'smooth' });
+              setTimeout(() => {
+                exact = viewport.scrollLeft;
+              }, 380);
+            };
+            leftBtn?.addEventListener('click', () => stepBy(-1));
+            rightBtn?.addEventListener('click', () => stepBy(1));
+            viewport.addEventListener('mouseenter', () => {
+              isHovered = true;
+            });
+            viewport.addEventListener('mouseleave', () => {
+              isHovered = false;
+              exact = viewport.scrollLeft;
+            });
+            viewport.addEventListener('touchstart', () => {
+              isTouching = true;
+              pauseAuto(2200);
+            }, { passive: true });
+            viewport.addEventListener('touchmove', () => {
+              isTouching = true;
+              pauseAuto(2200);
+            }, { passive: true });
+            const onTouchEnd = (e) => {
+              if (e && e.touches && e.touches.length > 0) return;
+              isTouching = false;
+              exact = viewport.scrollLeft;
+              pauseAuto(2200);
+            };
+            viewport.addEventListener('touchend', onTouchEnd, { passive: true });
+            viewport.addEventListener('touchcancel', onTouchEnd, { passive: true });
+            viewport.addEventListener('wheel', (e) => {
+              const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+              if (!delta) return;
+              e.preventDefault();
+              isWheelScrolling = true;
+              pauseAuto(2200);
+              const half = halfW();
+              let next = viewport.scrollLeft + delta;
+              if (half > 0) {
+                if (next < 0) next += half;
+                else if (next >= half) next -= half;
+              }
+              programmaticUntil = Date.now() + 120;
+              viewport.scrollLeft = next;
+              exact = viewport.scrollLeft;
+              if (wheelDoneTimer) clearTimeout(wheelDoneTimer);
+              wheelDoneTimer = setTimeout(() => {
+                isWheelScrolling = false;
+                pauseAuto(1800);
+              }, 280);
+            }, { passive: false });
+            viewport.addEventListener('pointerdown', (e) => {
+              if (e.pointerType !== 'mouse' || e.button !== 0) return;
+              isDragging = true;
+              dragStartX = e.clientX;
+              dragStartScroll = viewport.scrollLeft;
+              viewport.classList.add('is-dragging');
+              pauseAuto(2200);
+            });
+            window.addEventListener('pointermove', (e) => {
+              if (!isDragging) return;
+              const dx = e.clientX - dragStartX;
+              const half = halfW();
+              let next = dragStartScroll - dx;
+              if (half > 0) {
+                while (next < 0) next += half;
+                while (next >= half) next -= half;
+              }
+              programmaticUntil = Date.now() + 120;
+              viewport.scrollLeft = next;
+              exact = viewport.scrollLeft;
+              pauseAuto(2200);
+            });
+            const endDrag = () => {
+              if (!isDragging) return;
+              isDragging = false;
+              viewport.classList.remove('is-dragging');
+              exact = viewport.scrollLeft;
+              pauseAuto(2200);
+            };
+            window.addEventListener('pointerup', endDrag);
+            window.addEventListener('pointercancel', endDrag);
+            viewport.addEventListener('keydown', (e) => {
+              if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                stepBy(-1);
+              } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                stepBy(1);
+              }
+            });
+            viewport.addEventListener('scroll', () => {
+              const half = halfW();
+              if (half > 0 && viewport.scrollLeft >= half && !isDragging) {
+                viewport.scrollLeft -= half;
+              }
+              if (isTouching || isDragging || isWheelScrolling || Date.now() > programmaticUntil) {
+                isManualScrolling = true;
+                exact = viewport.scrollLeft;
+                pauseAuto(2000);
+                if (manualScrollDoneTimer) clearTimeout(manualScrollDoneTimer);
+                manualScrollDoneTimer = setTimeout(() => {
+                  isManualScrolling = false;
+                  exact = viewport.scrollLeft;
+                  pauseAuto(1800);
+                }, 300);
+              }
+            }, { passive: true });
+            viewport.addEventListener('scrollend', () => {
+              isManualScrolling = false;
+              if (manualScrollDoneTimer) clearTimeout(manualScrollDoneTimer);
+              exact = viewport.scrollLeft;
+              pauseAuto(1600);
+            }, { passive: true });
+            if (!reduced) {
+              const tick = (ts) => {
+                if (!lastTs) lastTs = ts;
+                const dt = Math.min(64, Math.max(0, ts - lastTs));
+                lastTs = ts;
+                const hidden = els.runningNoticeBoard && els.runningNoticeBoard.classList.contains('hidden');
+                if (hidden || isPaused()) {
+                  exact = viewport.scrollLeft;
+                } else {
+                  const h = halfW();
+                  if (h > 0) {
+                    if (Math.abs(exact - viewport.scrollLeft) > 2) exact = viewport.scrollLeft;
+                    exact += (38 * dt) / 1000;
+                    if (exact >= h) exact -= h;
+                    programmaticUntil = Date.now() + 80;
+                    viewport.scrollLeft = exact;
+                  }
+                }
+                requestAnimationFrame(tick);
+              };
+              requestAnimationFrame(tick);
+            }
+          })();
+
+          (function setupShortItemsVerticalLoop() {
+            const viewport = els.itemsLoopViewport;
+            const grid = els.previewGrid;
+            const prevBtn = document.getElementById('short-items-prev-btn');
+            const nextBtn = document.getElementById('short-items-next-btn');
+            if (!viewport || !grid) return;
+            const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            let isHovered = false;
+            let isTouching = false;
+            let isDragging = false;
+            let isWheelScrolling = false;
+            let isManualScrolling = false;
+            let didDrag = false;
+            let dragStartY = 0;
+            let dragStartScroll = 0;
+            let pauseUntil = 0;
+            let programmaticUntil = 0;
+            let wheelDoneTimer = null;
+            let manualDoneTimer = null;
+            let exact = 0;
+            let lastTs = 0;
+
+            const halfH = () =>
+              grid.firstElementChild && grid.firstElementChild.offsetHeight > 0
+                ? grid.firstElementChild.offsetHeight
+                : grid.scrollHeight / 2;
+
+            const pauseAuto = (ms = 2200) => {
+              pauseUntil = Math.max(pauseUntil, Date.now() + ms);
+            };
+
+            const isPaused = () =>
+              document.hidden ||
+              !state.itemsLoopActive ||
+              isHovered ||
+              isTouching ||
+              isDragging ||
+              isWheelScrolling ||
+              isManualScrolling ||
+              Date.now() < pauseUntil;
+
+            const stepBy = (dir) => {
+              if (!state.itemsLoopActive) return;
+              const h = halfH();
+              const step = Math.max(120, Math.round(viewport.clientHeight * 0.45));
+              pauseAuto(2600);
+              programmaticUntil = Date.now() + 700;
+              if (dir < 0 && viewport.scrollTop <= 4 && h > 0) {
+                viewport.scrollTop = h;
+              } else if (dir > 0 && h > 0 && viewport.scrollTop >= h - 4) {
+                viewport.scrollTop = viewport.scrollTop - h;
+              }
+              viewport.scrollBy({ top: dir * step, behavior: reduced ? 'auto' : 'smooth' });
+              setTimeout(() => {
+                exact = viewport.scrollTop;
+              }, 420);
+            };
+
+            prevBtn?.addEventListener('click', () => stepBy(-1));
+            nextBtn?.addEventListener('click', () => stepBy(1));
+
+            viewport.addEventListener('mouseenter', () => {
+              isHovered = true;
+            });
+            viewport.addEventListener('mouseleave', () => {
+              isHovered = false;
+              exact = viewport.scrollTop;
+              pauseAuto(900);
+            });
+
+            viewport.addEventListener('touchstart', () => {
+              isTouching = true;
+              pauseAuto(2200);
+            }, { passive: true });
+            viewport.addEventListener('touchmove', () => {
+              isTouching = true;
+              pauseAuto(2200);
+            }, { passive: true });
+            const onLoopTouchEnd = (e) => {
+              if (e && e.touches && e.touches.length > 0) return;
+              isTouching = false;
+              exact = viewport.scrollTop;
+              pauseAuto(2000);
+            };
+            viewport.addEventListener('touchend', onLoopTouchEnd, { passive: true });
+            viewport.addEventListener('touchcancel', onLoopTouchEnd, { passive: true });
+
+            viewport.addEventListener('pointerdown', (e) => {
+              if (e.pointerType !== 'mouse' || e.button !== 0) return;
+              isDragging = true;
+              didDrag = false;
+              dragStartY = e.clientY;
+              dragStartScroll = viewport.scrollTop;
+              viewport.classList.add('is-dragging');
+              pauseAuto(2200);
+            });
+            window.addEventListener('pointermove', (e) => {
+              if (!isDragging) return;
+              const dy = e.clientY - dragStartY;
+              if (Math.abs(dy) > 6) didDrag = true;
+              const h = halfH();
+              let next = dragStartScroll - dy;
+              if (h > 0) {
+                while (next < 0) next += h;
+                while (next >= h) next -= h;
+              }
+              programmaticUntil = Date.now() + 120;
+              viewport.scrollTop = next;
+              exact = viewport.scrollTop;
+              pauseAuto(2200);
+            });
+            const endDrag = () => {
+              if (!isDragging) return;
+              isDragging = false;
+              viewport.classList.remove('is-dragging');
+              exact = viewport.scrollTop;
+              pauseAuto(2000);
+            };
+            window.addEventListener('pointerup', endDrag);
+            window.addEventListener('pointercancel', endDrag);
+
+            viewport.addEventListener(
+              'click',
+              (e) => {
+                if (didDrag) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  didDrag = false;
+                }
+              },
+              true
+            );
+
+            viewport.addEventListener('wheel', (e) => {
+              if (!state.itemsLoopActive) return;
+              const delta = e.deltaY || e.deltaX;
+              if (!delta) return;
+              e.preventDefault();
+              isWheelScrolling = true;
+              pauseAuto(2000);
+              const h = halfH();
+              let next = viewport.scrollTop + delta;
+              if (h > 0) {
+                while (next < 0) next += h;
+                while (next >= h) next -= h;
+              }
+              programmaticUntil = Date.now() + 120;
+              viewport.scrollTop = next;
+              exact = viewport.scrollTop;
+              if (wheelDoneTimer) clearTimeout(wheelDoneTimer);
+              wheelDoneTimer = setTimeout(() => {
+                isWheelScrolling = false;
+                pauseAuto(1600);
+              }, 280);
+            }, { passive: false });
+
+            viewport.addEventListener('keydown', (e) => {
+              if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                stepBy(-1);
+              } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                stepBy(1);
+              }
+            });
+
+            viewport.addEventListener('scroll', () => {
+              const h = halfH();
+              if (h > 0 && viewport.scrollTop >= h && !isDragging) {
+                programmaticUntil = Date.now() + 120;
+                viewport.scrollTop -= h;
+              }
+              if (isTouching || isDragging || isWheelScrolling || Date.now() > programmaticUntil) {
+                isManualScrolling = true;
+                exact = viewport.scrollTop;
+                pauseAuto(2000);
+                if (manualDoneTimer) clearTimeout(manualDoneTimer);
+                manualDoneTimer = setTimeout(() => {
+                  isManualScrolling = false;
+                  exact = viewport.scrollTop;
+                  pauseAuto(1600);
+                }, 300);
+              }
+            }, { passive: true });
+
+            viewport.addEventListener('scrollend', () => {
+              isManualScrolling = false;
+              if (manualDoneTimer) clearTimeout(manualDoneTimer);
+              exact = viewport.scrollTop;
+              pauseAuto(1400);
+            }, { passive: true });
+
+            if (!reduced) {
+              const tick = (ts) => {
+                if (!lastTs) lastTs = ts;
+                const dt = Math.min(64, Math.max(0, ts - lastTs));
+                lastTs = ts;
+                if (state.itemsLoopResetExact) {
+                  exact = 0;
+                  programmaticUntil = Date.now() + 200;
+                  state.itemsLoopResetExact = false;
+                }
+                if (isPaused()) {
+                  exact = viewport.scrollTop;
+                } else {
+                  const h = halfH();
+                  if (h > 0) {
+                    if (Math.abs(exact - viewport.scrollTop) > 2) exact = viewport.scrollTop;
+                    exact += (68 * dt) / 1000;
+                    if (exact >= h) exact -= h;
+                    programmaticUntil = Date.now() + 120;
+                    viewport.scrollTop = exact;
+                  }
+                }
+                requestAnimationFrame(tick);
+              };
+              requestAnimationFrame(tick);
+            }
+          })();
+
+          document.querySelectorAll('.back-to-top-btn').forEach((btn) => {
+            btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+          });
+
+          const floatingTopBtn = document.getElementById('floating-back-to-top-btn');
+          const footerEl = document.querySelector('footer');
+          const updateTop = () => {
+            if (!floatingTopBtn) return;
+            const ok = window.scrollY > 220 && (!footerEl || footerEl.getBoundingClientRect().top > window.innerHeight - 16);
+            floatingTopBtn.classList.toggle('opacity-0', !ok);
+            floatingTopBtn.classList.toggle('pointer-events-none', !ok);
+            floatingTopBtn.classList.toggle('translate-y-2', !ok);
+            floatingTopBtn.classList.toggle('opacity-100', ok);
+            floatingTopBtn.classList.toggle('translate-y-0', ok);
+          };
+          window.addEventListener('scroll', updateTop, { passive: true });
+          window.addEventListener('resize', updateTop, { passive: true });
+
+          if (syncChannel) {
+            syncChannel.addEventListener('message', (event) => {
+              if (event && event.data && event.data.type === 'CATALOG_UPDATED') {
+                loadStoreData();
+              }
+            });
+          }
+        }
+
+        function init() {
+          loadLocalState();
+          renderNoticeBoard();
+          renderFooterSocialLinks();
+          renderBagUI();
+          if (state.youtubeShorts.length > 0) {
+            renderShortView();
+          }
+          bindEvents();
+          loadStoreData();
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+      })();
+    </script>
+    <script src="/admin-auth-gate.js"></script>
+    <script src="/storefront-pwa.js?v=3" defer></script>
+  </body>
+</html>

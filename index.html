@@ -16,7 +16,7 @@
     <title>Neydhal Clothing -- Retail Sarees and Blouses</title>
     <meta
       name="description"
-      content="Explore Neydhal Clothing saree and tailored blouse categories. Search by category name or SKU code, browse collections, and place orders online."
+      content="Discover curated Kanjivaram, Banarasi, Paithani, and Organza sarees and tailored silk blouses at Neydhal Clothing. Watch styling shorts, explore featured categories, new arrivals, and best sellers."
     />
     <meta property="og:site_name" content="Neydhal Clothing" />
     <meta property="og:type" content="website" />
@@ -24,21 +24,21 @@
     <meta property="og:title" content="Neydhal Clothing -- Retail Sarees and Blouses" />
     <meta
       property="og:description"
-      content="Discover curated Kanjivaram, Banarasi, Paithani, and Organza saree and blouse categories at Neydhal Clothing."
+      content="Discover curated Kanjivaram, Banarasi, Paithani, and Organza saree and blouse collections at Neydhal Clothing."
     />
-    <meta property="og:image" content="/assets/aistudio/neydhal-whatsapp-thumb-v2.png" />
-    <meta property="og:image:secure_url" content="/assets/aistudio/neydhal-whatsapp-thumb-v2.png" />
+    <meta property="og:image" content="/assets/aistudio/neydhal-whatsapp-thumb-v3.png" />
+    <meta property="og:image:secure_url" content="/assets/aistudio/neydhal-whatsapp-thumb-v3.png" />
     <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="512" />
-    <meta property="og:image:height" content="512" />
+    <meta property="og:image:width" content="256" />
+    <meta property="og:image:height" content="256" />
     <meta property="og:image:alt" content="Neydhal Clothing Store Logo" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Neydhal Clothing -- Retail Sarees and Blouses" />
     <meta
       name="twitter:description"
-      content="Discover curated Kanjivaram, Banarasi, Paithani, and Organza saree and blouse categories at Neydhal Clothing."
+      content="Discover curated Kanjivaram, Banarasi, Paithani, and Organza saree and blouse collections at Neydhal Clothing."
     />
-    <meta name="twitter:image" content="/assets/aistudio/neydhal-whatsapp-thumb-v2.png" />
+    <meta name="twitter:image" content="/assets/aistudio/neydhal-whatsapp-thumb-v3.png" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -143,6 +143,95 @@
         width: max-content;
       }
 
+      .carousel-viewport {
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-x pan-y;
+        cursor: grab;
+      }
+
+      .carousel-viewport::-webkit-scrollbar {
+        display: none;
+      }
+
+      .carousel-viewport.is-dragging {
+        cursor: grabbing;
+      }
+
+      .hero-carousel-viewport {
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-x pan-y;
+        cursor: grab;
+      }
+
+      .hero-carousel-viewport::-webkit-scrollbar {
+        display: none;
+      }
+
+      .hero-carousel-viewport.is-dragging {
+        cursor: grabbing;
+      }
+
+      .golden-heading-bar {
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(
+          100deg,
+          #b8832d 0%,
+          #e1b85f 24%,
+          #f8e3a1 50%,
+          #d8a548 76%,
+          #b27b27 100%
+        );
+        border: 1px solid rgba(164, 114, 30, 0.72);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 250, 224, 0.72),
+          inset 0 -1px 0 rgba(128, 84, 14, 0.35),
+          0 3px 10px -4px rgba(67, 16, 103, 0.22);
+      }
+
+      .golden-heading-bar::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 46%;
+        pointer-events: none;
+        transform: translateX(-150%) skewX(-22deg);
+        background: linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0) 0%,
+          rgba(255, 252, 232, 0.25) 28%,
+          rgba(255, 255, 255, 0.82) 50%,
+          rgba(255, 252, 232, 0.25) 72%,
+          rgba(255, 255, 255, 0) 100%
+        );
+        opacity: 0;
+      }
+
+      .golden-heading-bar.is-shining::after {
+        opacity: 1;
+        animation: goldBarShineSweep 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+
+      @keyframes goldBarShineSweep {
+        0% {
+          transform: translateX(-150%) skewX(-22deg);
+        }
+        100% {
+          transform: translateX(340%) skewX(-22deg);
+        }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         *,
         *::before,
@@ -177,10 +266,16 @@
         <nav aria-label="Primary Navigation" class="hidden lg:flex items-center gap-7 text-sm font-medium text-white/85">
           <a
             href="index.html"
-            data-nav-category="ALL"
-            class="nav-category-link text-white underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+            aria-current="page"
+            class="text-white underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
           >
             Home
+          </a>
+          <a
+            href="category.html"
+            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            Category
           </a>
           <a
             href="collection.html"
@@ -226,7 +321,7 @@
     </header>
 
     <main class="flex-1">
-      <!-- Running Notice Board (Always reappears on page refresh) -->
+      <!-- Running Notice Board -->
       <section
         id="running-notice-board"
         aria-label="Store Notice Board"
@@ -257,11 +352,11 @@
           >
             <div id="notice-marquee-track" class="notice-marquee-track text-xs sm:text-sm font-medium text-white/95">
               <div class="flex items-center gap-8 pr-8 whitespace-nowrap">
-                <span>Welcome to Neydhal Clothing: Explore Saree &amp; Blouse Categories or search directly by SKU Code</span>
+                <span>Welcome to Neydhal Clothing: Discover Handloom Kanjivaram, Banarasi &amp; Designer Silk Blouses</span>
                 <span class="text-gold-soft" aria-hidden="true">✦</span>
               </div>
               <div class="flex items-center gap-8 pr-8 whitespace-nowrap" aria-hidden="true">
-                <span>Welcome to Neydhal Clothing: Explore Saree &amp; Blouse Categories or search directly by SKU Code</span>
+                <span>Welcome to Neydhal Clothing: Discover Handloom Kanjivaram, Banarasi &amp; Designer Silk Blouses</span>
                 <span class="text-gold-soft">✦</span>
               </div>
             </div>
@@ -289,173 +384,286 @@
         </div>
       </section>
 
-      <!-- Category Home Page Section -->
-      <section id="categories-home" class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-3 pb-8 sm:py-14 flex flex-col gap-2.5 sm:gap-8">
-        <!-- Heading & Type Tabs + Collection Link -->
-        <div class="order-2 sm:order-1 flex flex-col lg:flex-row lg:items-end justify-between gap-2 lg:gap-5">
-          <div>
-            <p class="hidden sm:block text-xs font-semibold uppercase tracking-[0.16em] text-[#431067] mb-1.5">Neydhal Clothing · Home</p>
-            <h1 class="font-display text-lg sm:text-4xl font-semibold text-stone-900 leading-tight text-balance">
-              Shop by Category or SKU Code
-            </h1>
-            <p class="hidden sm:block mt-1.5 text-sm text-stone-600 max-w-2xl">
-              Select a saree or blouse category card to view all pieces inside that collection, or search by category name and SKU code.
-            </p>
-          </div>
-
-          <div class="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-start gap-2 sm:gap-3">
-            <!-- Category Type Tabs -->
-            <div class="inline-flex items-center p-0.5 sm:p-1 bg-sand border border-stonewarm rounded-lg shrink-0" role="tablist" aria-label="Filter categories by type">
-              <button
-                type="button"
-                role="tab"
-                data-category-filter="ALL"
-                aria-selected="true"
-                class="category-filter-btn px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 bg-[#431067] text-white shadow-sm"
-              >
-                <span class="sm:hidden">All</span><span class="hidden sm:inline">All Categories</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                data-category-filter="saree"
-                aria-selected="false"
-                class="category-filter-btn px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 text-stone-700 hover:text-[#431067]"
-              >
-                Sarees
-              </button>
-              <button
-                type="button"
-                role="tab"
-                data-category-filter="blouse"
-                aria-selected="false"
-                class="category-filter-btn px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 text-stone-700 hover:text-[#431067]"
-              >
-                Blouses
-              </button>
-            </div>
-
-            <a
-              href="collection.html"
-              class="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0"
-            >
-              <span class="sm:hidden">Collection</span><span class="hidden sm:inline">Browse Full Collection</span>
-              <i class="fa-solid fa-arrow-right text-[10px] sm:text-xs text-gold-soft" aria-hidden="true"></i>
-            </a>
-          </div>
-        </div>
-
-        <!-- Category Name & SKU Code Search + SKU Filter Bar -->
-        <div class="order-1 sm:order-2 bg-white border border-stonewarm rounded-xl p-2 sm:p-5 shadow-sm">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
-            <div class="flex flex-row items-center gap-2 sm:gap-3 flex-1 min-w-0">
-              <div class="relative flex-1 min-w-0">
-                <label for="search-input" class="sr-only">Search by category name or SKU code</label>
-                <i
-                  class="fa-solid fa-magnifying-glass absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-xs sm:text-sm pointer-events-none"
-                  aria-hidden="true"
-                ></i>
-                <input
-                  id="search-input"
-                  type="search"
-                  placeholder="Search category or SKU (e.g. Kanjivaram, NC-SAR-101)…"
-                  class="w-full pl-8 sm:pl-10 pr-8 sm:pr-10 py-1.5 sm:py-2.5 text-xs sm:text-sm bg-ivory/70 border border-stonewarm rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] transition-colors"
-                />
-                <button
-                  id="clear-search-btn"
-                  type="button"
-                  aria-label="Clear search"
-                  class="hidden absolute right-1.5 sm:right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1"
-                >
-                  <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
-                </button>
-              </div>
-
-              <div class="relative w-36 sm:w-56 shrink-0">
-                <label for="sku-filter-select" class="sr-only">Filter by SKU Code</label>
-                <i
-                  class="fa-solid fa-barcode absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 text-[#431067]/70 text-xs pointer-events-none"
-                  aria-hidden="true"
-                ></i>
-                <select
-                  id="sku-filter-select"
-                  aria-label="Filter by SKU code"
-                  class="w-full pl-7 sm:pl-8 pr-2 sm:pr-3 py-1.5 sm:py-2.5 text-xs sm:text-sm font-mono bg-ivory/70 border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] transition-colors"
-                >
-                  <option value="ALL">All SKU Codes</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="flex items-center justify-end shrink-0">
-              <span id="subcategory-bar-count" class="text-[11px] sm:text-sm font-medium text-[#431067] tabular-nums whitespace-nowrap">
-                Loading…
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Matching SKU Quick Results -->
-        <div id="sku-search-results" class="hidden order-3 space-y-3 sm:space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-stonewarm">
-            <div class="flex items-center gap-2.5">
-              <h2 class="font-display text-xl font-semibold text-[#431067]">Matching SKU Pieces</h2>
-              <span id="sku-results-count" class="text-xs font-medium text-stone-500 tabular-nums"></span>
-            </div>
-            <a
-              id="sku-view-in-collection"
-              href="collection.html"
-              class="text-xs font-semibold text-[#431067] hover:underline underline-offset-4"
-            >
-              Filter SKUs on Collection Page →
-            </a>
-          </div>
-          <div id="sku-results-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6"></div>
-        </div>
-
-        <!-- Category Cards Grid -->
-        <div id="subcategory-bar" class="order-4 space-y-2.5 sm:space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-1.5">
-            <h2 id="subcategory-bar-title" class="font-display text-base sm:text-2xl font-semibold text-stone-900">
-              All Categories
-            </h2>
-            <p class="hidden sm:block text-xs text-stone-500">
-              Click any category card to open its product page
-            </p>
-          </div>
-
-          <div id="category-cards-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5"></div>
-        </div>
-
-        <!-- Empty Category Search State -->
-        <div
-          id="empty-state"
-          class="hidden order-5 text-center py-14 px-4 bg-white border border-stonewarm rounded-xl"
-        >
-          <div class="w-12 h-12 rounded-full bg-sand text-[#431067] mx-auto flex items-center justify-center mb-4">
-            <i class="fa-solid fa-magnifying-glass text-lg" aria-hidden="true"></i>
-          </div>
-          <h3 class="font-display text-xl font-semibold text-stone-900">No categories or SKU codes match your search</h3>
-          <p class="mt-1.5 text-sm text-stone-600 max-w-md mx-auto">
-            Try searching another category name (e.g. Kanjivaram, Banarasi) or SKU code (e.g. NC-SAR-101, NC-BLS-201).
-          </p>
-          <button
-            id="reset-filters-btn"
-            type="button"
-            class="mt-5 inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors"
+      <!-- SECTION 1: Viewport-Fitted Head Banner Carousel (Fits Full Component Width & Viewport Height on Desktop, Tablet & Mobile) -->
+      <section id="hero-banner-section" aria-label="Featured Storefront Banners" class="relative w-full bg-[#2F094B] border-b border-[#5D1B8C]">
+        <div class="relative w-full">
+          <div
+            id="hero-carousel-viewport"
+            role="region"
+            aria-roledescription="carousel"
+            aria-label="Store Highlights — swipe, drag, or use arrows"
+            tabindex="0"
+            class="hero-carousel-viewport w-full select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
           >
-            Show All Categories
+            <div id="hero-carousel-track" class="flex w-full">
+              <!-- Slide 1 -->
+              <article class="relative w-full shrink-0 snap-center h-[clamp(210px,55.81vw,calc(100svh-12.5rem))] sm:h-[clamp(300px,55.81vw,calc(100svh-11rem))] lg:h-[min(55.81vw,calc(100svh-7.25rem))] bg-[#2F094B] flex items-center justify-center overflow-hidden">
+                <img
+                  src="/src/assets/images/hero_kanjivaram_saree_banner_1796972320387.jpg"
+                  alt="Royal Plum & Gold Zari Kanjivaram Silk Saree Banner"
+                  class="w-full h-full object-contain sm:object-cover object-center"
+                />
+                <div class="pointer-events-none absolute inset-x-0 bottom-0 h-24 sm:h-28 bg-gradient-to-t from-[#1A0529]/90 via-[#1A0529]/45 to-transparent"></div>
+                <div class="absolute inset-x-0 bottom-3 sm:bottom-5 px-4 sm:px-14 flex items-end justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.16em] text-gold-soft">Heritage Looms</p>
+                    <h1 class="font-display text-base sm:text-2xl lg:text-3xl font-semibold text-white leading-tight truncate">
+                      Royal Kanjivaram Silks
+                    </h1>
+                  </div>
+                  <a
+                    href="products.html?type=saree&category=Kanjivaram%20Silks"
+                    class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold text-[#2F094B] bg-gold-soft hover:bg-[#EDD090] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <span>Explore Sarees</span>
+                    <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
+                  </a>
+                </div>
+              </article>
+
+              <!-- Slide 2 -->
+              <article class="relative w-full shrink-0 snap-center h-[clamp(210px,55.81vw,calc(100svh-12.5rem))] sm:h-[clamp(300px,55.81vw,calc(100svh-11rem))] lg:h-[min(55.81vw,calc(100svh-7.25rem))] bg-[#2F094B] flex items-center justify-center overflow-hidden">
+                <img
+                  src="/src/assets/images/hero_festive_silk_collection_banner_1796972322723.jpg"
+                  alt="Festive Crimson Banarasi Saree & Brocade Blouse Collection Banner"
+                  class="w-full h-full object-contain sm:object-cover object-center"
+                />
+                <div class="pointer-events-none absolute inset-x-0 bottom-0 h-24 sm:h-28 bg-gradient-to-t from-[#1A0529]/90 via-[#1A0529]/45 to-transparent"></div>
+                <div class="absolute inset-x-0 bottom-3 sm:bottom-5 px-4 sm:px-14 flex items-end justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.16em] text-gold-soft">Bridal &amp; Festive Edit</p>
+                    <p class="font-display text-base sm:text-2xl lg:text-3xl font-semibold text-white leading-tight truncate">
+                      Banarasi Weaves &amp; Brocade Blouses
+                    </p>
+                  </div>
+                  <a
+                    href="collection.html"
+                    class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold text-[#2F094B] bg-gold-soft hover:bg-[#EDD090] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <span>Shop Collection</span>
+                    <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
+                  </a>
+                </div>
+              </article>
+
+              <!-- Slide 3 -->
+              <article class="relative w-full shrink-0 snap-center h-[clamp(210px,55.81vw,calc(100svh-12.5rem))] sm:h-[clamp(300px,55.81vw,calc(100svh-11rem))] lg:h-[min(55.81vw,calc(100svh-7.25rem))] bg-[#2F094B] flex items-center justify-center overflow-hidden">
+                <img
+                  src="/src/assets/images/hero_saree_blouse_atelier_1796205351330.jpg"
+                  alt="Neydhal Clothing Couture Silk Blouse Atelier Banner"
+                  class="w-full h-full object-contain sm:object-cover object-center"
+                />
+                <div class="pointer-events-none absolute inset-x-0 bottom-0 h-24 sm:h-28 bg-gradient-to-t from-[#1A0529]/90 via-[#1A0529]/45 to-transparent"></div>
+                <div class="absolute inset-x-0 bottom-3 sm:bottom-5 px-4 sm:px-14 flex items-end justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.16em] text-gold-soft">Tailored Atelier</p>
+                    <p class="font-display text-base sm:text-2xl lg:text-3xl font-semibold text-white leading-tight truncate">
+                      Ready-to-Wear Maggam &amp; Silk Blouses
+                    </p>
+                  </div>
+                  <a
+                    href="category.html?type=blouse"
+                    class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold text-[#2F094B] bg-gold-soft hover:bg-[#EDD090] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <span>Browse Categories</span>
+                    <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
+                  </a>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <!-- Left & Right Manual Navigation Buttons -->
+          <button
+            id="hero-prev-btn"
+            type="button"
+            aria-label="Previous banner slide"
+            class="absolute left-1.5 sm:left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-transparent hover:bg-black/15 active:bg-black/25 text-white border-0 shadow-none flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+          >
+            <i class="fa-solid fa-chevron-left text-base sm:text-lg drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]" aria-hidden="true"></i>
+          </button>
+          <button
+            id="hero-next-btn"
+            type="button"
+            aria-label="Next banner slide"
+            class="absolute right-1.5 sm:right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-transparent hover:bg-black/15 active:bg-black/25 text-white border-0 shadow-none flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+          >
+            <i class="fa-solid fa-chevron-right text-base sm:text-lg drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]" aria-hidden="true"></i>
+          </button>
+
+          <!-- Slide Indicator Dots -->
+          <div id="hero-dots" class="absolute bottom-1 sm:bottom-1.5 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5" role="tablist" aria-label="Banner slide indicators">
+            <button type="button" data-hero-dot="0" aria-label="Banner slide 1" class="w-5 h-1.5 rounded-full bg-gold-soft transition-all"></button>
+            <button type="button" data-hero-dot="1" aria-label="Banner slide 2" class="w-2 h-1.5 rounded-full bg-white/45 hover:bg-white/75 transition-all"></button>
+            <button type="button" data-hero-dot="2" aria-label="Banner slide 3" class="w-2 h-1.5 rounded-full bg-white/45 hover:bg-white/75 transition-all"></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: Featured Categories Carousel -->
+      <section id="featured-categories-section" aria-labelledby="featured-categories-heading" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-7">
+        <div class="mb-3 sm:mb-4">
+          <div class="golden-heading-bar w-full px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-sm flex items-center justify-between gap-3">
+            <h2 id="featured-categories-heading" class="relative z-10 font-display text-lg sm:text-2xl font-semibold text-[#2F094B] leading-tight">
+              Featured Categories
+            </h2>
+            <a
+              href="category.html"
+              class="relative z-10 inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-[#2F094B] hover:text-[#431067] hover:underline underline-offset-4 whitespace-nowrap shrink-0"
+            >
+              <span>All Categories</span>
+              <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
+            </a>
+          </div>
+        </div>
+
+        <div class="relative">
+          <div id="categories-carousel-viewport" class="carousel-viewport pb-1">
+            <div id="categories-carousel-track" class="flex gap-3 sm:gap-5 w-full"></div>
+          </div>
+          <button
+            id="categories-prev-btn"
+            type="button"
+            aria-label="Scroll featured categories left"
+            class="absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-transparent hover:bg-black/15 active:bg-black/25 text-white border-0 shadow-none flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+          >
+            <i class="fa-solid fa-chevron-left text-base sm:text-lg drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]" aria-hidden="true"></i>
+          </button>
+          <button
+            id="categories-next-btn"
+            type="button"
+            aria-label="Scroll featured categories right"
+            class="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-transparent hover:bg-black/15 active:bg-black/25 text-white border-0 shadow-none flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+          >
+            <i class="fa-solid fa-chevron-right text-base sm:text-lg drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]" aria-hidden="true"></i>
           </button>
         </div>
       </section>
 
-      <!-- Customer Store Updates & Notifications Section -->
-      <section
-        id="customer-notifications-section"
-        aria-label="Store Updates and Restock Notifications"
-        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12"
-      >
-        <div id="nc-inline-notif-mount"></div>
+      <!-- SECTION 3: Experience Neydhal Shorts Carousel -->
+      <section id="neydhal-shorts-section" aria-labelledby="neydhal-shorts-heading" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 lg:pt-8">
+        <div class="mb-3 sm:mb-4">
+          <div class="golden-heading-bar w-full px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-sm flex items-center justify-between gap-3">
+            <h2 id="neydhal-shorts-heading" class="relative z-10 font-display text-lg sm:text-2xl font-semibold text-[#2F094B] leading-tight">
+              Experience Neydhal Shorts
+            </h2>
+          </div>
+          <p class="mt-1.5 text-xs sm:text-sm text-stone-600">
+            Tap any Short to watch the video and explore the featured sarees and blouses.
+          </p>
+        </div>
+
+        <div class="relative">
+          <div id="shorts-carousel-viewport" class="carousel-viewport pb-1">
+            <div id="shorts-carousel-track" class="flex gap-3.5 sm:gap-5 w-max"></div>
+          </div>
+          <button
+            id="shorts-prev-btn"
+            type="button"
+            aria-label="Scroll Neydhal Shorts left"
+            class="absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-transparent hover:bg-black/15 active:bg-black/25 text-white border-0 shadow-none flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+          >
+            <i class="fa-solid fa-chevron-left text-base sm:text-lg drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]" aria-hidden="true"></i>
+          </button>
+          <button
+            id="shorts-next-btn"
+            type="button"
+            aria-label="Scroll Neydhal Shorts right"
+            class="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-transparent hover:bg-black/15 active:bg-black/25 text-white border-0 shadow-none flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+          >
+            <i class="fa-solid fa-chevron-right text-base sm:text-lg drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div id="shorts-empty-fallback" class="hidden bg-white border border-stonewarm rounded-2xl p-6 sm:p-8 text-center">
+          <div class="w-12 h-12 rounded-full bg-sand text-[#431067] mx-auto flex items-center justify-center mb-3">
+            <i class="fa-brands fa-youtube text-xl" aria-hidden="true"></i>
+          </div>
+          <p class="font-display text-lg font-semibold text-stone-900">Styling Shorts Coming Soon</p>
+          <p class="mt-1 text-xs sm:text-sm text-stone-600 max-w-md mx-auto">
+            New draping reels and featured saree showcases will appear here once published from store settings.
+          </p>
+        </div>
+      </section>
+
+      <!-- SECTION 4: New Arrivals Carousel -->
+      <section id="new-arrivals-section" aria-labelledby="new-arrivals-heading" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 lg:pt-8">
+        <div class="mb-3 sm:mb-4">
+          <div class="golden-heading-bar w-full px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-sm flex items-center justify-between gap-3">
+            <h2 id="new-arrivals-heading" class="relative z-10 font-display text-lg sm:text-2xl font-semibold text-[#2F094B] leading-tight">
+              New Arrivals
+            </h2>
+            <a
+              href="collection.html"
+              class="relative z-10 inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-[#2F094B] hover:text-[#431067] hover:underline underline-offset-4 whitespace-nowrap shrink-0"
+            >
+              <span>View Collection</span>
+              <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
+            </a>
+          </div>
+        </div>
+
+        <div class="relative">
+          <div id="new-arrivals-carousel-viewport" class="carousel-viewport pb-1">
+            <div id="new-arrivals-carousel-track" class="flex gap-3 sm:gap-5 w-full"></div>
+          </div>
+          <button
+            id="new-arrivals-prev-btn"
+            type="button"
+            aria-label="Scroll New Arrivals left"
+            class="absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-transparent hover:bg-black/15 active:bg-black/25 text-white border-0 shadow-none flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+          >
+            <i class="fa-solid fa-chevron-left text-base sm:text-lg drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]" aria-hidden="true"></i>
+          </button>
+          <button
+            id="new-arrivals-next-btn"
+            type="button"
+            aria-label="Scroll New Arrivals right"
+            class="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-transparent hover:bg-black/15 active:bg-black/25 text-white border-0 shadow-none flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+          >
+            <i class="fa-solid fa-chevron-right text-base sm:text-lg drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]" aria-hidden="true"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- SECTION 5: Best Selling Products Carousel -->
+      <section id="best-sellers-section" aria-labelledby="best-sellers-heading" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 lg:pt-8 pb-10 sm:pb-12">
+        <div class="mb-3 sm:mb-4">
+          <div class="golden-heading-bar w-full px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-sm flex items-center justify-between gap-3">
+            <h2 id="best-sellers-heading" class="relative z-10 font-display text-lg sm:text-2xl font-semibold text-[#2F094B] leading-tight">
+              Best Selling Products
+            </h2>
+            <a
+              href="collection.html"
+              class="relative z-10 inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-[#2F094B] hover:text-[#431067] hover:underline underline-offset-4 whitespace-nowrap shrink-0"
+            >
+              <span>Shop All</span>
+              <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
+            </a>
+          </div>
+        </div>
+
+        <div class="relative">
+          <div id="best-sellers-carousel-viewport" class="carousel-viewport pb-1">
+            <div id="best-sellers-carousel-track" class="flex gap-3 sm:gap-5 w-full"></div>
+          </div>
+          <button
+            id="best-sellers-prev-btn"
+            type="button"
+            aria-label="Scroll Best Selling Products left"
+            class="absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-transparent hover:bg-black/15 active:bg-black/25 text-white border-0 shadow-none flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+          >
+            <i class="fa-solid fa-chevron-left text-base sm:text-lg drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]" aria-hidden="true"></i>
+          </button>
+          <button
+            id="best-sellers-next-btn"
+            type="button"
+            aria-label="Scroll Best Selling Products right"
+            class="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-transparent hover:bg-black/15 active:bg-black/25 text-white border-0 shadow-none flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+          >
+            <i class="fa-solid fa-chevron-right text-base sm:text-lg drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]" aria-hidden="true"></i>
+          </button>
+        </div>
       </section>
     </main>
 
@@ -580,49 +788,43 @@
       aria-label="Mobile Navigation"
       class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E] backdrop-blur-md border-t border-[#9E6F24]/50 shadow-[0_-4px_20px_rgba(184,134,59,0.28)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto px-1.5 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]">
+      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto px-1 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]">
         <a
           href="index.html"
           aria-current="page"
-          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-bold text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] sm:text-[11px] font-bold text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="inline-flex items-center justify-center w-11 h-7 rounded-full bg-[#431067] text-[#F5E0A1] shadow-sm transition-colors">
+          <span class="inline-flex items-center justify-center w-10 h-7 rounded-full bg-[#431067] text-[#F5E0A1] shadow-sm transition-colors">
             <i class="fa-solid fa-house text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Home</span>
         </a>
 
         <a
-          href="collection.html"
-          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          href="category.html"
+          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] sm:text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="inline-flex items-center justify-center w-11 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+          <span class="inline-flex items-center justify-center w-10 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+            <i class="fa-solid fa-table-cells-large text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Category</span>
+        </a>
+
+        <a
+          href="collection.html"
+          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] sm:text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+        >
+          <span class="inline-flex items-center justify-center w-10 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-store text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Collection</span>
         </a>
 
-        <button
-          id="nc-bottom-notif-btn"
-          type="button"
-          aria-label="Open Store Updates & Alerts"
-          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
-        >
-          <span class="relative inline-flex items-center justify-center w-11 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
-            <i class="fa-solid fa-bell text-sm" aria-hidden="true"></i>
-            <span
-              id="nc-bottom-notif-badge"
-              class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#431067] text-[#F5E0A1] text-[9px] font-bold leading-4 text-center tabular-nums shadow-sm"
-            >0</span>
-          </span>
-          <span class="whitespace-nowrap leading-tight">Updates</span>
-        </button>
-
         <a
           href="payment-guide.html"
-          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] sm:text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="inline-flex items-center justify-center w-11 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+          <span class="inline-flex items-center justify-center w-10 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-book-open text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Guide</span>
@@ -632,9 +834,9 @@
           id="bottom-nav-bag-btn"
           type="button"
           aria-label="Open Shopping Bag"
-          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] sm:text-[11px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="relative inline-flex items-center justify-center w-11 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+          <span class="relative inline-flex items-center justify-center w-10 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-bag-shopping text-sm" aria-hidden="true"></i>
             <span
               id="bottom-bag-count"
@@ -665,10 +867,9 @@
       class="pointer-events-none fixed bottom-24 lg:bottom-6 right-4 sm:right-5 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-[#431067] text-white text-sm px-4 py-2.5 rounded-lg shadow-lg border border-gold-soft/40 flex items-center gap-2.5"
     >
       <i class="fa-solid fa-circle-check text-gold-soft" aria-hidden="true"></i>
-      <span id="toast-message">Reserved</span>
+      <span id="toast-message">Updated</span>
     </div>
 
-    <!-- Application Logic -->
     <script>
       (function () {
         'use strict';
@@ -686,13 +887,15 @@
           PENDING_CHECKOUT: 'ananta_couture_pending_checkout_v1',
           WHATSAPP: 'ananta_couture_whatsapp_v1',
           SOCIAL_LINKS: 'ananta_couture_social_links_v1',
+          YOUTUBE_SHORTS: 'ananta_couture_youtube_shorts_v1',
+          BEST_SELLER_IDS: 'ananta_couture_best_seller_ids_v1',
           SB_URL: 'ananta_couture_sb_url_v1',
           SB_KEY: 'ananta_couture_sb_key_v1',
           STORE_CACHE_TS: 'ananta_couture_store_cache_ts_v1',
         };
         const STORE_CACHE_TTL_MS = 5 * 1000;
         const SB_PRODUCT_LIST_COLUMNS =
-          'id, sku, category, subcategory, title, fabric, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, out_of_stock, updated_at';
+          'id, sku, category, subcategory, title, fabric, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, out_of_stock, created_at, updated_at';
 
         const SYNC_CHANNEL_NAME = 'ananta_couture_sync';
         const DEFAULT_WHATSAPP_NUMBER = '919876543210';
@@ -708,7 +911,7 @@
           ],
         };
         const DEFAULT_NOTICES = [
-          'Welcome to Neydhal Clothing: Explore Saree & Blouse Categories or search directly by SKU Code',
+          'Welcome to Neydhal Clothing: Discover Handloom Kanjivaram, Banarasi & Designer Silk Blouses',
           'Live Per-Size Stock & Size Pricing Updates on Every Blouse & Saree',
           '2-Inch Internal Seam Allowance on All Ready-to-Wear Blouses',
           'Add multiple Sarees & Blouses to your Bag & Place Bulk Orders Easily',
@@ -832,32 +1035,6 @@
             image_url: '/src/assets/images/blouse_mustard_tussar_1796205352383.jpg',
           },
           {
-            id: 'saree-4',
-            sku: 'NC-SAR-104',
-            category: 'saree',
-            subcategory: 'Paithani Heritage',
-            title: 'Handloom Paithani Lotus Silk Saree',
-            fabric: 'Paithani Silk · Woven Pallu',
-            price: 16200,
-            discount_price: null,
-            sizes: ['Standard'],
-            size_stock: { Standard: 0 },
-            image_url: createTextileSvgUri('#431067', '#E3C17D', '#F3D8A4', 'PAITHANI SAREE'),
-          },
-          {
-            id: 'blouse-5',
-            sku: 'NC-BLS-205',
-            category: 'blouse',
-            subcategory: 'Velvet & Partywear',
-            title: 'Midnight Velvet Zardozi Blouse',
-            fabric: 'Silk Velvet · Antique Zardozi',
-            price: 4800,
-            discount_price: null,
-            sizes: ['S', 'M', 'L', 'XL'],
-            size_stock: { S: 0, M: 0, L: 0, XL: 0 },
-            image_url: '/src/assets/images/blouse_midnight_velvet_1796205352684.jpg',
-          },
-          {
             id: 'blouse-6',
             sku: 'NC-BLS-206',
             category: 'blouse',
@@ -872,32 +1049,6 @@
             size_prices: { S: 5800, M: 6200, L: 6500, XL: 6800, XXL: 7100 },
             image_url: '/src/assets/images/hero_saree_blouse_atelier_1796205351330.jpg',
           },
-          {
-            id: 'blouse-7',
-            sku: 'NC-BLS-207',
-            category: 'blouse',
-            subcategory: 'Banarasi Brocade',
-            title: 'Temple Border Paithani Silk Blouse',
-            fabric: 'Paithani Silk · Handloom Weave',
-            price: 3950,
-            discount_price: null,
-            sizes: ['S', 'M', 'L', 'XL'],
-            size_stock: { S: 2, M: 3, L: 1, XL: 2 },
-            image_url: createTextileSvgUri('#431067', '#E3C17D', '#F3D8A4', 'PAITHANI BLOUSE'),
-          },
-          {
-            id: 'blouse-8',
-            sku: 'NC-BLS-208',
-            category: 'blouse',
-            subcategory: 'Velvet & Partywear',
-            title: 'Royal Plum Organza Sequined Blouse',
-            fabric: 'Silk Organza · Tonal Sequins',
-            price: 2650,
-            discount_price: null,
-            sizes: ['M', 'L', 'XL'],
-            size_stock: { M: 0, L: 0, XL: 0 },
-            image_url: createTextileSvgUri('#2F094B', '#C9A25D', '#E8D1A7', 'SILK ORGANZA'),
-          },
         ];
 
         const state = {
@@ -905,12 +1056,10 @@
           categories: { saree: [...DEFAULT_CATEGORIES.saree], blouse: [...DEFAULT_CATEGORIES.blouse] },
           categoryImages: {},
           hiddenCategories: [],
+          youtubeShorts: [],
+          bestSellerIds: [],
           bag: [],
           selectedSizes: {},
-          selectedQuantities: {},
-          categoryFilter: 'ALL',
-          skuFilter: 'ALL',
-          searchQuery: '',
           whatsappNumber: DEFAULT_WHATSAPP_NUMBER,
           socialLinks: {
             facebook: '',
@@ -922,30 +1071,19 @@
           supabaseClient: null,
           isSupabaseActive: false,
           hasInitialRender: false,
+          hasLoadedNetworkBootstrap: false,
           lastKnownStoreVersion: null,
           lastBootstrapSignature: '',
           loadProductsInFlight: null,
-          productsPagination: { page: 1, limit: 24, total: 0, hasMore: false },
-          searchFetchTimer: null,
-          lastSearchQueryFetched: '',
         };
 
         const els = {
-          subcategoryBar: document.getElementById('subcategory-bar'),
-          subcategoryBarTitle: document.getElementById('subcategory-bar-title'),
-          subcategoryBarCount: document.getElementById('subcategory-bar-count'),
-          categoryCardsGrid: document.getElementById('category-cards-grid'),
-          skuSearchResults: document.getElementById('sku-search-results'),
-          skuResultsCount: document.getElementById('sku-results-count'),
-          skuResultsGrid: document.getElementById('sku-results-grid'),
-          skuViewInCollection: document.getElementById('sku-view-in-collection'),
-          emptyState: document.getElementById('empty-state'),
-          searchInput: document.getElementById('search-input'),
-          clearSearchBtn: document.getElementById('clear-search-btn'),
-          skuFilterSelect: document.getElementById('sku-filter-select'),
-          categoryFilterBtns: document.querySelectorAll('.category-filter-btn'),
-          navCategoryLinks: document.querySelectorAll('.nav-category-link'),
-          resetFiltersBtn: document.getElementById('reset-filters-btn'),
+          categoriesTrack: document.getElementById('categories-carousel-track'),
+          shortsTrack: document.getElementById('shorts-carousel-track'),
+          shortsViewport: document.getElementById('shorts-carousel-viewport'),
+          shortsEmptyFallback: document.getElementById('shorts-empty-fallback'),
+          newArrivalsTrack: document.getElementById('new-arrivals-carousel-track'),
+          bestSellersTrack: document.getElementById('best-sellers-carousel-track'),
           footerSocialLinks: document.getElementById('footer-social-links'),
           openBagBtn: document.getElementById('open-bag-btn'),
           headerBagCount: document.getElementById('header-bag-count'),
@@ -1017,7 +1155,6 @@
             const found = VALID_OPTIONS.find((opt) => opt.toLowerCase() === clean.toLowerCase());
             return found || clean;
           };
-
           if (Array.isArray(rawSizes)) {
             const valid = rawSizes.map(matchOption).filter(Boolean);
             return valid.length > 0 ? valid : fallback;
@@ -1044,7 +1181,6 @@
               parsedMap = null;
             }
           }
-
           if (category === 'saree') {
             if (parsedMap && typeof parsedMap === 'object' && !Array.isArray(parsedMap)) {
               if (parsedMap.Standard !== undefined && Number.isFinite(parseInt(parsedMap.Standard, 10))) {
@@ -1058,7 +1194,6 @@
             }
             return { Standard: Math.max(0, parseInt(fallbackTotal, 10) || 0) };
           }
-
           if (parsedMap && typeof parsedMap === 'object' && !Array.isArray(parsedMap)) {
             sizes.forEach((sz) => {
               const val = parseInt(parsedMap[sz], 10);
@@ -1066,7 +1201,6 @@
             });
             return result;
           }
-
           const total = Math.max(0, parseInt(fallbackTotal, 10) || 0);
           sizes.forEach((sz, idx) => {
             result[sz] = idx === 0 ? total : 0;
@@ -1087,9 +1221,7 @@
           if (parsedMap && typeof parsedMap === 'object' && !Array.isArray(parsedMap)) {
             sizes.forEach((sz) => {
               const val = Number(parsedMap[sz]);
-              if (Number.isFinite(val) && val > 0) {
-                result[sz] = Math.round(val);
-              }
+              if (Number.isFinite(val) && val > 0) result[sz] = Math.round(val);
             });
           }
           return result;
@@ -1117,18 +1249,11 @@
           return DEFAULT_CATEGORIES.blouse[0];
         }
 
-        function generateFallbackSku(id, category) {
-          const match = String(id || '').match(/(\d+)/);
-          const num = match ? parseInt(match[1], 10) : Math.floor(100 + Math.random() * 900);
-          if (category === 'saree') return `NC-SAR-${100 + num}`;
-          return `NC-BLS-${200 + num}`;
-        }
-
         function normalizeProduct(raw) {
           const category = normalizeCategory(raw.category, raw.title);
           const subcategory = String(raw.subcategory || '').trim() || inferSubcategory(category, raw.title, raw.fabric);
           const id = String(raw.id || category + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
-          const sku = String(raw.sku || '').trim().toUpperCase() || generateFallbackSku(id, category);
+          const sku = String(raw.sku || '').trim().toUpperCase() || `${category === 'saree' ? 'NC-SAR' : 'NC-BLS'}-100`;
           const sizes = normalizeSizes(raw.sizes, category);
           const size_stock = normalizeSizeStock(raw.size_stock, sizes, raw.stock_quantity, category);
           const size_prices = category === 'blouse' ? normalizeSizePrices(raw.size_prices, sizes) : {};
@@ -1166,7 +1291,8 @@
             out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
             hidden: Boolean(raw.hidden),
             image_url: String(raw.image_url || '').trim(),
-            description: String(raw.description || '').trim(),
+            createdAt: String(raw.createdAt || raw.created_at || ''),
+            updatedAt: String(raw.updatedAt || raw.updated_at || ''),
           };
         }
 
@@ -1212,65 +1338,45 @@
           return Math.max(0, parseInt(product.size_stock[size], 10) || 0);
         }
 
-        function getActiveSupabaseCredentials() {
-          const storedUrl = localStorage.getItem(STORAGE_KEYS.SB_URL) || '';
-          const storedKey = localStorage.getItem(STORAGE_KEYS.SB_KEY) || '';
-          return {
-            url: SUPABASE_URL.trim() || storedUrl.trim(),
-            key: SUPABASE_ANON_KEY.trim() || storedKey.trim(),
-          };
-        }
-
-        function initSupabaseClient() {
-          const { url, key } = getActiveSupabaseCredentials();
-          if (url && key && window.supabase && typeof window.supabase.createClient === 'function') {
-            try {
-              state.supabaseClient = window.supabase.createClient(url, key);
-              state.isSupabaseActive = true;
-              return true;
-            } catch (err) {
-              console.warn('Supabase client init failed, falling back to local catalog:', err);
+        function extractYoutubeVideoId(rawUrl) {
+          const s = String(rawUrl || '').trim();
+          if (!s) return '';
+          if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+          try {
+            const parsed = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`);
+            const host = parsed.hostname.toLowerCase();
+            if (host.includes('youtu.be')) {
+              const id = parsed.pathname.split('/').filter(Boolean)[0] || '';
+              return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : '';
             }
-          }
-          state.supabaseClient = null;
-          state.isSupabaseActive = false;
-          return false;
-        }
-
-        function saveLocalProducts(products) {
-          try {
-            localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
-          } catch (_) {}
-        }
-
-        function saveLocalCategories(categoriesObj) {
-          try {
-            localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(categoriesObj));
-          } catch (_) {}
-        }
-
-        function loadLocalCategoryImages() {
-          try {
-            const raw = localStorage.getItem(STORAGE_KEYS.CATEGORY_IMAGES);
-            if (raw) {
-              const parsed = JSON.parse(raw);
-              if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
-            }
-          } catch (_) {}
-          return {};
-        }
-
-        function loadLocalHiddenCategories() {
-          try {
-            const raw = localStorage.getItem(STORAGE_KEYS.HIDDEN_CATEGORIES);
-            if (raw) {
-              const parsed = JSON.parse(raw);
-              if (Array.isArray(parsed)) {
-                return [...new Set(parsed.map((v) => String(v || '').trim()).filter(Boolean))];
+            if (host.includes('youtube.com')) {
+              const v = parsed.searchParams.get('v');
+              if (v && /^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+              const segs = parsed.pathname.split('/').filter(Boolean);
+              const idx = segs.findIndex((seg) => seg === 'shorts' || seg === 'embed' || seg === 'live' || seg === 'v');
+              if (idx !== -1 && segs[idx + 1] && /^[A-Za-z0-9_-]{11}$/.test(segs[idx + 1])) {
+                return segs[idx + 1];
               }
             }
           } catch (_) {}
-          return [];
+          const fallback = s.match(/(?:shorts\/|embed\/|youtu\.be\/|[?&]v=)([A-Za-z0-9_-]{11})/);
+          return fallback ? fallback[1] : '';
+        }
+
+        function normalizeShortItem(raw) {
+          if (!raw || typeof raw !== 'object') return null;
+          const url = String(raw.url || '').trim();
+          const videoId = String(raw.videoId || '').trim() || extractYoutubeVideoId(url);
+          if (!videoId) return null;
+          return {
+            id: String(raw.id || `short-${videoId}`),
+            title: String(raw.title || 'Neydhal Styling Short').trim(),
+            url: url || `https://www.youtube.com/shorts/${videoId}`,
+            videoId,
+            productIds: Array.isArray(raw.productIds)
+              ? [...new Set(raw.productIds.map((p) => String(p || '').trim()).filter(Boolean))]
+              : [],
+          };
         }
 
         function isCategoryHidden(type, categoryName) {
@@ -1289,37 +1395,36 @@
             if (raw) {
               const parsed = JSON.parse(raw);
               if (parsed && typeof parsed === 'object') {
-                const sareeCats = Array.isArray(parsed.saree)
-                  ? [...new Set(parsed.saree.map((c) => String(c || '').trim()).filter(Boolean))]
-                  : [...DEFAULT_CATEGORIES.saree];
-                const blouseCats = Array.isArray(parsed.blouse)
-                  ? [...new Set(parsed.blouse.map((c) => String(c || '').trim()).filter(Boolean))]
-                  : [...DEFAULT_CATEGORIES.blouse];
                 return {
-                  saree: sareeCats.length > 0 ? sareeCats : [...DEFAULT_CATEGORIES.saree],
-                  blouse: blouseCats.length > 0 ? blouseCats : [...DEFAULT_CATEGORIES.blouse],
+                  saree: Array.isArray(parsed.saree) && parsed.saree.length > 0 ? parsed.saree : [...DEFAULT_CATEGORIES.saree],
+                  blouse: Array.isArray(parsed.blouse) && parsed.blouse.length > 0 ? parsed.blouse : [...DEFAULT_CATEGORIES.blouse],
                 };
               }
             }
           } catch (_) {}
-          const initial = {
-            saree: [...DEFAULT_CATEGORIES.saree],
-            blouse: [...DEFAULT_CATEGORIES.blouse],
-          };
-          saveLocalCategories(initial);
-          return initial;
+          return { saree: [...DEFAULT_CATEGORIES.saree], blouse: [...DEFAULT_CATEGORIES.blouse] };
         }
 
-        function reconcileCategoriesWithProducts() {
-          let changed = false;
-          state.products.forEach((p) => {
-            const type = p.category === 'saree' ? 'saree' : 'blouse';
-            if (p.subcategory && !state.categories[type].includes(p.subcategory)) {
-              state.categories[type].push(p.subcategory);
-              changed = true;
+        function loadLocalCategoryImages() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.CATEGORY_IMAGES);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
             }
-          });
-          if (changed) saveLocalCategories(state.categories);
+          } catch (_) {}
+          return {};
+        }
+
+        function loadLocalHiddenCategories() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.HIDDEN_CATEGORIES);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) return parsed.map((v) => String(v || '').trim()).filter(Boolean);
+            }
+          } catch (_) {}
+          return [];
         }
 
         function loadLocalProducts() {
@@ -1331,8 +1436,32 @@
             }
           } catch (_) {}
           const initial = INITIAL_MOCK_PRODUCTS.map(normalizeProduct);
-          saveLocalProducts(initial);
+          try {
+            localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(initial));
+          } catch (_) {}
           return initial;
+        }
+
+        function loadLocalYoutubeShorts() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.YOUTUBE_SHORTS);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) return parsed.map(normalizeShortItem).filter(Boolean);
+            }
+          } catch (_) {}
+          return [];
+        }
+
+        function loadLocalBestSellerIds() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.BEST_SELLER_IDS);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) return parsed.map((v) => String(v || '').trim()).filter(Boolean);
+            }
+          } catch (_) {}
+          return [];
         }
 
         function loadLocalNotices() {
@@ -1340,10 +1469,7 @@
             const raw = localStorage.getItem(STORAGE_KEYS.NOTICES);
             if (raw) {
               const parsed = JSON.parse(raw);
-              if (Array.isArray(parsed)) {
-                const cleaned = parsed.map((n) => String(n || '').trim()).filter(Boolean);
-                if (cleaned.length > 0) return cleaned;
-              }
+              if (Array.isArray(parsed) && parsed.length > 0) return parsed.map((n) => String(n || '').trim()).filter(Boolean);
             }
           } catch (_) {}
           return [...DEFAULT_NOTICES];
@@ -1351,9 +1477,7 @@
 
         function renderNoticeBoard(noticesOverride) {
           if (!els.noticeMarqueeTrack) return;
-          const notices = Array.isArray(noticesOverride) && noticesOverride.length > 0
-            ? noticesOverride
-            : loadLocalNotices();
+          const notices = Array.isArray(noticesOverride) && noticesOverride.length > 0 ? noticesOverride : loadLocalNotices();
           const buildGroup = (isClone) => {
             const group = document.createElement('div');
             group.className = 'flex items-center gap-8 pr-8 whitespace-nowrap';
@@ -1370,7 +1494,6 @@
             });
             return group;
           };
-
           els.noticeMarqueeTrack.innerHTML = '';
           els.noticeMarqueeTrack.appendChild(buildGroup(false));
           els.noticeMarqueeTrack.appendChild(buildGroup(true));
@@ -1379,11 +1502,9 @@
         function sanitizeStoreSocialUrl(raw) {
           const trimmed = String(raw || '').trim();
           if (!trimmed) return '';
-          const candidate = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed) ? trimmed : `https://${trimmed}`;
           try {
-            const parsed = new URL(candidate);
-            if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
-            return parsed.toString();
+            const parsed = new URL(/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed) ? trimmed : `https://${trimmed}`);
+            return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : '';
           } catch {
             return '';
           }
@@ -1391,7 +1512,6 @@
 
         function sanitizeStoreGmail(raw) {
           const cleaned = String(raw || '').trim().replace(/^mailto:/i, '').replace(/[\s<>'"]/g, '');
-          if (!cleaned) return '';
           return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned) ? cleaned.slice(0, 160) : '';
         }
 
@@ -1411,11 +1531,11 @@
           if (!els.footerSocialLinks) return;
           const s = normalizeStoreSocialLinks(state.socialLinks, state.whatsappNumber);
           const items = [
-            { key: 'youtube', label: 'YouTube', icon: 'fa-brands fa-youtube', href: s.youtube, external: true, title: s.youtube ? `YouTube: ${s.youtube}` : 'YouTube (Configure in Admin Settings)' },
-            { key: 'instagram', label: 'Instagram', icon: 'fa-brands fa-instagram', href: s.instagram, external: true, title: s.instagram ? `Instagram: ${s.instagram}` : 'Instagram (Configure in Admin Settings)' },
-            { key: 'facebook', label: 'Facebook', icon: 'fa-brands fa-facebook-f', href: s.facebook, external: true, title: s.facebook ? `Facebook: ${s.facebook}` : 'Facebook (Configure in Admin Settings)' },
-            { key: 'gmail', label: 'Gmail', icon: 'fa-solid fa-envelope', href: s.gmail ? `mailto:${s.gmail}` : '', external: false, title: s.gmail ? `Email: ${s.gmail}` : 'Gmail (Configure in Admin Settings)' },
-            { key: 'whatsapp', label: 'WhatsApp', icon: 'fa-brands fa-whatsapp', href: s.whatsapp ? `https://wa.me/${s.whatsapp}` : '', external: true, title: s.whatsapp ? `WhatsApp: +${s.whatsapp}` : 'WhatsApp (Configure in Admin Settings)' },
+            { label: 'YouTube', icon: 'fa-brands fa-youtube', href: s.youtube, external: true },
+            { label: 'Instagram', icon: 'fa-brands fa-instagram', href: s.instagram, external: true },
+            { label: 'Facebook', icon: 'fa-brands fa-facebook-f', href: s.facebook, external: true },
+            { label: 'Gmail', icon: 'fa-solid fa-envelope', href: s.gmail ? `mailto:${s.gmail}` : '', external: false },
+            { label: 'WhatsApp', icon: 'fa-brands fa-whatsapp', href: s.whatsapp ? `https://wa.me/${s.whatsapp}` : '', external: true },
           ];
           els.footerSocialLinks.innerHTML = '';
           items.forEach((item) => {
@@ -1427,14 +1547,13 @@
                 a.rel = 'noopener noreferrer';
               }
               a.setAttribute('aria-label', item.label);
-              a.title = item.title;
-              a.className = 'w-8 h-8 rounded-full inline-flex items-center justify-center bg-white/15 hover:bg-gold-soft text-white hover:text-[#431067] border border-white/30 hover:border-gold-soft shadow-sm transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft';
+              a.className =
+                'w-8 h-8 rounded-full inline-flex items-center justify-center bg-white/15 hover:bg-gold-soft text-white hover:text-[#431067] border border-white/30 hover:border-gold-soft shadow-sm transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft';
               a.innerHTML = `<i class="${item.icon} text-xs" aria-hidden="true"></i>`;
               els.footerSocialLinks.appendChild(a);
             } else {
               const span = document.createElement('span');
               span.setAttribute('aria-label', `${item.label} not configured`);
-              span.title = item.title;
               span.className = 'w-8 h-8 rounded-full inline-flex items-center justify-center bg-white/5 text-white/45 border border-white/15 cursor-default';
               span.innerHTML = `<i class="${item.icon} text-xs" aria-hidden="true"></i>`;
               els.footerSocialLinks.appendChild(span);
@@ -1447,8 +1566,7 @@
           state.whatsappNumber = sanitizePhone(savedPhone || DEFAULT_WHATSAPP_NUMBER);
           try {
             const rawSocial = localStorage.getItem(STORAGE_KEYS.SOCIAL_LINKS);
-            const parsedSocial = rawSocial ? JSON.parse(rawSocial) : {};
-            state.socialLinks = normalizeStoreSocialLinks(parsedSocial, state.whatsappNumber);
+            state.socialLinks = normalizeStoreSocialLinks(rawSocial ? JSON.parse(rawSocial) : {}, state.whatsappNumber);
           } catch {
             state.socialLinks = normalizeStoreSocialLinks({}, state.whatsappNumber);
           }
@@ -1463,54 +1581,6 @@
               state.selectedSizes[p.id] = firstInStock || p.sizes[0] || (p.category === 'saree' ? 'Standard' : 'M');
             }
           });
-        }
-
-        function buildProductDetailUrl(productId, size) {
-          const params = new URLSearchParams({ id: productId });
-          if (size) params.set('size', size);
-          params.set('from', window.location.href);
-          return `product.html?${params.toString()}`;
-        }
-
-        function navigateToPlaceOrder(items, source) {
-          if (!Array.isArray(items) || items.length === 0) return;
-          const resolvedItems = items
-            .map((entry) => {
-              const prod = state.products.find((p) => p.id === entry.productId);
-              if (!prod || prod.out_of_stock) return null;
-              const maxStock = getSizeStock(prod, entry.size);
-              if (maxStock <= 0) return null;
-              const qty = Math.min(Math.max(1, parseInt(entry.quantity, 10) || 1), maxStock);
-              return { productId: prod.id, size: entry.size, quantity: qty };
-            })
-            .filter(Boolean);
-
-          if (resolvedItems.length === 0) {
-            showToast('Selected items are currently out of stock');
-            return;
-          }
-
-          try {
-            localStorage.setItem(
-              STORAGE_KEYS.PENDING_CHECKOUT,
-              JSON.stringify({ source: source || 'card', items: resolvedItems, returnUrl: window.location.href })
-            );
-          } catch (_) {}
-
-          if (source === 'bag') {
-            window.location.href = `place-order.html?source=bag&return=${encodeURIComponent(window.location.href)}`;
-            return;
-          }
-
-          const first = resolvedItems[0];
-          const params = new URLSearchParams({
-            source: source || 'card',
-            productId: first.productId,
-            size: first.size || 'Standard',
-            qty: String(first.quantity || 1),
-            return: window.location.href,
-          });
-          window.location.href = `place-order.html?${params.toString()}`;
         }
 
         function loadBagFromStorage() {
@@ -1578,11 +1648,7 @@
           const existing = state.bag.find((b) => b.productId === productId && b.size === effectiveSize);
           if (existing) {
             if (existing.quantity >= maxStock) {
-              showToast(
-                isSaree
-                  ? 'Maximum available quantity is already in bag'
-                  : `Maximum available quantity for ${effectiveSize} is already in bag`
-              );
+              showToast('Maximum available quantity is already in bag');
               return;
             }
             existing.quantity = Math.min(maxStock, existing.quantity + addAmt);
@@ -1591,48 +1657,512 @@
           }
           saveBagToStorage();
           renderBagUI();
-          renderCategoryDirectory();
-          showToast(
-            isSaree
-              ? `Added ${Math.min(maxStock, addAmt)} × ${prod.title} to Bag`
-              : `Added ${Math.min(maxStock, addAmt)} × ${prod.title} (${effectiveSize}) to Bag`
-          );
+          renderNewArrivals();
+          renderBestSellers();
+          showToast(`Added ${prod.title} to Bag`);
         }
 
         function updateBagItemQty(productId, size, delta) {
           const idx = state.bag.findIndex((b) => b.productId === productId && b.size === size);
           if (idx === -1) return;
           const prod = state.products.find((p) => p.id === productId);
-          const isSaree = prod && prod.category === 'saree';
           const maxStock = prod ? getSizeStock(prod, size) : 0;
           const nextQty = state.bag[idx].quantity + delta;
-
           if (nextQty <= 0) {
             state.bag.splice(idx, 1);
           } else if (nextQty > maxStock) {
-            showToast(isSaree ? 'Maximum available quantity reached' : `Maximum available quantity for ${size} reached`);
+            showToast('Maximum available quantity reached');
             return;
           } else {
             state.bag[idx].quantity = nextQty;
           }
           saveBagToStorage();
           renderBagUI();
-          renderCategoryDirectory();
+          renderNewArrivals();
+          renderBestSellers();
         }
 
         function removeBagItem(productId, size) {
           state.bag = state.bag.filter((b) => !(b.productId === productId && b.size === size));
           saveBagToStorage();
           renderBagUI();
-          renderCategoryDirectory();
+          renderNewArrivals();
+          renderBestSellers();
         }
 
-        function renderCatalogAndBag() {
-          reconcileCategoriesWithProducts();
-          reconcileBagWithProducts();
+        function renderBagUI() {
+          const totalUnits = state.bag.reduce((sum, item) => sum + item.quantity, 0);
+          if (els.headerBagCount) els.headerBagCount.textContent = String(totalUnits);
+          if (els.bottomBagCount) {
+            els.bottomBagCount.textContent = totalUnits > 99 ? '99+' : String(totalUnits);
+            els.bottomBagCount.classList.toggle('hidden', totalUnits === 0);
+          }
+          if (els.bagDrawerSubtitle) {
+            els.bagDrawerSubtitle.textContent = `${totalUnits} ${totalUnits === 1 ? 'item' : 'items'} selected`;
+          }
+          if (!els.bagItemsList || !els.bagEmptyState || !els.bagFooter) return;
+          els.bagItemsList.innerHTML = '';
+          if (state.bag.length === 0) {
+            els.bagEmptyState.classList.remove('hidden');
+            els.bagFooter.classList.add('hidden');
+            return;
+          }
+          els.bagEmptyState.classList.add('hidden');
+          els.bagFooter.classList.remove('hidden');
+
+          let subtotal = 0;
+          let totalSavings = 0;
+          state.bag.forEach((entry) => {
+            const prod = state.products.find((p) => p.id === entry.productId);
+            if (!prod) return;
+            const pricing = getPricingInfo(prod, entry.size);
+            const maxStock = getSizeStock(prod, entry.size);
+            const lineTotal = pricing.finalPrice * entry.quantity;
+            subtotal += lineTotal;
+            totalSavings += pricing.savings * entry.quantity;
+
+            const row = document.createElement('div');
+            row.className = 'bg-white border border-stonewarm rounded-xl p-3.5 flex gap-3 items-start';
+            const thumbWrap = document.createElement('div');
+            thumbWrap.className = 'w-16 h-14 rounded-lg bg-[#FAF7F2] border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center';
+            if (prod.image_url) {
+              const img = document.createElement('img');
+              img.src = prod.image_url;
+              img.alt = prod.title;
+              img.setAttribute('referrerpolicy', 'no-referrer');
+              img.className = 'w-full h-full object-contain object-center';
+              img.onerror = () => {
+                img.remove();
+                thumbWrap.innerHTML = `<i class="fa-solid ${prod.category === 'saree' ? 'fa-rug' : 'fa-vest-patches'} text-[#431067]"></i>`;
+              };
+              thumbWrap.appendChild(img);
+            } else {
+              thumbWrap.innerHTML = `<i class="fa-solid ${prod.category === 'saree' ? 'fa-rug' : 'fa-vest-patches'} text-[#431067]"></i>`;
+            }
+
+            const details = document.createElement('div');
+            details.className = 'flex-1 min-w-0';
+            const catLabel = prod.category === 'saree' ? 'Saree' : 'Blouse';
+            const optionSuffix = prod.category === 'saree' ? '' : ` · Size: ${escapeHtml(entry.size)}`;
+            details.innerHTML = `
+              <p class="text-[10px] font-bold uppercase tracking-wider text-[#431067]">${catLabel} · ${escapeHtml(prod.sku)}${optionSuffix}</p>
+              <h4 class="font-display text-sm font-semibold text-stone-900 truncate">${escapeHtml(prod.title)}</h4>
+              <p class="text-xs text-stone-600 mt-0.5"><span class="font-semibold text-[#431067] tabular-nums">₹${formatInr(pricing.finalPrice)}</span></p>
+            `;
+
+            const controlsRow = document.createElement('div');
+            controlsRow.className = 'mt-2.5 flex items-center justify-between gap-2';
+            const stepper = document.createElement('div');
+            stepper.className = 'inline-flex items-center gap-1';
+
+            const decBtn = document.createElement('button');
+            decBtn.type = 'button';
+            decBtn.className = 'w-7 h-7 rounded border border-stonewarm bg-ivory hover:bg-sand text-stone-700 flex items-center justify-center text-xs';
+            decBtn.innerHTML = '<i class="fa-solid fa-minus" aria-hidden="true"></i>';
+            decBtn.addEventListener('click', () => updateBagItemQty(entry.productId, entry.size, -1));
+
+            const qtyBadge = document.createElement('span');
+            qtyBadge.className = 'w-7 text-center text-xs font-bold tabular-nums text-stone-900';
+            qtyBadge.textContent = String(entry.quantity);
+
+            const incBtn = document.createElement('button');
+            incBtn.type = 'button';
+            incBtn.disabled = entry.quantity >= maxStock;
+            incBtn.className =
+              entry.quantity >= maxStock
+                ? 'w-7 h-7 rounded border border-stone-200 bg-stone-100 text-stone-400 flex items-center justify-center text-xs cursor-not-allowed'
+                : 'w-7 h-7 rounded border border-stonewarm bg-ivory hover:bg-sand text-stone-700 flex items-center justify-center text-xs';
+            incBtn.innerHTML = '<i class="fa-solid fa-plus" aria-hidden="true"></i>';
+            incBtn.addEventListener('click', () => updateBagItemQty(entry.productId, entry.size, 1));
+
+            stepper.appendChild(decBtn);
+            stepper.appendChild(qtyBadge);
+            stepper.appendChild(incBtn);
+
+            const rightActions = document.createElement('div');
+            rightActions.className = 'flex items-center gap-2.5';
+            const lineTotalEl = document.createElement('span');
+            lineTotalEl.className = 'text-sm font-bold text-stone-900 tabular-nums';
+            lineTotalEl.textContent = `₹${formatInr(lineTotal)}`;
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'text-stone-400 hover:text-[#431067] p-1 transition-colors';
+            removeBtn.innerHTML = '<i class="fa-regular fa-trash-can text-xs" aria-hidden="true"></i>';
+            removeBtn.addEventListener('click', () => removeBagItem(entry.productId, entry.size));
+
+            rightActions.appendChild(lineTotalEl);
+            rightActions.appendChild(removeBtn);
+            controlsRow.appendChild(stepper);
+            controlsRow.appendChild(rightActions);
+            details.appendChild(controlsRow);
+            row.appendChild(thumbWrap);
+            row.appendChild(details);
+            els.bagItemsList.appendChild(row);
+          });
+
+          els.bagSubtotalAmount.textContent = `₹${formatInr(subtotal)}`;
+          if (totalSavings > 0) {
+            els.bagSavingsRow.classList.remove('hidden');
+            els.bagSavingsRow.classList.add('flex');
+            els.bagSavingsAmount.textContent = `-₹${formatInr(totalSavings)}`;
+          } else {
+            els.bagSavingsRow.classList.add('hidden');
+            els.bagSavingsRow.classList.remove('flex');
+          }
+        }
+
+        function createFallbackCardVisual(title, fabric, category) {
+          const wrapper = document.createElement('div');
+          wrapper.className =
+            'w-full h-full flex flex-col items-center justify-center p-4 text-center bg-gradient-to-br from-sand via-ivory to-gold-muted';
+          const iconClass = category === 'saree' ? 'fa-rug' : 'fa-vest-patches';
+          wrapper.innerHTML = `
+            <div class="w-10 h-10 rounded-full border border-gold/50 bg-white/80 flex items-center justify-center text-[#431067] mb-2 shadow-sm">
+              <i class="fa-solid ${iconClass} text-base" aria-hidden="true"></i>
+            </div>
+            <p class="font-display text-xs font-semibold text-stone-800 line-clamp-2">${escapeHtml(title)}</p>
+          `;
+          return wrapper;
+        }
+
+        function buildProductDetailUrl(productId, size) {
+          const params = new URLSearchParams({ id: productId });
+          if (size) params.set('size', size);
+          params.set('from', window.location.href);
+          return `product.html?${params.toString()}`;
+        }
+
+        function createEditorialProductCard(product) {
+          const isSaree = product.category === 'saree';
+          const selectedOption = isSaree ? 'Standard' : state.selectedSizes[product.id] || product.sizes[0] || 'M';
+          const pricing = getPricingInfo(product, selectedOption);
+          const selectedSizeQty = getSizeStock(product, selectedOption);
+          const isProductOutOfStock = Boolean(product.out_of_stock) || product.stock_quantity <= 0 || pricing.finalPrice <= 0;
+          const isSelectedSizeOut = isProductOutOfStock || selectedSizeQty <= 0;
+
+          const card = document.createElement('article');
+          card.className = [
+            'w-[calc(50%-6px)] sm:w-[220px] md:w-[240px] lg:w-[250px] shrink-0 group flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm transition-all duration-200',
+            isProductOutOfStock ? 'grayscale opacity-80 bg-stone-50' : 'hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067]/50',
+          ].join(' ');
+
+          const mediaLink = document.createElement('a');
+          mediaLink.href = buildProductDetailUrl(product.id, selectedOption);
+          mediaLink.className = 'relative aspect-[356/498] w-full bg-[#FAF7F2] overflow-hidden border-b border-stonewarm/70 flex items-center justify-center';
+
+          if (product.image_url) {
+            const img = document.createElement('img');
+            img.src = product.image_url;
+            img.alt = `${product.title} — ${product.fabric}`;
+            img.setAttribute('referrerpolicy', 'no-referrer');
+            img.loading = 'lazy';
+            img.className = 'w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300';
+            img.addEventListener('error', () => {
+              img.remove();
+              mediaLink.insertBefore(createFallbackCardVisual(product.title, product.fabric, product.category), mediaLink.firstChild);
+            });
+            mediaLink.appendChild(img);
+          } else {
+            mediaLink.appendChild(createFallbackCardVisual(product.title, product.fabric, product.category));
+          }
+
+          if (pricing.hasDiscount && !isProductOutOfStock) {
+            const discountTag = document.createElement('span');
+            discountTag.className =
+              'absolute top-2 left-2 sm:top-2.5 sm:left-2.5 px-1.5 sm:px-2 py-0.5 bg-[#431067] text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded shadow-sm border border-gold-soft/45 tabular-nums';
+            discountTag.textContent = `${pricing.discountPercent}% OFF`;
+            mediaLink.appendChild(discountTag);
+          }
+
+          if (isProductOutOfStock) {
+            const oosOverlay = document.createElement('div');
+            oosOverlay.className = 'absolute inset-0 bg-stone-900/35 flex items-center justify-center p-2 pointer-events-none';
+            oosOverlay.innerHTML = `<span class="px-2 sm:px-3 py-1 bg-stone-950/90 text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.14em] rounded border border-white/25">OUT OF STOCK</span>`;
+            mediaLink.appendChild(oosOverlay);
+          }
+
+          card.appendChild(mediaLink);
+
+          const body = document.createElement('div');
+          body.className = 'p-2 sm:p-3.5 flex flex-col flex-1 justify-between gap-2 sm:gap-2.5';
+
+          const priceHtml = pricing.hasDiscount
+            ? `<div class="flex items-baseline gap-1 sm:gap-1.5 flex-wrap"><span class="text-sm sm:text-lg font-bold text-[#431067] tabular-nums">₹${formatInr(pricing.finalPrice)}</span><span class="text-[10px] sm:text-[11px] text-stone-400 line-through tabular-nums">₹${formatInr(pricing.originalPrice)}</span></div>`
+            : `<span class="text-sm sm:text-lg font-bold text-stone-900 tabular-nums">₹${formatInr(pricing.finalPrice)}</span>`;
+
+          const infoDiv = document.createElement('div');
+          infoDiv.innerHTML = `
+            <p class="text-[9px] sm:text-[11px] font-semibold uppercase tracking-[0.06em] sm:tracking-[0.1em] text-[#431067] truncate">
+              ${escapeHtml(product.sku)} · ${escapeHtml(product.subcategory)}
+            </p>
+            <h3 class="mt-0.5 sm:mt-1 font-display text-xs sm:text-base font-semibold text-stone-900 leading-snug line-clamp-2 min-h-[2rem] sm:min-h-[2.4rem]">
+              <a href="${escapeHtml(buildProductDetailUrl(product.id, selectedOption))}" class="hover:text-[#431067] transition-colors">${escapeHtml(product.title)}</a>
+            </h3>
+            <div class="mt-1.5 sm:mt-2 flex items-center justify-between gap-1 sm:gap-2 flex-wrap">
+              ${priceHtml}
+              <span class="text-[10px] sm:text-[11px] font-medium ${!isSelectedSizeOut ? 'text-emerald-700' : 'text-rose-700'}">
+                ${isSelectedSizeOut ? 'Out of Stock' : 'Available'}
+              </span>
+            </div>
+          `;
+          body.appendChild(infoDiv);
+
+          const actionsRow = document.createElement('div');
+          actionsRow.className = 'pt-2 sm:pt-2.5 border-t border-stonewarm/60 grid grid-cols-2 gap-1.5 sm:gap-2';
+
+          const viewLink = document.createElement('a');
+          viewLink.href = buildProductDetailUrl(product.id, selectedOption);
+          viewLink.className =
+            'inline-flex items-center justify-center py-1.5 sm:py-2 px-1.5 sm:px-2.5 text-[11px] sm:text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-stonewarm rounded-lg transition-colors whitespace-nowrap';
+          viewLink.textContent = 'View';
+          actionsRow.appendChild(viewLink);
+
+          if (isSelectedSizeOut) {
+            const disabledBtn = document.createElement('button');
+            disabledBtn.type = 'button';
+            disabledBtn.disabled = true;
+            disabledBtn.className =
+              'py-1.5 sm:py-2 px-1.5 sm:px-2.5 text-[11px] sm:text-xs font-medium rounded-lg bg-stone-200 text-stone-500 border border-stone-300 cursor-not-allowed whitespace-nowrap';
+            disabledBtn.textContent = 'Sold Out';
+            actionsRow.appendChild(disabledBtn);
+          } else {
+            const inBagQty = getBagQtyFor(product.id, selectedOption);
+            const bagBtn = document.createElement('button');
+            bagBtn.type = 'button';
+            bagBtn.className =
+              'py-1.5 sm:py-2 px-1.5 sm:px-2.5 text-[11px] sm:text-xs font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white transition-colors whitespace-nowrap';
+            bagBtn.innerHTML = `<span class="sm:hidden">${inBagQty > 0 ? `Bag (${inBagQty})` : '+ Bag'}</span><span class="hidden sm:inline">${inBagQty > 0 ? `In Bag (${inBagQty})` : 'Add to Bag'}</span>`;
+            bagBtn.addEventListener('click', () => addToBag(product.id, selectedOption));
+            actionsRow.appendChild(bagBtn);
+          }
+
+          body.appendChild(actionsRow);
+          card.appendChild(body);
+          return card;
+        }
+
+        function renderFeaturedCategories() {
+          if (!els.categoriesTrack) return;
+          els.categoriesTrack.innerHTML = '';
+
+          const cardsData = [];
+          ['saree', 'blouse'].forEach((type) => {
+            const cats = [...(state.categories[type] || [])];
+            state.products
+              .filter((p) => p.category === type && !isProductHiddenOnStorefront(p))
+              .forEach((p) => {
+                if (p.subcategory && !cats.includes(p.subcategory)) cats.push(p.subcategory);
+              });
+
+            cats.forEach((catName) => {
+              if (isCategoryHidden(type, catName)) return;
+              const items = state.products.filter(
+                (p) => p.category === type && p.subcategory === catName && !isProductHiddenOnStorefront(p)
+              );
+              const previewItem =
+                items.find((p) => p.image_url && !p.out_of_stock && p.stock_quantity > 0) ||
+                items.find((p) => p.image_url) ||
+                null;
+              const customImg = state.categoryImages[`${type}::${catName}`];
+              cardsData.push({
+                type,
+                catName,
+                count: items.length,
+                imageUrl:
+                  customImg ||
+                  (previewItem
+                    ? previewItem.image_url
+                    : createTextileSvgUri('#431067', '#E3C17D', '#F3D8A4', catName.toUpperCase())),
+              });
+            });
+          });
+
+          const frag = document.createDocumentFragment();
+          cardsData.forEach((cat) => {
+            const href = `products.html?type=${encodeURIComponent(cat.type)}&category=${encodeURIComponent(cat.catName)}`;
+            const card = document.createElement('article');
+            card.className =
+              'w-[calc(50%-6px)] sm:w-[220px] md:w-[240px] lg:w-[250px] shrink-0 group flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067] transition-all duration-200';
+
+            const imgLink = document.createElement('a');
+            imgLink.href = href;
+            imgLink.className = 'block aspect-[356/498] w-full bg-[#FAF7F2] overflow-hidden border-b border-stonewarm/60';
+
+            const img = document.createElement('img');
+            img.src = cat.imageUrl;
+            img.alt = `${cat.catName} ${cat.type} category`;
+            img.setAttribute('referrerpolicy', 'no-referrer');
+            img.loading = 'lazy';
+            img.className = 'w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300';
+            img.addEventListener('error', () => {
+              img.src = createTextileSvgUri('#431067', '#E3C17D', '#F3D8A4', cat.catName.toUpperCase());
+            });
+            imgLink.appendChild(img);
+            card.appendChild(imgLink);
+
+            const body = document.createElement('div');
+            body.className = 'p-2 sm:p-3.5 flex flex-col flex-1 justify-between gap-2 sm:gap-2.5';
+            body.innerHTML = `
+              <div>
+                <p class="text-[9px] sm:text-[11px] font-semibold uppercase tracking-[0.08em] sm:tracking-[0.12em] text-[#431067] truncate">
+                  ${cat.type === 'saree' ? 'Saree' : 'Blouse'} · ${cat.count} ${cat.count === 1 ? 'Piece' : 'Pieces'}
+                </p>
+                <h3 class="mt-0.5 sm:mt-1 font-display text-sm sm:text-lg font-semibold text-stone-900 leading-snug line-clamp-2 min-h-[2.25rem] sm:min-h-[2.75rem]">
+                  ${escapeHtml(cat.catName)}
+                </h3>
+              </div>
+              <a
+                href="${escapeHtml(href)}"
+                class="w-full inline-flex items-center justify-center gap-1.5 py-1.5 sm:py-2 px-2.5 sm:px-3 text-[11px] sm:text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap"
+              >
+                <span>View Items</span>
+                <i class="fa-solid fa-arrow-right text-[10px] text-gold-soft" aria-hidden="true"></i>
+              </a>
+            `;
+            card.appendChild(body);
+            frag.appendChild(card);
+          });
+
+          els.categoriesTrack.appendChild(frag);
+        }
+
+        function renderNeydhalShorts() {
+          if (!els.shortsTrack || !els.shortsViewport || !els.shortsEmptyFallback) return;
+          els.shortsTrack.innerHTML = '';
+          const shortsPrevBtn = document.getElementById('shorts-prev-btn');
+          const shortsNextBtn = document.getElementById('shorts-next-btn');
+
+          if (!Array.isArray(state.youtubeShorts) || state.youtubeShorts.length === 0) {
+            els.shortsViewport.classList.add('hidden');
+            shortsPrevBtn?.classList.add('hidden');
+            shortsNextBtn?.classList.add('hidden');
+            els.shortsEmptyFallback.classList.remove('hidden');
+            return;
+          }
+
+          els.shortsEmptyFallback.classList.add('hidden');
+          els.shortsViewport.classList.remove('hidden');
+          shortsPrevBtn?.classList.remove('hidden');
+          shortsNextBtn?.classList.remove('hidden');
+
+          const frag = document.createDocumentFragment();
+          state.youtubeShorts.forEach((short) => {
+            const href = `short.html?id=${encodeURIComponent(short.id)}`;
+            const a = document.createElement('a');
+            a.href = href;
+            a.className =
+              'w-[180px] sm:w-[220px] shrink-0 group relative aspect-[9/16] rounded-2xl overflow-hidden bg-ivory border border-stonewarm shadow-sm hover:-translate-y-0.5 hover:shadow-lg hover:border-[#431067] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]';
+
+            const encodedVid = encodeURIComponent(short.videoId);
+            const thumbUrl = `/api/store/youtube-thumb/${encodedVid}`;
+            a.innerHTML = `
+              <img
+                src="${escapeHtml(thumbUrl)}"
+                alt="${escapeHtml(short.title)}"
+                referrerpolicy="no-referrer"
+                loading="lazy"
+                decoding="async"
+                class="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300"
+              />
+              <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <span class="w-12 h-12 rounded-full bg-[#431067]/85 border border-gold-soft/60 text-gold-soft flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                  <i class="fa-solid fa-play text-base ml-0.5" aria-hidden="true"></i>
+                </span>
+              </div>
+              <div class="absolute inset-x-0 bottom-0 p-3 sm:p-3.5 text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.85)]">
+                <h3 class="font-display text-sm sm:text-base font-semibold leading-snug line-clamp-2 text-white">
+                  ${escapeHtml(short.title)}
+                </h3>
+                <p class="mt-1 text-[11px] font-medium text-gold-soft flex items-center gap-1">
+                  <span>Watch &amp; Explore</span>
+                  <i class="fa-solid fa-arrow-right text-[9px]" aria-hidden="true"></i>
+                </p>
+              </div>
+            `;
+            const thumbImg = a.querySelector('img');
+            if (thumbImg) {
+              thumbImg.addEventListener('error', () => {
+                const step = thumbImg.dataset.thumbStep || '0';
+                if (step === '0') {
+                  thumbImg.dataset.thumbStep = '1';
+                  thumbImg.src = `https://i.ytimg.com/vi/${encodedVid}/maxresdefault.jpg`;
+                } else if (step === '1') {
+                  thumbImg.dataset.thumbStep = '2';
+                  thumbImg.src = `https://i.ytimg.com/vi/${encodedVid}/hqdefault.jpg`;
+                }
+              });
+            }
+            frag.appendChild(a);
+          });
+
+          els.shortsTrack.appendChild(frag);
+        }
+
+        function renderNewArrivals() {
+          if (!els.newArrivalsTrack) return;
+          els.newArrivalsTrack.innerHTML = '';
+
+          const visible = state.products.filter((p) => !isProductHiddenOnStorefront(p));
+          const sorted = visible.slice().sort((a, b) => {
+            const ta = a.createdAt ? Date.parse(a.createdAt) || 0 : 0;
+            const tb = b.createdAt ? Date.parse(b.createdAt) || 0 : 0;
+            if (tb !== ta) return tb - ta;
+            return 0;
+          });
+
+          const picked = sorted.slice(0, 12);
+          const frag = document.createDocumentFragment();
+          picked.forEach((p) => frag.appendChild(createEditorialProductCard(p)));
+          els.newArrivalsTrack.appendChild(frag);
+        }
+
+        function renderBestSellers() {
+          if (!els.bestSellersTrack) return;
+          els.bestSellersTrack.innerHTML = '';
+
+          const visible = state.products.filter((p) => !isProductHiddenOnStorefront(p));
+          const byId = new Map(visible.map((p) => [p.id, p]));
+          const picked = [];
+          const used = new Set();
+
+          (state.bestSellerIds || []).forEach((id) => {
+            const prod = byId.get(id);
+            if (prod && !used.has(prod.id) && !prod.out_of_stock && prod.stock_quantity > 0) {
+              picked.push(prod);
+              used.add(prod.id);
+            }
+          });
+
+          visible
+            .filter((p) => !used.has(p.id) && !p.out_of_stock && p.stock_quantity > 0)
+            .forEach((p) => {
+              if (picked.length < 12) {
+                picked.push(p);
+                used.add(p.id);
+              }
+            });
+
+          visible
+            .filter((p) => !used.has(p.id))
+            .forEach((p) => {
+              if (picked.length < 12) {
+                picked.push(p);
+                used.add(p.id);
+              }
+            });
+
+          const frag = document.createDocumentFragment();
+          picked.slice(0, 12).forEach((p) => frag.appendChild(createEditorialProductCard(p)));
+          els.bestSellersTrack.appendChild(frag);
+        }
+
+        function renderAllSections() {
           syncDefaultSelectedSizes();
-          populateIndexSkuDropdown();
-          renderCategoryDirectory();
+          reconcileBagWithProducts();
+          renderFeaturedCategories();
+          renderNeydhalShorts();
+          renderNewArrivals();
+          renderBestSellers();
           renderBagUI();
           state.hasInitialRender = true;
         }
@@ -1644,7 +2174,9 @@
           state.categoryImages = loadLocalCategoryImages();
           state.hiddenCategories = loadLocalHiddenCategories();
           state.products = loadLocalProducts();
-          renderCatalogAndBag();
+          state.youtubeShorts = loadLocalYoutubeShorts();
+          state.bestSellerIds = loadLocalBestSellerIds();
+          renderAllSections();
         }
 
         function readStoreCacheTimestamp() {
@@ -1657,38 +2189,8 @@
 
         function writeStoreCacheTimestamp(ts) {
           try {
-            if (ts > 0) {
-              localStorage.setItem(STORAGE_KEYS.STORE_CACHE_TS, String(ts));
-            } else {
-              localStorage.removeItem(STORAGE_KEYS.STORE_CACHE_TS);
-            }
-          } catch (_) {}
-        }
-
-        function mergeStoreProducts(list) {
-          if (!Array.isArray(list) || list.length === 0) return;
-          const byId = new Map((state.products || []).map((p) => [p.id, p]));
-          list.forEach((raw) => {
-            const norm = normalizeProduct(raw);
-            if (norm && norm.id) byId.set(norm.id, norm);
-          });
-          state.products = Array.from(byId.values());
-          saveLocalProducts(state.products);
-        }
-
-        async function fetchMoreSearchProducts(query) {
-          const clean = String(query || '').trim();
-          if (!clean || !state.isSupabaseActive || !state.productsPagination?.hasMore) return;
-          if (clean.toLowerCase() === state.lastSearchQueryFetched) return;
-          state.lastSearchQueryFetched = clean.toLowerCase();
-          try {
-            const resp = await fetch(`/api/store/products?search=${encodeURIComponent(clean)}&page=1&limit=24`, { cache: 'no-cache' });
-            if (!resp.ok) return;
-            const data = await resp.json();
-            if (data && Array.isArray(data.products) && data.products.length > 0) {
-              mergeStoreProducts(data.products);
-              renderCatalogAndBag();
-            }
+            if (ts > 0) localStorage.setItem(STORAGE_KEYS.STORE_CACHE_TS, String(ts));
+            else localStorage.removeItem(STORAGE_KEYS.STORE_CACHE_TS);
           } catch (_) {}
         }
 
@@ -1697,18 +2199,11 @@
 
           const run = (async () => {
             refreshWhatsappFromStorage();
-            if (!state.hasInitialRender) {
-              hydrateImmediateFromLocal();
-            }
+            if (!state.hasInitialRender) hydrateImmediateFromLocal();
 
             if (!forceFresh && state.hasLoadedNetworkBootstrap) {
               const cachedTs = readStoreCacheTimestamp();
-              let hasProductsInStorage = false;
-              try {
-                hasProductsInStorage = Boolean(localStorage.getItem(STORAGE_KEYS.PRODUCTS));
-              } catch (_) {}
-              if (cachedTs > 0 && Date.now() - cachedTs < STORE_CACHE_TTL_MS && hasProductsInStorage) {
-                state.isSupabaseActive = true;
+              if (cachedTs > 0 && Date.now() - cachedTs < STORE_CACHE_TTL_MS && localStorage.getItem(STORAGE_KEYS.PRODUCTS)) {
                 return;
               }
             }
@@ -1718,20 +2213,18 @@
               const resp = await fetch(bootUrl, { cache: forceFresh ? 'no-store' : 'no-cache' });
               if (resp.ok) {
                 const boot = await resp.json();
-                if (boot && boot.supabaseConfigured) {
-                  state.hasLoadedNetworkBootstrap = true;
+                if (boot) {
                   window.__ncStoreBootstrap = boot;
                   try {
                     window.dispatchEvent(new CustomEvent('nc:store-bootstrap', { detail: boot }));
                   } catch (_) {}
-                  state.isSupabaseActive = true;
-                  if (boot.version !== undefined) {
-                    state.lastKnownStoreVersion = boot.version;
+                  if (boot.supabaseConfigured) {
+                    state.hasLoadedNetworkBootstrap = true;
+                    state.isSupabaseActive = true;
                   }
-                  if (boot.pagination && boot.pagination.products) {
-                    state.productsPagination = boot.pagination.products;
-                  }
-                  const nextProducts = Array.isArray(boot.products) ? boot.products.map(normalizeProduct) : [];
+                  if (boot.version !== undefined) state.lastKnownStoreVersion = boot.version;
+
+                  const nextProducts = Array.isArray(boot.products) ? boot.products.map(normalizeProduct) : state.products;
                   const nextCategories =
                     boot.categories && typeof boot.categories === 'object'
                       ? {
@@ -1746,6 +2239,13 @@
                     : boot.settings && Array.isArray(boot.settings.hiddenCategories)
                       ? boot.settings.hiddenCategories
                       : [];
+                  const nextYoutubeShorts =
+                    boot.settings && Array.isArray(boot.settings.youtubeShorts)
+                      ? boot.settings.youtubeShorts.map(normalizeShortItem).filter(Boolean)
+                      : loadLocalYoutubeShorts();
+                  const nextBestSellerIds = Array.isArray(boot.bestSellerIds)
+                    ? boot.bestSellerIds.map((v) => String(v || '').trim()).filter(Boolean)
+                    : loadLocalBestSellerIds();
                   const nextNotices =
                     Array.isArray(boot.notices) && boot.notices.length > 0 ? boot.notices : loadLocalNotices();
                   const nextWhatsapp =
@@ -1764,6 +2264,8 @@
                     categories: nextCategories,
                     categoryImages: nextCategoryImages,
                     hiddenCategories: nextHiddenCategories,
+                    youtubeShorts: nextYoutubeShorts,
+                    bestSellerIds: nextBestSellerIds,
                     notices: nextNotices,
                     whatsapp: nextWhatsapp,
                     socialLinks: nextSocialLinks,
@@ -1775,14 +2277,18 @@
                     state.categories = nextCategories;
                     state.categoryImages = nextCategoryImages;
                     state.hiddenCategories = nextHiddenCategories;
+                    state.youtubeShorts = nextYoutubeShorts;
+                    state.bestSellerIds = nextBestSellerIds;
                     state.whatsappNumber = nextWhatsapp;
                     state.socialLinks = nextSocialLinks;
 
-                    saveLocalProducts(state.products);
-                    saveLocalCategories(state.categories);
                     try {
+                      localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(state.products));
+                      localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(state.categories));
                       localStorage.setItem(STORAGE_KEYS.CATEGORY_IMAGES, JSON.stringify(state.categoryImages));
                       localStorage.setItem(STORAGE_KEYS.HIDDEN_CATEGORIES, JSON.stringify(state.hiddenCategories));
+                      localStorage.setItem(STORAGE_KEYS.YOUTUBE_SHORTS, JSON.stringify(state.youtubeShorts));
+                      localStorage.setItem(STORAGE_KEYS.BEST_SELLER_IDS, JSON.stringify(state.bestSellerIds));
                       localStorage.setItem(STORAGE_KEYS.NOTICES, JSON.stringify(nextNotices));
                       localStorage.setItem(STORAGE_KEYS.WHATSAPP, state.whatsappNumber);
                       localStorage.setItem(STORAGE_KEYS.SOCIAL_LINKS, JSON.stringify(state.socialLinks));
@@ -1790,43 +2296,13 @@
 
                     renderNoticeBoard(nextNotices);
                     renderFooterSocialLinks();
-                    renderCatalogAndBag();
+                    renderAllSections();
                   }
-                  return;
                 }
               }
             } catch (err) {
-              console.warn('Storefront bootstrap fetch error, using local fallback:', err);
+              console.warn('Home store bootstrap fallback:', err);
             }
-
-            initSupabaseClient();
-
-            if (state.isSupabaseActive && state.supabaseClient) {
-              try {
-                const { data, error } = await state.supabaseClient
-                  .from('products')
-                  .select(SB_PRODUCT_LIST_COLUMNS)
-                  .order('created_at', { ascending: false })
-                  .range(0, 23);
-                if (error) throw error;
-                if (Array.isArray(data)) {
-                  state.products = data.map(normalizeProduct);
-                  saveLocalProducts(state.products);
-                  writeStoreCacheTimestamp(Date.now());
-                  renderCatalogAndBag();
-                  return;
-                }
-              } catch (err) {
-                console.warn('Supabase fetch error, using local catalog:', err);
-                state.isSupabaseActive = false;
-              }
-            }
-
-            state.categories = loadLocalCategories();
-            state.categoryImages = loadLocalCategoryImages();
-            state.hiddenCategories = loadLocalHiddenCategories();
-            state.products = loadLocalProducts();
-            renderCatalogAndBag();
           })().finally(() => {
             state.loadProductsInFlight = null;
           });
@@ -1835,793 +2311,628 @@
           return run;
         }
 
-        function createFallbackCardVisual(title, fabric, category) {
-          const wrapper = document.createElement('div');
-          wrapper.className =
-            'w-full h-full flex flex-col items-center justify-center p-5 text-center bg-gradient-to-br from-sand via-ivory to-gold-muted';
-          const iconClass = category === 'saree' ? 'fa-rug' : 'fa-vest-patches';
-          wrapper.innerHTML = `
-            <div class="w-12 h-12 rounded-full border border-gold/50 bg-white/80 flex items-center justify-center text-[#431067] mb-2.5 shadow-sm">
-              <i class="fa-solid ${iconClass} text-lg" aria-hidden="true"></i>
-            </div>
-            <p class="font-display text-sm font-semibold text-stone-800 line-clamp-2">${escapeHtml(title)}</p>
-            <p class="mt-1 text-[11px] uppercase tracking-widest text-[#431067] font-medium">${escapeHtml(fabric)}</p>
-          `;
-          return wrapper;
+        let globalTouchActive = false;
+        let globalManualScrollActive = false;
+        let globalScrollResumeTimer = null;
+        let globalCooldownUntil = 0;
+
+        function isPageScrollInteracting() {
+          return globalTouchActive || globalManualScrollActive || Date.now() < globalCooldownUntil;
         }
 
-        function createSkuMatchCard(product) {
-          const isSaree = product.category === 'saree';
-          const selectedOption = isSaree
-            ? 'Standard'
-            : state.selectedSizes[product.id] || product.sizes[0] || 'M';
-          const pricing = getPricingInfo(product, selectedOption);
-          const selectedSizeQty = getSizeStock(product, selectedOption);
-          const isProductOutOfStock = Boolean(product.out_of_stock) || product.stock_quantity <= 0 || pricing.finalPrice <= 0;
-          const isSelectedSizeOut = isProductOutOfStock || selectedSizeQty <= 0;
+        window.addEventListener(
+          'touchstart',
+          () => {
+            globalTouchActive = true;
+          },
+          { passive: true }
+        );
+        window.addEventListener(
+          'touchmove',
+          () => {
+            globalTouchActive = true;
+          },
+          { passive: true }
+        );
+        const handleGlobalTouchEnd = (e) => {
+          if (e && e.touches && e.touches.length > 0) return;
+          globalTouchActive = false;
+          globalCooldownUntil = Math.max(globalCooldownUntil, Date.now() + 1400);
+        };
+        window.addEventListener('touchend', handleGlobalTouchEnd, { passive: true });
+        window.addEventListener('touchcancel', handleGlobalTouchEnd, { passive: true });
 
-          const card = document.createElement('article');
-          card.setAttribute('tabindex', '0');
-          card.setAttribute('aria-label', `View full details for ${product.title}`);
-          card.className = [
-            'group cursor-pointer flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]',
-            isProductOutOfStock
-              ? 'grayscale opacity-80 bg-stone-50'
-              : 'hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067]/50',
-          ].join(' ');
-          card.addEventListener('click', (e) => {
-            if (e.target.closest('button, a, input, select, textarea, label')) return;
-            window.location.href = buildProductDetailUrl(product.id, selectedOption);
+        const markGlobalManualScroll = () => {
+          globalManualScrollActive = true;
+          globalCooldownUntil = Math.max(globalCooldownUntil, Date.now() + 1400);
+          if (globalScrollResumeTimer) clearTimeout(globalScrollResumeTimer);
+          globalScrollResumeTimer = setTimeout(() => {
+            globalManualScrollActive = false;
+            globalCooldownUntil = Math.max(globalCooldownUntil, Date.now() + 1200);
+          }, 260);
+        };
+        window.addEventListener('scroll', markGlobalManualScroll, { passive: true });
+        window.addEventListener('wheel', markGlobalManualScroll, { passive: true });
+        window.addEventListener(
+          'scrollend',
+          () => {
+            globalManualScrollActive = false;
+            if (globalScrollResumeTimer) clearTimeout(globalScrollResumeTimer);
+            globalCooldownUntil = Math.max(globalCooldownUntil, Date.now() + 1200);
+          },
+          { passive: true }
+        );
+
+        function setupHeroCarousel() {
+          const viewport = document.getElementById('hero-carousel-viewport');
+          const track = document.getElementById('hero-carousel-track');
+          const prevBtn = document.getElementById('hero-prev-btn');
+          const nextBtn = document.getElementById('hero-next-btn');
+          const dots = Array.from(document.querySelectorAll('[data-hero-dot]'));
+          if (!viewport || !track) return;
+
+          const slideCount = track.children.length;
+          if (slideCount <= 1) return;
+
+          const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          let currentIdx = 0;
+          let pauseUntil = 0;
+          let programmaticUntil = 0;
+          let isHovered = false;
+          let isTouching = false;
+          let isDragging = false;
+          let isWheelScrolling = false;
+          let isManualScrolling = false;
+          let wheelDoneTimer = null;
+          let manualScrollDoneTimer = null;
+          let didDrag = false;
+          let dragStartX = 0;
+          let dragStartScroll = 0;
+
+          const updateDots = (idx) => {
+            dots.forEach((dot, i) => {
+              dot.className =
+                i === idx
+                  ? 'w-5 h-1.5 rounded-full bg-gold-soft transition-all'
+                  : 'w-2 h-1.5 rounded-full bg-white/45 hover:bg-white/75 transition-all';
+            });
+          };
+
+          const pauseAuto = (ms = 2400) => {
+            pauseUntil = Math.max(pauseUntil, Date.now() + ms);
+          };
+
+          const markProgrammatic = (ms = 900) => {
+            programmaticUntil = Math.max(programmaticUntil, Date.now() + ms);
+          };
+
+          const isAutoScrollPaused = () =>
+            document.hidden ||
+            isHovered ||
+            isTouching ||
+            isDragging ||
+            isWheelScrolling ||
+            isManualScrolling ||
+            isPageScrollInteracting() ||
+            Date.now() < pauseUntil;
+
+          const goToSlide = (idx, smooth = true) => {
+            const target = ((idx % slideCount) + slideCount) % slideCount;
+            currentIdx = target;
+            const slideW = viewport.clientWidth || 1;
+            markProgrammatic(smooth && !reducedMotion ? 900 : 250);
+            viewport.scrollTo({ left: target * slideW, behavior: reducedMotion || !smooth ? 'auto' : 'smooth' });
+            updateDots(target);
+          };
+
+          prevBtn?.addEventListener('click', () => {
+            pauseAuto(3800);
+            goToSlide(currentIdx - 1);
           });
-          card.addEventListener('keydown', (e) => {
-            if (e.target !== card) return;
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              window.location.href = buildProductDetailUrl(product.id, selectedOption);
+          nextBtn?.addEventListener('click', () => {
+            pauseAuto(3800);
+            goToSlide(currentIdx + 1);
+          });
+          dots.forEach((dot, i) => {
+            dot.addEventListener('click', () => {
+              pauseAuto(3800);
+              goToSlide(i);
+            });
+          });
+
+          viewport.addEventListener('mouseenter', () => { isHovered = true; });
+          viewport.addEventListener('mouseleave', () => {
+            isHovered = false;
+            pauseAuto(1200);
+          });
+
+          viewport.addEventListener(
+            'touchstart',
+            () => {
+              isTouching = true;
+              programmaticUntil = 0;
+              pauseAuto(2400);
+            },
+            { passive: true }
+          );
+          viewport.addEventListener(
+            'touchmove',
+            () => {
+              isTouching = true;
+              programmaticUntil = 0;
+              pauseAuto(2400);
+            },
+            { passive: true }
+          );
+          const onHeroTouchEnd = (e) => {
+            if (e && e.touches && e.touches.length > 0) return;
+            isTouching = false;
+            pauseAuto(2400);
+          };
+          viewport.addEventListener('touchend', onHeroTouchEnd, { passive: true });
+          viewport.addEventListener('touchcancel', onHeroTouchEnd, { passive: true });
+
+          viewport.addEventListener(
+            'wheel',
+            () => {
+              isWheelScrolling = true;
+              programmaticUntil = 0;
+              pauseAuto(2400);
+              if (wheelDoneTimer) clearTimeout(wheelDoneTimer);
+              wheelDoneTimer = setTimeout(() => {
+                isWheelScrolling = false;
+                pauseAuto(2000);
+              }, 300);
+            },
+            { passive: true }
+          );
+
+          viewport.addEventListener('pointerdown', (e) => {
+            if (e.pointerType !== 'mouse' || e.button !== 0) return;
+            isDragging = true;
+            didDrag = false;
+            programmaticUntil = 0;
+            dragStartX = e.clientX;
+            dragStartScroll = viewport.scrollLeft;
+            viewport.classList.add('is-dragging');
+            pauseAuto(2400);
+          });
+
+          window.addEventListener('pointermove', (e) => {
+            if (!isDragging) return;
+            const dx = e.clientX - dragStartX;
+            if (Math.abs(dx) > 6) didDrag = true;
+            viewport.scrollLeft = dragStartScroll - dx;
+            pauseAuto(2400);
+          });
+
+          const endDrag = () => {
+            if (!isDragging) return;
+            isDragging = false;
+            viewport.classList.remove('is-dragging');
+            const w = viewport.clientWidth || 1;
+            goToSlide(Math.round(viewport.scrollLeft / w));
+            pauseAuto(2400);
+          };
+          window.addEventListener('pointerup', endDrag);
+          window.addEventListener('pointercancel', endDrag);
+
+          viewport.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+              pauseAuto(3000);
             }
           });
 
-          const mediaBox = document.createElement('div');
-          mediaBox.className = 'relative aspect-[4/3] w-full bg-[#FAF7F2] overflow-hidden border-b border-stonewarm/70 flex items-center justify-center';
-
-          if (product.image_url) {
-            const img = document.createElement('img');
-            img.src = product.image_url;
-            img.alt = `${product.title} — ${product.fabric}`;
-            img.setAttribute('referrerpolicy', 'no-referrer');
-            img.loading = 'lazy';
-            img.className = 'w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-300';
-            img.addEventListener('error', () => {
-              img.remove();
-              mediaBox.insertBefore(createFallbackCardVisual(product.title, product.fabric, product.category), mediaBox.firstChild);
-            });
-            mediaBox.appendChild(img);
-          } else {
-            mediaBox.appendChild(createFallbackCardVisual(product.title, product.fabric, product.category));
-          }
-
-          if (pricing.hasDiscount && !isProductOutOfStock) {
-            const discountTag = document.createElement('div');
-            discountTag.className =
-              'absolute top-2 left-2 sm:top-3 sm:left-3 px-2 sm:px-2.5 py-0.5 sm:py-1 bg-[#431067] text-white text-[10px] sm:text-[11px] font-bold uppercase tracking-wider rounded shadow-md border border-gold-soft/50 tabular-nums';
-            discountTag.textContent = `${pricing.discountPercent}% OFF`;
-            mediaBox.appendChild(discountTag);
-          }
-
-          if (isProductOutOfStock) {
-            const oosOverlay = document.createElement('div');
-            oosOverlay.className = 'absolute inset-0 bg-stone-900/35 flex items-center justify-center p-2 sm:p-3 pointer-events-none';
-            oosOverlay.innerHTML = `<span class="px-2.5 sm:px-4 py-1 sm:py-1.5 bg-stone-950/90 text-white text-[10px] sm:text-xs font-bold uppercase tracking-[0.14em] sm:tracking-[0.18em] rounded border border-white/25 shadow-md">OUT OF STOCK</span>`;
-            mediaBox.appendChild(oosOverlay);
-          }
-
-          if (!isProductOutOfStock) {
-            const viewCue = document.createElement('span');
-            viewCue.className =
-              'hidden sm:inline-flex absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full bg-white/95 text-[#431067] text-[10px] font-semibold border border-stonewarm shadow-sm opacity-90 group-hover:opacity-100 transition-opacity items-center gap-1';
-            viewCue.innerHTML = '<i class="fa-regular fa-eye text-[10px]" aria-hidden="true"></i><span>View Details</span>';
-            mediaBox.appendChild(viewCue);
-          }
-
-          card.appendChild(mediaBox);
-
-          const body = document.createElement('div');
-          body.className = 'p-2.5 sm:p-4 flex flex-col flex-1 justify-between gap-2.5 sm:gap-3';
-
-          const catHref = `products.html?type=${encodeURIComponent(product.category)}&category=${encodeURIComponent(product.subcategory)}`;
-          const priceHtml = pricing.hasDiscount
-            ? `<div class="flex items-baseline gap-1.5 sm:gap-2 flex-wrap"><span class="text-base sm:text-lg font-bold text-[#431067] tabular-nums">₹${formatInr(pricing.finalPrice)}</span><span class="text-[11px] sm:text-xs text-stone-400 line-through tabular-nums">₹${formatInr(pricing.originalPrice)}</span></div>`
-            : `<span class="text-base sm:text-lg font-bold text-stone-900 tabular-nums">₹${formatInr(pricing.finalPrice)}</span>`;
-
-          const infoDiv = document.createElement('div');
-          infoDiv.innerHTML = `
-            <div class="flex items-center justify-between gap-1.5 flex-wrap">
-              <span class="text-[10px] sm:text-[11px] font-mono font-bold text-[#431067] bg-sand px-1.5 sm:px-2 py-0.5 rounded">${escapeHtml(product.sku)}</span>
-              <a href="${catHref}" class="text-[10px] sm:text-[11px] font-semibold text-[#431067] hover:underline truncate max-w-full">${escapeHtml(product.subcategory)} →</a>
-            </div>
-            <h3 class="mt-1.5 sm:mt-2 font-display text-sm sm:text-base font-semibold text-stone-900 line-clamp-2">${escapeHtml(product.title)}</h3>
-            <p class="mt-0.5 text-[11px] sm:text-xs text-stone-500 truncate">${escapeHtml(product.fabric)}</p>
-            <div class="mt-1.5 sm:mt-2 flex items-center justify-between gap-1.5 flex-wrap">
-              ${priceHtml}
-              <span class="text-[11px] sm:text-xs font-medium ${!isProductOutOfStock && selectedSizeQty > 0 ? 'text-emerald-700' : 'text-rose-700'}">
-                ${
-                  isProductOutOfStock
-                    ? 'Out of Stock'
-                    : isSaree
-                      ? selectedSizeQty > 0
-                        ? 'Available'
-                        : 'Out of Stock'
-                      : selectedSizeQty > 0
-                        ? `Available (${escapeHtml(selectedOption)})`
-                        : `Out of Stock (${escapeHtml(selectedOption)})`
-                }
-              </span>
-            </div>
-          `;
-          body.appendChild(infoDiv);
-
-          const controls = document.createElement('div');
-          controls.className = 'space-y-2.5 pt-2.5 border-t border-stonewarm/60';
-
-          if (!isSaree) {
-            const pillsWrap = document.createElement('div');
-            pillsWrap.className = 'flex flex-wrap gap-1.5';
-            product.sizes.forEach((sz) => {
-              const szQty = getSizeStock(product, sz);
-              const szPricing = getPricingInfo(product, sz);
-              const szAvailable = !isProductOutOfStock && szQty > 0;
-              const isSelected = sz === selectedOption && !isProductOutOfStock;
-              const pill = document.createElement('button');
-              pill.type = 'button';
-              pill.disabled = isProductOutOfStock;
-              pill.title =
-                szPricing.finalPrice > 0
-                  ? `${sz}: ₹${formatInr(szPricing.finalPrice)} (${szAvailable ? 'Available' : 'Out of Stock'})`
-                  : `${sz}: ${szAvailable ? 'Available' : 'Out of Stock'}`;
-              pill.innerHTML = `<span>${escapeHtml(sz)}</span>`;
-              pill.className = isProductOutOfStock
-                ? 'inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-stone-100 text-stone-400 border border-stone-200 cursor-not-allowed'
-                : isSelected
-                  ? szQty <= 0
-                    ? 'inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full bg-stone-600 text-white border border-stone-500 line-through'
-                    : 'inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full bg-[#431067] text-white border border-[#431067]'
-                  : szQty <= 0
-                    ? 'inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-stone-100 text-stone-400 border border-stone-200 line-through'
-                    : 'inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067]';
-              pill.addEventListener('click', () => {
-                state.selectedSizes[product.id] = sz;
-                renderCategoryDirectory();
-              });
-              pillsWrap.appendChild(pill);
-            });
-            controls.appendChild(pillsWrap);
-          }
-
-          if (isSelectedSizeOut) {
-            const disabledBtn = document.createElement('button');
-            disabledBtn.type = 'button';
-            disabledBtn.disabled = true;
-            disabledBtn.className =
-              'w-full py-2 px-3 text-xs font-medium rounded-lg bg-stone-200 text-stone-500 border border-stone-300 cursor-not-allowed';
-            disabledBtn.textContent = isProductOutOfStock || isSaree ? 'Out of Stock' : `Out of Stock (${selectedOption})`;
-            controls.appendChild(disabledBtn);
-          } else {
-            const btnRow = document.createElement('div');
-            btnRow.className = 'grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2';
-
-            const inBagQty = getBagQtyFor(product.id, selectedOption);
-            const bagBtn = document.createElement('button');
-            bagBtn.type = 'button';
-            bagBtn.className =
-              'py-1.5 sm:py-2 px-2 sm:px-2.5 text-[11px] sm:text-xs font-semibold rounded-lg bg-sand hover:bg-stonewarm/70 text-[#431067] border border-[#431067]/30 transition-colors whitespace-nowrap';
-            bagBtn.textContent = inBagQty > 0 ? `In Bag (${inBagQty})` : 'Add to Bag';
-            bagBtn.addEventListener('click', () => addToBag(product.id, selectedOption));
-
-            const orderBtn = document.createElement('button');
-            orderBtn.type = 'button';
-            orderBtn.className =
-              'inline-flex items-center justify-center gap-1.5 py-1.5 sm:py-2 px-2 sm:px-2.5 text-[11px] sm:text-xs font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white transition-colors whitespace-nowrap';
-            orderBtn.innerHTML = '<i class="fa-solid fa-bag-shopping text-gold-soft" aria-hidden="true"></i><span>Place Order</span>';
-            orderBtn.addEventListener('click', () => {
-              navigateToPlaceOrder([{ productId: product.id, size: selectedOption, quantity: 1 }], 'card');
-            });
-
-            btnRow.appendChild(bagBtn);
-            btnRow.appendChild(orderBtn);
-            controls.appendChild(btnRow);
-          }
-
-          body.appendChild(controls);
-          card.appendChild(body);
-          return card;
-        }
-
-        function matchesSkuFilter(product, skuFilter) {
-          if (!skuFilter || skuFilter === 'ALL') return true;
-          const skuUpper = String(product && product.sku ? product.sku : '').toUpperCase();
-          if (skuFilter.startsWith('PREFIX:')) {
-            return skuUpper.startsWith(skuFilter.slice('PREFIX:'.length).toUpperCase());
-          }
-          if (skuFilter.startsWith('QUERY:')) {
-            const q = skuFilter.slice('QUERY:'.length).trim().toUpperCase();
-            return !q || skuUpper.includes(q);
-          }
-          return skuUpper === skuFilter.toUpperCase();
-        }
-
-        function populateIndexSkuDropdown() {
-          if (!els.skuFilterSelect) return;
-          const prevSku = state.skuFilter || 'ALL';
-          els.skuFilterSelect.innerHTML = '';
-
-          const allOpt = document.createElement('option');
-          allOpt.value = 'ALL';
-          allOpt.textContent = 'All SKU Codes';
-          els.skuFilterSelect.appendChild(allOpt);
-
-          if (state.categoryFilter === 'ALL' || state.categoryFilter === 'saree') {
-            const sareeOpt = document.createElement('option');
-            sareeOpt.value = 'PREFIX:NC-SAR-';
-            sareeOpt.textContent = 'Saree SKUs (NC-SAR-*)';
-            els.skuFilterSelect.appendChild(sareeOpt);
-          }
-          if (state.categoryFilter === 'ALL' || state.categoryFilter === 'blouse') {
-            const blouseOpt = document.createElement('option');
-            blouseOpt.value = 'PREFIX:NC-BLS-';
-            blouseOpt.textContent = 'Blouse SKUs (NC-BLS-*)';
-            els.skuFilterSelect.appendChild(blouseOpt);
-          }
-
-          const relevant = state.products
-            .filter((p) => !isProductHiddenOnStorefront(p) && (state.categoryFilter === 'ALL' || p.category === state.categoryFilter))
-            .slice()
-            .sort((a, b) => a.sku.localeCompare(b.sku));
-
-          if (relevant.length > 0) {
-            const optGroup = document.createElement('optgroup');
-            optGroup.label = 'Individual SKU Codes';
-            const seen = new Set();
-            relevant.forEach((p) => {
-              if (!p.sku || seen.has(p.sku)) return;
-              seen.add(p.sku);
-              const opt = document.createElement('option');
-              opt.value = p.sku;
-              opt.textContent = p.sku;
-              optGroup.appendChild(opt);
-            });
-            els.skuFilterSelect.appendChild(optGroup);
-          }
-
-          const hasPrev = Array.from(els.skuFilterSelect.options).some((o) => o.value === prevSku);
-          state.skuFilter = hasPrev ? prevSku : 'ALL';
-          els.skuFilterSelect.value = state.skuFilter;
-        }
-
-        function renderCategoryDirectory() {
-          if (!els.categoryCardsGrid || !els.subcategoryBarTitle) return;
-
-          const query = state.searchQuery.trim().toLowerCase();
-          const hasSkuFilter = Boolean(state.skuFilter && state.skuFilter !== 'ALL');
-          const typesToShow =
-            state.categoryFilter === 'saree' || state.categoryFilter === 'blouse'
-              ? [state.categoryFilter]
-              : ['saree', 'blouse'];
-
-          const skuMatchedProducts =
-            query || hasSkuFilter
-              ? state.products.filter((p) => {
-                  if (isProductHiddenOnStorefront(p)) return false;
-                  if (state.categoryFilter !== 'ALL' && p.category !== state.categoryFilter) return false;
-                  if (!matchesSkuFilter(p, state.skuFilter)) return false;
-                  if (query && !p.sku.toLowerCase().includes(query)) return false;
-                  return true;
-                })
-              : [];
-
-          if (els.skuSearchResults && els.skuResultsGrid && els.skuResultsCount) {
-            if (skuMatchedProducts.length > 0) {
-              els.skuSearchResults.classList.remove('hidden');
-              els.skuResultsCount.textContent = `(${skuMatchedProducts.length} ${skuMatchedProducts.length === 1 ? 'piece' : 'pieces'} matched)`;
-              els.skuResultsGrid.innerHTML = '';
-              const skuFrag = document.createDocumentFragment();
-              skuMatchedProducts.forEach((prod) => skuFrag.appendChild(createSkuMatchCard(prod)));
-              els.skuResultsGrid.appendChild(skuFrag);
-              if (els.skuViewInCollection) {
-                if (hasSkuFilter) {
-                  els.skuViewInCollection.href = `collection.html?sku=${encodeURIComponent(state.skuFilter)}`;
-                } else {
-                  els.skuViewInCollection.href =
-                    skuMatchedProducts.length === 1
-                      ? `collection.html?sku=${encodeURIComponent(skuMatchedProducts[0].sku)}`
-                      : 'collection.html';
-                }
+          viewport.addEventListener(
+            'click',
+            (e) => {
+              if (didDrag) {
+                e.preventDefault();
+                e.stopPropagation();
+                didDrag = false;
               }
-            } else {
-              els.skuSearchResults.classList.add('hidden');
-              els.skuResultsGrid.innerHTML = '';
-            }
-          }
+            },
+            true
+          );
 
-          const cardsData = [];
-          typesToShow.forEach((type) => {
-            const typeCats = [...(state.categories[type] || [])];
-            state.products
-              .filter((p) => p.category === type && !isProductHiddenOnStorefront(p))
-              .forEach((p) => {
-                if (p.subcategory && !typeCats.includes(p.subcategory)) {
-                  typeCats.push(p.subcategory);
+          viewport.addEventListener(
+            'scroll',
+            () => {
+              const w = viewport.clientWidth || 1;
+              const idx = Math.min(slideCount - 1, Math.max(0, Math.round(viewport.scrollLeft / w)));
+              if (idx !== currentIdx) {
+                currentIdx = idx;
+                updateDots(idx);
+              }
+              if (isTouching || isDragging || isWheelScrolling || Date.now() > programmaticUntil) {
+                isManualScrolling = true;
+                pauseAuto(2200);
+                if (manualScrollDoneTimer) clearTimeout(manualScrollDoneTimer);
+                manualScrollDoneTimer = setTimeout(() => {
+                  isManualScrolling = false;
+                  pauseAuto(2000);
+                }, 320);
+              }
+            },
+            { passive: true }
+          );
+
+          viewport.addEventListener(
+            'scrollend',
+            () => {
+              isManualScrolling = false;
+              programmaticUntil = 0;
+              if (manualScrollDoneTimer) clearTimeout(manualScrollDoneTimer);
+              pauseAuto(1800);
+            },
+            { passive: true }
+          );
+
+          window.addEventListener('resize', () => {
+            goToSlide(currentIdx, false);
+          });
+
+          if (!reducedMotion) {
+            window.setInterval(() => {
+              if (!isAutoScrollPaused()) {
+                goToSlide(currentIdx + 1);
+              }
+            }, 4600);
+          }
+        }
+
+        function setupHorizontalCarousel({ viewportId, prevBtnId, nextBtnId, intervalMs = 3800 }) {
+          const viewport = document.getElementById(viewportId);
+          const prevBtn = document.getElementById(prevBtnId);
+          const nextBtn = document.getElementById(nextBtnId);
+          if (!viewport) return;
+
+          const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          let pauseUntil = 0;
+          let programmaticUntil = 0;
+          let isHovered = false;
+          let isTouching = false;
+          let isDragging = false;
+          let isWheelScrolling = false;
+          let isManualScrolling = false;
+          let wheelDoneTimer = null;
+          let manualScrollDoneTimer = null;
+          let didDrag = false;
+          let dragStartX = 0;
+          let dragStartScroll = 0;
+
+          const pauseAuto = (ms = 2400) => {
+            pauseUntil = Math.max(pauseUntil, Date.now() + ms);
+          };
+
+          const markProgrammatic = (ms = 900) => {
+            programmaticUntil = Math.max(programmaticUntil, Date.now() + ms);
+          };
+
+          const isAutoScrollPaused = () =>
+            document.hidden ||
+            isHovered ||
+            isTouching ||
+            isDragging ||
+            isWheelScrolling ||
+            isManualScrolling ||
+            isPageScrollInteracting() ||
+            Date.now() < pauseUntil;
+
+          const scrollStep = (dir, isManual = true) => {
+            const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+            if (maxScroll <= 4) return;
+            if (!isManual && isAutoScrollPaused()) return;
+            const step = Math.max(220, Math.round(viewport.clientWidth * 0.72));
+            markProgrammatic(reducedMotion ? 250 : 900);
+            if (dir > 0 && viewport.scrollLeft >= maxScroll - 8) {
+              viewport.scrollTo({ left: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+            } else if (dir < 0 && viewport.scrollLeft <= 8) {
+              viewport.scrollTo({ left: maxScroll, behavior: reducedMotion ? 'auto' : 'smooth' });
+            } else {
+              viewport.scrollBy({ left: dir * step, behavior: reducedMotion ? 'auto' : 'smooth' });
+            }
+          };
+
+          prevBtn?.addEventListener('click', () => {
+            pauseAuto(3600);
+            scrollStep(-1, true);
+          });
+          nextBtn?.addEventListener('click', () => {
+            pauseAuto(3600);
+            scrollStep(1, true);
+          });
+
+          viewport.addEventListener('mouseenter', () => { isHovered = true; });
+          viewport.addEventListener('mouseleave', () => {
+            isHovered = false;
+            pauseAuto(1200);
+          });
+
+          viewport.addEventListener(
+            'touchstart',
+            () => {
+              isTouching = true;
+              programmaticUntil = 0;
+              pauseAuto(2400);
+            },
+            { passive: true }
+          );
+          viewport.addEventListener(
+            'touchmove',
+            () => {
+              isTouching = true;
+              programmaticUntil = 0;
+              pauseAuto(2400);
+            },
+            { passive: true }
+          );
+          const onCarouselTouchEnd = (e) => {
+            if (e && e.touches && e.touches.length > 0) return;
+            isTouching = false;
+            pauseAuto(2400);
+          };
+          viewport.addEventListener('touchend', onCarouselTouchEnd, { passive: true });
+          viewport.addEventListener('touchcancel', onCarouselTouchEnd, { passive: true });
+
+          viewport.addEventListener(
+            'wheel',
+            () => {
+              isWheelScrolling = true;
+              programmaticUntil = 0;
+              pauseAuto(2400);
+              if (wheelDoneTimer) clearTimeout(wheelDoneTimer);
+              wheelDoneTimer = setTimeout(() => {
+                isWheelScrolling = false;
+                pauseAuto(2000);
+              }, 300);
+            },
+            { passive: true }
+          );
+
+          viewport.addEventListener('pointerdown', (e) => {
+            if (e.pointerType !== 'mouse' || e.button !== 0) return;
+            isDragging = true;
+            didDrag = false;
+            programmaticUntil = 0;
+            dragStartX = e.clientX;
+            dragStartScroll = viewport.scrollLeft;
+            viewport.classList.add('is-dragging');
+            pauseAuto(2400);
+          });
+
+          window.addEventListener('pointermove', (e) => {
+            if (!isDragging) return;
+            const dx = e.clientX - dragStartX;
+            if (Math.abs(dx) > 6) didDrag = true;
+            viewport.scrollLeft = dragStartScroll - dx;
+            pauseAuto(2400);
+          });
+
+          const endDrag = () => {
+            if (!isDragging) return;
+            isDragging = false;
+            viewport.classList.remove('is-dragging');
+            pauseAuto(2400);
+          };
+          window.addEventListener('pointerup', endDrag);
+          window.addEventListener('pointercancel', endDrag);
+
+          viewport.addEventListener(
+            'scroll',
+            () => {
+              if (isTouching || isDragging || isWheelScrolling || Date.now() > programmaticUntil) {
+                isManualScrolling = true;
+                pauseAuto(2200);
+                if (manualScrollDoneTimer) clearTimeout(manualScrollDoneTimer);
+                manualScrollDoneTimer = setTimeout(() => {
+                  isManualScrolling = false;
+                  pauseAuto(2000);
+                }, 320);
+              }
+            },
+            { passive: true }
+          );
+
+          viewport.addEventListener(
+            'scrollend',
+            () => {
+              isManualScrolling = false;
+              programmaticUntil = 0;
+              if (manualScrollDoneTimer) clearTimeout(manualScrollDoneTimer);
+              pauseAuto(1800);
+            },
+            { passive: true }
+          );
+
+          viewport.addEventListener(
+            'click',
+            (e) => {
+              if (didDrag) {
+                e.preventDefault();
+                e.stopPropagation();
+                didDrag = false;
+              }
+            },
+            true
+          );
+
+          if (!reducedMotion) {
+            window.setInterval(() => {
+              if (isAutoScrollPaused()) return;
+              const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+              if (maxScroll <= 12) return;
+              const autoStep = Math.max(220, Math.min(300, Math.round(viewport.clientWidth * 0.48)));
+              markProgrammatic(900);
+              if (viewport.scrollLeft >= maxScroll - 8) {
+                viewport.scrollTo({ left: 0, behavior: 'smooth' });
+              } else {
+                viewport.scrollBy({ left: autoStep, behavior: 'smooth' });
+              }
+            }, intervalMs);
+          }
+        }
+
+        function setupGoldenHeadingShine() {
+          const bars = Array.from(document.querySelectorAll('.golden-heading-bar'));
+          if (!bars.length) return;
+          const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (reduced || !('IntersectionObserver' in window)) return;
+
+          const triggerShine = (el) => {
+            el.classList.remove('is-shining');
+            void el.offsetWidth;
+            el.classList.add('is-shining');
+          };
+
+          const observer = new IntersectionObserver(
+            (entries) => {
+              entries.forEach((entry) => {
+                const el = entry.target;
+                if (entry.isIntersecting) {
+                  if (el.dataset.shineVisible !== '1') {
+                    el.dataset.shineVisible = '1';
+                    triggerShine(el);
+                  }
+                } else {
+                  el.dataset.shineVisible = '0';
+                  el.classList.remove('is-shining');
                 }
               });
+            },
+            { threshold: 0.2 }
+          );
 
-            typeCats.forEach((catName) => {
-              if (isCategoryHidden(type, catName)) return;
-              const itemsInCat = state.products.filter(
-                (p) => p.category === type && p.subcategory === catName && !isProductHiddenOnStorefront(p)
-              );
-              const skuFilteredItems = hasSkuFilter
-                ? itemsInCat.filter((p) => matchesSkuFilter(p, state.skuFilter))
-                : itemsInCat;
-              if (hasSkuFilter && skuFilteredItems.length === 0) return;
-
-              const matchingSkusInCat =
-                query || hasSkuFilter
-                  ? skuFilteredItems.filter((p) => !query || p.sku.toLowerCase().includes(query)).map((p) => p.sku)
-                  : [];
-              const nameMatches = !hasSkuFilter && (!query || catName.toLowerCase().includes(query) || type.includes(query));
-
-              if (!nameMatches && matchingSkusInCat.length === 0) return;
-
-              const previewItem =
-                itemsInCat.find((p) => p.image_url && !p.out_of_stock && p.stock_quantity > 0) ||
-                itemsInCat.find((p) => p.image_url) ||
-                null;
-              const customCatImage = state.categoryImages[`${type}::${catName}`];
-
-              cardsData.push({
-                type,
-                catName,
-                count: itemsInCat.length,
-                skusList: itemsInCat.map((p) => p.sku),
-                matchingSkusInCat,
-                imageUrl:
-                  customCatImage ||
-                  (previewItem
-                    ? previewItem.image_url
-                    : createTextileSvgUri('#431067', '#E3C17D', '#F3D8A4', catName.toUpperCase())),
-              });
-            });
-          });
-
-          if (state.categoryFilter === 'saree') {
-            els.subcategoryBarTitle.textContent = 'Saree Categories';
-          } else if (state.categoryFilter === 'blouse') {
-            els.subcategoryBarTitle.textContent = 'Blouse Categories';
-          } else {
-            els.subcategoryBarTitle.textContent = 'All Saree & Blouse Categories';
-          }
-
-          if (els.subcategoryBarCount) {
-            els.subcategoryBarCount.textContent = `${cardsData.length} ${
-              cardsData.length === 1 ? 'category' : 'categories'
-            }`;
-          }
-
-          els.categoryCardsGrid.innerHTML = '';
-
-          if (cardsData.length === 0 && skuMatchedProducts.length === 0) {
-            els.subcategoryBar.classList.add('hidden');
-            els.emptyState.classList.remove('hidden');
-            return;
-          }
-
-          els.emptyState.classList.add('hidden');
-          if (cardsData.length === 0) {
-            els.subcategoryBar.classList.add('hidden');
-            return;
-          }
-
-          els.subcategoryBar.classList.remove('hidden');
-          const fragment = document.createDocumentFragment();
-
-          cardsData.forEach((cardInfo) => {
-            const href = `products.html?type=${encodeURIComponent(cardInfo.type)}&category=${encodeURIComponent(cardInfo.catName)}`;
-            const link = document.createElement('a');
-            link.href = href;
-            link.className =
-              'group flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]';
-
-            const imgWrap = document.createElement('div');
-            imgWrap.className = 'relative aspect-[4/3] w-full bg-[#FAF7F2] overflow-hidden border-b border-stonewarm/60 flex items-center justify-center';
-
-            const img = document.createElement('img');
-            img.src = cardInfo.imageUrl;
-            img.alt = `${cardInfo.catName} ${cardInfo.type} category`;
-            img.setAttribute('referrerpolicy', 'no-referrer');
-            img.loading = 'lazy';
-            img.className =
-              'w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-300';
-            img.addEventListener('error', () => {
-              img.src = createTextileSvgUri('#431067', '#E3C17D', '#F3D8A4', cardInfo.catName.toUpperCase());
-            });
-            imgWrap.appendChild(img);
-
-            const typeBadge = document.createElement('span');
-            typeBadge.className =
-              'absolute top-2 left-2 sm:top-3 sm:left-3 px-2 sm:px-2.5 py-0.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider bg-[#431067]/90 text-white rounded border border-gold-soft/40';
-            typeBadge.textContent = cardInfo.type === 'saree' ? 'Saree' : 'Blouse';
-            imgWrap.appendChild(typeBadge);
-
-            const skuPreview =
-              cardInfo.matchingSkusInCat.length > 0
-                ? `Matched SKU: ${cardInfo.matchingSkusInCat.join(', ')}`
-                : cardInfo.skusList.length > 0
-                  ? `SKUs: ${cardInfo.skusList.slice(0, 2).join(', ')}${cardInfo.skusList.length > 2 ? '…' : ''}`
-                  : 'New Category';
-
-            const info = document.createElement('div');
-            info.className = 'p-2.5 sm:p-4 flex flex-col justify-between flex-1 gap-1.5 sm:gap-2';
-            info.innerHTML = `
-              <div>
-                <h3 class="font-display text-sm sm:text-lg font-semibold leading-snug text-stone-900 group-hover:text-[#431067] transition-colors break-words">
-                  ${escapeHtml(cardInfo.catName)}
-                </h3>
-                <p class="mt-0.5 text-[10px] sm:text-[11px] font-mono text-stone-500 truncate">${escapeHtml(skuPreview)}</p>
-              </div>
-              <div class="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-stone-600 tabular-nums pt-1.5 sm:pt-2 border-t border-stonewarm/60">
-                <span class="truncate">${cardInfo.count} ${cardInfo.count === 1 ? 'piece' : 'pieces'}</span>
-                <span class="inline-flex items-center gap-1 font-semibold text-[#431067] whitespace-nowrap shrink-0">
-                  <span class="hidden sm:inline">View Products</span>
-                  <span class="sm:hidden">View</span>
-                  <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-0.5 transition-transform" aria-hidden="true"></i>
-                </span>
-              </div>
-            `;
-
-            link.appendChild(imgWrap);
-            link.appendChild(info);
-            fragment.appendChild(link);
-          });
-
-          els.categoryCardsGrid.appendChild(fragment);
-        }
-
-        function renderBagUI() {
-          const totalUnits = state.bag.reduce((sum, item) => sum + item.quantity, 0);
-          if (els.headerBagCount) els.headerBagCount.textContent = String(totalUnits);
-          if (els.bottomBagCount) {
-            els.bottomBagCount.textContent = totalUnits > 99 ? '99+' : String(totalUnits);
-            els.bottomBagCount.classList.toggle('hidden', totalUnits === 0);
-          }
-          if (els.bagDrawerSubtitle) {
-            els.bagDrawerSubtitle.textContent = `${totalUnits} ${totalUnits === 1 ? 'item' : 'items'} selected`;
-          }
-
-          if (!els.bagItemsList || !els.bagEmptyState || !els.bagFooter) return;
-          els.bagItemsList.innerHTML = '';
-
-          if (state.bag.length === 0) {
-            els.bagEmptyState.classList.remove('hidden');
-            els.bagFooter.classList.add('hidden');
-            return;
-          }
-
-          els.bagEmptyState.classList.add('hidden');
-          els.bagFooter.classList.remove('hidden');
-
-          let subtotal = 0;
-          let totalSavings = 0;
-
-          state.bag.forEach((entry) => {
-            const prod = state.products.find((p) => p.id === entry.productId);
-            if (!prod) return;
-            const pricing = getPricingInfo(prod, entry.size);
-            const maxStock = getSizeStock(prod, entry.size);
-            const lineTotal = pricing.finalPrice * entry.quantity;
-            subtotal += lineTotal;
-            totalSavings += pricing.savings * entry.quantity;
-
-            const row = document.createElement('div');
-            row.className = 'bg-white border border-stonewarm rounded-xl p-3.5 flex gap-3 items-start';
-
-            const thumbWrap = document.createElement('div');
-            thumbWrap.className = 'w-16 h-14 rounded-lg bg-[#FAF7F2] border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center';
-            if (prod.image_url) {
-              const img = document.createElement('img');
-              img.src = prod.image_url;
-              img.alt = prod.title;
-              img.className = 'w-full h-full object-contain object-center';
-              img.onerror = () => {
-                img.remove();
-                thumbWrap.innerHTML = `<i class="fa-solid ${prod.category === 'saree' ? 'fa-rug' : 'fa-vest-patches'} text-[#431067]"></i>`;
-              };
-              thumbWrap.appendChild(img);
-            } else {
-              thumbWrap.innerHTML = `<i class="fa-solid ${prod.category === 'saree' ? 'fa-rug' : 'fa-vest-patches'} text-[#431067]"></i>`;
-            }
-
-            const details = document.createElement('div');
-            details.className = 'flex-1 min-w-0';
-            const catLabel = prod.category === 'saree' ? 'Saree' : 'Blouse';
-            const optionSuffix = prod.category === 'saree' ? '' : ` · Size: ${escapeHtml(entry.size)}`;
-            const unitPriceHtml = pricing.hasDiscount
-              ? `<span class="font-semibold text-[#431067] tabular-nums">₹${formatInr(pricing.finalPrice)}</span> <span class="line-through text-stone-400 text-[11px] tabular-nums">₹${formatInr(pricing.originalPrice)}</span>`
-              : `<span class="font-semibold text-stone-800 tabular-nums">₹${formatInr(pricing.finalPrice)}</span>`;
-
-            details.innerHTML = `
-              <p class="text-[10px] font-bold uppercase tracking-wider text-[#431067]">${catLabel} · ${escapeHtml(prod.sku)}${optionSuffix}</p>
-              <h4 class="font-display text-sm font-semibold text-stone-900 truncate">${escapeHtml(prod.title)}</h4>
-              <p class="text-xs text-stone-600 mt-0.5">${unitPriceHtml} <span class="text-stone-400">·</span> <span class="text-[11px] ${maxStock > 0 && !prod.out_of_stock ? 'text-emerald-700 font-medium' : 'text-rose-700 font-medium'}">${maxStock > 0 && !prod.out_of_stock ? 'Available' : 'Out of Stock'}</span></p>
-            `;
-
-            const controlsRow = document.createElement('div');
-            controlsRow.className = 'mt-2.5 flex items-center justify-between gap-2';
-
-            const stepper = document.createElement('div');
-            stepper.className = 'inline-flex items-center gap-1';
-
-            const decBtn = document.createElement('button');
-            decBtn.type = 'button';
-            decBtn.ariaLabel = `Decrease quantity of ${prod.title} (${entry.size})`;
-            decBtn.className = 'w-7 h-7 rounded border border-stonewarm bg-ivory hover:bg-sand text-stone-700 flex items-center justify-center text-xs';
-            decBtn.innerHTML = '<i class="fa-solid fa-minus" aria-hidden="true"></i>';
-            decBtn.addEventListener('click', () => updateBagItemQty(entry.productId, entry.size, -1));
-
-            const qtyBadge = document.createElement('span');
-            qtyBadge.className = 'w-7 text-center text-xs font-bold tabular-nums text-stone-900';
-            qtyBadge.textContent = String(entry.quantity);
-
-            const incBtn = document.createElement('button');
-            incBtn.type = 'button';
-            incBtn.ariaLabel = `Increase quantity of ${prod.title} (${entry.size})`;
-            incBtn.disabled = entry.quantity >= maxStock;
-            incBtn.className =
-              entry.quantity >= maxStock
-                ? 'w-7 h-7 rounded border border-stone-200 bg-stone-100 text-stone-400 flex items-center justify-center text-xs cursor-not-allowed'
-                : 'w-7 h-7 rounded border border-stonewarm bg-ivory hover:bg-sand text-stone-700 flex items-center justify-center text-xs';
-            incBtn.innerHTML = '<i class="fa-solid fa-plus" aria-hidden="true"></i>';
-            incBtn.addEventListener('click', () => updateBagItemQty(entry.productId, entry.size, 1));
-
-            stepper.appendChild(decBtn);
-            stepper.appendChild(qtyBadge);
-            stepper.appendChild(incBtn);
-
-            const rightActions = document.createElement('div');
-            rightActions.className = 'flex items-center gap-2.5';
-
-            const lineTotalEl = document.createElement('span');
-            lineTotalEl.className = 'text-sm font-bold text-stone-900 tabular-nums';
-            lineTotalEl.textContent = `₹${formatInr(lineTotal)}`;
-
-            const removeBtn = document.createElement('button');
-            removeBtn.type = 'button';
-            removeBtn.ariaLabel = `Remove ${prod.title} (${entry.size}) from bag`;
-            removeBtn.className = 'text-stone-400 hover:text-[#431067] p-1 transition-colors';
-            removeBtn.innerHTML = '<i class="fa-regular fa-trash-can text-xs" aria-hidden="true"></i>';
-            removeBtn.addEventListener('click', () => removeBagItem(entry.productId, entry.size));
-
-            rightActions.appendChild(lineTotalEl);
-            rightActions.appendChild(removeBtn);
-
-            controlsRow.appendChild(stepper);
-            controlsRow.appendChild(rightActions);
-            details.appendChild(controlsRow);
-
-            row.appendChild(thumbWrap);
-            row.appendChild(details);
-            els.bagItemsList.appendChild(row);
-          });
-
-          els.bagSubtotalAmount.textContent = `₹${formatInr(subtotal)}`;
-          if (totalSavings > 0) {
-            els.bagSavingsRow.classList.remove('hidden');
-            els.bagSavingsRow.classList.add('flex');
-            els.bagSavingsAmount.textContent = `-₹${formatInr(totalSavings)}`;
-          } else {
-            els.bagSavingsRow.classList.add('hidden');
-            els.bagSavingsRow.classList.remove('flex');
-          }
-        }
-
-        function openBagDrawer() {
-          if (!els.bagDrawer) return;
-          renderBagUI();
-          els.bagDrawer.classList.remove('hidden');
-          els.bagDrawer.classList.add('flex');
-          document.body.style.overflow = 'hidden';
-          els.closeBagBtn.focus();
-        }
-
-        function closeBagDrawer() {
-          if (!els.bagDrawer) return;
-          els.bagDrawer.classList.add('hidden');
-          els.bagDrawer.classList.remove('flex');
-          document.body.style.overflow = '';
-          if (els.openBagBtn) els.openBagBtn.focus();
-        }
-
-        function updateCategoryFilterUI() {
-          els.categoryFilterBtns.forEach((btn) => {
-            const val = btn.getAttribute('data-category-filter');
-            const active = val === state.categoryFilter;
-            btn.setAttribute('aria-selected', active ? 'true' : 'false');
-            if (active) {
-              btn.className =
-                'category-filter-btn px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 bg-[#431067] text-white shadow-sm';
-            } else {
-              btn.className =
-                'category-filter-btn px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 text-stone-700 hover:text-[#431067]';
-            }
+          bars.forEach((bar) => {
+            bar.dataset.shineVisible = '0';
+            observer.observe(bar);
           });
         }
 
         function bindEvents() {
-          els.searchInput.addEventListener('input', (e) => {
-            state.searchQuery = e.target.value;
-            if (state.searchQuery.trim()) {
-              els.clearSearchBtn.classList.remove('hidden');
-            } else {
-              els.clearSearchBtn.classList.add('hidden');
-            }
-            renderCategoryDirectory();
+          setupGoldenHeadingShine();
+          setupHeroCarousel();
+          setupHorizontalCarousel({
+            viewportId: 'categories-carousel-viewport',
+            prevBtnId: 'categories-prev-btn',
+            nextBtnId: 'categories-next-btn',
+            intervalMs: 4200,
           });
-
-          els.clearSearchBtn.addEventListener('click', () => {
-            state.searchQuery = '';
-            els.searchInput.value = '';
-            els.clearSearchBtn.classList.add('hidden');
-            renderCategoryDirectory();
-            els.searchInput.focus();
+          setupHorizontalCarousel({
+            viewportId: 'shorts-carousel-viewport',
+            prevBtnId: 'shorts-prev-btn',
+            nextBtnId: 'shorts-next-btn',
+            intervalMs: 3900,
           });
-
-          if (els.skuFilterSelect) {
-            els.skuFilterSelect.addEventListener('change', (e) => {
-              state.skuFilter = e.target.value || 'ALL';
-              renderCategoryDirectory();
-            });
-          }
-
-          els.categoryFilterBtns.forEach((btn) => {
-            btn.addEventListener('click', () => {
-              state.categoryFilter = btn.getAttribute('data-category-filter') || 'ALL';
-              updateCategoryFilterUI();
-              populateIndexSkuDropdown();
-              renderCategoryDirectory();
-            });
+          setupHorizontalCarousel({
+            viewportId: 'new-arrivals-carousel-viewport',
+            prevBtnId: 'new-arrivals-prev-btn',
+            nextBtnId: 'new-arrivals-next-btn',
+            intervalMs: 4100,
           });
-
-          els.navCategoryLinks.forEach((link) => {
-            link.addEventListener('click', (e) => {
-              const targetCat = link.getAttribute('data-nav-category');
-              if (targetCat) {
-                e.preventDefault();
-                state.categoryFilter = targetCat;
-                updateCategoryFilterUI();
-                populateIndexSkuDropdown();
-                renderCategoryDirectory();
-              }
-            });
-          });
-
-          els.resetFiltersBtn.addEventListener('click', () => {
-            state.categoryFilter = 'ALL';
-            state.skuFilter = 'ALL';
-            state.searchQuery = '';
-            els.searchInput.value = '';
-            els.clearSearchBtn.classList.add('hidden');
-            updateCategoryFilterUI();
-            populateIndexSkuDropdown();
-            renderCategoryDirectory();
+          setupHorizontalCarousel({
+            viewportId: 'best-sellers-carousel-viewport',
+            prevBtnId: 'best-sellers-prev-btn',
+            nextBtnId: 'best-sellers-next-btn',
+            intervalMs: 4500,
           });
 
           if (els.closeNoticeBtn && els.runningNoticeBoard) {
-            let noticeClosedByUser = false;
-            let closeScrollY = 0;
-            let hasScrolledDownAfterClose = false;
-
             els.closeNoticeBtn.addEventListener('click', () => {
               els.runningNoticeBoard.classList.add('hidden');
-              noticeClosedByUser = true;
-              closeScrollY = window.scrollY || window.pageYOffset || 0;
-              hasScrolledDownAfterClose = false;
             });
-
-            window.addEventListener(
-              'scroll',
-              () => {
-                if (!noticeClosedByUser) return;
-                const y = window.scrollY || window.pageYOffset || 0;
-                const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-                const downThreshold = Math.min(60, Math.max(15, Math.floor(maxScroll * 0.35)));
-                if (y >= closeScrollY + downThreshold) {
-                  hasScrolledDownAfterClose = true;
-                } else if (hasScrolledDownAfterClose && y <= 12) {
-                  els.runningNoticeBoard.classList.remove('hidden');
-                  noticeClosedByUser = false;
-                  hasScrolledDownAfterClose = false;
-                }
-              },
-              { passive: true }
-            );
           }
 
-          (function setupScrollableNoticeMarquee() {
+          (function setupNoticeMarquee() {
             const viewport = document.getElementById('notice-marquee-viewport');
-            const track = els.noticeMarqueeTrack || document.getElementById('notice-marquee-track');
+            const track = els.noticeMarqueeTrack;
             const leftBtn = document.getElementById('notice-scroll-left-btn');
             const rightBtn = document.getElementById('notice-scroll-right-btn');
             if (!viewport || !track) return;
-
-            const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             let isHovered = false;
             let isTouching = false;
             let isDragging = false;
+            let isWheelScrolling = false;
+            let isManualScrolling = false;
             let dragStartX = 0;
             let dragStartScroll = 0;
             let pauseUntil = 0;
-            let exactScrollLeft = 0;
+            let programmaticUntil = 0;
+            let wheelDoneTimer = null;
+            let manualScrollDoneTimer = null;
+            let exact = 0;
             let lastTs = 0;
 
-            const getHalfWidth = () => {
-              const firstGroup = track.firstElementChild;
-              if (firstGroup && firstGroup.offsetWidth > 0) return firstGroup.offsetWidth;
-              return track.scrollWidth > 0 ? track.scrollWidth / 2 : 0;
-            };
+            const halfW = () =>
+              track.firstElementChild && track.firstElementChild.offsetWidth > 0
+                ? track.firstElementChild.offsetWidth
+                : track.scrollWidth / 2;
 
             const pauseAuto = (ms = 2200) => {
               pauseUntil = Math.max(pauseUntil, Date.now() + ms);
             };
 
-            const scrollByStep = (direction) => {
-              const half = getHalfWidth();
-              const step = Math.max(140, Math.round(viewport.clientWidth * 0.48));
+            const isMarqueePaused = () =>
+              document.hidden ||
+              isHovered ||
+              isTouching ||
+              isDragging ||
+              isWheelScrolling ||
+              isManualScrolling ||
+              isPageScrollInteracting() ||
+              Date.now() < pauseUntil;
+
+            const stepBy = (dir) => {
+              const half = halfW();
               pauseAuto(2600);
-              if (direction < 0 && viewport.scrollLeft <= 2 && half > 0) {
+              programmaticUntil = Date.now() + 500;
+              if (dir < 0 && viewport.scrollLeft <= 2 && half > 0) {
                 viewport.scrollLeft = half;
-              } else if (direction > 0 && half > 0 && viewport.scrollLeft >= half - 2) {
+              } else if (dir > 0 && half > 0 && viewport.scrollLeft >= half - 2) {
                 viewport.scrollLeft = viewport.scrollLeft - half;
               }
-              viewport.scrollBy({ left: direction * step, behavior: reducedMotion ? 'auto' : 'smooth' });
+              viewport.scrollBy({ left: dir * 180, behavior: reduced ? 'auto' : 'smooth' });
               setTimeout(() => {
-                exactScrollLeft = viewport.scrollLeft;
-              }, 360);
+                exact = viewport.scrollLeft;
+              }, 380);
             };
 
-            leftBtn?.addEventListener('click', () => scrollByStep(-1));
-            rightBtn?.addEventListener('click', () => scrollByStep(1));
+            leftBtn?.addEventListener('click', () => stepBy(-1));
+            rightBtn?.addEventListener('click', () => stepBy(1));
 
             viewport.addEventListener('mouseenter', () => {
               isHovered = true;
             });
             viewport.addEventListener('mouseleave', () => {
               isHovered = false;
-              exactScrollLeft = viewport.scrollLeft;
+              exact = viewport.scrollLeft;
             });
 
             viewport.addEventListener(
               'touchstart',
               () => {
                 isTouching = true;
-                pauseAuto(2500);
-              },
-              { passive: true }
-            );
-            viewport.addEventListener(
-              'touchend',
-              () => {
-                isTouching = false;
-                exactScrollLeft = viewport.scrollLeft;
                 pauseAuto(2200);
               },
               { passive: true }
             );
             viewport.addEventListener(
-              'touchcancel',
+              'touchmove',
               () => {
-                isTouching = false;
-                exactScrollLeft = viewport.scrollLeft;
+                isTouching = true;
+                pauseAuto(2200);
               },
               { passive: true }
             );
+            const onMarqueeTouchEnd = (e) => {
+              if (e && e.touches && e.touches.length > 0) return;
+              isTouching = false;
+              exact = viewport.scrollLeft;
+              pauseAuto(2200);
+            };
+            viewport.addEventListener('touchend', onMarqueeTouchEnd, { passive: true });
+            viewport.addEventListener('touchcancel', onMarqueeTouchEnd, { passive: true });
 
             viewport.addEventListener(
               'wheel',
@@ -2629,15 +2940,22 @@
                 const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
                 if (!delta) return;
                 e.preventDefault();
+                isWheelScrolling = true;
                 pauseAuto(2200);
-                const half = getHalfWidth();
+                const half = halfW();
                 let next = viewport.scrollLeft + delta;
                 if (half > 0) {
                   if (next < 0) next += half;
                   else if (next >= half) next -= half;
                 }
+                programmaticUntil = Date.now() + 120;
                 viewport.scrollLeft = next;
-                exactScrollLeft = viewport.scrollLeft;
+                exact = viewport.scrollLeft;
+                if (wheelDoneTimer) clearTimeout(wheelDoneTimer);
+                wheelDoneTimer = setTimeout(() => {
+                  isWheelScrolling = false;
+                  pauseAuto(1800);
+                }, 280);
               },
               { passive: false }
             );
@@ -2654,21 +2972,23 @@
             window.addEventListener('pointermove', (e) => {
               if (!isDragging) return;
               const dx = e.clientX - dragStartX;
-              const half = getHalfWidth();
+              const half = halfW();
               let next = dragStartScroll - dx;
               if (half > 0) {
                 while (next < 0) next += half;
                 while (next >= half) next -= half;
               }
+              programmaticUntil = Date.now() + 120;
               viewport.scrollLeft = next;
-              exactScrollLeft = viewport.scrollLeft;
+              exact = viewport.scrollLeft;
+              pauseAuto(2200);
             });
 
             const endDrag = () => {
               if (!isDragging) return;
               isDragging = false;
               viewport.classList.remove('is-dragging');
-              exactScrollLeft = viewport.scrollLeft;
+              exact = viewport.scrollLeft;
               pauseAuto(2200);
             };
             window.addEventListener('pointerup', endDrag);
@@ -2677,98 +2997,134 @@
             viewport.addEventListener('keydown', (e) => {
               if (e.key === 'ArrowLeft') {
                 e.preventDefault();
-                scrollByStep(-1);
+                stepBy(-1);
               } else if (e.key === 'ArrowRight') {
                 e.preventDefault();
-                scrollByStep(1);
+                stepBy(1);
               }
             });
 
             viewport.addEventListener(
               'scroll',
               () => {
-                const half = getHalfWidth();
+                const half = halfW();
                 if (half > 0 && viewport.scrollLeft >= half && !isDragging) {
                   viewport.scrollLeft -= half;
                 }
-                if (isTouching || isHovered || Date.now() < pauseUntil) {
-                  exactScrollLeft = viewport.scrollLeft;
+                if (isTouching || isDragging || isWheelScrolling || Date.now() > programmaticUntil) {
+                  isManualScrolling = true;
+                  exact = viewport.scrollLeft;
+                  pauseAuto(2000);
+                  if (manualScrollDoneTimer) clearTimeout(manualScrollDoneTimer);
+                  manualScrollDoneTimer = setTimeout(() => {
+                    isManualScrolling = false;
+                    exact = viewport.scrollLeft;
+                    pauseAuto(1800);
+                  }, 300);
                 }
               },
               { passive: true }
             );
 
-            if (!reducedMotion) {
-              const step = (ts) => {
+            viewport.addEventListener(
+              'scrollend',
+              () => {
+                isManualScrolling = false;
+                if (manualScrollDoneTimer) clearTimeout(manualScrollDoneTimer);
+                exact = viewport.scrollLeft;
+                pauseAuto(1600);
+              },
+              { passive: true }
+            );
+
+            if (!reduced) {
+              const tick = (ts) => {
                 if (!lastTs) lastTs = ts;
                 const dt = Math.min(64, Math.max(0, ts - lastTs));
                 lastTs = ts;
-                const boardHidden = els.runningNoticeBoard && els.runningNoticeBoard.classList.contains('hidden');
-                if (!boardHidden && !isHovered && !isTouching && !isDragging && Date.now() >= pauseUntil) {
-                  const half = getHalfWidth();
-                  if (half > 0) {
-                    if (Math.abs(exactScrollLeft - viewport.scrollLeft) > 2) {
-                      exactScrollLeft = viewport.scrollLeft;
-                    }
-                    exactScrollLeft += (40 * dt) / 1000;
-                    if (exactScrollLeft >= half) {
-                      exactScrollLeft -= half;
-                    }
-                    viewport.scrollLeft = exactScrollLeft;
+                const hidden = els.runningNoticeBoard && els.runningNoticeBoard.classList.contains('hidden');
+                if (hidden || isMarqueePaused()) {
+                  exact = viewport.scrollLeft;
+                } else {
+                  const h = halfW();
+                  if (h > 0) {
+                    if (Math.abs(exact - viewport.scrollLeft) > 2) exact = viewport.scrollLeft;
+                    exact += (40 * dt) / 1000;
+                    if (exact >= h) exact -= h;
+                    programmaticUntil = Date.now() + 80;
+                    viewport.scrollLeft = exact;
                   }
                 }
-                window.requestAnimationFrame(step);
+                requestAnimationFrame(tick);
               };
-              window.requestAnimationFrame(step);
+              requestAnimationFrame(tick);
             }
           })();
 
-          els.openBagBtn.addEventListener('click', openBagDrawer);
-          if (els.bottomNavBagBtn) els.bottomNavBagBtn.addEventListener('click', openBagDrawer);
-          els.closeBagBtn.addEventListener('click', closeBagDrawer);
-          els.bagDrawer.addEventListener('click', (e) => {
+          const openBagDrawer = () => {
+            if (!els.bagDrawer) return;
+            renderBagUI();
+            els.bagDrawer.classList.remove('hidden');
+            els.bagDrawer.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            els.closeBagBtn?.focus();
+          };
+          const closeBagDrawer = () => {
+            if (!els.bagDrawer) return;
+            els.bagDrawer.classList.add('hidden');
+            els.bagDrawer.classList.remove('flex');
+            document.body.style.overflow = '';
+          };
+
+          els.openBagBtn?.addEventListener('click', openBagDrawer);
+          els.bottomNavBagBtn?.addEventListener('click', openBagDrawer);
+          els.closeBagBtn?.addEventListener('click', closeBagDrawer);
+          els.bagDrawer?.addEventListener('click', (e) => {
             if (e.target === els.bagDrawer) closeBagDrawer();
           });
           document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && !els.bagDrawer.classList.contains('hidden')) {
+            if (e.key === 'Escape' && els.bagDrawer && !els.bagDrawer.classList.contains('hidden')) {
               closeBagDrawer();
             }
           });
-          els.clearBagBtn.addEventListener('click', () => {
+          els.clearBagBtn?.addEventListener('click', () => {
             state.bag = [];
             saveBagToStorage();
             renderBagUI();
-            renderCategoryDirectory();
+            renderNewArrivals();
+            renderBestSellers();
             showToast('Shopping bag cleared');
           });
-          if (els.placeBagOrderBtn) {
-            els.placeBagOrderBtn.addEventListener('click', () => {
-              if (state.bag.length === 0) return;
-              const snapshot = state.bag.map((item) => ({ ...item }));
-              closeBagDrawer();
-              navigateToPlaceOrder(snapshot, 'bag');
-            });
-          }
+          els.placeBagOrderBtn?.addEventListener('click', () => {
+            if (state.bag.length === 0) return;
+            try {
+              localStorage.setItem(
+                STORAGE_KEYS.PENDING_CHECKOUT,
+                JSON.stringify({ source: 'bag', items: state.bag, returnUrl: window.location.href })
+              );
+            } catch (_) {}
+            window.location.href = `place-order.html?source=bag&return=${encodeURIComponent(window.location.href)}`;
+          });
 
           window.addEventListener('storage', (e) => {
-            if (e.key === STORAGE_KEYS.NOTICES) {
-              renderNoticeBoard();
-            } else if (
+            if (e.key === STORAGE_KEYS.NOTICES) renderNoticeBoard();
+            else if (
               e.key === STORAGE_KEYS.PRODUCTS ||
               e.key === STORAGE_KEYS.CATEGORIES ||
               e.key === STORAGE_KEYS.CATEGORY_IMAGES ||
               e.key === STORAGE_KEYS.HIDDEN_CATEGORIES ||
+              e.key === STORAGE_KEYS.YOUTUBE_SHORTS ||
+              e.key === STORAGE_KEYS.BEST_SELLER_IDS ||
               e.key === STORAGE_KEYS.WHATSAPP ||
-              e.key === STORAGE_KEYS.SOCIAL_LINKS ||
-              e.key === STORAGE_KEYS.SB_URL ||
-              e.key === STORAGE_KEYS.SB_KEY
+              e.key === STORAGE_KEYS.SOCIAL_LINKS
             ) {
               loadProducts();
             } else if (e.key === STORAGE_KEYS.BAG) {
               state.bag = loadBagFromStorage();
               reconcileBagWithProducts();
               renderBagUI();
-              renderCategoryDirectory();
+              renderNewArrivals();
+              renderBestSellers();
             }
           });
 
@@ -2787,43 +3143,18 @@
             reconcileBagWithProducts();
             renderBagUI();
             renderNoticeBoard();
-            checkStoreVersionAndRefresh();
+            loadProducts();
           });
-          document.addEventListener('visibilitychange', () => {
-            if (!document.hidden) {
-              state.bag = loadBagFromStorage();
-              reconcileBagWithProducts();
-              renderBagUI();
-              renderNoticeBoard();
-              checkStoreVersionAndRefresh();
-            }
-          });
-
-          if (els.searchInput) {
-            els.searchInput.addEventListener('input', (e) => {
-              const q = String(e.target?.value || '').trim();
-              if (state.searchFetchTimer) clearTimeout(state.searchFetchTimer);
-              if (q.length >= 2 && state.productsPagination?.hasMore) {
-                state.searchFetchTimer = setTimeout(() => {
-                  fetchMoreSearchProducts(q);
-                }, 280);
-              }
-            });
-          }
 
           document.querySelectorAll('.back-to-top-btn').forEach((btn) => {
-            btn.addEventListener('click', () => {
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            });
+            btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
           });
           const floatingTopBtn = document.getElementById('floating-back-to-top-btn');
           const footerEl = document.querySelector('footer');
           const updateFloatingTopBtn = () => {
             if (!floatingTopBtn) return;
             const scrolledEnough = window.scrollY > 220;
-            const footerVisible = footerEl
-              ? footerEl.getBoundingClientRect().top <= window.innerHeight - 16
-              : false;
+            const footerVisible = footerEl ? footerEl.getBoundingClientRect().top <= window.innerHeight - 16 : false;
             if (scrolledEnough && !footerVisible) {
               floatingTopBtn.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
               floatingTopBtn.classList.add('opacity-100', 'translate-y-0');
@@ -2837,72 +3168,11 @@
           updateFloatingTopBtn();
         }
 
-        function applyStoreDeltaProduct(action, productOrId) {
-          if (action === 'upsert' && productOrId && productOrId.id) {
-            const norm = normalizeProduct(productOrId);
-            const idx = (state.products || []).findIndex((p) => p && p.id === norm.id);
-            if (idx === -1) {
-              state.products.unshift(norm);
-            } else {
-              state.products[idx] = norm;
-            }
-            saveLocalProducts(state.products);
-            state.lastBootstrapSignature = '';
-            renderCatalogAndBag();
-            return true;
-          }
-          if (action === 'delete' && productOrId) {
-            const idStr = String(productOrId);
-            state.products = (state.products || []).filter((p) => p && p.id !== idStr);
-            saveLocalProducts(state.products);
-            state.lastBootstrapSignature = '';
-            renderCatalogAndBag();
-            return true;
-          }
-          return false;
-        }
-
-        const STORE_VERSION_CHECK_COOLDOWN_MS = 10000;
-        async function checkStoreVersionAndRefresh(force = false) {
-          const now = Date.now();
-          if (!force && now - (state.lastVersionCheckAt || 0) < STORE_VERSION_CHECK_COOLDOWN_MS) {
-            return;
-          }
-          state.lastVersionCheckAt = now;
-          try {
-            const resp = await fetch('/api/store/version?probe=1', { cache: 'no-store' });
-            if (!resp.ok) return;
-            const info = await resp.json();
-            if (!info || !info.supabaseConfigured || info.version === undefined) return;
-            const prev = state.lastKnownStoreVersion;
-            if (prev === null || prev === undefined) {
-              state.lastKnownStoreVersion = info.version;
-              return;
-            }
-            if (info.version !== prev || (readStoreCacheTimestamp() === 0 && state.hasLoadedNetworkBootstrap)) {
-              writeStoreCacheTimestamp(0);
-              renderNoticeBoard();
-              await loadProducts(true);
-            }
-          } catch (_) {}
-        }
-
-        function connectStoreLiveSync() {
-          // Storefront syncs on load, BroadcastChannel updates, and throttled focus/visibility version checks.
-        }
-
         function init() {
-          const urlParams = new URLSearchParams(window.location.search);
-          const urlType = urlParams.get('type');
-          if (urlType === 'saree' || urlType === 'blouse') {
-            state.categoryFilter = urlType;
-          }
           state.bag = loadBagFromStorage();
-          updateCategoryFilterUI();
           renderNoticeBoard();
           hydrateImmediateFromLocal();
           bindEvents();
-          connectStoreLiveSync();
           loadProducts();
         }
 

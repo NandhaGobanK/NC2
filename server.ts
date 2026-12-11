@@ -1285,6 +1285,7 @@ function normalizeServerProduct(raw: Record<string, unknown>, usedSkus?: Set<str
   };
   const images = normalizeImagesList();
   const image_url = images[0] || '';
+  const createdAt = raw.created_at ? String(raw.created_at) : raw.createdAt ? String(raw.createdAt) : '';
 
   return {
     id,
@@ -1304,6 +1305,7 @@ function normalizeServerProduct(raw: Record<string, unknown>, usedSkus?: Set<str
     image_url,
     images,
     out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
+    ...(createdAt ? { createdAt } : {}),
   };
 }
 
@@ -1556,6 +1558,304 @@ function writeSocialLinksFallbackFile(social: StoreSocialLinks): void {
   } catch {
     // ignore read-only fs errors (e.g. serverless)
   }
+}
+
+interface StoreYoutubeShort {
+  id: string;
+  url: string;
+  videoId: string;
+  title: string;
+  productIds: string[];
+  createdAt: string;
+}
+
+const YOUTUBE_SHORTS_FILE = path.resolve(DATA_DIR, 'youtube-shorts.json');
+const YT_THUMBS_DIR = path.resolve(DATA_DIR, 'yt-thumbs');
+const YT_THUMB_CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
+const YT_THUMB_MAX_MEM_ITEMS = 100;
+
+interface CachedYoutubeThumb {
+  buffer: Buffer;
+  contentType: string;
+  etag: string;
+  cachedAt: number;
+}
+
+const ytThumbMemCache = new Map<string, CachedYoutubeThumb>();
+const ytThumbInFlight = new Map<string, Promise<CachedYoutubeThumb | null>>();
+
+function readJpegDimensions(buf: Buffer): { width: number; height: number } | null {
+  if (!Buffer.isBuffer(buf) || buf.length < 24 || buf[0] !== 0xff || buf[1] !== 0xd8) {
+    return null;
+  }
+  let offset = 2;
+  while (offset + 4 < buf.length) {
+    if (buf[offset] !== 0xff) {
+      offset += 1;
+      continue;
+    }
+    const marker = buf[offset + 1];
+    if (marker === 0xd8 || marker === 0xd9 || (marker >= 0xd0 && marker <= 0xd7) || marker === 0x01) {
+      offset += 2;
+      continue;
+    }
+    const segLen = buf.readUInt16BE(offset + 2);
+    if (segLen < 2 || offset + 2 + segLen > buf.length) break;
+    if (
+      (marker >= 0xc0 && marker <= 0xc3) ||
+      (marker >= 0xc5 && marker <= 0xc7) ||
+      (marker >= 0xc9 && marker <= 0xcb) ||
+      (marker >= 0xcd && marker <= 0xcf)
+    ) {
+      if (offset + 9 < buf.length) {
+        const height = buf.readUInt16BE(offset + 5);
+        const width = buf.readUInt16BE(offset + 7);
+        return { width, height };
+      }
+      break;
+    }
+    offset += 2 + segLen;
+  }
+  return null;
+}
+
+function setYtThumbMemCache(videoId: string, entry: CachedYoutubeThumb): void {
+  if (ytThumbMemCache.has(videoId)) {
+    ytThumbMemCache.delete(videoId);
+  }
+  ytThumbMemCache.set(videoId, entry);
+  while (ytThumbMemCache.size > YT_THUMB_MAX_MEM_ITEMS) {
+    const oldestKey = ytThumbMemCache.keys().next().value;
+    if (!oldestKey) break;
+    ytThumbMemCache.delete(oldestKey);
+  }
+}
+
+async function fetchYoutubeThumbCandidate(
+  url: string,
+  minWidth: number,
+  minHeight: number,
+  minBytes: number
+): Promise<{ buffer: Buffer; contentType: string; width: number; height: number } | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const resp = await fetch(url, {
+      signal: controller.signal,
+      headers: { 'User-Agent': 'NeydhalClothing-ThumbCache/1.0' },
+    });
+    if (!resp.ok) return null;
+    const ct = String(resp.headers.get('content-type') || 'image/jpeg').toLowerCase();
+    if (!ct.startsWith('image/')) return null;
+    const arr = await resp.arrayBuffer();
+    const buffer = Buffer.from(arr);
+    if (buffer.length < minBytes) return null;
+    const dims = readJpegDimensions(buffer);
+    if (dims) {
+      if (dims.width < minWidth || dims.height < minHeight) return null;
+      return { buffer, contentType: 'image/jpeg', width: dims.width, height: dims.height };
+    }
+    return { buffer, contentType: ct.split(';')[0] || 'image/jpeg', width: minWidth, height: minHeight };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function resolveAndCacheYoutubeThumb(
+  rawVideoId: string,
+  forceRefresh = false
+): Promise<CachedYoutubeThumb | null> {
+  const videoId = String(rawVideoId || '').trim();
+  if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) return null;
+
+  const now = Date.now();
+  if (!forceRefresh) {
+    const memHit = ytThumbMemCache.get(videoId);
+    if (memHit && now - memHit.cachedAt < YT_THUMB_CACHE_TTL_MS) {
+      return memHit;
+    }
+    try {
+      const diskPath = path.join(YT_THUMBS_DIR, `${videoId}.jpg`);
+      if (fs.existsSync(diskPath)) {
+        const stat = fs.statSync(diskPath);
+        if (stat.size >= 4000 && now - stat.mtimeMs < YT_THUMB_CACHE_TTL_MS) {
+          const buffer = fs.readFileSync(diskPath);
+          const entry: CachedYoutubeThumb = {
+            buffer,
+            contentType: 'image/jpeg',
+            etag: `"yt-${videoId}-${sha256Hex(buffer).slice(0, 12)}"`,
+            cachedAt: stat.mtimeMs,
+          };
+          setYtThumbMemCache(videoId, entry);
+          return entry;
+        }
+      }
+    } catch {
+      // ignore disk read errors
+    }
+  }
+
+  const existingPromise = ytThumbInFlight.get(videoId);
+  if (existingPromise) return existingPromise;
+
+  const run = (async (): Promise<CachedYoutubeThumb | null> => {
+    const base = `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}`;
+    const candidates: Array<{ url: string; minW: number; minH: number; minB: number }> = [
+      // True 9:16 portrait HD Shorts thumbnail when 700px+ tall
+      { url: `${base}/oar2.jpg`, minW: 360, minH: 700, minB: 12000 },
+      // Standard 1280x720 HD YouTube thumbnail
+      { url: `${base}/maxresdefault.jpg`, minW: 1000, minH: 560, minB: 15000 },
+      { url: `${base}/hq720.jpg`, minW: 1000, minH: 560, minB: 15000 },
+      // Portrait Shorts fallback (e.g. 405x720 or 360x640)
+      { url: `${base}/oar2.jpg`, minW: 320, minH: 560, minB: 8000 },
+      { url: `${base}/oardefault.jpg`, minW: 320, minH: 560, minB: 8000 },
+      // SD 640x480 fallback
+      { url: `${base}/sddefault.jpg`, minW: 600, minH: 400, minB: 8000 },
+      // 480x360 fallback
+      { url: `${base}/hqdefault.jpg`, minW: 320, minH: 240, minB: 2500 },
+    ];
+
+    let chosen: { buffer: Buffer; contentType: string } | null = null;
+    for (const c of candidates) {
+      const hit = await fetchYoutubeThumbCandidate(c.url, c.minW, c.minH, c.minB);
+      if (hit) {
+        chosen = { buffer: hit.buffer, contentType: hit.contentType };
+        break;
+      }
+    }
+    if (!chosen) return null;
+
+    const entry: CachedYoutubeThumb = {
+      buffer: chosen.buffer,
+      contentType: chosen.contentType,
+      etag: `"yt-${videoId}-${sha256Hex(chosen.buffer).slice(0, 12)}"`,
+      cachedAt: Date.now(),
+    };
+    setYtThumbMemCache(videoId, entry);
+
+    try {
+      if (!fs.existsSync(YT_THUMBS_DIR)) {
+        fs.mkdirSync(YT_THUMBS_DIR, { recursive: true });
+      }
+      const diskPath = path.join(YT_THUMBS_DIR, `${videoId}.jpg`);
+      const tmp = `${diskPath}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, entry.buffer);
+      fs.renameSync(tmp, diskPath);
+    } catch {
+      // ignore read-only fs errors
+    }
+
+    return entry;
+  })().finally(() => {
+    ytThumbInFlight.delete(videoId);
+  });
+
+  ytThumbInFlight.set(videoId, run);
+  return run;
+}
+
+function extractYoutubeVideoId(rawUrl: unknown): string {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed) return '';
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+  const candidate = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    const host = parsed.hostname.toLowerCase();
+    if (host === 'youtu.be' || host.endsWith('.youtu.be')) {
+      const seg = parsed.pathname.split('/').filter(Boolean)[0] || '';
+      return /^[a-zA-Z0-9_-]{11}$/.test(seg) ? seg : '';
+    }
+    if (host === 'youtube.com' || host.endsWith('.youtube.com') || host === 'youtube-nocookie.com' || host.endsWith('.youtube-nocookie.com')) {
+      const segments = parsed.pathname.split('/').filter(Boolean);
+      if (segments[0] === 'shorts' || segments[0] === 'embed' || segments[0] === 'live' || segments[0] === 'v') {
+        const seg = segments[1] || '';
+        return /^[a-zA-Z0-9_-]{11}$/.test(seg) ? seg : '';
+      }
+      const vParam = parsed.searchParams.get('v') || '';
+      return /^[a-zA-Z0-9_-]{11}$/.test(vParam) ? vParam : '';
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+function sanitizeYoutubeShorts(raw: unknown): StoreYoutubeShort[] {
+  if (!Array.isArray(raw)) return [];
+  const seenIds = new Set<string>();
+  const out: StoreYoutubeShort[] = [];
+  raw.slice(0, 30).forEach((entry, idx) => {
+    if (!entry || typeof entry !== 'object') return;
+    const rec = entry as Record<string, unknown>;
+    const rawUrl = String(rec.url || '').trim();
+    const videoId = extractYoutubeVideoId(rec.videoId || rawUrl);
+    if (!videoId) return;
+    let id = String(rec.id || `short-${videoId}-${idx + 1}`).trim().replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!id) id = `short-${videoId}-${idx + 1}`;
+    if (seenIds.has(id)) id = `${id}-${idx + 1}`;
+    seenIds.add(id);
+    const canonicalUrl = sanitizeSocialUrl(rawUrl) || `https://www.youtube.com/shorts/${videoId}`;
+    const title = String(rec.title || '').trim().slice(0, 120);
+    const rawProductIds = Array.isArray(rec.productIds) ? rec.productIds : [];
+    const seenPids = new Set<string>();
+    const productIds: string[] = [];
+    rawProductIds.forEach((pid) => {
+      const cleanPid = String(pid || '').trim();
+      if (cleanPid && !seenPids.has(cleanPid)) {
+        seenPids.add(cleanPid);
+        productIds.push(cleanPid);
+      }
+    });
+    const createdAt = String(rec.createdAt || new Date().toISOString());
+    out.push({
+      id,
+      url: canonicalUrl,
+      videoId,
+      title,
+      productIds: productIds.slice(0, 24),
+      createdAt,
+    });
+  });
+  return out;
+}
+
+function readYoutubeShortsFallbackFile(): StoreYoutubeShort[] {
+  try {
+    if (!fs.existsSync(YOUTUBE_SHORTS_FILE)) return [];
+    const parsed = JSON.parse(fs.readFileSync(YOUTUBE_SHORTS_FILE, 'utf8'));
+    return sanitizeYoutubeShorts(parsed);
+  } catch {
+    return [];
+  }
+}
+
+function writeYoutubeShortsFallbackFile(shorts: StoreYoutubeShort[]): void {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    const tmp = `${YOUTUBE_SHORTS_FILE}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(shorts, null, 2), 'utf8');
+    fs.renameSync(tmp, YOUTUBE_SHORTS_FILE);
+  } catch {
+    // ignore read-only fs errors
+  }
+}
+
+function extractYoutubeShortsFromSettingsRow(row: Record<string, unknown> | null | undefined): StoreYoutubeShort[] {
+  const colVal = row && Array.isArray(row.youtube_shorts) ? row.youtube_shorts : null;
+  const stateMap =
+    row && row.delivery_state_prices && typeof row.delivery_state_prices === 'object'
+      ? (row.delivery_state_prices as Record<string, unknown>)
+      : {};
+  const embeddedVal = Array.isArray(stateMap.__youtubeShorts) ? stateMap.__youtubeShorts : null;
+  if (colVal && colVal.length > 0) return sanitizeYoutubeShorts(colVal);
+  if (embeddedVal) return sanitizeYoutubeShorts(embeddedVal);
+  if (colVal) return [];
+  return readYoutubeShortsFallbackFile();
 }
 
 const VISIBILITY_FILE = path.resolve(DATA_DIR, 'visibility.json');
@@ -2168,11 +2468,11 @@ let cachedCustomerPushSubsFallback: StoredCustomerPushSubscription[] = [];
 
 function sanitizeCustomerTargetUrl(raw: unknown): string {
   const s = String(raw || '').trim();
-  if (!s) return '/index.html#customer-notifications-section';
+  if (!s) return '/index.html';
   if (s.startsWith('/') && !s.startsWith('//') && !s.startsWith('/admin')) {
     return s.slice(0, 300);
   }
-  return '/index.html#customer-notifications-section';
+  return '/index.html';
 }
 
 function sanitizeCustomerNotificationImage(raw: unknown): string | null {
@@ -2940,13 +3240,13 @@ function extractSocialLinksFromSettingsRow(row: Record<string, unknown>): StoreS
 }
 
 const PRODUCT_LIST_COLUMNS_BASE =
-  'id, sku, category, subcategory, title, fabric, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, out_of_stock, updated_at';
+  'id, sku, category, subcategory, title, fabric, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, out_of_stock, created_at, updated_at';
 const PRODUCT_LIST_COLUMNS_WITH_IMAGES =
-  'id, sku, category, subcategory, title, fabric, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, images, out_of_stock, updated_at';
+  'id, sku, category, subcategory, title, fabric, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, images, out_of_stock, created_at, updated_at';
 const PRODUCT_DETAIL_COLUMNS_BASE =
-  'id, sku, category, subcategory, title, fabric, description, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, out_of_stock, updated_at';
+  'id, sku, category, subcategory, title, fabric, description, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, out_of_stock, created_at, updated_at';
 const PRODUCT_DETAIL_COLUMNS_WITH_IMAGES =
-  'id, sku, category, subcategory, title, fabric, description, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, images, out_of_stock, updated_at';
+  'id, sku, category, subcategory, title, fabric, description, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, images, out_of_stock, created_at, updated_at';
 const PRODUCT_ORDER_COLUMNS =
   'id, sku, category, subcategory, title, price, discount_price, discount_percent, size_prices, image_url';
 const CATEGORY_COLUMNS = 'id, type, name, image_url, sort_order';
@@ -3130,10 +3430,29 @@ async function syncProductImagesTable(productId: string, images: string[]): Prom
   }
 }
 const NOTICE_COLUMNS = 'id, message, sort_order, is_active';
-const STORE_SETTINGS_PUBLIC_COLUMNS =
+const STORE_SETTINGS_PUBLIC_COLUMNS_BASE =
   'id, whatsapp_number, payee_name, upi_id, upi_details, delivery_default_price, delivery_state_prices, social_links, updated_at';
-const STORE_SETTINGS_ADMIN_COLUMNS =
+const STORE_SETTINGS_PUBLIC_COLUMNS_WITH_SHORTS =
+  'id, whatsapp_number, payee_name, upi_id, upi_details, delivery_default_price, delivery_state_prices, social_links, youtube_shorts, updated_at';
+const STORE_SETTINGS_ADMIN_COLUMNS_BASE =
   'id, whatsapp_number, payee_name, upi_id, upi_details, delivery_default_price, delivery_state_prices, social_links, order_deletion_locked, updated_at';
+const STORE_SETTINGS_ADMIN_COLUMNS_WITH_SHORTS =
+  'id, whatsapp_number, payee_name, upi_id, upi_details, delivery_default_price, delivery_state_prices, social_links, youtube_shorts, order_deletion_locked, updated_at';
+let storeSettingsYoutubeShortsColumnSupported = true;
+function isMissingYoutubeShortsColumnError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as Record<string, unknown>;
+  const code = String(e.code || '').toUpperCase();
+  const msg = String(e.message || e.details || e.hint || '').toLowerCase();
+  return (
+    msg.includes('youtube_shorts') &&
+    (code === '42703' ||
+      code === 'PGRST204' ||
+      msg.includes('does not exist') ||
+      msg.includes('schema cache') ||
+      msg.includes('could not find'))
+  );
+}
 const ORDER_ADMIN_COLUMNS =
   'id, order_number, created_at, updated_at, customer_name, customer_phone, customer_phone_wa, door_number, street_name, town_village, city_name, delivery_state, pincode, delivery_notes, delivery_address, items, total_units, items_subtotal, delivery_charge, subtotal, total_savings, order_status, payment_status, payment_mode, payment_utr, payment_send_count, last_payment_requested_at, paid_at, dispatch_details, dispatched_at, cancellation_reason, cancelled_at, refund_details, refunded_at, activity_log';
 const COURIER_COLUMNS =
@@ -3170,12 +3489,32 @@ async function fetchStoreSettingsRow(
   client: SupabaseClient,
   scope: 'public' | 'admin' = 'admin'
 ): Promise<Record<string, unknown>> {
-  const columns = scope === 'public' ? STORE_SETTINGS_PUBLIC_COLUMNS : STORE_SETTINGS_ADMIN_COLUMNS;
-  const { data, error } = await client
+  const getCols = (withShorts: boolean) =>
+    scope === 'public'
+      ? withShorts
+        ? STORE_SETTINGS_PUBLIC_COLUMNS_WITH_SHORTS
+        : STORE_SETTINGS_PUBLIC_COLUMNS_BASE
+      : withShorts
+        ? STORE_SETTINGS_ADMIN_COLUMNS_WITH_SHORTS
+        : STORE_SETTINGS_ADMIN_COLUMNS_BASE;
+
+  let { data, error } = await client
     .from('store_settings')
-    .select(columns)
+    .select(getCols(storeSettingsYoutubeShortsColumnSupported))
     .eq('id', 'default')
     .maybeSingle();
+
+  if (error && storeSettingsYoutubeShortsColumnSupported && isMissingYoutubeShortsColumnError(error)) {
+    storeSettingsYoutubeShortsColumnSupported = false;
+    const retry = await client
+      .from('store_settings')
+      .select(getCols(false))
+      .eq('id', 'default')
+      .maybeSingle();
+    data = retry.data;
+    error = retry.error;
+  }
+
   if (error) throw error;
   if (data) return data as unknown as Record<string, unknown>;
 
@@ -3289,6 +3628,7 @@ export function createApiApp(): express.Express {
     categories: { saree: string[]; blouse: string[] };
     categoryImages: Record<string, string>;
     hiddenCategories: string[];
+    bestSellerIds?: string[];
     notices: string[];
     customerNotifications?: CustomerNotificationItem[];
     settings: {
@@ -3297,6 +3637,7 @@ export function createApiApp(): express.Express {
       upiId: string;
       upiDetails: string;
       socialLinks: StoreSocialLinks;
+      youtubeShorts: StoreYoutubeShort[];
       hiddenCategories: string[];
       deliveryCharges: {
         defaultPrice: number;
@@ -4145,6 +4486,9 @@ export function createApiApp(): express.Express {
         categories: parsed.categories,
         categoryImages: parsed.categoryImages || {},
         hiddenCategories: Array.isArray(parsed.hiddenCategories) ? parsed.hiddenCategories : [],
+        bestSellerIds: Array.isArray(parsed.bestSellerIds)
+          ? parsed.bestSellerIds.map((id) => String(id || '').trim()).filter(Boolean)
+          : [],
         notices: cleanNotices,
         customerNotifications: reconcileCustomerStockNotifications(
           syncNoticeBoardCustomerNotifications(
@@ -4153,7 +4497,12 @@ export function createApiApp(): express.Express {
           ),
           parsed.products
         ),
-        settings: parsed.settings,
+        settings: {
+          ...parsed.settings,
+          youtubeShorts: sanitizeYoutubeShorts(
+            (parsed.settings as Record<string, unknown>)?.youtubeShorts
+          ),
+        },
       };
       rebuildStoreCacheFromData(cleanData);
       return storeBootstrapCache;
@@ -4207,7 +4556,23 @@ export function createApiApp(): express.Express {
         return first;
       };
 
-      const [productsRes, catData, noticesRes, settingsRow, tableCustomerNotifs] = await Promise.all([
+      const fetchBestSellerSalesSummary = async (): Promise<Array<{ items?: unknown; order_status?: string }>> => {
+        try {
+          const { data, error } = await supabaseAdmin!
+            .from('orders')
+            .select('items, order_status')
+            .neq('order_status', 'Cancelled')
+            .neq('order_status', 'Refunded')
+            .order('created_at', { ascending: false })
+            .limit(250);
+          if (error || !Array.isArray(data)) return [];
+          return data as Array<{ items?: unknown; order_status?: string }>;
+        } catch {
+          return [];
+        }
+      };
+
+      const [productsRes, catData, noticesRes, settingsRow, tableCustomerNotifs, salesOrderRows] = await Promise.all([
         fetchStoreProductsInitial(),
         fetchCategoriesAndImages(supabaseAdmin),
         supabaseAdmin
@@ -4218,6 +4583,7 @@ export function createApiApp(): express.Express {
           .limit(20),
         fetchStoreSettingsRow(supabaseAdmin, 'public'),
         readCustomerNotifications(supabaseAdmin),
+        fetchBestSellerSalesSummary(),
       ]);
 
       if (productsRes.error) throw productsRes.error;
@@ -4227,9 +4593,56 @@ export function createApiApp(): express.Express {
       const visibility = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
       const hiddenProdSet = new Set(visibility.hiddenProducts);
       const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
+      const youtubeShorts = extractYoutubeShortsFromSettingsRow(settingsRow as Record<string, unknown>);
       const prodRows = (productsRes.data || []) as Array<Record<string, unknown>>;
       const productsTotal = productsRes.count ?? prodRows.length;
-      const products: StoreListProduct[] = prodRows.map((row) => {
+
+      // Aggregate anonymized unit sales count per productId for Best Selling Products
+      const salesCountByProductId = new Map<string, number>();
+      salesOrderRows.forEach((orderRow) => {
+        const status = String(orderRow?.order_status || '');
+        if (status === 'Cancelled' || status === 'Refunded') return;
+        const items = Array.isArray(orderRow?.items) ? orderRow.items : [];
+        items.forEach((item) => {
+          if (!item || typeof item !== 'object') return;
+          const rec = item as Record<string, unknown>;
+          const pid = String(rec.productId || rec.id || '').trim();
+          const qty = Math.max(1, Math.round(Number(rec.quantity ?? rec.qty) || 1));
+          if (pid) {
+            salesCountByProductId.set(pid, (salesCountByProductId.get(pid) || 0) + qty);
+          }
+        });
+      });
+      const bestSellerIds = Array.from(salesCountByProductId.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 24)
+        .map(([pid]) => pid);
+
+      // Ensure products tagged inside YouTube Shorts or top Best Sellers are always hydrated even if beyond initial page
+      const loadedIds = new Set(prodRows.map((r) => String(r.id || '').trim()).filter(Boolean));
+      const referencedIds = Array.from(
+        new Set([
+          ...youtubeShorts.flatMap((s) => s.productIds),
+          ...bestSellerIds.slice(0, 12),
+        ])
+      ).filter((id) => id && !loadedIds.has(id));
+
+      let extraProdRows: Array<Record<string, unknown>> = [];
+      if (referencedIds.length > 0) {
+        try {
+          const extraRes = await supabaseAdmin!
+            .from('products')
+            .select(getProductColumns('list'))
+            .in('id', referencedIds.slice(0, 40));
+          if (!extraRes.error && Array.isArray(extraRes.data)) {
+            extraProdRows = extraRes.data as Array<Record<string, unknown>>;
+          }
+        } catch {
+          extraProdRows = [];
+        }
+      }
+
+      const products: StoreListProduct[] = [...prodRows, ...extraProdRows].map((row) => {
         const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap));
         return {
           ...norm,
@@ -4282,6 +4695,7 @@ export function createApiApp(): express.Express {
         categories: catData.categories,
         categoryImages: catData.categoryImages,
         hiddenCategories: visibility.hiddenCategories,
+        bestSellerIds,
         notices,
         customerNotifications,
         settings: {
@@ -4290,6 +4704,7 @@ export function createApiApp(): express.Express {
           upiId: String(settingsRow.upi_id || 'neydhalclothing@upi'),
           upiDetails: String(settingsRow.upi_details || ''),
           socialLinks: extractSocialLinksFromSettingsRow(settingsRow as Record<string, unknown>),
+          youtubeShorts,
           hiddenCategories: visibility.hiddenCategories,
           deliveryCharges: {
             defaultPrice: Math.max(0, Number(settingsRow.delivery_default_price) || 0),
@@ -4464,6 +4879,7 @@ export function createApiApp(): express.Express {
           upiId: String(settingsRow.upi_id || 'neydhalclothing@upi'),
           upiDetails: String(settingsRow.upi_details || ''),
           socialLinks: extractSocialLinksFromSettingsRow(settingsRow as Record<string, unknown>),
+          youtubeShorts: extractYoutubeShortsFromSettingsRow(settingsRow as Record<string, unknown>),
           hiddenCategories: visibility.hiddenCategories,
           orderDeletionLocked: settingsRow.order_deletion_locked !== false,
           deliveryCharges: {
@@ -4626,6 +5042,32 @@ export function createApiApp(): express.Express {
       version: storeVersion,
       supabaseConfigured: isSupabaseEnabled(),
     });
+  });
+
+  app.get('/api/store/youtube-thumb/:videoId', async (req, res) => {
+    const videoId = String(req.params.videoId || '').trim();
+    if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
+      res.status(400).send('Invalid YouTube video ID');
+      return;
+    }
+    try {
+      const forceRefresh = req.query.refresh === '1';
+      const entry = await resolveAndCacheYoutubeThumb(videoId, forceRefresh);
+      if (!entry) {
+        res.redirect(302, `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/maxresdefault.jpg`);
+        return;
+      }
+      res.setHeader('Content-Type', entry.contentType);
+      res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+      res.setHeader('ETag', entry.etag);
+      if (req.headers['if-none-match'] === entry.etag) {
+        res.status(304).end();
+        return;
+      }
+      res.status(200).end(entry.buffer);
+    } catch {
+      res.redirect(302, `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/maxresdefault.jpg`);
+    }
   });
 
   app.get('/api/store/events', (req, res) => {
@@ -7365,6 +7807,16 @@ export function createApiApp(): express.Express {
           ? (currentSettings.delivery_state_prices as Record<string, unknown>)
           : {};
 
+      let nextYoutubeShorts: StoreYoutubeShort[] | null = null;
+      if (body.youtubeShorts !== undefined) {
+        nextYoutubeShorts = sanitizeYoutubeShorts(body.youtubeShorts);
+        writeYoutubeShortsFallbackFile(nextYoutubeShorts);
+        if (storeSettingsYoutubeShortsColumnSupported) {
+          dbUpdate.youtube_shorts = nextYoutubeShorts;
+        }
+        void Promise.allSettled(nextYoutubeShorts.map((s) => resolveAndCacheYoutubeThumb(s.videoId)));
+      }
+
       if (body.deliveryCharges && typeof body.deliveryCharges === 'object') {
         if (body.deliveryCharges.defaultPrice !== undefined) {
           dbUpdate.delivery_default_price = Math.max(
@@ -7382,8 +7834,22 @@ export function createApiApp(): express.Express {
           if (nextSocialLinks) {
             nextMap.__socialLinks = nextSocialLinks;
           }
+          if (nextYoutubeShorts !== null) {
+            nextMap.__youtubeShorts = nextYoutubeShorts;
+          }
           dbUpdate.delivery_state_prices = nextMap;
         }
+      }
+
+      if (nextYoutubeShorts !== null && !dbUpdate.delivery_state_prices) {
+        const cleanExisting = extractCleanStatePrices(currentSettings.delivery_state_prices);
+        const preservedMeta = extractInternalStatePriceMeta(existingMap);
+        dbUpdate.delivery_state_prices = {
+          ...preservedMeta,
+          ...cleanExisting,
+          ...(nextSocialLinks ? { __socialLinks: nextSocialLinks } : {}),
+          __youtubeShorts: nextYoutubeShorts,
+        };
       }
 
       if (Object.keys(dbUpdate).length === 0) {
@@ -7396,16 +7862,23 @@ export function createApiApp(): express.Express {
         .update(dbUpdate)
         .eq('id', 'default');
 
-      if (error && /social_links/i.test(String(error.message || ''))) {
+      if (error && (/social_links/i.test(String(error.message || '')) || isMissingYoutubeShortsColumnError(error))) {
         const fallbackUpdate = { ...dbUpdate };
-        delete fallbackUpdate.social_links;
-        if (nextSocialLinks && !fallbackUpdate.delivery_state_prices) {
+        if (/social_links/i.test(String(error.message || ''))) {
+          delete fallbackUpdate.social_links;
+        }
+        if (isMissingYoutubeShortsColumnError(error)) {
+          storeSettingsYoutubeShortsColumnSupported = false;
+          delete fallbackUpdate.youtube_shorts;
+        }
+        if ((nextSocialLinks || nextYoutubeShorts !== null) && !fallbackUpdate.delivery_state_prices) {
           const cleanExisting = extractCleanStatePrices(currentSettings.delivery_state_prices);
           const preservedMeta = extractInternalStatePriceMeta(existingMap);
           fallbackUpdate.delivery_state_prices = {
             ...preservedMeta,
             ...cleanExisting,
-            __socialLinks: nextSocialLinks,
+            ...(nextSocialLinks ? { __socialLinks: nextSocialLinks } : {}),
+            ...(nextYoutubeShorts !== null ? { __youtubeShorts: nextYoutubeShorts } : {}),
           };
         }
         if (Object.keys(fallbackUpdate).length > 0) {
@@ -7782,9 +8255,18 @@ export function createApiApp(): express.Express {
             ? (existingRow.delivery_state_prices as Record<string, unknown>)
             : {};
         const preservedMeta = extractInternalStatePriceMeta(existingMap);
+        const youtubeShorts =
+          s.youtubeShorts !== undefined
+            ? sanitizeYoutubeShorts(s.youtubeShorts)
+            : extractYoutubeShortsFromSettingsRow(existingRow);
+        if (s.youtubeShorts !== undefined) {
+          writeYoutubeShortsFallbackFile(youtubeShorts);
+          void Promise.allSettled(youtubeShorts.map((item) => resolveAndCacheYoutubeThumb(item.videoId)));
+        }
         const preservedStateMap: Record<string, unknown> = {
           ...preservedMeta,
           ...cleanStatePrices,
+          __youtubeShorts: youtubeShorts,
         };
         const updatePayload: Record<string, unknown> = {
           whatsapp_number: socialLinks.whatsapp || waNum,
@@ -7794,15 +8276,26 @@ export function createApiApp(): express.Express {
           delivery_default_price: Math.max(0, Math.round(Number(delivery.defaultPrice) || 0)),
           delivery_state_prices: preservedStateMap,
           social_links: socialLinks,
+          ...(storeSettingsYoutubeShortsColumnSupported ? { youtube_shorts: youtubeShorts } : {}),
           order_deletion_locked: s.orderDeletionLocked !== false,
         };
         let { error } = await supabaseAdmin
           .from('store_settings')
           .update(updatePayload)
           .eq('id', 'default');
-        if (error && /social_links/i.test(String(error.message || ''))) {
-          delete updatePayload.social_links;
-          updatePayload.delivery_state_prices = { ...preservedStateMap, __socialLinks: socialLinks };
+        if (error && (/social_links/i.test(String(error.message || '')) || isMissingYoutubeShortsColumnError(error))) {
+          if (/social_links/i.test(String(error.message || ''))) {
+            delete updatePayload.social_links;
+          }
+          if (isMissingYoutubeShortsColumnError(error)) {
+            storeSettingsYoutubeShortsColumnSupported = false;
+            delete updatePayload.youtube_shorts;
+          }
+          updatePayload.delivery_state_prices = {
+            ...preservedStateMap,
+            __socialLinks: socialLinks,
+            __youtubeShorts: youtubeShorts,
+          };
           const retry = await supabaseAdmin
             .from('store_settings')
             .update(updatePayload)
@@ -8161,6 +8654,7 @@ export function createApiApp(): express.Express {
 
     const entries: Array<{ loc: string; changefreq: string; priority: string }> = [
       { loc: `${origin}/`, changefreq: 'daily', priority: '1.0' },
+      { loc: `${origin}/category.html`, changefreq: 'daily', priority: '0.9' },
       { loc: `${origin}/collection.html`, changefreq: 'daily', priority: '0.9' },
       { loc: `${origin}/products.html`, changefreq: 'daily', priority: '0.8' },
       { loc: `${origin}/payment-guide.html`, changefreq: 'monthly', priority: '0.6' },
@@ -8190,6 +8684,14 @@ export function createApiApp(): express.Express {
             const catKey = `${prod.category === 'saree' ? 'saree' : 'blouse'}::${prod.subcategory || ''}`;
             if (hiddenCats.has(catKey)) return;
             const loc = `${origin}/product.html?id=${encodeURIComponent(prod.id)}`;
+            if (!seenLocs.has(loc)) {
+              seenLocs.add(loc);
+              entries.push({ loc, changefreq: 'weekly', priority: '0.7' });
+            }
+          });
+          (entry.data.settings?.youtubeShorts || []).slice(0, 30).forEach((sh) => {
+            if (!sh?.id) return;
+            const loc = `${origin}/short.html?id=${encodeURIComponent(sh.id)}`;
             if (!seenLocs.has(loc)) {
               seenLocs.add(loc);
               entries.push({ loc, changefreq: 'weekly', priority: '0.7' });
@@ -8225,6 +8727,8 @@ export function createApiApp(): express.Express {
 const HTML_PAGE_FILE_BY_PATH: Record<string, string> = {
   '/': 'index.html',
   '/index.html': 'index.html',
+  '/category.html': 'category.html',
+  '/short.html': 'short.html',
   '/collection.html': 'collection.html',
   '/products.html': 'products.html',
   '/product.html': 'product.html',

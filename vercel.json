@@ -48,7 +48,7 @@
       ]
     },
     {
-      "source": "/(index\\.html|collection\\.html|products\\.html|product\\.html|place-order\\.html|payment-guide\\.html)?",
+      "source": "/(index\\.html|category\\.html|short\\.html|collection\\.html|products\\.html|product\\.html|place-order\\.html|payment-guide\\.html)?",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
       ]

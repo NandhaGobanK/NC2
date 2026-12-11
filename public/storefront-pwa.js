@@ -57,10 +57,10 @@
   function sanitizeCustomerTarget(raw) {
     var s = String(raw || '').trim();
     if (!s || s.indexOf('//') === 0 || s.indexOf('/admin') === 0) {
-      return '/index.html#customer-notifications-section';
+      return '/index.html';
     }
     if (s.charAt(0) === '/') return s;
-    return '/index.html#customer-notifications-section';
+    return '/index.html';
   }
 
   function sanitizeCustomerImage(raw) {
@@ -728,12 +728,6 @@
       headerBadge.classList.toggle('hidden', unread === 0);
     }
 
-    var bottomBadge = document.getElementById('nc-bottom-notif-badge');
-    if (bottomBadge) {
-      bottomBadge.textContent = text;
-      bottomBadge.classList.toggle('hidden', unread === 0);
-    }
-
     var footerInstallBtn = document.getElementById('nc-footer-pwa-install-btn');
     if (footerInstallBtn) {
       var showFooterInstall = !state.isStandalone && (Boolean(state.deferredInstallPrompt) || state.isIos);
@@ -752,34 +746,6 @@
       '</div>';
   }
 
-  function renderInlineSection() {
-    var mount = document.getElementById('nc-inline-notif-mount');
-    if (!mount) return;
-    var filteredCount = state.notifications.filter(function (item) {
-      return state.filter === 'all' || item.category === state.filter;
-    }).length;
-    var footerLink =
-      filteredCount > 6
-        ? '<div class="pt-3 border-t border-[#431067]/10 flex justify-end"><button type="button" data-nc-action="open-drawer" class="text-xs font-semibold uppercase tracking-[0.14em] text-[#431067] hover:text-[#9A6B11] transition cursor-pointer">View All Updates (' +
-          filteredCount +
-          ') →</button></div>'
-        : '';
-
-    mount.innerHTML =
-      '<div class="bg-white border border-[#431067]/12 rounded-xl p-4 sm:p-6 space-y-4">' +
-      '<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">' +
-      '<div>' +
-      '<p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9A6B11]">Live Store Feed</p>' +
-      '<h3 class="mt-0.5 text-lg sm:text-xl font-bold text-[#1B1323]">New Stock, Restock, Out of Stock &amp; Notice Board Alerts</h3>' +
-      '</div>' +
-      buildControlsHtml('nc-section') +
-      '</div>' +
-      buildFilterTabsHtml() +
-      buildFeedItemsHtml(6) +
-      footerLink +
-      '</div>';
-  }
-
   function renderOfflineBanner() {
     var banner = document.getElementById('nc-offline-banner');
     if (!banner) return;
@@ -789,7 +755,6 @@
   function renderAll() {
     renderHeaderBadges();
     renderOfflineBanner();
-    renderInlineSection();
     if (state.drawerOpen) {
       renderDrawerContent();
     }
@@ -883,7 +848,6 @@
     if (filterTarget) {
       state.filter = filterTarget.getAttribute('data-nc-filter') || 'all';
       renderDrawerContent();
-      renderInlineSection();
       return;
     }
 
@@ -900,13 +864,9 @@
       return;
     }
 
-    var bottomBtn = event.target.closest('#nc-bottom-notif-btn');
-    if (bottomBtn) {
-      openDrawer();
-      return;
-    }
-
-    var footerInstallBtn = event.target.closest('#nc-footer-pwa-install-btn');
+    var footerInstallBtn = document.getElementById('nc-footer-pwa-install-btn')
+      ? event.target.closest('#nc-footer-pwa-install-btn')
+      : null;
     if (footerInstallBtn) {
       triggerInstallApp();
     }

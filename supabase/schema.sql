@@ -141,6 +141,7 @@ create table if not exists public.store_settings (
   delivery_default_price integer not null default 0 check (delivery_default_price >= 0),
   delivery_state_prices jsonb not null default '{}'::jsonb,
   social_links jsonb not null default '{}'::jsonb,
+  youtube_shorts jsonb not null default '[]'::jsonb,
   order_deletion_locked boolean not null default true,
   reset_passcode_hash text null,
   reset_passcode_salt text null,
@@ -150,6 +151,8 @@ create table if not exists public.store_settings (
 
 alter table public.store_settings
   add column if not exists social_links jsonb not null default '{}'::jsonb;
+alter table public.store_settings
+  add column if not exists youtube_shorts jsonb not null default '[]'::jsonb;
 
 -- 7. ADMIN USERS (Server-Verified Scrypt Credentials)
 create table if not exists public.admin_users (
