@@ -96,6 +96,8 @@ create table if not exists public.orders (
   cancelled_at timestamptz null,
   refund_details jsonb null,
   refunded_at timestamptz null,
+  razorpay_order_id text not null default '',
+  razorpay_payment_id text not null default '',
   activity_log jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -103,9 +105,12 @@ create table if not exists public.orders (
 
 create index if not exists idx_orders_created_at on public.orders (created_at desc);
 create index if not exists idx_orders_status on public.orders (order_status);
+create index if not exists idx_orders_razorpay_order_id on public.orders (razorpay_order_id) where razorpay_order_id <> '';
 
 alter table public.orders add column if not exists refund_details jsonb null;
 alter table public.orders add column if not exists refunded_at timestamptz null;
+alter table public.orders add column if not exists razorpay_order_id text not null default '';
+alter table public.orders add column if not exists razorpay_payment_id text not null default '';
 alter table public.orders drop constraint if exists orders_order_status_check;
 alter table public.orders add constraint orders_order_status_check
   check (order_status in ('New', 'Confirmed', 'Payment Sent', 'Paid', 'Dispatched', 'Cancelled', 'Refunded'));
@@ -139,8 +144,8 @@ create table if not exists public.couriers (
 create table if not exists public.store_settings (
   id text primary key default 'default',
   whatsapp_number text not null default '919876543210',
-  payee_name text not null default 'Neydhal Clothing',
-  upi_id text not null default 'neydhalclothing@upi',
+  payee_name text not null default '',
+  upi_id text not null default '',
   upi_details text not null default '',
   delivery_default_price integer not null default 0 check (delivery_default_price >= 0),
   delivery_state_prices jsonb not null default '{}'::jsonb,
@@ -524,8 +529,8 @@ insert into public.store_settings (
 ) values (
   'default',
   '919876543210',
-  'Neydhal Clothing',
-  'neydhalclothing@upi',
+  '',
+  '',
   '',
   0,
   '{}'::jsonb,

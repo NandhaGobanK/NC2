@@ -199,12 +199,6 @@
           >
             My Orders
           </a>
-          <a
-            href="payment-guide.html"
-            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
-          >
-            Payment Guide
-          </a>
         </nav>
 
         <!-- Zone 3: Wishlist, Search, Updates & Shopping Bag -->
@@ -594,7 +588,7 @@
       aria-label="Mobile Navigation"
       class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E] backdrop-blur-md border-t border-[#9E6F24]/50 shadow-[0_-4px_20px_rgba(184,134,59,0.28)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div class="grid grid-cols-6 items-stretch max-w-xl mx-auto px-1 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]">
+      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto px-1 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]">
         <a
           href="index.html"
           class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
@@ -637,16 +631,6 @@
             <i class="fa-solid fa-box-open text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">My Orders</span>
-        </a>
-
-        <a
-          href="payment-guide.html"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
-        >
-          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
-            <i class="fa-solid fa-book-open text-sm" aria-hidden="true"></i>
-          </span>
-          <span class="whitespace-nowrap leading-tight">Guide</span>
         </a>
 
         <button
@@ -828,7 +812,7 @@
         const STORE_CACHE_TTL_MS = 5 * 1000;
         const SB_PRODUCT_DETAIL_COLUMNS_BASE =
           'id, sku, category, subcategory, title, fabric, description, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, out_of_stock, updated_at';
-        const SB_PRODUCT_DETAIL_COLUMNS = `${SB_PRODUCT_DETAIL_COLUMNS_BASE}, images, color_variants`;
+        const SB_PRODUCT_DETAIL_COLUMNS = `${SB_PRODUCT_DETAIL_COLUMNS_BASE}, images, color_variants, offer_zone`;
 
         const SYNC_CHANNEL_NAME = 'ananta_couture_sync';
         const DEFAULT_WHATSAPP_NUMBER = '919876543210';
@@ -1385,6 +1369,7 @@
             stock_quantity,
             out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
             hidden: Boolean(raw.hidden),
+            offer_zone: Boolean(raw.offer_zone ?? raw.offerZone),
             image_url,
             images,
             color_variants,
@@ -2789,6 +2774,10 @@
 
           const availabilityColor = !isProductOutOfStock && selectedSizeQty > 0 ? 'text-emerald-700' : 'text-rose-700';
 
+          const offerZoneBadgeHtml =
+            product.offer_zone && !isProductOutOfStock
+              ? '<a href="search.html?offer=1" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-gold-soft text-[#2F094B] text-[10px] font-bold uppercase tracking-wider border border-[#431067]/20 hover:bg-[#EDD090] transition-colors"><i class="fa-solid fa-tag text-[9px]" aria-hidden="true"></i><span>Offer Zone</span></a>'
+              : '';
           const headerSection = document.createElement('div');
           headerSection.className = 'space-y-2.5 pb-5 border-b border-stonewarm';
           headerSection.innerHTML = `
@@ -2798,6 +2787,7 @@
               <a href="${catHref}" class="hover:text-[#431067] hover:underline font-medium">${escapeHtml(product.subcategory)}</a>
               <span aria-hidden="true">·</span>
               <span class="font-mono font-semibold text-[#431067]">SKU: ${escapeHtml(product.sku)}</span>
+              ${offerZoneBadgeHtml}
             </div>
             <h1 class="font-display text-2xl sm:text-4xl font-semibold text-stone-900 text-balance leading-tight">
               ${escapeHtml(product.title)}
@@ -4037,7 +4027,28 @@
         }
 
         function connectStoreLiveSync() {
-          // Product detail syncs on load, BroadcastChannel updates, and throttled focus/visibility version checks.
+          window.addEventListener('nc:store-event', (event) => {
+            const payload = event && event.detail;
+            if (!payload || typeof payload !== 'object') return;
+            if (payload.type === 'product-updated' && payload.product && payload.product.id) {
+              applyStoreDeltaProduct('upsert', payload.product);
+              return;
+            }
+            if (payload.type === 'product-deleted' && payload.productId) {
+              applyStoreDeltaProduct('delete', payload.productId);
+              return;
+            }
+            if (
+              payload.type === 'catalog-updated' ||
+              payload.type === 'categories-updated' ||
+              payload.type === 'settings-updated' ||
+              payload.type === 'notices-updated'
+            ) {
+              writeStoreCacheTimestamp(0);
+              state.fetchedDetailKeys.clear();
+              loadProducts(true);
+            }
+          });
         }
 
         function init() {

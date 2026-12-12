@@ -78,6 +78,8 @@ Go to **Cloudflare Dashboard → Your Domain → Caching → Cache Rules → Cre
 * **When incoming requests match:** Choose **Custom filter expression** and match **OR** across:
   * `URI Path` `starts with` `/admin`
   * `URI Path` `starts with` `/api/admin`
+  * `URI Path` `starts with` `/api/store/payments`
+  * `URI Path` `starts with` `/api/webhooks/`
   * `URI Path` `equals` `/api/store/orders`
   * `URI Path` `equals` `/api/store/events`
 * **Then:**
@@ -102,17 +104,17 @@ Go to **Cloudflare Dashboard → Your Domain → Caching → Cache Rules → Cre
 * **When incoming requests match:** Match **OR** across:
   * `URI Path` `equals` `/`
   * `URI Path` `equals` `/index.html`
-  * `URI Path` `equals` `/collection.html`
+  * `URI Path` `equals` `/category.html`
   * `URI Path` `equals` `/products.html`
   * `URI Path` `equals` `/product.html`
   * `URI Path` `equals` `/place-order.html`
-  * `URI Path` `equals` `/payment-guide.html`
+  * `URI Path` `equals` `/my-orders.html`
 * **Then:**
   * Cache eligibility: **Eligible for cache**
   * Edge TTL: **Use cache-control header if present** (your `vercel.json` sets short edge TTLs, which we can safely increase once catalog reads use cached JSON/R2).
 * Click **Deploy**.
 
-*(Note: `place-order.html` itself is safe to cache because the page HTML is generic—when a customer clicks **Confirm Order**, it sends a `POST` request to `/api/store/orders`, which Rule 1 always bypasses.)*
+*(Note: `place-order.html` itself is safe to cache because the page HTML is generic—when a customer clicks **Pay Now with Razorpay**, checkout requests go to `/api/store/payments/razorpay/*` and `/api/webhooks/razorpay`, which Rule 1 always bypasses.)*
 
 ---
 

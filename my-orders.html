@@ -178,12 +178,6 @@
           >
             My Orders
           </a>
-          <a
-            href="payment-guide.html"
-            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
-          >
-            Payment Guide
-          </a>
         </nav>
 
         <!-- Zone 3: Wishlist, Search, Updates & Shopping Bag -->
@@ -273,13 +267,13 @@
               <div class="flex items-center gap-8 pr-8 whitespace-nowrap">
                 <span>Track your order verification, courier dispatch, and AWB tracking link right here anytime</span>
                 <span class="text-gold-soft" aria-hidden="true">✦</span>
-                <span>Need payment help? Check the Payment Guide or verify your Order ID &amp; 10-digit Mobile below</span>
+                <span>Need order help? Verify your Order ID &amp; 10-digit Mobile below or contact us on WhatsApp</span>
                 <span class="text-gold-soft" aria-hidden="true">✦</span>
               </div>
               <div class="flex items-center gap-8 pr-8 whitespace-nowrap" aria-hidden="true">
                 <span>Track your order verification, courier dispatch, and AWB tracking link right here anytime</span>
                 <span class="text-gold-soft">✦</span>
-                <span>Need payment help? Check the Payment Guide or verify your Order ID &amp; 10-digit Mobile below</span>
+                <span>Need order help? Verify your Order ID &amp; 10-digit Mobile below or contact us on WhatsApp</span>
                 <span class="text-gold-soft">✦</span>
               </div>
             </div>
@@ -465,12 +459,6 @@
               <i class="fa-solid fa-magnifying-glass text-xs text-gold-soft" aria-hidden="true"></i>
               <span>Search Collection</span>
             </a>
-            <a
-              href="payment-guide.html"
-              class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#431067] bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors"
-            >
-              <span>Payment Guide</span>
-            </a>
           </div>
         </div>
       </section>
@@ -596,7 +584,7 @@
       aria-label="Mobile Navigation"
       class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E] backdrop-blur-md border-t border-[#9E6F24]/50 shadow-[0_-4px_20px_rgba(184,134,59,0.28)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div class="grid grid-cols-6 items-stretch max-w-xl mx-auto px-1 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]">
+      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto px-1 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]">
         <a
           href="index.html"
           class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
@@ -640,16 +628,6 @@
             <i class="fa-solid fa-box-open text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">My Orders</span>
-        </a>
-
-        <a
-          href="payment-guide.html"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
-        >
-          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
-            <i class="fa-solid fa-book-open text-sm" aria-hidden="true"></i>
-          </span>
-          <span class="whitespace-nowrap leading-tight">Guide</span>
         </a>
 
         <button
@@ -709,7 +687,7 @@
         const DEFAULT_WHATSAPP_NUMBER = '918110858697';
         const DEFAULT_NOTICES = [
           'Track your order verification, courier dispatch, and AWB tracking link right here anytime',
-          'Need payment help? Check the Payment Guide or verify your Order ID & 10-digit Mobile below',
+          'Need order help? Verify your Order ID & 10-digit Mobile below or contact us on WhatsApp',
         ];
 
         const state = {
@@ -939,7 +917,7 @@
             return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200"><i class="fa-solid fa-check text-[10px]" aria-hidden="true"></i><span>Payment Verified</span></span>';
           }
           if (ps === 'Link Sent') {
-            return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200"><i class="fa-solid fa-link text-[10px]" aria-hidden="true"></i><span>UPI Link Sent</span></span>';
+            return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200"><i class="fa-regular fa-clock text-[10px]" aria-hidden="true"></i><span>Awaiting Payment</span></span>';
           }
           return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-700 border border-stone-200"><i class="fa-regular fa-clock text-[10px]" aria-hidden="true"></i><span>Payment Pending</span></span>';
         }
@@ -1120,11 +1098,8 @@
             })
             .join('');
 
-          const paymentPending =
-            !isOrderClosedStatus(order) &&
-            st !== 'Paid' &&
-            st !== 'Dispatched' &&
-            String(order.paymentStatus || '').trim() !== 'Paid';
+          const paymentRefId = String(order.razorpayPaymentId || order.paymentUtr || '').trim();
+          const paymentModeLabel = String(order.paymentMode || '').trim();
 
           card.innerHTML = `
             <div class="px-4 sm:px-5 py-3.5 bg-sand/65 border-b border-stonewarm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -1172,7 +1147,8 @@
                   <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500">Delivery To</p>
                   <p class="font-semibold text-stone-900">${escapeHtml(order.customerName || 'Customer')}${order.customerPhone ? ` · <span class="tabular-nums font-normal text-stone-600">${escapeHtml(order.customerPhone)}</span>` : ''}</p>
                   ${addressText ? `<p class="text-xs text-stone-600 leading-relaxed">${escapeHtml(addressText)}</p>` : ''}
-                  ${order.paymentUtr ? `<p class="text-[11px] text-emerald-700 font-medium">UTR / Ref: <code class="font-mono">${escapeHtml(order.paymentUtr)}</code></p>` : ''}
+                  ${paymentModeLabel ? `<p class="text-[11px] text-stone-600 font-medium">Payment Method: <span class="text-stone-900 font-semibold">${escapeHtml(paymentModeLabel)}</span></p>` : ''}
+                  ${paymentRefId ? `<p class="text-[11px] text-emerald-700 font-medium">Payment ID / Ref: <code class="font-mono">${escapeHtml(paymentRefId)}</code> <button type="button" data-copy-text="${escapeHtml(paymentRefId)}" data-copy-label="Payment ID" class="text-[11px] text-[#431067] hover:underline font-medium cursor-pointer ml-1">Copy</button></p>` : ''}
                 </div>
 
                 <div class="bg-ivory border border-stonewarm/80 rounded-xl p-3.5 space-y-1.5 tabular-nums">
@@ -1189,17 +1165,7 @@
                 </div>
               </div>
 
-              <div class="pt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div class="flex flex-wrap items-center gap-2">
-                  ${
-                    paymentPending
-                      ? `<a href="payment-guide.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 rounded-lg border border-stonewarm transition-colors">
-                           <i class="fa-solid fa-book-open text-[11px]" aria-hidden="true"></i>
-                           <span>Payment Guide</span>
-                         </a>`
-                      : ''
-                  }
-                </div>
+              <div class="pt-2 flex flex-wrap items-center justify-end gap-2 text-xs">
                 <button
                   type="button"
                   data-remove-order="${escapeHtml(order.orderNumber)}"

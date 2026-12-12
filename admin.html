@@ -120,7 +120,7 @@
     </style>
   </head>
 
-  <body class="min-h-screen flex flex-col selection:bg-[#431067] selection:text-white">
+  <body class="min-h-screen flex flex-col overflow-x-hidden selection:bg-[#431067] selection:text-white">
     <div id="admin-offline-banner" role="status" class="hidden fixed top-0 inset-x-0 z-[60] bg-[#1B1323] text-white text-xs py-2 px-4 text-center border-b border-gold-soft/40">
       Offline mode · Cached Admin shell loaded. Reconnect to sync orders, stock, and Web Push updates.
     </div>
@@ -254,8 +254,8 @@
     </div>
 
     <!-- Admin Header -->
-    <header id="admin-header" class="hidden sticky top-0 z-40 bg-[#431067] border-b border-[#5D1B8C] text-white">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 sm:py-0 flex items-center justify-between gap-2 sm:gap-4">
+    <header id="admin-header" class="hidden sticky top-0 z-40 bg-[#431067] border-b border-[#5D1B8C] text-white overflow-x-hidden">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 sm:py-0 flex items-center justify-between gap-2 sm:gap-4 min-w-0">
         <a
           href="admin.html"
           class="min-w-0 inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight leading-tight text-white sm:whitespace-nowrap"
@@ -286,17 +286,29 @@
         </div>
       </div>
       <div class="border-t border-[#5D1B8C]/80 bg-[#360B56]">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 min-w-0">
           <span class="text-[11px] font-medium text-ivory/80 inline-flex items-center gap-1.5">
             <i class="fa-solid fa-bell-concierge text-gold-soft text-[11px]" aria-hidden="true"></i>
             <span>Live Order &amp; Stock Alerts</span>
           </span>
-          <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+          <div class="w-full sm:w-auto min-w-0 max-w-full flex items-center gap-1.5 sm:gap-2 flex-wrap justify-start sm:justify-end">
+            <a
+              href="index.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open Storefront in New Tab"
+              aria-label="Open Storefront in New Tab"
+              class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-gold-soft/50 text-[11px] sm:text-xs font-medium text-white transition-colors whitespace-nowrap shrink-0"
+            >
+              <i class="fa-solid fa-arrow-up-right-from-square text-gold-soft text-[11px]" aria-hidden="true"></i>
+              <span class="sm:hidden">Storefront</span>
+              <span class="hidden sm:inline">Open Storefront in New Tab</span>
+            </a>
             <button
               id="header-pwa-install-btn"
               type="button"
               title="Install Admin App on your mobile or desktop for instant push alerts"
-              class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 border border-gold-soft/50 text-[11px] sm:text-xs font-medium text-white transition-colors shrink-0"
+              class="hidden inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-gold-soft/50 text-[11px] sm:text-xs font-medium text-white transition-colors shrink-0"
             >
               <i class="fa-solid fa-mobile-screen-button text-gold-soft text-[11px]" aria-hidden="true"></i>
               <span>Install App</span>
@@ -305,16 +317,32 @@
               id="header-alert-sound-btn"
               type="button"
               title="Toggle order &amp; alert notification sound"
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#561883] hover:bg-[#67219A] border border-white/20 text-[11px] sm:text-xs font-medium text-ivory transition-colors shrink-0"
+              class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg bg-[#561883] hover:bg-[#67219A] border border-white/20 text-[11px] sm:text-xs font-medium text-ivory transition-colors shrink-0"
             >
               <i id="header-alert-sound-icon" class="fa-solid fa-volume-high text-gold-soft text-[11px]" aria-hidden="true"></i>
               <span id="header-alert-sound-label">Sound On</span>
             </button>
             <button
+              id="mobile-tab-btn-notifications"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              data-admin-tab="notifications"
+              title="View Live Order &amp; Stock Alerts"
+              class="admin-header-notif-btn inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg bg-[#561883] hover:bg-[#67219A] border border-white/20 text-[11px] sm:text-xs font-medium text-ivory transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+            >
+              <i class="fa-solid fa-bell text-gold-soft text-[11px]" aria-hidden="true"></i>
+              <span>Alerts</span>
+              <span
+                id="mobile-notifications-tab-badge"
+                class="hidden min-w-[16px] h-4 px-1 rounded-full bg-gold-soft text-[#2F094B] text-[9px] font-bold leading-4 text-center tabular-nums shadow-sm"
+              >0</span>
+            </button>
+            <button
               id="header-desktop-alert-btn"
               type="button"
               title="Web Push &amp; order alert status"
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#561883] hover:bg-[#67219A] border border-white/20 text-[11px] sm:text-xs font-medium text-ivory transition-colors shrink-0"
+              class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg bg-[#561883] hover:bg-[#67219A] border border-white/20 text-[11px] sm:text-xs font-medium text-ivory transition-colors shrink-0"
             >
               <i class="fa-solid fa-bell text-gold-soft text-[11px]" aria-hidden="true"></i>
               <span id="header-desktop-alert-label">Enable Push</span>
@@ -324,12 +352,12 @@
       </div>
     </header>
 
-    <main id="admin-main" class="hidden flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8 overflow-x-hidden">
+    <main id="admin-main" class="hidden flex-1 max-w-7xl w-full min-w-0 mx-auto px-2.5 sm:px-6 lg:px-8 py-4 sm:py-10 pb-24 lg:pb-10 space-y-6 sm:space-y-8 overflow-x-hidden">
       <!-- Admin Section Switcher: Orders, Inventory (with Categories) & Settings -->
-      <div class="flex flex-col gap-3 pb-4 border-b border-stonewarm">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex flex-col gap-3 lg:pb-4 lg:border-b lg:border-stonewarm">
+        <div class="hidden lg:flex items-center justify-between gap-4">
           <div
-            class="hidden lg:inline-flex flex-wrap items-center p-1 bg-sand border border-stonewarm rounded-xl self-start gap-1 max-w-full"
+            class="inline-flex flex-wrap items-center p-1 bg-sand border border-stonewarm rounded-xl self-start gap-1 max-w-full"
             role="tablist"
             aria-label="Admin Console Sections"
           >
@@ -417,16 +445,6 @@
               >0</span>
             </button>
           </div>
-
-          <a
-            href="index.html"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
-          >
-            <i class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i>
-            <span>Open Storefront in New Tab</span>
-          </a>
         </div>
 
         <!-- Sub-Navigation under Inventory (Overview, Categories, Add Product, Flat Inventory) -->
@@ -471,17 +489,9 @@
       <div id="inventory-tab-panel" class="hidden space-y-8">
       <!-- Page Heading & Summary Strip -->
       <section id="overview" class="scroll-mt-20 space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#431067] mb-1">Inventory Console</p>
-            <h1 class="font-display text-2xl sm:text-3xl font-semibold text-stone-900">
-              Manage Sarees &amp; Blouses Inventory
-            </h1>
-            <p class="mt-1 text-sm text-stone-600">
-              Configure per-size prices, stock quantities, and discount prices or percentages. Updates sync immediately with the customer storefront.
-            </p>
-          </div>
-        </div>
+        <h1 class="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#2F094B] pl-3.5 border-l-4 border-[#B8863B]">
+          Inventory Console
+        </h1>
 
         <!-- 4-Column Summary Strip -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -2287,37 +2297,13 @@
       <!-- SECTION 2: ORDERS TAB PANEL -->
       <div id="orders-tab-panel" class="space-y-6">
         <section id="orders-overview" class="space-y-5">
-          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#431067] mb-1">Order Desk</p>
-              <h1 class="font-display text-2xl sm:text-3xl font-semibold text-stone-900">
-                Customer Orders &amp; WhatsApp Payments
-              </h1>
-              <p class="mt-1 text-sm text-stone-600">
-                Receive customer orders placed from the storefront, chat on WhatsApp, send UPI payment requests, and track payment status.
-              </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2 shrink-0">
-              <div class="px-3 py-1.5 rounded-lg bg-sand border border-stonewarm text-xs text-stone-700 flex flex-wrap items-center gap-2">
-                <span class="text-stone-500">Payee:</span>
-                <span id="orders-active-payee-label" class="font-semibold text-stone-900">Neydhal Clothing</span>
-                <span class="text-stonewarm">|</span>
-                <span class="text-stone-500">UPI:</span>
-                <span id="orders-active-upi-label" class="font-mono font-semibold text-[#431067]">neydhalclothing@upi</span>
-              </div>
-              <button
-                id="edit-upi-shortcut-btn"
-                type="button"
-                class="px-3 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors"
-              >
-                Edit Payment &amp; UPI
-              </button>
-            </div>
-          </div>
+          <h1 class="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#2F094B] pl-3.5 border-l-4 border-[#B8863B]">
+            Order Desk
+          </h1>
 
           <!-- Total Order Value Strip -->
           <div class="flex flex-wrap gap-4">
-            <div class="bg-white border border-stonewarm rounded-xl p-4 min-w-[220px]">
+            <div class="bg-white border border-stonewarm rounded-xl p-4 w-full sm:w-auto sm:min-w-[220px]">
               <p class="text-xs font-medium text-stone-500">Total Order Value</p>
               <p id="orders-kpi-revenue" class="mt-1 text-2xl font-bold text-stone-900 tabular-nums">₹0</p>
             </div>
@@ -2588,7 +2574,7 @@
                 <span>Deletion Locked</span>
               </button>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <button
                 id="orders-collapse-all-btn"
                 type="button"
@@ -2690,26 +2676,26 @@
         <!-- Filter & Sorting Controls -->
         <section class="bg-white border border-stonewarm rounded-xl p-4 shadow-sm space-y-3">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-2">
-              <div class="inline-flex items-center p-1 bg-sand border border-stonewarm rounded-lg gap-1" role="group" aria-label="Timeframe filter">
-                <button type="button" data-analytics-timeframe="30d" class="analytics-timeframe-btn px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0">30 Days</button>
-                <button type="button" data-analytics-timeframe="90d" class="analytics-timeframe-btn px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0">90 Days</button>
-                <button type="button" data-analytics-timeframe="month" class="analytics-timeframe-btn px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0">This Month</button>
-                <button type="button" data-analytics-timeframe="all" class="analytics-timeframe-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-[#431067] shadow-sm transition-colors whitespace-nowrap shrink-0">All Time</button>
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+              <div class="inline-flex flex-wrap sm:flex-nowrap items-center p-1 bg-sand border border-stonewarm rounded-lg gap-1 w-full sm:w-auto max-w-full" role="group" aria-label="Timeframe filter">
+                <button type="button" data-analytics-timeframe="30d" class="analytics-timeframe-btn px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0">30 Days</button>
+                <button type="button" data-analytics-timeframe="90d" class="analytics-timeframe-btn px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0">90 Days</button>
+                <button type="button" data-analytics-timeframe="month" class="analytics-timeframe-btn px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0">This Month</button>
+                <button type="button" data-analytics-timeframe="all" class="analytics-timeframe-btn px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-[#431067] shadow-sm transition-colors whitespace-nowrap shrink-0">All Time</button>
               </div>
 
-              <div class="inline-flex items-center p-1 bg-sand border border-stonewarm rounded-lg gap-1" role="group" aria-label="Product category filter">
-                <button type="button" data-analytics-cat="ALL" class="analytics-cat-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-[#431067] shadow-sm transition-colors whitespace-nowrap shrink-0">All</button>
-                <button type="button" data-analytics-cat="saree" class="analytics-cat-btn px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0">Sarees</button>
-                <button type="button" data-analytics-cat="blouse" class="analytics-cat-btn px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0">Blouses</button>
+              <div class="inline-flex flex-wrap sm:flex-nowrap items-center p-1 bg-sand border border-stonewarm rounded-lg gap-1 w-full sm:w-auto max-w-full" role="group" aria-label="Product category filter">
+                <button type="button" data-analytics-cat="ALL" class="analytics-cat-btn px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-[#431067] shadow-sm transition-colors whitespace-nowrap shrink-0">All</button>
+                <button type="button" data-analytics-cat="saree" class="analytics-cat-btn px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0">Sarees</button>
+                <button type="button" data-analytics-cat="blouse" class="analytics-cat-btn px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0">Blouses</button>
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
               <select
                 id="analytics-scope-select"
                 aria-label="Order inclusion scope"
-                class="px-3 py-1.5 text-xs font-medium bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                class="w-full sm:w-auto max-w-full min-w-0 px-3 py-1.5 text-xs font-medium bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
               >
                 <option value="active">Active Sales (Excl. Cancelled &amp; Refunded)</option>
                 <option value="confirmed">Confirmed, Paid &amp; Dispatched Only</option>
@@ -2719,7 +2705,7 @@
               <select
                 id="analytics-subcategory-filter"
                 aria-label="Filter by subcategory"
-                class="px-3 py-1.5 text-xs font-medium bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                class="w-full sm:w-auto max-w-full min-w-0 px-3 py-1.5 text-xs font-medium bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
               >
                 <option value="ALL">All Subcategories</option>
               </select>
@@ -2727,7 +2713,7 @@
               <select
                 id="analytics-sort-select"
                 aria-label="Sort product ranking"
-                class="px-3 py-1.5 text-xs font-medium bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                class="w-full sm:w-auto max-w-full min-w-0 px-3 py-1.5 text-xs font-medium bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
               >
                 <option value="units">Sort: Most Sold (Units)</option>
                 <option value="revenue">Sort: Highest Revenue (₹)</option>
@@ -2849,11 +2835,7 @@
       <!-- SECTION 3: SETTINGS TAB PANEL -->
       <div id="settings-tab-panel" class="hidden space-y-6">
         <div>
-          <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#431067] mb-1">Storefront Configuration</p>
-          <h1 class="font-display text-2xl sm:text-3xl font-semibold text-stone-900">Store Settings &amp; Announcements</h1>
-          <p class="mt-1 text-sm text-stone-600">
-            Filter by any settings sub-heading below to jump directly to WhatsApp, Sync, Order Deletion Control, Admin Login &amp; Passcode, Payments, Couriers, State Delivery Charges, or Announcements.
-          </p>
+          <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#431067]">Storefront Configuration</p>
         </div>
 
         <!-- Settings Sub-Heading Filter Bar -->
@@ -2903,8 +2885,8 @@
               data-settings-filter="payment-settings"
               class="settings-section-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors"
             >
-              <i class="fa-solid fa-indian-rupee-sign text-[11px]" aria-hidden="true"></i>
-              <span>Store Payment &amp; UPI</span>
+              <i class="fa-solid fa-credit-card text-[11px]" aria-hidden="true"></i>
+              <span>Razorpay Gateway</span>
             </button>
             <button
               type="button"
@@ -2960,7 +2942,7 @@
         <!-- Store Settings: Supabase, Social Media, Payment/UPI & Notice Board Announcements -->
         <section id="settings" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div id="supabase-settings" data-settings-card="supabase-settings" class="scroll-mt-20 lg:col-span-2 bg-white border border-stonewarm rounded-xl p-5 shadow-sm space-y-3">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-sm font-semibold text-stone-900">Supabase Database Sync</span>
               <span id="db-mode-label" class="text-xs font-medium text-stone-600">Checking Server…</span>
             </div>
@@ -3323,109 +3305,91 @@
             </div>
           </div>
 
-          <!-- Store Payment, Payee Name & UPI Details Card -->
+          <!-- Razorpay Payment Gateway Status Card -->
           <div id="payment-settings" data-settings-card="payment-settings" class="scroll-mt-20 lg:col-span-2 bg-white border border-stonewarm rounded-xl p-5 sm:p-6 shadow-sm space-y-5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-stonewarm">
               <div>
                 <h2 class="font-display text-xl font-semibold text-stone-900 flex items-center gap-2">
-                  <i class="fa-solid fa-indian-rupee-sign text-[#431067] text-base" aria-hidden="true"></i>
-                  <span>Store Payment &amp; UPI Details</span>
+                  <i class="fa-solid fa-credit-card text-[#431067] text-base" aria-hidden="true"></i>
+                  <span>Razorpay Payment Gateway</span>
                 </h2>
                 <p class="text-xs text-stone-500 mt-0.5">
-                  Configure your Store Payee Name and UPI details used to generate UPI payment links when requesting payments on customer orders.
+                  Customer checkout runs through Razorpay (UPI, Cards, NetBanking, Wallets) with server-side HMAC-SHA256 verification and signed webhooks. Secret keys live strictly in server environment variables.
                 </p>
               </div>
-              <span class="px-2.5 py-1 rounded-full bg-sand border border-stonewarm text-[11px] font-semibold text-[#431067] self-start sm:self-auto">
-                Used in Orders → Request Payment
+              <span id="razorpay-admin-badge" class="px-2.5 py-1 rounded-full bg-sand border border-stonewarm text-[11px] font-semibold text-[#431067] self-start sm:self-auto">
+                Checking Status...
               </span>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <!-- Payee Name & UPI Text Details -->
               <div class="lg:col-span-2 space-y-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label for="admin-payee-input" class="block text-xs font-semibold text-stone-800 mb-1">
-                      Store Payee Name
-                    </label>
-                    <input
-                      id="admin-payee-input"
-                      type="text"
-                      placeholder="Neydhal Clothing"
-                      class="w-full px-3.5 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                    />
-                    <p class="mt-1 text-[11px] text-stone-500">
-                      Shown as the beneficiary / payee name in payment requests &amp; UPI links.
-                    </p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div class="rounded-xl border border-stonewarm bg-ivory/80 p-3.5">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500">Environment Mode</p>
+                    <p id="razorpay-admin-mode" class="mt-1 text-sm font-bold text-[#431067]">Checking...</p>
                   </div>
-
-                  <div>
-                    <label for="admin-upi-input" class="block text-xs font-semibold text-stone-800 mb-1">
-                      Store UPI ID (VPA)
-                    </label>
-                    <div class="relative">
-                      <i class="fa-solid fa-indian-rupee-sign absolute left-3 top-1/2 -translate-y-1/2 text-[#431067] text-xs" aria-hidden="true"></i>
-                      <input
-                        id="admin-upi-input"
-                        type="text"
-                        placeholder="neydhalclothing@upi"
-                        class="w-full pl-8 pr-3 py-2 text-sm font-mono bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                      />
-                    </div>
-                    <p class="mt-1 text-[11px] text-stone-500">
-                      Primary UPI ID embedded in WhatsApp requests and UPI pay links.
-                    </p>
+                  <div class="rounded-xl border border-stonewarm bg-ivory/80 p-3.5">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500">API Key ID</p>
+                    <p id="razorpay-admin-key-id" class="mt-1 text-xs font-mono font-semibold text-stone-900 truncate">Not set</p>
+                  </div>
+                  <div class="rounded-xl border border-stonewarm bg-ivory/80 p-3.5">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500">Webhook Secret</p>
+                    <p id="razorpay-admin-webhook-status" class="mt-1 text-sm font-semibold text-stone-800">Checking...</p>
                   </div>
                 </div>
 
-                <div>
-                  <label for="admin-upi-details-input" class="block text-xs font-semibold text-stone-800 mb-1">
-                    UPI &amp; Payment Details (Optional Instructions / Alternate Numbers)
-                  </label>
-                  <textarea
-                    id="admin-upi-details-input"
-                    rows="3"
-                    placeholder="e.g. GPay / PhonePe / Paytm: +91 98765 43210 · Verify Payee Name: Neydhal Clothing before paying · Share screenshot on WhatsApp."
-                    class="w-full px-3.5 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                  ></textarea>
-                  <p class="mt-1 text-[11px] text-stone-500">
-                    Included below your Payee Name &amp; UPI ID in order payment request messages and payment text.
+                <div class="rounded-xl border border-stonewarm bg-ivory/70 p-4 space-y-2.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-stone-900">Webhook Endpoint URL (Paste in Razorpay Dashboard → Webhooks)</span>
+                    <button
+                      id="copy-razorpay-webhook-btn"
+                      type="button"
+                      class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-md transition-colors"
+                    >
+                      <i class="fa-regular fa-copy" aria-hidden="true"></i>
+                      <span>Copy URL</span>
+                    </button>
+                  </div>
+                  <code id="razorpay-webhook-url-text" class="block w-full text-xs font-mono text-[#431067] bg-white border border-stonewarm rounded-lg px-3 py-2 break-all">/api/webhooks/razorpay</code>
+                  <p class="text-[11px] text-stone-600 leading-relaxed">
+                    Subscribe to events: <span class="font-mono text-stone-800">payment.captured</span>, <span class="font-mono text-stone-800">order.paid</span>, <span class="font-mono text-stone-800">payment.failed</span>, and <span class="font-mono text-stone-800">refund.processed</span>.
                   </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-3 pt-1">
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
                   <button
-                    id="save-payment-btn"
+                    id="refresh-razorpay-status-btn"
                     type="button"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors"
+                    class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors"
                   >
-                    <i class="fa-solid fa-floppy-disk text-xs text-gold-soft" aria-hidden="true"></i>
-                    <span>Save Payment &amp; UPI Details</span>
+                    <i class="fa-solid fa-rotate text-xs text-gold-soft" aria-hidden="true"></i>
+                    <span>Refresh Gateway Status</span>
                   </button>
+                  <p class="text-[11px] text-stone-500">
+                    Configure <span class="font-mono text-stone-700">RAZORPAY_KEY_ID</span>, <span class="font-mono text-stone-700">RAZORPAY_KEY_SECRET</span> &amp; <span class="font-mono text-stone-700">RAZORPAY_WEBHOOK_SECRET</span> in server env. See <span class="font-mono text-stone-700">docs/RAZORPAY_SETUP_GUIDE.md</span>.
+                  </p>
                 </div>
               </div>
 
-              <!-- Live Payment & UPI Preview -->
-              <div class="bg-ivory/90 border border-stonewarm rounded-xl p-4 flex flex-col justify-center items-center text-center space-y-3">
+              <div class="bg-ivory/90 border border-stonewarm rounded-xl p-4 flex flex-col justify-center space-y-3">
                 <span class="block text-xs font-semibold uppercase tracking-wider text-[#431067]">
-                  Active Store UPI Preview
+                  Checkout Security Checks
                 </span>
-                <div class="w-12 h-12 rounded-full bg-white border border-stonewarm shadow-sm flex items-center justify-center p-1.5">
-                  <img
-                    src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
-                    alt="Neydhal Clothing logo"
-                    class="w-full h-full rounded-full object-contain"
-                  />
-                </div>
-                <div class="text-xs space-y-1 w-full">
-                  <p class="text-[11px] text-stone-500">Payee Name</p>
-                  <p id="payment-preview-payee" class="font-semibold text-sm text-stone-900 truncate">Neydhal Clothing</p>
-                  <p class="text-[11px] text-stone-500 pt-1">UPI ID</p>
-                  <p id="payment-preview-upi" class="font-mono text-xs font-semibold text-[#431067] bg-white border border-stonewarm rounded-md px-2.5 py-1.5 truncate">neydhalclothing@upi</p>
-                </div>
-                <p class="text-[11px] text-stone-500 leading-relaxed">
-                  Embedded directly into all Customer WhatsApp Payment Requests and UPI Pay Links.
-                </p>
+                <ul class="space-y-2 text-xs text-stone-700 leading-relaxed">
+                  <li class="flex items-start gap-2">
+                    <i class="fa-solid fa-shield-halved text-emerald-700 mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <span>Order totals &amp; delivery charges are computed server-side from catalog prices.</span>
+                  </li>
+                  <li class="flex items-start gap-2">
+                    <i class="fa-solid fa-lock text-emerald-700 mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <span>Checkout payments are verified via HMAC-SHA256 signature and Razorpay REST API.</span>
+                  </li>
+                  <li class="flex items-start gap-2">
+                    <i class="fa-solid fa-bolt text-emerald-700 mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <span>Signed webhooks confirm captured payments automatically if a customer closes early.</span>
+                  </li>
+                </ul>
               </div>
             </div>
           </div>
@@ -3567,8 +3531,8 @@
                 <p class="text-[11px] text-stone-500 mb-2">
                   Used automatically for any state without a custom rate (enter <span class="font-semibold text-stone-700">0</span> for Free Delivery).
                 </p>
-                <div class="flex items-center gap-2">
-                  <div class="relative flex-1">
+                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                  <div class="relative flex-1 min-w-[120px]">
                     <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#431067]">₹</span>
                     <input
                       id="default-delivery-charge-input"
@@ -3745,7 +3709,7 @@
               <span class="px-2 py-0.5 rounded bg-[#561883] border border-gold-soft/40 text-[10px] font-bold uppercase tracking-wider text-gold-soft shrink-0">
                 Preview
               </span>
-              <p id="notice-preview-text" class="text-xs text-white/95 truncate"></p>
+              <p id="notice-preview-text" class="text-xs text-white/95 truncate min-w-0 flex-1"></p>
             </div>
 
             <!-- Existing Announcements List -->
@@ -3932,7 +3896,7 @@
                     >
                       + Pull All Offer Zone Items
                     </button>
-                    <div class="relative flex-1 sm:w-52">
+                    <div class="relative flex-1 min-w-[160px] sm:w-52">
                       <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-stone-400 text-[11px]" aria-hidden="true"></i>
                       <input
                         id="banner-products-search"
@@ -4061,8 +4025,8 @@
                           0 items selected
                         </span>
                       </div>
-                      <div class="flex items-center gap-2">
-                        <div class="relative flex-1 sm:w-56">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <div class="relative flex-1 min-w-[160px] sm:w-56">
                           <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-stone-400 text-[11px]" aria-hidden="true"></i>
                           <input
                             id="short-products-search"
@@ -4273,7 +4237,7 @@
 
         <!-- Actionable Pending Tasks (Orders + Restock) -->
         <section id="notifications-tasks-section" class="bg-white border border-stonewarm rounded-xl p-5 sm:p-6 shadow-sm space-y-4">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="font-display text-lg font-semibold text-stone-900">Actionable Order &amp; Restock Tasks</h2>
             <span class="text-[11px] text-stone-500">Click any notification to open that task</span>
           </div>
@@ -4282,7 +4246,7 @@
 
         <!-- Activity Notification Feed -->
         <section id="notifications-feed-section" class="bg-white border border-stonewarm rounded-xl p-5 sm:p-6 shadow-sm space-y-4">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="font-display text-lg font-semibold text-stone-900">Recent Updates &amp; Stock Deduction Log</h2>
             <span class="text-[11px] text-stone-500">Click any update to view order or item</span>
           </div>
@@ -4331,7 +4295,7 @@
       aria-label="Mobile Admin Navigation"
       class="hidden lg:hidden fixed bottom-0 inset-x-0 z-40 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E] backdrop-blur-md border-t border-[#9E6F24]/50 shadow-[0_-4px_20px_rgba(184,134,59,0.28)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div class="grid grid-cols-6 items-stretch max-w-xl mx-auto px-1 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]" role="tablist" aria-label="Mobile Admin Sections">
+      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto px-1 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]" role="tablist" aria-label="Mobile Admin Sections">
         <button
           id="mobile-tab-btn-orders"
           type="button"
@@ -4394,24 +4358,6 @@
             <i class="fa-solid fa-chart-column text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Analytics</span>
-        </button>
-
-        <button
-          id="mobile-tab-btn-notifications"
-          type="button"
-          role="tab"
-          aria-selected="false"
-          data-admin-tab="notifications"
-          class="admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
-        >
-          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-9 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
-            <i class="fa-solid fa-bell text-sm" aria-hidden="true"></i>
-            <span
-              id="mobile-notifications-tab-badge"
-              class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#2F094B] border border-[#F5E0A1]/70 text-[#F5E0A1] text-[9px] font-bold leading-4 text-center tabular-nums shadow-sm"
-            >0</span>
-          </span>
-          <span class="whitespace-nowrap leading-tight">Alerts</span>
         </button>
 
         <button
@@ -4501,23 +4447,21 @@
               <input
                 id="paid-mode-input"
                 type="text"
-                placeholder="e.g. UPI / Google Pay / PhonePe / Bank Transfer / Cash"
+                placeholder="e.g. Razorpay (UPI) / Razorpay (Card) / Bank Transfer / Cash"
                 class="w-full px-3.5 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
               />
             </div>
 
             <div>
               <label for="paid-utr-input" class="block text-xs font-semibold text-stone-800 mb-1">
-                UTR / Reference Number <span class="font-normal text-stone-500">(Optional · 12 digits only)</span>
+                Razorpay Payment ID / UTR Reference <span class="font-normal text-stone-500">(Optional · e.g. pay_... or 12-digit UTR)</span>
               </label>
               <input
                 id="paid-utr-input"
                 type="text"
-                inputmode="numeric"
-                maxlength="12"
-                pattern="\d{12}"
+                maxlength="48"
                 autocomplete="off"
-                placeholder="Enter 12-digit UTR / reference number (optional)"
+                placeholder="Enter Razorpay Payment ID (pay_...) or UTR (optional)"
                 class="w-full px-3.5 py-2 text-sm font-mono bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
               />
             </div>
@@ -4554,7 +4498,7 @@
                   <span id="paid-confirm-mode" class="font-semibold text-stone-900 text-right"></span>
                 </div>
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-stone-500">UTR / REF Number</span>
+                  <span class="text-stone-500">Payment ID / UTR Ref</span>
                   <span id="paid-confirm-utr" class="font-mono font-semibold text-[#431067] text-right break-all"></span>
                 </div>
               </div>
@@ -4983,23 +4927,21 @@
               <input
                 id="refund-mode-input"
                 type="text"
-                placeholder="e.g. UPI / Google Pay / PhonePe / Bank Transfer / IMPS / Cash"
+                placeholder="e.g. Razorpay Refund / UPI / Bank Transfer / IMPS / Cash"
                 class="w-full px-3.5 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
               />
             </div>
 
             <div>
               <label for="refund-ref-input" class="block text-xs font-semibold text-stone-800 mb-1">
-                Refund Reference Number <span class="font-normal text-stone-500">(Optional · 12 digits only)</span>
+                Refund Reference / Razorpay Refund ID <span class="font-normal text-stone-500">(Optional · e.g. rfnd_... or UTR)</span>
               </label>
               <input
                 id="refund-ref-input"
                 type="text"
-                inputmode="numeric"
-                maxlength="12"
-                pattern="\d{12}"
+                maxlength="48"
                 autocomplete="off"
-                placeholder="Enter 12-digit refund UTR / ref number (optional)"
+                placeholder="Enter Razorpay Refund ID (rfnd_...) or UTR (optional)"
                 class="w-full px-3.5 py-2 text-sm font-mono bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
               />
             </div>
@@ -5040,7 +4982,7 @@
                   <span id="refund-confirm-mode" class="font-semibold text-stone-900 text-right"></span>
                 </div>
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-stone-500">Refund Ref Number</span>
+                  <span class="text-stone-500">Refund ID / Ref Number</span>
                   <span id="refund-confirm-ref" class="font-mono font-semibold text-[#431067] text-right break-all"></span>
                 </div>
               </div>
@@ -5615,9 +5557,6 @@
           YOUTUBE_SHORTS: 'ananta_couture_youtube_shorts_v1',
           HOME_BANNERS: 'neydhal_home_banners_v1',
           ORDERS: 'ananta_couture_orders_v1',
-          UPI_ID: 'ananta_couture_upi_v1',
-          PAYEE_NAME: 'ananta_couture_payee_v1',
-          UPI_DETAILS: 'ananta_couture_upi_details_v1',
           COURIERS: 'ananta_couture_couriers_v1',
           DELIVERY_CHARGES: 'ananta_couture_delivery_charges_v1',
           ORDER_DELETE_LOCK: 'ananta_couture_order_delete_lock_v1',
@@ -5633,13 +5572,10 @@
         const ADMIN_PAGE_LIMIT = 24;
         const ADMIN_PROBE_COOLDOWN_MS = 20 * 1000;
         const SB_PRODUCT_LIST_COLUMNS =
-          'id,sku,category,subcategory,title,fabric,price,discount_price,discount_percent,stock_quantity,size_stock,size_prices,sizes,image_url,out_of_stock';
+          'id,sku,category,subcategory,title,fabric,price,discount_price,discount_percent,stock_quantity,size_stock,size_prices,sizes,image_url,offer_zone,out_of_stock';
         const SB_PRODUCT_DETAIL_COLUMNS = `${SB_PRODUCT_LIST_COLUMNS},description`;
         const DEFAULT_WHATSAPP_NUMBER = '919876543210';
         const DEFAULT_STORE_NAME = 'Neydhal Clothing';
-        const DEFAULT_PAYEE_NAME = 'Neydhal Clothing';
-        const DEFAULT_UPI_ID = 'neydhalclothing@upi';
-        const DEFAULT_UPI_DETAILS = '';
         const DEFAULT_DELIVERY_CHARGE = 0;
         const INDIA_STATES_AND_UTS = [
           { name: 'Andhra Pradesh', type: 'State' },
@@ -5935,9 +5871,13 @@
           offerActiveSearch: '',
           offerActiveFilter: 'ALL',
           isOfferAddFormOpen: false,
-          payeeName: DEFAULT_PAYEE_NAME,
-          upiId: DEFAULT_UPI_ID,
-          upiDetails: DEFAULT_UPI_DETAILS,
+          razorpayStatus: {
+            configured: false,
+            webhookConfigured: false,
+            mode: 'unconfigured',
+            maskedKeyId: '',
+          },
+          razorpayStatusLoading: false,
           couriers: [],
           deliveryCharges: { defaultPrice: DEFAULT_DELIVERY_CHARGE, statePrices: {} },
           deliveryStateFilter: 'ALL',
@@ -6077,6 +6017,7 @@
           resetPasscodeUpdatedLabel: document.getElementById('reset-passcode-updated-label'),
           tabBtns: document.querySelectorAll('.admin-tab-btn'),
           bottomTabBtns: document.querySelectorAll('.admin-bottom-tab-btn'),
+          headerNotifBtn: document.getElementById('mobile-tab-btn-notifications'),
           navLinks: document.querySelectorAll('.admin-nav-link'),
           inventorySubnav: document.getElementById('inventory-subnav'),
           inventorySubnavBtns: document.querySelectorAll('.inventory-subnav-btn'),
@@ -6208,9 +6149,6 @@
           notificationsFeedSection: document.getElementById('notifications-feed-section'),
           notificationsFeedList: document.getElementById('notifications-feed-list'),
           notificationsEmptyState: document.getElementById('notifications-empty-state'),
-          ordersActivePayeeLabel: document.getElementById('orders-active-payee-label'),
-          ordersActiveUpiLabel: document.getElementById('orders-active-upi-label'),
-          editUpiShortcutBtn: document.getElementById('edit-upi-shortcut-btn'),
           ordersKpiRevenue: document.getElementById('orders-kpi-revenue'),
           orderStatusFilterBtns: document.querySelectorAll('.order-status-filter-btn'),
           orderStageCsvBtns: document.querySelectorAll('.order-stage-csv-btn'),
@@ -6235,12 +6173,13 @@
           socialGmailInput: document.getElementById('social-gmail-input'),
           socialWhatsappInput: document.getElementById('social-whatsapp-input'),
           socialPreviewIcons: document.getElementById('social-preview-icons'),
-          adminPayeeInput: document.getElementById('admin-payee-input'),
-          adminUpiInput: document.getElementById('admin-upi-input'),
-          adminUpiDetailsInput: document.getElementById('admin-upi-details-input'),
-          paymentPreviewPayee: document.getElementById('payment-preview-payee'),
-          paymentPreviewUpi: document.getElementById('payment-preview-upi'),
-          savePaymentBtn: document.getElementById('save-payment-btn'),
+          razorpayAdminBadge: document.getElementById('razorpay-admin-badge'),
+          razorpayAdminMode: document.getElementById('razorpay-admin-mode'),
+          razorpayAdminKeyId: document.getElementById('razorpay-admin-key-id'),
+          razorpayAdminWebhookStatus: document.getElementById('razorpay-admin-webhook-status'),
+          razorpayWebhookUrlText: document.getElementById('razorpay-webhook-url-text'),
+          copyRazorpayWebhookBtn: document.getElementById('copy-razorpay-webhook-btn'),
+          refreshRazorpayStatusBtn: document.getElementById('refresh-razorpay-status-btn'),
           toggleAddCourierBtn: document.getElementById('toggle-add-courier-btn'),
           courierListContainer: document.getElementById('courier-list-container'),
           courierForm: document.getElementById('courier-form'),
@@ -7082,6 +7021,11 @@
             syncChannel.postMessage({ type: 'CATALOG_UPDATED', timestamp: Date.now() });
           }
           if (typeof BroadcastChannel !== 'undefined') {
+            try {
+              const catalogBcV1 = new BroadcastChannel('ananta_couture_sync_v1');
+              catalogBcV1.postMessage({ type: 'CATALOG_UPDATED', timestamp: Date.now() });
+              catalogBcV1.close();
+            } catch (_) {}
             try {
               const notifBc = new BroadcastChannel('neydhal-store-notifications-v1');
               notifBc.postMessage({ type: 'refresh', timestamp: Date.now() });
@@ -8685,6 +8629,20 @@
             });
           }
 
+          if (els.headerNotifBtn) {
+            const isNotif = target === 'notifications';
+            els.headerNotifBtn.setAttribute('aria-selected', isNotif ? 'true' : 'false');
+            els.headerNotifBtn.className = isNotif
+              ? 'admin-header-notif-btn inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg bg-gold-soft hover:bg-[#EDD090] border border-gold-soft text-[11px] sm:text-xs font-semibold text-[#2F094B] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft'
+              : 'admin-header-notif-btn inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg bg-[#561883] hover:bg-[#67219A] border border-white/20 text-[11px] sm:text-xs font-medium text-ivory transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft';
+            const bellIcon = els.headerNotifBtn.querySelector('i');
+            if (bellIcon) {
+              bellIcon.className = isNotif
+                ? 'fa-solid fa-bell text-[#2F094B] text-[11px]'
+                : 'fa-solid fa-bell text-gold-soft text-[11px]';
+            }
+          }
+
           if (target === 'inventory') {
             setInventorySubtab(scrollTargetSelector || state.activeInventorySubtab || '#overview');
           }
@@ -9702,8 +9660,8 @@
                 severity: 'primary',
                 badge: 'New Order',
                 title: `${order.orderNumber || 'NC-ORD'} · ${order.customerName || 'Customer'} (₹${formatInr(order.subtotal)})`,
-                message: `Pending payment link · ${itemsBrief}${moreSuffix}`,
-                ctaLabel: 'Open Order & Send Payment Link',
+                message: `Awaiting payment confirmation · ${itemsBrief}${moreSuffix}`,
+                ctaLabel: 'Review Order',
                 taskType: 'order_review',
                 orderId: order.id,
                 createdAt: order.createdAt || '',
@@ -9720,7 +9678,7 @@
                 severity: 'amber',
                 badge: 'Payment Pending',
                 title: `${order.orderNumber || 'NC-ORD'} · Awaiting Payment (₹${formatInr(order.subtotal)})`,
-                message: `${order.customerName || 'Customer'} · Sent ${getOrderPaymentSendCount(order)}× · Verify UTR when received`,
+                message: `${order.customerName || 'Customer'} · Verify Razorpay Payment ID or UTR if paid`,
                 ctaLabel: 'Confirm & Mark Paid',
                 taskType: 'order_mark_paid',
                 orderId: order.id,
@@ -10261,12 +10219,20 @@
             `*Total Amount:* ₹${formatInr(order.subtotal)}`,
           ];
 
-          if (order.paymentStatus === 'Paid' || order.paymentMode || order.paymentUtr) {
+          if (
+            order.paymentStatus === 'Paid' ||
+            order.paymentMode ||
+            order.paymentUtr ||
+            order.razorpayPaymentId ||
+            order.razorpayOrderId
+          ) {
             lines.push('');
             lines.push('*Payment Details:*');
-            lines.push(`Payment Status: ${order.paymentStatus || 'Paid'}`);
+            lines.push(`Payment Status: ${order.paymentStatus || 'Pending'}`);
             if (order.paymentMode) lines.push(`Mode of Payment: ${order.paymentMode}`);
-            if (order.paymentUtr) lines.push(`UTR / Reference Number: ${order.paymentUtr}`);
+            const paymentRef = order.razorpayPaymentId || order.paymentUtr;
+            if (paymentRef) lines.push(`Payment ID / Ref: ${paymentRef}`);
+            if (order.razorpayOrderId) lines.push(`Razorpay Order ID: ${order.razorpayOrderId}`);
           }
 
           if (status === 'Dispatched' && order.dispatchDetails) {
@@ -10319,62 +10285,92 @@
           return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`;
         }
 
-        function getStorePaymentConfig(order) {
-          const storeName = DEFAULT_STORE_NAME;
-          const payeeName = (state.payeeName || '').trim() || DEFAULT_PAYEE_NAME;
-          const upiId = (state.upiId || (order && order.upiId) || '').trim() || DEFAULT_UPI_ID;
-          const upiDetails = (state.upiDetails || '').trim();
-          return { storeName, payeeName, upiId, upiDetails };
+        function getRazorpayWebhookUrl() {
+          const origin = (window.location && window.location.origin ? window.location.origin : '').replace(/\/+$/, '');
+          return `${origin}/api/webhooks/razorpay`;
         }
 
-        function renderPaymentSettingsUI() {
-          const { payeeName, upiId } = getStorePaymentConfig();
-          if (els.paymentPreviewPayee) els.paymentPreviewPayee.textContent = payeeName;
-          if (els.paymentPreviewUpi) els.paymentPreviewUpi.textContent = upiId;
-        }
+        function renderRazorpayAdminStatusUI() {
+          const st = state.razorpayStatus || {};
+          const configured = Boolean(st.configured);
+          const webhookConfigured = Boolean(st.webhookConfigured);
+          const mode = String(st.mode || 'unconfigured');
 
-        function buildOrderUpiUri(order) {
-          const { storeName, payeeName, upiId } = getStorePaymentConfig(order);
-          const orderNum = (order && order.orderNumber) || 'NC-ORD';
-          const amountNum = Math.max(0, Math.round(Number(order && order.subtotal) || 0));
-          const params = [
-            `pa=${encodeURIComponent(upiId)}`,
-            `pn=${encodeURIComponent(payeeName)}`,
-            `am=${encodeURIComponent(String(amountNum))}`,
-            'cu=INR',
-            `tn=${encodeURIComponent(`${storeName} - Order ${orderNum}`)}`,
-          ];
-          return `upi://pay?${params.join('&')}`;
-        }
-
-        function buildOrderPaymentText(order) {
-          const { storeName, payeeName, upiId, upiDetails } = getStorePaymentConfig(order);
-          const storeUrl = getStoreWebsiteUrl();
-          const orderNum = (order && order.orderNumber) || 'NC-ORD';
-          const upiUri = buildOrderUpiUri(order);
-          const lines = [
-            `Store Name: ${storeName}`,
-            ...(storeUrl ? [`Website: ${storeUrl}`] : []),
-            '',
-            `Order Number: ${orderNum}`,
-            '',
-            `Amount Payable: ₹${formatInr(order.subtotal)}`,
-            '',
-            `Payee Name: ${payeeName}`,
-            '',
-            `UPI ID: ${upiId}`,
-          ];
-          if (upiDetails) {
-            lines.push('');
-            lines.push(`UPI / Payment Details: ${upiDetails}`);
+          if (els.razorpayWebhookUrlText) {
+            els.razorpayWebhookUrlText.textContent = getRazorpayWebhookUrl();
           }
-          lines.push('');
-          lines.push(`UPI Pay Link: ${upiUri}`);
-          if (storeUrl) {
-            lines.push('');
-            lines.push(`Payment Screenshot & ID Guide: ${storeUrl}/payment-guide.html?order=${encodeURIComponent(orderNum)}`);
+
+          if (els.razorpayAdminBadge) {
+            if (state.razorpayStatusLoading) {
+              els.razorpayAdminBadge.textContent = 'Checking...';
+              els.razorpayAdminBadge.className = 'px-2.5 py-1 rounded-full bg-sand border border-stonewarm text-[11px] font-semibold text-[#431067] self-start sm:self-auto';
+            } else if (configured) {
+              els.razorpayAdminBadge.textContent = mode === 'live' ? 'Live Gateway Ready' : 'Test Mode Active';
+              els.razorpayAdminBadge.className =
+                mode === 'live'
+                  ? 'px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800 self-start sm:self-auto'
+                  : 'px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-900 self-start sm:self-auto';
+            } else {
+              els.razorpayAdminBadge.textContent = 'Not Configured';
+              els.razorpayAdminBadge.className = 'px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-[11px] font-semibold text-rose-700 self-start sm:self-auto';
+            }
           }
-          return lines.join('\n');
+
+          if (els.razorpayAdminMode) {
+            els.razorpayAdminMode.textContent = configured
+              ? mode === 'live'
+                ? 'Live Mode'
+                : 'Test Mode'
+              : 'Not Configured';
+          }
+
+          if (els.razorpayAdminKeyId) {
+            els.razorpayAdminKeyId.textContent = configured && st.maskedKeyId ? st.maskedKeyId : 'Not set';
+          }
+
+          if (els.razorpayAdminWebhookStatus) {
+            if (webhookConfigured) {
+              els.razorpayAdminWebhookStatus.textContent = 'Configured';
+              els.razorpayAdminWebhookStatus.className = 'mt-1 text-sm font-semibold text-emerald-700';
+            } else {
+              els.razorpayAdminWebhookStatus.textContent = 'Not set';
+              els.razorpayAdminWebhookStatus.className = 'mt-1 text-sm font-semibold text-amber-800';
+            }
+          }
+        }
+
+        async function fetchAdminRazorpayStatus(showFeedback = false) {
+          if (!state.isAuthenticated) {
+            renderRazorpayAdminStatusUI();
+            return null;
+          }
+          state.razorpayStatusLoading = true;
+          renderRazorpayAdminStatusUI();
+          try {
+            const res = await adminApiRequest('/api/admin/razorpay/status', { fresh: true });
+            state.razorpayStatus = {
+              configured: Boolean(res && res.configured),
+              webhookConfigured: Boolean(res && res.webhookConfigured),
+              mode: (res && res.mode) || 'unconfigured',
+              maskedKeyId: String((res && res.maskedKeyId) || ''),
+            };
+            if (showFeedback) {
+              showToast(
+                state.razorpayStatus.configured
+                  ? `Razorpay connected (${state.razorpayStatus.mode === 'live' ? 'Live' : 'Test'} mode)`
+                  : 'Razorpay environment variables are not configured yet'
+              );
+            }
+            return state.razorpayStatus;
+          } catch (err) {
+            if (showFeedback) {
+              showToast(err.message || 'Could not check Razorpay gateway status');
+            }
+            return null;
+          } finally {
+            state.razorpayStatusLoading = false;
+            renderRazorpayAdminStatusUI();
+          }
         }
 
         function formatOrderLogTimestamp(iso) {
@@ -10421,10 +10417,11 @@
             )
           );
           if (order.lastPaymentRequestedAt) {
+            const legacyCount = Number(order.paymentRequestCount) > 0 ? Math.floor(Number(order.paymentRequestCount)) : 1;
             seeded.push(
               createOrderLogEntry(
-                'Payment Request Sent (WhatsApp)',
-                `Sent ${getOrderPaymentSendCount(order)}× · Amount ₹${formatInr(order.subtotal)}`,
+                'Payment Request Sent',
+                `Sent ${legacyCount}× · Amount ₹${formatInr(order.subtotal)}`,
                 order.lastPaymentRequestedAt
               )
             );
@@ -10433,7 +10430,7 @@
             seeded.push(
               createOrderLogEntry(
                 'Order Marked as Paid',
-                `Mode: ${order.paymentMode || '-'} · UTR/Ref: ${order.paymentUtr || '-'} · ₹${formatInr(order.subtotal)}`,
+                `Mode: ${order.paymentMode || '-'} · Payment ID/Ref: ${order.razorpayPaymentId || order.paymentUtr || '-'} · ₹${formatInr(order.subtotal)}`,
                 order.paidAt
               )
             );
@@ -10497,108 +10494,6 @@
           } else {
             runAppend();
           }
-        }
-
-        function getOrderPaymentSendCount(order) {
-          if (!order) return 0;
-          const explicitCount = Number(order.paymentRequestCount);
-          if (Number.isFinite(explicitCount) && explicitCount > 0) return Math.floor(explicitCount);
-          if (order.paymentStatus === 'Link Sent' || order.orderStatus === 'Payment Sent') return 1;
-          return 0;
-        }
-
-        function markOrderPaymentRequested(orderId) {
-          const order = (state.orders || []).find((o) => o.id === orderId);
-          if (!order) return;
-          const nextCount = getOrderPaymentSendCount(order) + 1;
-          const { upiId } = getStorePaymentConfig(order);
-          const patch = {
-            paymentRequestCount: nextCount,
-            lastPaymentRequestedAt: new Date().toISOString(),
-          };
-          if (order.paymentStatus === 'Pending') {
-            patch.paymentStatus = 'Link Sent';
-          }
-          if (order.orderStatus === 'New' || order.orderStatus === 'Confirmed') {
-            patch.orderStatus = 'Payment Sent';
-          }
-          setTimeout(() => {
-            updateOrderRecord(
-              order.id,
-              patch,
-              nextCount > 1
-                ? `Resent payment request (#${nextCount}) for ${order.orderNumber}`
-                : `Payment request sent for ${order.orderNumber}`,
-              {
-                action: nextCount > 1 ? 'Payment Request Resent (WhatsApp)' : 'Payment Request Sent (WhatsApp)',
-                details: `Attempt #${nextCount} · Amount ₹${formatInr(order.subtotal)} · UPI: ${upiId}`,
-              }
-            );
-          }, 250);
-        }
-
-        function buildOrderPaymentWhatsAppHref(order) {
-          const phone = formatCustomerWaDigits(order.customerPhoneWa || order.customerPhone);
-          const { storeName, payeeName, upiId, upiDetails } = getStorePaymentConfig(order);
-          const storeUrl = getStoreWebsiteUrl();
-          const orderNum = (order && order.orderNumber) || 'NC-ORD';
-          const upiUri = buildOrderUpiUri(order);
-          const itemSummary = (order.items || [])
-            .map((it, i) => `${i + 1}. [${it.sku}] ${it.title}${it.category === 'saree' ? '' : ` (${it.size})`} × ${it.quantity} — ₹${formatInr(it.lineTotal)}`)
-            .join('\n\n');
-
-          const fullAddressLine = formatOrderFullAddress(order);
-          const notesLine = String(order.deliveryNotes || '').trim();
-
-          const msgLines = [
-            `Hello ${order.customerName || 'Customer'}, your order is confirmed!`,
-            '',
-            `*Store Name:* ${storeName}`,
-            ...(storeUrl ? [`*Website:* ${storeUrl}`] : []),
-            '',
-            `*Order Number:* ${orderNum}`,
-            ...(fullAddressLine ? ['', `*Delivery Address:* ${fullAddressLine}`] : []),
-            ...(notesLine ? [`*Delivery Notes:* ${notesLine}`] : []),
-            '',
-            '*Order Items:*',
-            '',
-            itemSummary,
-            ...(order.deliveryCharge != null && order.itemsSubtotal != null
-              ? [
-                  '',
-                  `*Items Subtotal:* ₹${formatInr(order.itemsSubtotal)}`,
-                  `*Delivery Charge${order.deliveryState ? ` (${order.deliveryState})` : ''}:* ${Number(order.deliveryCharge) > 0 ? `₹${formatInr(order.deliveryCharge)}` : 'Free (₹0)'}`,
-                ]
-              : []),
-            '',
-            `*Amount Payable:* ₹${formatInr(order.subtotal)}`,
-            '',
-            `*Payee Name:* ${payeeName}`,
-            '',
-            `*UPI ID:* ${upiId}`,
-          ];
-
-          if (upiDetails) {
-            msgLines.push('');
-            msgLines.push(`*UPI / Payment Details:*\n${upiDetails}`);
-          }
-
-          msgLines.push('');
-          msgLines.push(`*Note / Ref:* ${storeName} - Order ${orderNum}`);
-          msgLines.push('');
-          msgLines.push(`Tap to Pay directly via UPI App (GPay / PhonePe / Paytm):\n${upiUri}`);
-
-          msgLines.push('');
-          msgLines.push('Please share a payment screenshot here on WhatsApp once paid so we can dispatch your order right away.');
-
-          if (storeUrl) {
-            msgLines.push('');
-            msgLines.push(
-              `*Payment Screenshot & ID Guide:* ${storeUrl}/payment-guide.html?order=${encodeURIComponent(orderNum)}`
-            );
-          }
-
-          return `https://wa.me/${phone}?text=${encodeURIComponent(msgLines.join('\n'))}`;
         }
 
         function updateOrderRecord(orderId, patch, toastText, logEntry) {
@@ -12524,7 +12419,9 @@
           if (els.paidModalAmount) els.paidModalAmount.textContent = `₹${formatInr(totalAmount)}`;
           if (els.paidModeInput) els.paidModeInput.value = latestOrder.paymentMode || '';
           if (els.paidUtrInput) {
-            els.paidUtrInput.value = String(latestOrder.paymentUtr || '').replace(/\D/g, '').slice(0, 12);
+            els.paidUtrInput.value = String(latestOrder.razorpayPaymentId || latestOrder.paymentUtr || '')
+              .trim()
+              .slice(0, 48);
           }
           if (els.paidModalError) {
             els.paidModalError.textContent = '';
@@ -12700,7 +12597,7 @@
           if (els.refundAmountInput) els.refundAmountInput.value = String(defaultRefundAmount);
           if (els.refundModeInput) els.refundModeInput.value = existing.mode || '';
           if (els.refundRefInput) {
-            els.refundRefInput.value = String(existing.refNumber || '').replace(/\D/g, '').slice(0, 12);
+            els.refundRefInput.value = String(existing.refNumber || '').trim().slice(0, 48);
           }
 
           if (els.refundModalError) {
@@ -12807,7 +12704,8 @@
             'Discount Savings (INR)',
             'Total Amount (INR)',
             'Payment Mode',
-            'Payment UTR / Ref',
+            'Payment ID / UTR Ref',
+            'Razorpay Order ID',
             'Courier Partner',
             'AWB Number',
             'Courier Tracking Link',
@@ -12854,7 +12752,8 @@
               Number(o.totalSavings) || 0,
               Number(o.subtotal) || 0,
               o.paymentMode || '',
-              o.paymentUtr || '',
+              o.razorpayPaymentId || o.paymentUtr || '',
+              o.razorpayOrderId || '',
               d.courierName || '',
               d.awbNumber || '',
               d.trackingLink || '',
@@ -12959,13 +12858,6 @@
           }
           renderNotificationsUI();
 
-          const { payeeName, upiId } = getStorePaymentConfig();
-          if (els.ordersActivePayeeLabel) {
-            els.ordersActivePayeeLabel.textContent = payeeName;
-          }
-          if (els.ordersActiveUpiLabel) {
-            els.ordersActiveUpiLabel.textContent = upiId;
-          }
           if (els.ordersKpiRevenue) els.ordersKpiRevenue.textContent = `₹${formatInr(totalValue)}`;
           updateOrderStageFilterBoxesUI();
 
@@ -12975,7 +12867,7 @@
           const filtered = getOrdersForStage(orders, state.orderStatusFilter).filter((o) => {
             if (q) {
               const itemsText = (o.items || []).map((it) => `${it.sku} ${it.title} ${it.size}`).join(' ');
-              const extraText = `${o.doorNumber || ''} ${o.streetName || ''} ${o.townVillage || ''} ${o.cityName || ''} ${o.deliveryState || ''} ${o.pincode || ''} ${o.deliveryNotes || ''} ${o.paymentMode || ''} ${o.paymentUtr || ''} ${(o.dispatchDetails && o.dispatchDetails.courierName) || ''} ${(o.dispatchDetails && o.dispatchDetails.awbNumber) || ''} ${o.cancellationReason || ''} ${(o.refundDetails && o.refundDetails.mode) || ''} ${(o.refundDetails && o.refundDetails.refNumber) || ''}`;
+              const extraText = `${o.doorNumber || ''} ${o.streetName || ''} ${o.townVillage || ''} ${o.cityName || ''} ${o.deliveryState || ''} ${o.pincode || ''} ${o.deliveryNotes || ''} ${o.paymentMode || ''} ${o.paymentUtr || ''} ${o.razorpayOrderId || ''} ${o.razorpayPaymentId || ''} ${(o.dispatchDetails && o.dispatchDetails.courierName) || ''} ${(o.dispatchDetails && o.dispatchDetails.awbNumber) || ''} ${o.cancellationReason || ''} ${(o.refundDetails && o.refundDetails.mode) || ''} ${(o.refundDetails && o.refundDetails.refNumber) || ''}`;
               const hay = `${o.orderNumber} ${o.customerName} ${o.customerPhone} ${o.deliveryAddress || ''} ${itemsText} ${extraText}`.toLowerCase();
               if (!hay.includes(q)) return false;
             }
@@ -13027,7 +12919,6 @@
                 })
               : 'Just now';
 
-            const sentCount = getOrderPaymentSendCount(order);
             const activityLogs = getOrderActivityLogs(order);
             const headerRow = document.createElement('div');
             headerRow.className = isCollapsed
@@ -13038,7 +12929,7 @@
                 <span class="px-2.5 py-1 rounded bg-[#431067] text-white text-xs font-mono font-bold tracking-wide">${escapeHtml(order.orderNumber || 'NC-ORD')}</span>
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getOrderStatusBadgeClass(order.orderStatus)}">${escapeHtml(order.orderStatus || 'New')}</span>
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getPaymentStatusBadgeClass(order.paymentStatus)}">Payment: ${escapeHtml(order.paymentStatus || 'Pending')}</span>
-                ${sentCount > 0 ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-ivory text-stone-700 border border-stonewarm">Sent ${sentCount}×</span>` : ''}
+                ${order.razorpayOrderId ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-ivory text-[#431067] border border-stonewarm">Razorpay</span>` : ''}
                 <span class="text-xs font-medium text-stone-700">${escapeHtml(order.customerName || 'Guest Customer')}</span>
                 <span class="text-xs text-stone-500">· ${escapeHtml(placedDate)}</span>
               </div>
@@ -13224,14 +13115,16 @@
             const metaDetailsWrap = document.createElement('div');
             metaDetailsWrap.className = 'space-y-2';
 
-            if (order.paymentStatus === 'Paid' && (order.paymentMode || order.paymentUtr)) {
+            const paymentRefValue = order.razorpayPaymentId || order.paymentUtr || '';
+            if (order.paymentStatus === 'Paid' && (order.paymentMode || paymentRefValue || order.razorpayOrderId)) {
               const paidBanner = document.createElement('div');
               paidBanner.className = 'bg-emerald-50/80 border border-emerald-200 rounded-lg px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs';
               paidBanner.innerHTML = `
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-emerald-950">
                   <span class="font-semibold text-emerald-800 inline-flex items-center gap-1.5"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>Paid</span>
                   <span>Mode: <strong>${escapeHtml(order.paymentMode || '-')}</strong></span>
-                  <span>UTR / Ref: <strong class="font-mono">${escapeHtml(order.paymentUtr || '-')}</strong></span>
+                  <span>Payment ID / Ref: <strong class="font-mono">${escapeHtml(paymentRefValue || '-')}</strong></span>
+                  ${order.razorpayOrderId ? `<span>RZP Order: <strong class="font-mono">${escapeHtml(order.razorpayOrderId)}</strong></span>` : ''}
                 </div>
                 <button type="button" class="order-edit-paid-btn px-2.5 py-1 text-[11px] font-semibold text-emerald-900 bg-white hover:bg-emerald-100 border border-emerald-300 rounded-md transition-colors">
                   Edit Payment Info
@@ -13239,6 +13132,17 @@
               `;
               paidBanner.querySelector('.order-edit-paid-btn')?.addEventListener('click', () => openPaidModal(order));
               metaDetailsWrap.appendChild(paidBanner);
+            } else if (order.razorpayOrderId) {
+              const pendingRzpBanner = document.createElement('div');
+              pendingRzpBanner.className = 'bg-amber-50/80 border border-amber-200 rounded-lg px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs';
+              pendingRzpBanner.innerHTML = `
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-amber-950">
+                  <span class="font-semibold text-amber-800 inline-flex items-center gap-1.5"><i class="fa-solid fa-credit-card" aria-hidden="true"></i>Razorpay Checkout</span>
+                  <span>RZP Order: <strong class="font-mono">${escapeHtml(order.razorpayOrderId)}</strong></span>
+                  <span class="text-[11px] text-amber-900">Awaiting Razorpay confirmation / webhook</span>
+                </div>
+              `;
+              metaDetailsWrap.appendChild(pendingRzpBanner);
             }
 
             if (order.orderStatus === 'Dispatched' && order.dispatchDetails) {
@@ -13384,38 +13288,6 @@
               );
             });
 
-            const waPayLink = document.createElement('a');
-            waPayLink.href = buildOrderPaymentWhatsAppHref(order);
-            waPayLink.target = '_blank';
-            waPayLink.rel = 'noopener noreferrer';
-            waPayLink.className =
-              'inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white shadow-sm transition-colors';
-            waPayLink.innerHTML = `<i class="fa-solid fa-indian-rupee-sign text-gold-soft text-xs" aria-hidden="true"></i><span>${sentCount > 0 ? 'Resend Payment (WhatsApp)' : 'Request Payment (WhatsApp)'}</span>`;
-            waPayLink.addEventListener('click', () => {
-              const latestOrder = (state.orders || []).find((o) => o.id === order.id) || order;
-              waPayLink.href = buildOrderPaymentWhatsAppHref(latestOrder);
-              markOrderPaymentRequested(latestOrder.id);
-            });
-
-            const copyUpiLinkBtn = document.createElement('button');
-            copyUpiLinkBtn.type = 'button';
-            copyUpiLinkBtn.className =
-              'inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-sand hover:bg-stonewarm/70 text-[#431067] border border-[#431067]/30 transition-colors';
-            copyUpiLinkBtn.innerHTML = '<i class="fa-solid fa-link text-xs" aria-hidden="true"></i><span>Copy UPI Link</span>';
-            copyUpiLinkBtn.addEventListener('click', async () => {
-              const latestOrder = (state.orders || []).find((o) => o.id === order.id) || order;
-              const upiUri = buildOrderUpiUri(latestOrder);
-              try {
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                  await navigator.clipboard.writeText(upiUri);
-                }
-                showToast(`Copied UPI Pay Link for ${latestOrder.orderNumber}`);
-              } catch (_) {
-                showToast(`UPI Link: ${upiUri}`);
-              }
-              appendOrderLog(latestOrder.id, 'Copied UPI Pay Link', `Amount: ₹${formatInr(latestOrder.subtotal)} · UPI: ${getStorePaymentConfig(latestOrder).upiId}`);
-            });
-
             const markPaidBtn = document.createElement('button');
             markPaidBtn.type = 'button';
             const isPaid = order.paymentStatus === 'Paid';
@@ -13460,35 +13332,13 @@
               : '<i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span>Process Refund</span>';
             refundBtn.addEventListener('click', () => openRefundModal(order));
 
-            const copyPayBtn = document.createElement('button');
-            copyPayBtn.type = 'button';
-            copyPayBtn.className =
-              'inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-ivory hover:bg-sand text-stone-700 border border-stonewarm transition-colors';
-            copyPayBtn.innerHTML = '<i class="fa-regular fa-copy" aria-hidden="true"></i><span>Copy Payment Text</span>';
-            copyPayBtn.addEventListener('click', async () => {
-              const { payeeName, upiId } = getStorePaymentConfig(order);
-              const copyText = buildOrderPaymentText(order);
-              try {
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                  await navigator.clipboard.writeText(copyText);
-                }
-                showToast(`Copied payment details (${payeeName} · ${upiId}) for ${order.orderNumber}`);
-              } catch (_) {
-                showToast(`${payeeName} · ${upiId} · ₹${formatInr(order.subtotal)}`);
-              }
-              appendOrderLog(order.id, 'Copied Payment Text', `Payee: ${payeeName} · UPI: ${upiId} · ₹${formatInr(order.subtotal)}`);
-            });
-
             leftControls.appendChild(waChatLink);
-            leftControls.appendChild(waPayLink);
-            leftControls.appendChild(copyUpiLinkBtn);
             leftControls.appendChild(markPaidBtn);
             leftControls.appendChild(dispatchBtn);
             leftControls.appendChild(cancelOrderBtn);
             if ((isCancelled && refundEligible) || isRefunded) {
               leftControls.appendChild(refundBtn);
             }
-            leftControls.appendChild(copyPayBtn);
 
             const rightControls = document.createElement('div');
             rightControls.className = 'flex flex-wrap items-center gap-2';
@@ -14413,19 +14263,6 @@
                     renderSocialMediaPreviewUI();
                   }
 
-                  state.payeeName = boot.settings.payeeName || DEFAULT_PAYEE_NAME;
-                  state.upiId = boot.settings.upiId || DEFAULT_UPI_ID;
-                  state.upiDetails = boot.settings.upiDetails || '';
-                  const editingPayment =
-                    isElementFocused(els.adminPayeeInput) ||
-                    isElementFocused(els.adminUpiInput) ||
-                    isElementFocused(els.adminUpiDetailsInput);
-                  if (!editingPayment) {
-                    if (els.adminPayeeInput) els.adminPayeeInput.value = state.payeeName;
-                    if (els.adminUpiInput) els.adminUpiInput.value = state.upiId;
-                    if (els.adminUpiDetailsInput) els.adminUpiDetailsInput.value = state.upiDetails;
-                  }
-
                   if (boot.settings.deliveryCharges) {
                     state.deliveryCharges = normalizeDeliveryCharges(boot.settings.deliveryCharges);
                     try {
@@ -14479,7 +14316,7 @@
                   renderNoticeManager();
                 }
                 renderOrdersUI();
-                renderPaymentSettingsUI();
+                renderRazorpayAdminStatusUI();
 
                 const courierSection = document.getElementById('courier-settings');
                 const editingCourier = Boolean(courierSection && courierSection.contains(document.activeElement));
@@ -14758,6 +14595,7 @@
                 size_prices: merged.size_prices,
                 image_url: merged.image_url,
                 images: merged.images,
+                offer_zone: Boolean(merged.offer_zone),
                 out_of_stock: merged.out_of_stock,
                 hidden: Boolean(merged.hidden),
               };
@@ -14815,6 +14653,7 @@
                 size_stock: merged.size_stock,
                 size_prices: merged.size_prices,
                 image_url: merged.image_url,
+                offer_zone: Boolean(merged.offer_zone),
                 out_of_stock: merged.out_of_stock,
               };
               if (hasExplicitDescription) {
@@ -15017,6 +14856,7 @@
                   size_prices: item.size_prices,
                   sizes: item.sizes,
                   image_url: item.image_url,
+                  offer_zone: Boolean(item.offer_zone),
                 };
                 const { data, error } = await state.supabaseClient
                   .from('products')
@@ -16788,6 +16628,13 @@
             });
           }
 
+          if (els.headerNotifBtn) {
+            els.headerNotifBtn.addEventListener('click', () => {
+              switchAdminTab('notifications');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+          }
+
           if (els.notifFilterBtns) {
             els.notifFilterBtns.forEach((btn) => {
               btn.addEventListener('click', () => {
@@ -17340,59 +17187,23 @@
             });
           }
 
-          const persistPaymentSettings = async (toastMessage) => {
-            const cleanPayee = (els.adminPayeeInput ? els.adminPayeeInput.value.trim() : '') || DEFAULT_PAYEE_NAME;
-            const cleanUpi = (els.adminUpiInput ? els.adminUpiInput.value.trim() : '') || DEFAULT_UPI_ID;
-            const cleanDetails = els.adminUpiDetailsInput ? els.adminUpiDetailsInput.value.trim() : '';
-
-            state.payeeName = cleanPayee;
-            state.upiId = cleanUpi;
-            state.upiDetails = cleanDetails;
-
-            if (els.adminPayeeInput) els.adminPayeeInput.value = cleanPayee;
-            if (els.adminUpiInput) els.adminUpiInput.value = cleanUpi;
-
-            try {
-              localStorage.setItem(STORAGE_KEYS.PAYEE_NAME, cleanPayee);
-              localStorage.setItem(STORAGE_KEYS.UPI_ID, cleanUpi);
-              localStorage.setItem(STORAGE_KEYS.UPI_DETAILS, cleanDetails);
-            } catch (_) {}
-
-            await syncAdminSettingsToServer({
-              payeeName: cleanPayee,
-              upiId: cleanUpi,
-              upiDetails: cleanDetails,
+          if (els.refreshRazorpayStatusBtn) {
+            els.refreshRazorpayStatusBtn.addEventListener('click', () => {
+              fetchAdminRazorpayStatus(true);
             });
+          }
 
-            renderPaymentSettingsUI();
-            renderOrdersUI();
-            showToast(toastMessage || `Saved UPI payment details (${cleanPayee} · ${cleanUpi})`);
-          };
-
-          if (els.adminPayeeInput) {
-            els.adminPayeeInput.addEventListener('input', () => {
-              if (els.paymentPreviewPayee) {
-                els.paymentPreviewPayee.textContent = els.adminPayeeInput.value.trim() || DEFAULT_PAYEE_NAME;
+          if (els.copyRazorpayWebhookBtn) {
+            els.copyRazorpayWebhookBtn.addEventListener('click', async () => {
+              const url = getRazorpayWebhookUrl();
+              try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  await navigator.clipboard.writeText(url);
+                }
+                showToast('Copied Razorpay Webhook URL');
+              } catch (_) {
+                showToast(`Webhook URL: ${url}`);
               }
-            });
-          }
-          if (els.adminUpiInput) {
-            els.adminUpiInput.addEventListener('input', () => {
-              if (els.paymentPreviewUpi) {
-                els.paymentPreviewUpi.textContent = els.adminUpiInput.value.trim() || DEFAULT_UPI_ID;
-              }
-            });
-          }
-          if (els.savePaymentBtn) {
-            els.savePaymentBtn.addEventListener('click', () => {
-              persistPaymentSettings('Payment & UPI details saved');
-            });
-          }
-
-          if (els.editUpiShortcutBtn) {
-            els.editUpiShortcutBtn.addEventListener('click', () => {
-              switchAdminTab('settings', '#payment-settings');
-              setTimeout(() => els.adminPayeeInput?.focus(), 200);
             });
           }
 
@@ -17655,7 +17466,7 @@
           if (els.paidFormCancelBtn) els.paidFormCancelBtn.addEventListener('click', closePaidModal);
           if (els.paidUtrInput) {
             els.paidUtrInput.addEventListener('input', () => {
-              const cleaned = els.paidUtrInput.value.replace(/\D/g, '').slice(0, 12);
+              const cleaned = els.paidUtrInput.value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 48);
               if (els.paidUtrInput.value !== cleaned) {
                 els.paidUtrInput.value = cleaned;
               }
@@ -17665,9 +17476,9 @@
             els.paidFormReviewBtn.addEventListener('click', () => {
               const mode = els.paidModeInput ? els.paidModeInput.value.trim() : '';
               const rawUtr = els.paidUtrInput ? els.paidUtrInput.value.trim() : '';
-              const utr = rawUtr.replace(/\D/g, '');
-              if (els.paidUtrInput && els.paidUtrInput.value !== utr.slice(0, 12)) {
-                els.paidUtrInput.value = utr.slice(0, 12);
+              const cleanedRef = rawUtr.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 48);
+              if (els.paidUtrInput && els.paidUtrInput.value !== cleanedRef) {
+                els.paidUtrInput.value = cleanedRef;
               }
               if (!mode) {
                 if (els.paidModalError) {
@@ -17677,9 +17488,9 @@
                 els.paidModeInput?.focus();
                 return;
               }
-              if (rawUtr && !/^\d{12}$/.test(rawUtr)) {
+              if (cleanedRef && !/^[A-Za-z0-9_-]{4,48}$/.test(cleanedRef)) {
                 if (els.paidModalError) {
-                  els.paidModalError.textContent = 'UTR / Reference Number must be strictly 12 numeric digits (or leave it blank).';
+                  els.paidModalError.textContent = 'Payment ID / UTR Reference must be 4–48 alphanumeric characters (or leave it blank).';
                   els.paidModalError.classList.remove('hidden');
                 }
                 els.paidUtrInput?.focus();
@@ -17687,7 +17498,7 @@
               }
               if (els.paidModalError) els.paidModalError.classList.add('hidden');
               if (els.paidConfirmMode) els.paidConfirmMode.textContent = mode;
-              if (els.paidConfirmUtr) els.paidConfirmUtr.textContent = rawUtr || 'Not provided';
+              if (els.paidConfirmUtr) els.paidConfirmUtr.textContent = cleanedRef || 'Not provided';
               if (els.paidModalFormStep) els.paidModalFormStep.classList.add('hidden');
               if (els.paidModalConfirmStep) els.paidModalConfirmStep.classList.remove('hidden');
             });
@@ -17716,7 +17527,7 @@
 
               try {
                 const paymentMode = els.paidModeInput ? els.paidModeInput.value.trim() : '';
-                const paymentUtr = els.paidUtrInput ? els.paidUtrInput.value.trim().replace(/\D/g, '').slice(0, 12) : '';
+                const paymentUtr = els.paidUtrInput ? els.paidUtrInput.value.trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 48) : '';
                 const alreadyDeducted = hasOrderStockBeenDeducted(order);
                 const isEdit = order.paymentStatus === 'Paid';
                 const shouldDeduct = !isEdit && !alreadyDeducted;
@@ -17752,7 +17563,7 @@
                     : `${order.orderNumber} marked as Paid (${paymentMode})`,
                   {
                     action: isEdit || alreadyDeducted ? 'Payment Details Edited' : 'Order Marked as Paid',
-                    details: `Mode: ${paymentMode} · UTR/Ref: ${paymentUtr || 'Not provided'} · Amount: ₹${formatInr(order.subtotal)}${stockSummaryNote}`,
+                    details: `Mode: ${paymentMode} · Payment ID/Ref: ${paymentUtr || 'Not provided'} · Amount: ₹${formatInr(order.subtotal)}${stockSummaryNote}`,
                   }
                 );
                 closePaidModal();
@@ -17961,7 +17772,7 @@
           if (els.refundFormCancelBtn) els.refundFormCancelBtn.addEventListener('click', closeRefundModal);
           if (els.refundRefInput) {
             els.refundRefInput.addEventListener('input', () => {
-              const cleaned = els.refundRefInput.value.replace(/\D/g, '').slice(0, 12);
+              const cleaned = els.refundRefInput.value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 48);
               if (els.refundRefInput.value !== cleaned) {
                 els.refundRefInput.value = cleaned;
               }
@@ -17973,7 +17784,7 @@
               const refundAmount = Number(rawAmt);
               const refundMode = els.refundModeInput ? els.refundModeInput.value.trim() : '';
               const rawRef = els.refundRefInput ? els.refundRefInput.value.trim() : '';
-              const cleanedRef = rawRef.replace(/\D/g, '').slice(0, 12);
+              const cleanedRef = rawRef.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 48);
               if (els.refundRefInput && els.refundRefInput.value !== cleanedRef) {
                 els.refundRefInput.value = cleanedRef;
               }
@@ -17994,9 +17805,9 @@
                 els.refundModeInput?.focus();
                 return;
               }
-              if (rawRef && !/^\d{12}$/.test(rawRef)) {
+              if (cleanedRef && !/^[A-Za-z0-9_-]{4,48}$/.test(cleanedRef)) {
                 if (els.refundModalError) {
-                  els.refundModalError.textContent = 'Refund Reference Number must be strictly 12 numeric digits (or leave it blank).';
+                  els.refundModalError.textContent = 'Refund Reference / ID must be 4–48 alphanumeric characters (or leave it blank).';
                   els.refundModalError.classList.remove('hidden');
                 }
                 els.refundRefInput?.focus();
@@ -18006,7 +17817,7 @@
               if (els.refundModalError) els.refundModalError.classList.add('hidden');
               if (els.refundConfirmAmount) els.refundConfirmAmount.textContent = `₹${formatInr(refundAmount)}`;
               if (els.refundConfirmMode) els.refundConfirmMode.textContent = refundMode;
-              if (els.refundConfirmRef) els.refundConfirmRef.textContent = rawRef || 'Not provided';
+              if (els.refundConfirmRef) els.refundConfirmRef.textContent = cleanedRef || 'Not provided';
 
               if (els.refundModalFormStep) els.refundModalFormStep.classList.add('hidden');
               if (els.refundModalConfirmStep) els.refundModalConfirmStep.classList.remove('hidden');
@@ -18025,7 +17836,7 @@
               if (!order) return closeRefundModal();
               const amount = Math.max(0, Math.round(Number(els.refundAmountInput ? els.refundAmountInput.value : 0) || 0));
               const mode = els.refundModeInput ? els.refundModeInput.value.trim() : '';
-              const refNumber = els.refundRefInput ? els.refundRefInput.value.trim().replace(/\D/g, '').slice(0, 12) : '';
+              const refNumber = els.refundRefInput ? els.refundRefInput.value.trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 48) : '';
               const isEdit = isOrderRefunded(order);
               const refundedAtIso =
                 (order.refundDetails && order.refundDetails.refundedAt) ||
@@ -18183,9 +17994,6 @@
                     socialLinks: state.socialLinks,
                     youtubeShorts: state.youtubeShorts,
                     homeBanners: state.homeBanners,
-                    payeeName: state.payeeName,
-                    upiId: state.upiId,
-                    upiDetails: state.upiDetails,
                     deliveryCharges: state.deliveryCharges,
                     orderDeletionLocked: state.orderDeletionLocked,
                   },
@@ -19300,13 +19108,6 @@
             } else if (e.key === STORAGE_KEYS.ORDER_DELETE_LOCK) {
               loadOrderDeleteLockFromStorage();
               renderOrdersUI();
-            } else if (
-              e.key === STORAGE_KEYS.PAYEE_NAME ||
-              e.key === STORAGE_KEYS.UPI_ID ||
-              e.key === STORAGE_KEYS.UPI_DETAILS
-            ) {
-              loadPaymentSettingsFromStorage();
-              renderOrdersUI();
             } else if (e.key === STORAGE_KEYS.ADMIN_NOTIFICATIONS) {
               loadNotificationsFromStorage();
               renderNotificationsUI();
@@ -19380,22 +19181,6 @@
           window.addEventListener('scroll', updateFloatingTopBtn, { passive: true });
           window.addEventListener('resize', updateFloatingTopBtn, { passive: true });
           updateFloatingTopBtn();
-        }
-
-        function loadPaymentSettingsFromStorage() {
-          const savedPayee = (localStorage.getItem(STORAGE_KEYS.PAYEE_NAME) || '').trim();
-          state.payeeName = savedPayee || DEFAULT_PAYEE_NAME;
-          if (els.adminPayeeInput) els.adminPayeeInput.value = state.payeeName;
-
-          const savedUpi = (localStorage.getItem(STORAGE_KEYS.UPI_ID) || '').trim();
-          state.upiId = savedUpi || DEFAULT_UPI_ID;
-          if (els.adminUpiInput) els.adminUpiInput.value = state.upiId;
-
-          const savedDetails = (localStorage.getItem(STORAGE_KEYS.UPI_DETAILS) || '').trim();
-          state.upiDetails = savedDetails || DEFAULT_UPI_DETAILS;
-          if (els.adminUpiDetailsInput) els.adminUpiDetailsInput.value = state.upiDetails;
-
-          renderPaymentSettingsUI();
         }
 
         async function adminApiRequest(url, options) {
@@ -19884,6 +19669,7 @@
             bootAdminConsole();
           } else {
             loadAdminAccounts();
+            fetchAdminRazorpayStatus(false);
             if ('Notification' in window && Notification.permission === 'granted') {
               syncWebPushSubscription({ silent: true });
             }
@@ -20059,7 +19845,7 @@
           loadSocialLinksFromStorage();
           loadYoutubeShortsFromStorage();
           loadHomeBannersFromStorage();
-          loadPaymentSettingsFromStorage();
+          renderRazorpayAdminStatusUI();
           loadCouriersFromStorage();
           loadDeliveryChargesFromStorage();
           loadOrderDeleteLockFromStorage();
@@ -20125,6 +19911,7 @@
               renderR2StatusUI();
             }
           });
+          fetchAdminRazorpayStatus(false);
           loadAdminAccounts();
         }
 

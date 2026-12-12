@@ -89,6 +89,8 @@
 
     <!-- Supabase JS Client v2 CDN -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Razorpay Checkout SDK -->
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
     <style>
       body {
@@ -183,12 +185,6 @@
             class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
           >
             My Orders
-          </a>
-          <a
-            href="payment-guide.html"
-            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
-          >
-            Payment Guide
           </a>
         </nav>
 
@@ -486,7 +482,7 @@
                   class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
                 ></textarea>
                 <p class="mt-1.5 text-[11px] text-stone-500">
-                  Our store team will connect on your contact mobile number for order confirmation &amp; UPI payment.
+                  Your order &amp; delivery updates will be linked to your contact mobile number. Payment is processed securely via Razorpay below.
                 </p>
               </div>
             </div>
@@ -524,6 +520,32 @@
                 </div>
               </div>
 
+              <div class="bg-sand/50 border border-stonewarm rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-start gap-3">
+                  <div class="w-9 h-9 rounded-lg bg-[#431067] text-gold-soft flex items-center justify-center shrink-0 mt-0.5">
+                    <i class="fa-solid fa-shield-halved text-sm" aria-hidden="true"></i>
+                  </div>
+                  <div class="space-y-0.5">
+                    <p class="text-xs sm:text-sm font-semibold text-stone-900">Razorpay Secure Online Payment</p>
+                    <p class="text-[11px] sm:text-xs text-stone-600">
+                      Pay instantly via UPI (GPay, PhonePe, Paytm), Credit/Debit Cards, NetBanking, or Wallets.
+                    </p>
+                  </div>
+                </div>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-stonewarm text-[11px] font-semibold text-[#431067] whitespace-nowrap self-start sm:self-center">
+                  <i class="fa-solid fa-lock text-[10px] text-emerald-700" aria-hidden="true"></i>
+                  <span>256-bit Encrypted</span>
+                </span>
+              </div>
+
+              <div
+                id="razorpay-status-notice"
+                class="hidden rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 flex items-start gap-2.5"
+              >
+                <i class="fa-solid fa-triangle-exclamation text-amber-600 mt-0.5" aria-hidden="true"></i>
+                <span id="razorpay-status-notice-text">Online payments are temporarily unavailable. Please check back shortly.</span>
+              </div>
+
               <div class="pt-2 flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-3">
                 <a
                   id="cancel-order-btn"
@@ -535,10 +557,10 @@
                 <button
                   id="place-order-submit-btn"
                   type="submit"
-                  class="inline-flex items-center justify-center gap-2 px-7 py-3 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] disabled:opacity-60 disabled:cursor-wait rounded-lg shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2"
+                  class="inline-flex items-center justify-center gap-2 px-7 py-3 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] disabled:opacity-60 disabled:cursor-not-allowed rounded-lg shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2"
                 >
-                  <i class="fa-solid fa-check text-xs text-gold-soft" aria-hidden="true"></i>
-                  <span>Confirm &amp; Buy</span>
+                  <i class="fa-solid fa-lock text-xs text-gold-soft" aria-hidden="true"></i>
+                  <span>Pay Now with Razorpay</span>
                 </button>
               </div>
             </div>
@@ -551,15 +573,15 @@
             <i class="fa-solid fa-circle-check text-3xl" aria-hidden="true"></i>
           </div>
           <div>
-            <p class="text-xs font-bold uppercase tracking-widest text-[#431067]">Order Received</p>
+            <p class="text-xs font-bold uppercase tracking-widest text-emerald-700">Payment Verified · Order Confirmed</p>
             <h2 class="font-display text-2xl sm:text-3xl font-semibold text-stone-900 mt-1">Thank You for Your Order!</h2>
             <p class="mt-2 text-sm text-stone-600">
-              Order ID <span id="order-confirmed-number" class="font-mono font-bold text-[#431067] bg-sand px-2.5 py-0.5 rounded">NC-ORD-1001</span> · Total <span id="order-confirmed-total" class="font-bold text-stone-900 tabular-nums">₹0</span>
+              Order ID <span id="order-confirmed-number" class="font-mono font-bold text-[#431067] bg-sand px-2.5 py-0.5 rounded">NC-ORD-1001</span> · Paid <span id="order-confirmed-total" class="font-bold text-stone-900 tabular-nums">₹0</span>
             </p>
           </div>
           <div id="order-confirmed-summary" class="text-left bg-ivory/60 border border-stonewarm rounded-xl p-4 text-xs text-stone-700 space-y-1.5"></div>
           <p class="text-xs sm:text-sm text-stone-600 bg-sand/40 border border-stonewarm rounded-xl p-4 leading-relaxed">
-            Your order is now visible on our store order desk. Our team will message you on WhatsApp (<span id="order-confirmed-phone" class="font-mono font-semibold text-stone-800"></span>) shortly with confirmation and UPI payment details.
+            Your Razorpay payment is confirmed and your order is now queued for dispatch. We will share courier tracking updates for <span id="order-confirmed-phone" class="font-mono font-semibold text-stone-800"></span> — you can also track live shipment status anytime in My Orders.
           </p>
           <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
             <a
@@ -568,13 +590,6 @@
             >
               <i class="fa-solid fa-box-open text-xs text-gold-soft" aria-hidden="true"></i>
               <span>View My Orders</span>
-            </a>
-            <a
-              href="payment-guide.html"
-              class="inline-flex items-center justify-center gap-2 px-6 py-2.5 text-sm font-semibold text-[#431067] bg-ivory hover:bg-sand border border-[#431067]/30 rounded-lg transition-colors"
-            >
-              <i class="fa-solid fa-book-open text-xs" aria-hidden="true"></i>
-              <span>How to Send Payment Screenshot &amp; ID</span>
             </a>
             <a
               href="category.html"
@@ -637,7 +652,7 @@
       aria-label="Mobile Navigation"
       class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E] backdrop-blur-md border-t border-[#9E6F24]/50 shadow-[0_-4px_20px_rgba(184,134,59,0.28)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div class="grid grid-cols-6 items-stretch max-w-xl mx-auto px-1 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]">
+      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto px-1 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]">
         <a
           href="index.html"
           class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
@@ -680,16 +695,6 @@
             <i class="fa-solid fa-box-open text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">My Orders</span>
-        </a>
-
-        <a
-          href="payment-guide.html"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
-        >
-          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
-            <i class="fa-solid fa-book-open text-sm" aria-hidden="true"></i>
-          </span>
-          <span class="whitespace-nowrap leading-tight">Guide</span>
         </a>
 
         <a
@@ -1016,6 +1021,7 @@
           isServerSupabase: false,
           serverDeliveryCharges: null,
           serverSupabaseDisabled: false,
+          razorpayConfig: { checked: false, configured: true, mode: 'test', keyId: '' },
           isSubmittingOrder: false,
           hasInitialRender: false,
           lastKnownStoreVersion: null,
@@ -1032,6 +1038,8 @@
           orderSuccessView: document.getElementById('order-success-view'),
           placeOrderForm: document.getElementById('place-order-form'),
           orderSubmitBtn: document.getElementById('place-order-submit-btn'),
+          razorpayStatusNotice: document.getElementById('razorpay-status-notice'),
+          razorpayStatusNoticeText: document.getElementById('razorpay-status-notice-text'),
           orderSummaryUnitCount: document.getElementById('order-summary-unit-count'),
           orderSummaryItems: document.getElementById('order-summary-items'),
           orderSummarySavingsRow: document.getElementById('order-summary-savings-row'),
@@ -1809,18 +1817,141 @@
           updateOrderCheckoutSummaryTotals();
         }
 
-        function setOrderSubmitLoading(loading) {
+        function setOrderSubmitLoading(loading, label) {
           const btn = els.orderSubmitBtn;
           if (!btn) return;
-          btn.disabled = Boolean(loading);
+          const isConfigured = state.razorpayConfig.checked ? state.razorpayConfig.configured : true;
+          btn.disabled = Boolean(loading) || !isConfigured;
+          const text = label || 'Opening Razorpay…';
           btn.innerHTML = loading
-            ? '<i class="fa-solid fa-spinner fa-spin text-xs text-gold-soft" aria-hidden="true"></i><span>Processing Order…</span>'
-            : '<i class="fa-solid fa-check text-xs text-gold-soft" aria-hidden="true"></i><span>Confirm &amp; Buy</span>';
+            ? `<i class="fa-solid fa-spinner fa-spin text-xs text-gold-soft" aria-hidden="true"></i><span>${escapeHtml(text)}</span>`
+            : '<i class="fa-solid fa-lock text-xs text-gold-soft" aria-hidden="true"></i><span>Pay Now with Razorpay</span>';
+        }
+
+        async function fetchRazorpayConfig() {
+          try {
+            const resp = await fetch('/api/store/payments/razorpay/config', { cache: 'no-store' });
+            if (!resp.ok) return;
+            const cfg = await resp.json();
+            state.razorpayConfig = {
+              checked: true,
+              configured: Boolean(cfg && cfg.configured),
+              mode: (cfg && cfg.mode) || 'unconfigured',
+              keyId: (cfg && cfg.keyId) || '',
+            };
+          } catch (_) {
+            state.razorpayConfig = { checked: true, configured: false, mode: 'unconfigured', keyId: '' };
+          }
+
+          if (els.razorpayStatusNotice) {
+            if (!state.razorpayConfig.configured) {
+              if (els.razorpayStatusNoticeText) {
+                els.razorpayStatusNoticeText.textContent =
+                  'Online payments via Razorpay are not configured yet on the server. Please check back shortly or contact our store on WhatsApp.';
+              }
+              els.razorpayStatusNotice.classList.remove('hidden');
+            } else {
+              els.razorpayStatusNotice.classList.add('hidden');
+            }
+          }
+          setOrderSubmitLoading(state.isSubmittingOrder);
+        }
+
+        function ensureRazorpaySdkLoaded() {
+          if (typeof window.Razorpay === 'function') return Promise.resolve();
+          return new Promise((resolve, reject) => {
+            const existing = document.querySelector('script[src*="checkout.razorpay.com/v1/checkout.js"]');
+            const script = existing || document.createElement('script');
+            const timer = setTimeout(() => reject(new Error('Razorpay checkout failed to load. Please check your connection.')), 12000);
+            const onReady = () => {
+              clearTimeout(timer);
+              if (typeof window.Razorpay === 'function') resolve();
+              else reject(new Error('Razorpay checkout SDK is unavailable.'));
+            };
+            const onErr = () => {
+              clearTimeout(timer);
+              reject(new Error('Could not load Razorpay checkout. Please check your network.'));
+            };
+            script.addEventListener('load', onReady, { once: true });
+            script.addEventListener('error', onErr, { once: true });
+            if (!existing) {
+              script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+              script.async = true;
+              document.head.appendChild(script);
+            }
+          });
+        }
+
+        function persistConfirmedOrderLocally(orderRecord, orderDbToken, details) {
+          const { name, rawPhone, customerPhoneWa, formattedAddress, notes, deliveryState, finalItemsSubtotal, finalDeliveryCharge, finalTotalPayable, finalOrderNumber } = details;
+          if (orderRecord) {
+            try {
+              const rawMyOrders = localStorage.getItem(STORAGE_KEYS.MY_ORDERS);
+              const prevList = rawMyOrders ? JSON.parse(rawMyOrders) : [];
+              const cleanedList = Array.isArray(prevList)
+                ? prevList.filter((o) => o && o.orderNumber !== orderRecord.orderNumber)
+                : [];
+              cleanedList.unshift({
+                ...orderRecord,
+                savedAt: new Date().toISOString(),
+              });
+              localStorage.setItem(STORAGE_KEYS.MY_ORDERS, JSON.stringify(cleanedList.slice(0, 50)));
+            } catch (_) {}
+          }
+
+          if (state.pendingCheckout && state.pendingCheckout.source === 'bag') {
+            saveBagToStorage([]);
+          }
+          try {
+            localStorage.removeItem(STORAGE_KEYS.PENDING_CHECKOUT);
+          } catch (_) {}
+
+          if (syncChannel) {
+            try {
+              syncChannel.postMessage({
+                type: 'ORDERS_UPDATED',
+                order: orderRecord || null,
+                dbToken: orderDbToken || null,
+                timestamp: Date.now(),
+              });
+              syncChannel.postMessage({
+                type: 'CATALOG_UPDATED',
+                timestamp: Date.now(),
+              });
+            } catch (_) {}
+          }
+
+          state.orderPlaced = true;
+          if (els.orderConfirmedNumber) els.orderConfirmedNumber.textContent = finalOrderNumber;
+          if (els.orderConfirmedTotal) els.orderConfirmedTotal.textContent = `₹${formatInr(finalTotalPayable)}`;
+          if (els.orderConfirmedPhone) els.orderConfirmedPhone.textContent = `+${customerPhoneWa}`;
+          if (els.orderConfirmedSummary) {
+            const payMode = (orderRecord && orderRecord.paymentMode) || 'Razorpay';
+            const payId = (orderRecord && (orderRecord.razorpayPaymentId || orderRecord.paymentUtr)) || '';
+            els.orderConfirmedSummary.innerHTML = `
+              <p><span class="font-semibold text-stone-900">Deliver To:</span> ${escapeHtml(name)} (${escapeHtml(rawPhone)})</p>
+              <p><span class="font-semibold text-stone-900">Address:</span> ${escapeHtml(formattedAddress)}</p>
+              ${notes ? `<p><span class="font-semibold text-stone-900">Notes:</span> ${escapeHtml(notes)}</p>` : ''}
+              <p><span class="font-semibold text-stone-900">Breakdown:</span> Items ₹${formatInr(finalItemsSubtotal)} + Delivery (${escapeHtml(deliveryState)}) ${finalDeliveryCharge > 0 ? `₹${formatInr(finalDeliveryCharge)}` : 'Free (₹0)'}</p>
+              <p><span class="font-semibold text-stone-900">Payment:</span> <span class="font-semibold text-emerald-700">Paid via ${escapeHtml(payMode)}</span>${payId ? ` · ID <code class="font-mono text-[#431067]">${escapeHtml(payId)}</code>` : ''}</p>
+            `;
+          }
+          if (els.orderFormView) els.orderFormView.classList.add('hidden');
+          if (els.orderSuccessView) els.orderSuccessView.classList.remove('hidden');
+          if (els.placeOrderForm) els.placeOrderForm.reset();
+          state.pendingCheckout = null;
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          showToast(`Payment verified! Order ${finalOrderNumber} confirmed.`);
         }
 
         async function submitCustomerOrder(e) {
           e.preventDefault();
           if (!state.pendingCheckout || state.isSubmittingOrder) return;
+
+          if (state.razorpayConfig.checked && !state.razorpayConfig.configured) {
+            showToast('Razorpay online payment is not configured yet.');
+            return;
+          }
 
           const name = els.orderCustomerName ? els.orderCustomerName.value.trim() : '';
           const rawPhone = els.orderCustomerPhone ? els.orderCustomerPhone.value.trim() : '';
@@ -1875,119 +2006,21 @@
           }
 
           const customerPhoneWa = digits.length === 10 ? `91${digits}` : digits;
-          const itemsSubtotal = Number(state.pendingCheckout.subtotal) || 0;
-          const deliveryCharge = getDeliveryChargeForState(deliveryState);
-          const totalPayable = itemsSubtotal + deliveryCharge;
           const formattedAddress = `Door/Flat: ${doorNumber}, ${streetName}, ${townVillage}, ${cityName}, ${deliveryState} - ${pincode}`;
 
-          let orderRecord = null;
-          let orderDbToken = null;
-          let finalOrderNumber = '';
-          let finalTotalPayable = totalPayable;
-          let finalDeliveryCharge = deliveryCharge;
-          let finalItemsSubtotal = itemsSubtotal;
-          let useLocalFallback = Boolean(state.serverSupabaseDisabled);
-
           state.isSubmittingOrder = true;
-          setOrderSubmitLoading(true);
+          setOrderSubmitLoading(true, 'Creating Order…');
+
+          let createdPayload = null;
           try {
-            if (!useLocalFallback) {
-              try {
-                const orderResp = await fetch('/api/store/orders', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    customerName: name,
-                    customerPhone: rawPhone,
-                    doorNumber,
-                    streetName,
-                    townVillage,
-                    cityName,
-                    deliveryState,
-                    pincode,
-                    deliveryNotes: notes,
-                    items: state.pendingCheckout.items,
-                  }),
-                });
-                const orderPayload = await orderResp.json().catch(() => ({}));
-                if (orderResp.status === 503 && orderPayload.fallbackLocal) {
-                  state.serverSupabaseDisabled = true;
-                  useLocalFallback = true;
-                } else if (!orderResp.ok || !orderPayload.order) {
-                  if (orderResp.status === 409) {
-                    writeStoreCacheTimestamp(0);
-                    loadProducts(true);
-                  }
-                  showToast(orderPayload.error || 'Could not complete order. Please try again.');
-                  return;
-                } else {
-                  state.isServerSupabase = true;
-                  state.isSupabaseActive = true;
-                  orderRecord = orderPayload.order;
-                  orderDbToken = orderPayload.dbToken || null;
-                  finalOrderNumber = orderRecord.orderNumber;
-                  finalTotalPayable = orderRecord.subtotal;
-                  finalDeliveryCharge = orderRecord.deliveryCharge;
-                  finalItemsSubtotal = orderRecord.itemsSubtotal;
-                  if (Array.isArray(orderPayload.updatedProducts) && orderPayload.updatedProducts.length > 0) {
-                    const updatedMap = new Map(orderPayload.updatedProducts.map((p) => [p.id, normalizeProduct(p)]));
-                    state.products = (state.products || []).map((p) => updatedMap.get(p.id) || p);
-                    saveLocalProducts(state.products);
-                  }
-                  writeStoreCacheTimestamp(0);
-                }
-              } catch (err) {
-                showToast('Network error while placing order. Please try again.');
-                return;
-              }
-            }
+            await ensureRazorpaySdkLoaded();
 
-            if (useLocalFallback) {
-              const localDeductedSummaries = [];
-              const nextProducts = (state.products || []).map((p) => ({
-                ...p,
-                size_stock: { ...(p.size_stock || {}) },
-              }));
-              for (const item of state.pendingCheckout.items) {
-                const idx = nextProducts.findIndex((p) => p.id === item.productId);
-                if (idx === -1) continue;
-                const prod = nextProducts[idx];
-                const sizeKey = prod.category === 'saree' ? (prod.sizes[0] || 'Standard') : (item.size || prod.sizes[0] || 'M');
-                const currentSizeQty = Math.max(0, parseInt((prod.size_stock && prod.size_stock[sizeKey]) || 0, 10) || 0);
-                const qtyOrdered = Math.max(1, parseInt(item.quantity, 10) || 1);
-                if (prod.out_of_stock || currentSizeQty < qtyOrdered) {
-                  showToast(
-                    currentSizeQty <= 0
-                      ? `"${prod.title}" is currently out of stock.`
-                      : `Only ${currentSizeQty} unit${currentSizeQty === 1 ? '' : 's'} of "${prod.title}" left in stock.`
-                  );
-                  return;
-                }
-                const nextSizeQty = Math.max(0, currentSizeQty - qtyOrdered);
-                const nextSizeStock = { ...(prod.size_stock || {}), [sizeKey]: nextSizeQty };
-                nextProducts[idx] = normalizeProduct({
-                  ...prod,
-                  size_stock: nextSizeStock,
-                  out_of_stock: false,
-                });
-                localDeductedSummaries.push(
-                  `${prod.sku}${prod.category === 'saree' ? '' : ` (${sizeKey})`}: ${currentSizeQty} → ${nextSizeQty}`
-                );
-              }
-              state.products = nextProducts;
-              saveLocalProducts(state.products);
-
-              const existingOrders = loadLocalOrders();
-              const orderNumber = generateNextOrderNumber(existingOrders);
-              const placedAtIso = new Date().toISOString();
-              const stockNote = localDeductedSummaries.length > 0 ? ` · Stock reduced (${localDeductedSummaries.join(', ')})` : '';
-              orderRecord = {
-                id: `ord-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                orderNumber,
-                createdAt: placedAtIso,
+            const resp = await fetch('/api/store/payments/razorpay/create-order', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
                 customerName: name,
                 customerPhone: rawPhone,
-                customerPhoneWa,
                 doorNumber,
                 streetName,
                 townVillage,
@@ -1995,90 +2028,145 @@
                 deliveryState,
                 pincode,
                 deliveryNotes: notes,
-                deliveryAddress: notes ? `${formattedAddress} | Notes: ${notes}` : formattedAddress,
                 items: state.pendingCheckout.items,
-                totalUnits: state.pendingCheckout.totalUnits,
-                itemsSubtotal,
-                deliveryCharge,
-                subtotal: totalPayable,
-                totalSavings: state.pendingCheckout.totalSavings,
-                orderStatus: 'New',
-                paymentStatus: 'Pending',
-                stockDeducted: localDeductedSummaries.length > 0,
-                stockDeductedAt: localDeductedSummaries.length > 0 ? placedAtIso : null,
-                activityLog: [
-                  {
-                    id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                    timestamp: placedAtIso,
-                    action: 'Order Placed',
-                    details: `Placed by ${name} (${state.pendingCheckout.totalUnits} pcs · Items ₹${itemsSubtotal.toLocaleString('en-IN')} + Delivery ${deliveryCharge > 0 ? `₹${deliveryCharge.toLocaleString('en-IN')}` : 'Free'} · Total ₹${totalPayable.toLocaleString('en-IN')}, ${formattedAddress})${stockNote}`,
-                  },
-                ],
-              };
-              existingOrders.unshift(orderRecord);
-              saveLocalOrders(existingOrders);
-              finalOrderNumber = orderNumber;
+              }),
+            });
+            createdPayload = await resp.json().catch(() => ({}));
+            if (!resp.ok || !createdPayload.order || !createdPayload.razorpayOrder || !createdPayload.keyId) {
+              if (resp.status === 409) {
+                writeStoreCacheTimestamp(0);
+                loadProducts(true);
+              }
+              showToast(createdPayload.error || 'Could not start Razorpay checkout. Please try again.');
+              state.isSubmittingOrder = false;
+              setOrderSubmitLoading(false);
+              return;
             }
 
-            if (orderRecord) {
-              try {
-                const rawMyOrders = localStorage.getItem(STORAGE_KEYS.MY_ORDERS);
-                const prevList = rawMyOrders ? JSON.parse(rawMyOrders) : [];
-                const cleanedList = Array.isArray(prevList)
-                  ? prevList.filter((o) => o && o.orderNumber !== orderRecord.orderNumber)
-                  : [];
-                cleanedList.unshift({
-                  ...orderRecord,
-                  savedAt: new Date().toISOString(),
-                });
-                localStorage.setItem(STORAGE_KEYS.MY_ORDERS, JSON.stringify(cleanedList.slice(0, 50)));
-              } catch (_) {}
+            if (Array.isArray(createdPayload.updatedProducts) && createdPayload.updatedProducts.length > 0) {
+              const updatedMap = new Map(createdPayload.updatedProducts.map((p) => [p.id, normalizeProduct(p)]));
+              state.products = (state.products || []).map((p) => updatedMap.get(p.id) || p);
+              saveLocalProducts(state.products);
             }
+            writeStoreCacheTimestamp(0);
+          } catch (err) {
+            showToast(err instanceof Error ? err.message : 'Network error starting checkout. Please try again.');
+            state.isSubmittingOrder = false;
+            setOrderSubmitLoading(false);
+            return;
+          }
 
-            if (state.pendingCheckout.source === 'bag') {
-              saveBagToStorage([]);
-            }
+          const pendingOrder = createdPayload.order;
+          const rzpOrder = createdPayload.razorpayOrder;
+          let paymentVerified = false;
+          let verifyingInFlight = false;
+
+          const releasePendingCheckout = async () => {
             try {
-              localStorage.removeItem(STORAGE_KEYS.PENDING_CHECKOUT);
+              const cancelResp = await fetch('/api/store/payments/razorpay/cancel-pending', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  orderId: pendingOrder.id,
+                  razorpayOrderId: rzpOrder.id,
+                }),
+              });
+              const cancelData = await cancelResp.json().catch(() => ({}));
+              if (cancelResp.ok && Array.isArray(cancelData.restoredProducts) && cancelData.restoredProducts.length > 0) {
+                const restoredMap = new Map(cancelData.restoredProducts.map((p) => [p.id, normalizeProduct(p)]));
+                state.products = (state.products || []).map((p) => restoredMap.get(p.id) || p);
+                saveLocalProducts(state.products);
+                writeStoreCacheTimestamp(0);
+              }
             } catch (_) {}
+          };
 
-            if (syncChannel) {
+          const rzpOptions = {
+            key: createdPayload.keyId,
+            amount: rzpOrder.amount,
+            currency: rzpOrder.currency || 'INR',
+            name: 'Neydhal Clothing',
+            description: `Order ${pendingOrder.orderNumber} · ${pendingOrder.totalUnits} ${pendingOrder.totalUnits === 1 ? 'piece' : 'pieces'}`,
+            order_id: rzpOrder.id,
+            prefill: {
+              name,
+              contact: digits.length === 10 ? digits : customerPhoneWa,
+            },
+            notes: {
+              order_id: pendingOrder.id,
+              order_number: pendingOrder.orderNumber,
+            },
+            theme: {
+              color: '#431067',
+            },
+            modal: {
+              ondismiss: async () => {
+                if (paymentVerified || verifyingInFlight) return;
+                setOrderSubmitLoading(true, 'Releasing reservation…');
+                await releasePendingCheckout();
+                state.isSubmittingOrder = false;
+                setOrderSubmitLoading(false);
+                showToast('Payment cancelled. Your bag is saved if you want to try again.');
+              },
+            },
+            handler: async (rzpResponse) => {
+              verifyingInFlight = true;
+              setOrderSubmitLoading(true, 'Verifying Payment…');
               try {
-                syncChannel.postMessage({
-                  type: 'ORDERS_UPDATED',
-                  order: state.isServerSupabase && orderRecord ? orderRecord : null,
-                  dbToken: state.isServerSupabase ? orderDbToken : null,
-                  timestamp: Date.now(),
+                const verifyResp = await fetch('/api/store/payments/razorpay/verify', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    orderId: pendingOrder.id,
+                    razorpay_order_id: rzpResponse.razorpay_order_id,
+                    razorpay_payment_id: rzpResponse.razorpay_payment_id,
+                    razorpay_signature: rzpResponse.razorpay_signature,
+                  }),
                 });
-                syncChannel.postMessage({
-                  type: 'CATALOG_UPDATED',
-                  timestamp: Date.now(),
+                const verifyData = await verifyResp.json().catch(() => ({}));
+                if (!verifyResp.ok || !verifyData.order) {
+                  showToast(verifyData.error || 'Payment verification failed. Contact support with your payment ID.');
+                  state.isSubmittingOrder = false;
+                  setOrderSubmitLoading(false);
+                  return;
+                }
+                paymentVerified = true;
+                const confirmedOrder = verifyData.order;
+                persistConfirmedOrderLocally(confirmedOrder, verifyData.dbToken || createdPayload.dbToken || null, {
+                  name,
+                  rawPhone,
+                  customerPhoneWa,
+                  formattedAddress,
+                  notes,
+                  deliveryState,
+                  finalItemsSubtotal: confirmedOrder.itemsSubtotal,
+                  finalDeliveryCharge: confirmedOrder.deliveryCharge,
+                  finalTotalPayable: confirmedOrder.subtotal,
+                  finalOrderNumber: confirmedOrder.orderNumber,
                 });
-              } catch (_) {}
-            }
+              } catch (_) {
+                showToast('Could not verify payment due to network error. Check My Orders shortly.');
+              } finally {
+                verifyingInFlight = false;
+                state.isSubmittingOrder = false;
+                setOrderSubmitLoading(false);
+              }
+            },
+          };
 
-            state.orderPlaced = true;
-            if (els.orderConfirmedNumber) els.orderConfirmedNumber.textContent = finalOrderNumber;
-            if (els.orderConfirmedTotal) els.orderConfirmedTotal.textContent = `₹${formatInr(finalTotalPayable)}`;
-            if (els.orderConfirmedPhone) els.orderConfirmedPhone.textContent = `+${customerPhoneWa}`;
-            if (els.orderConfirmedSummary) {
-              els.orderConfirmedSummary.innerHTML = `
-                <p><span class="font-semibold text-stone-900">Deliver To:</span> ${escapeHtml(name)} (${escapeHtml(rawPhone)})</p>
-                <p><span class="font-semibold text-stone-900">Address:</span> ${escapeHtml(formattedAddress)}</p>
-                ${notes ? `<p><span class="font-semibold text-stone-900">Notes:</span> ${escapeHtml(notes)}</p>` : ''}
-                <p><span class="font-semibold text-stone-900">Breakdown:</span> Items ₹${formatInr(finalItemsSubtotal)} + Delivery (${escapeHtml(deliveryState)}) ${finalDeliveryCharge > 0 ? `₹${formatInr(finalDeliveryCharge)}` : 'Free (₹0)'}</p>
-              `;
-            }
-            if (els.orderFormView) els.orderFormView.classList.add('hidden');
-            if (els.orderSuccessView) els.orderSuccessView.classList.remove('hidden');
-            if (els.placeOrderForm) els.placeOrderForm.reset();
-            state.pendingCheckout = null;
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            showToast(`Order ${finalOrderNumber} placed!`);
-          } catch (submitErr) {
-            console.error('Order confirmation rendering failed:', submitErr);
-            showToast('Order placed, but could not display confirmation screen. Please refresh.');
-          } finally {
+          try {
+            const rzp = new window.Razorpay(rzpOptions);
+            rzp.on('payment.failed', (failResp) => {
+              const reason =
+                (failResp && failResp.error && (failResp.error.description || failResp.error.reason)) ||
+                'Payment attempt failed. Please try again.';
+              showToast(reason);
+            });
+            setOrderSubmitLoading(true, 'Waiting for Razorpay…');
+            rzp.open();
+          } catch (openErr) {
+            await releasePendingCheckout();
+            showToast(openErr instanceof Error ? openErr.message : 'Could not open Razorpay checkout.');
             state.isSubmittingOrder = false;
             setOrderSubmitLoading(false);
           }
@@ -2652,6 +2740,7 @@
           bindEvents();
           connectStoreLiveSync();
           loadProducts();
+          fetchRazorpayConfig();
         }
 
         document.addEventListener('DOMContentLoaded', init);

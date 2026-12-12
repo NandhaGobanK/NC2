@@ -172,6 +172,128 @@ const R2_BUCKET_NAME = stripWrappingQuotes(process.env.R2_BUCKET_NAME || '');
 const R2_PUBLIC_BASE_URL = stripWrappingQuotes(process.env.R2_PUBLIC_BASE_URL || '').replace(/\/+$/, '');
 const R2_CATALOG_KEY = 'catalog/bootstrap.json';
 
+const RAZORPAY_KEY_ID = stripWrappingQuotes(process.env.RAZORPAY_KEY_ID || '');
+const RAZORPAY_KEY_SECRET = stripWrappingQuotes(process.env.RAZORPAY_KEY_SECRET || '');
+const RAZORPAY_WEBHOOK_SECRET = stripWrappingQuotes(process.env.RAZORPAY_WEBHOOK_SECRET || '');
+
+function getRazorpayConfigStatus() {
+  const configured = Boolean(RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET);
+  const webhookConfigured = Boolean(RAZORPAY_WEBHOOK_SECRET);
+  const mode: 'live' | 'test' | 'unconfigured' = !configured
+    ? 'unconfigured'
+    : RAZORPAY_KEY_ID.startsWith('rzp_live_')
+      ? 'live'
+      : 'test';
+  const maskedKeyId = RAZORPAY_KEY_ID
+    ? RAZORPAY_KEY_ID.length > 12
+      ? `${RAZORPAY_KEY_ID.slice(0, 10)}••••${RAZORPAY_KEY_ID.slice(-4)}`
+      : RAZORPAY_KEY_ID
+    : '';
+  return {
+    configured,
+    webhookConfigured,
+    keyId: configured ? RAZORPAY_KEY_ID : '',
+    maskedKeyId,
+    mode,
+  };
+}
+
+function timingSafeHexEqual(expectedHex: string, actualHex: string): boolean {
+  const cleanExpected = String(expectedHex || '').trim().toLowerCase();
+  const cleanActual = String(actualHex || '').trim().toLowerCase();
+  if (!cleanExpected || !cleanActual || cleanExpected.length !== cleanActual.length) {
+    return false;
+  }
+  const bufA = Buffer.from(cleanExpected, 'utf8');
+  const bufB = Buffer.from(cleanActual, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function verifyRazorpayPaymentSignature(
+  razorpayOrderId: string,
+  razorpayPaymentId: string,
+  razorpaySignature: string
+): boolean {
+  if (!RAZORPAY_KEY_SECRET || !razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
+    return false;
+  }
+  const expected = crypto
+    .createHmac('sha256', RAZORPAY_KEY_SECRET)
+    .update(`${razorpayOrderId}|${razorpayPaymentId}`, 'utf8')
+    .digest('hex');
+  return timingSafeHexEqual(expected, razorpaySignature);
+}
+
+function verifyRazorpayWebhookSignature(rawBody: Buffer | string, signatureHeader: string): boolean {
+  if (!RAZORPAY_WEBHOOK_SECRET || !signatureHeader) return false;
+  const payloadBuf = Buffer.isBuffer(rawBody) ? rawBody : Buffer.from(String(rawBody || ''), 'utf8');
+  if (payloadBuf.length === 0) return false;
+  const expected = crypto
+    .createHmac('sha256', RAZORPAY_WEBHOOK_SECRET)
+    .update(payloadBuf)
+    .digest('hex');
+  return timingSafeHexEqual(expected, signatureHeader);
+}
+
+async function razorpayApiRequest<T = Record<string, unknown>>(
+  method: 'GET' | 'POST',
+  apiPath: string,
+  body?: Record<string, unknown>
+): Promise<T> {
+  if (!RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET) {
+    throw new Error('Razorpay API credentials are not configured on the server.');
+  }
+  const authToken = Buffer.from(`${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`, 'utf8').toString('base64');
+  const resp = await fetch(`https://api.razorpay.com/v1${apiPath}`, {
+    method,
+    headers: {
+      Authorization: `Basic ${authToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(15000),
+  });
+  const text = await resp.text().catch(() => '');
+  let parsed: Record<string, unknown> = {};
+  if (text) {
+    try {
+      parsed = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      parsed = {};
+    }
+  }
+  if (!resp.ok) {
+    const rzpErr = parsed.error && typeof parsed.error === 'object' ? (parsed.error as Record<string, unknown>) : null;
+    const msg = String(rzpErr?.description || rzpErr?.reason || parsed.message || `Razorpay API error (${resp.status})`);
+    throw new Error(msg);
+  }
+  return parsed as T;
+}
+
+function formatRazorpayMethodLabel(method: unknown): string {
+  const raw = String(method || '').trim().toLowerCase();
+  if (!raw) return 'Razorpay';
+  if (raw === 'upi') return 'Razorpay (UPI)';
+  if (raw === 'card') return 'Razorpay (Card)';
+  if (raw === 'netbanking') return 'Razorpay (NetBanking)';
+  if (raw === 'wallet') return 'Razorpay (Wallet)';
+  if (raw === 'emi') return 'Razorpay (EMI)';
+  if (raw === 'paylater') return 'Razorpay (Pay Later)';
+  return `Razorpay (${raw.charAt(0).toUpperCase()}${raw.slice(1)})`;
+}
+
+function extractRazorpayOrderIdFromLog(activityLog: unknown[]): string {
+  for (let i = activityLog.length - 1; i >= 0; i -= 1) {
+    const rec = activityLog[i];
+    if (!rec || typeof rec !== 'object') continue;
+    const details = String((rec as Record<string, unknown>).details || '');
+    const m = details.match(/\b(order_[A-Za-z0-9]+)\b/);
+    if (m && m[1]) return m[1];
+  }
+  return '';
+}
+
 function isValidR2PublicBaseUrl(rawUrl: string): boolean {
   if (!rawUrl) return false;
   try {
@@ -1468,6 +1590,13 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
     refundStatus,
     paymentMode: String(row.payment_mode || ''),
     paymentUtr: String(row.payment_utr || ''),
+    razorpayOrderId:
+      String(row.razorpay_order_id || '').trim() ||
+      extractRazorpayOrderIdFromLog(activityLog) ||
+      (String(row.payment_utr || '').startsWith('order_') ? String(row.payment_utr) : ''),
+    razorpayPaymentId:
+      String(row.razorpay_payment_id || '').trim() ||
+      (String(row.payment_utr || '').startsWith('pay_') ? String(row.payment_utr) : ''),
     paymentSendCount: Number(row.payment_send_count) || 0,
     paymentRequestCount: Number(row.payment_send_count) || 0,
     lastPaymentRequestedAt: row.last_payment_requested_at ? String(row.last_payment_requested_at) : null,
@@ -3764,9 +3893,9 @@ async function syncProductImagesTable(productId: string, images: string[]): Prom
 }
 const NOTICE_COLUMNS = 'id, message, sort_order, is_active';
 const STORE_SETTINGS_PUBLIC_COLUMNS_BASE =
-  'id, whatsapp_number, payee_name, upi_id, upi_details, delivery_default_price, delivery_state_prices, social_links, updated_at';
+  'id, whatsapp_number, delivery_default_price, delivery_state_prices, social_links, updated_at';
 const STORE_SETTINGS_ADMIN_COLUMNS_BASE =
-  'id, whatsapp_number, payee_name, upi_id, upi_details, delivery_default_price, delivery_state_prices, social_links, order_deletion_locked, updated_at';
+  'id, whatsapp_number, delivery_default_price, delivery_state_prices, social_links, order_deletion_locked, updated_at';
 let storeSettingsYoutubeShortsColumnSupported = true;
 let storeSettingsHomeBannersColumnSupported = true;
 function isMissingYoutubeShortsColumnError(err: unknown): boolean {
@@ -3795,8 +3924,25 @@ function detectAndDisableUnsupportedSettingsColumn(err: unknown): boolean {
   }
   return changed;
 }
-const ORDER_ADMIN_COLUMNS =
+const ORDER_ADMIN_COLUMNS_BASE =
   'id, order_number, created_at, updated_at, customer_name, customer_phone, customer_phone_wa, door_number, street_name, town_village, city_name, delivery_state, pincode, delivery_notes, delivery_address, items, total_units, items_subtotal, delivery_charge, subtotal, total_savings, order_status, payment_status, payment_mode, payment_utr, payment_send_count, last_payment_requested_at, paid_at, dispatch_details, dispatched_at, cancellation_reason, cancelled_at, refund_details, refunded_at, activity_log';
+let ordersRazorpayColumnsSupported = true;
+function getOrderAdminColumns(): string {
+  return ordersRazorpayColumnsSupported
+    ? `${ORDER_ADMIN_COLUMNS_BASE}, razorpay_order_id, razorpay_payment_id`
+    : ORDER_ADMIN_COLUMNS_BASE;
+}
+function detectAndDisableUnsupportedOrderColumn(err: unknown): boolean {
+  if (
+    ordersRazorpayColumnsSupported &&
+    (isMissingColumnNamedError(err, 'razorpay_order_id') ||
+      isMissingColumnNamedError(err, 'razorpay_payment_id'))
+  ) {
+    ordersRazorpayColumnsSupported = false;
+    return true;
+  }
+  return false;
+}
 const COURIER_COLUMNS =
   'id, name, tracking_url_template, address, customer_care_phone, created_at, updated_at';
 const ADMIN_NOTIFICATION_COLUMNS =
@@ -3853,9 +3999,6 @@ async function fetchStoreSettingsRow(
   const fallback: Record<string, unknown> = {
     id: 'default',
     whatsapp_number: '919876543210',
-    payee_name: 'Neydhal Clothing',
-    upi_id: 'neydhalclothing@upi',
-    upi_details: '',
     delivery_default_price: 0,
     delivery_state_prices: {},
     order_deletion_locked: true,
@@ -3897,7 +4040,14 @@ async function fetchCategoriesAndImages(client: SupabaseClient) {
 export function createApiApp(): express.Express {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '8mb' }));
+  app.use(
+    express.json({
+      limit: '8mb',
+      verify: (req, _res, buf) => {
+        (req as express.Request & { rawBody?: Buffer }).rawBody = Buffer.from(buf);
+      },
+    })
+  );
 
   // CSRF / Origin check for state-changing API requests
   app.use('/api/admin', (req, res, next) => {
@@ -3965,9 +4115,6 @@ export function createApiApp(): express.Express {
     customerNotifications?: CustomerNotificationItem[];
     settings: {
       whatsappNumber: string;
-      payeeName: string;
-      upiId: string;
-      upiDetails: string;
       socialLinks: StoreSocialLinks;
       youtubeShorts: StoreYoutubeShort[];
       homeBanners: StoreHomeBanner[];
@@ -4408,7 +4555,15 @@ export function createApiApp(): express.Express {
         return next;
       }
       if (allowPrepend || list.length < MAX_PAGE_LIMIT) {
-        return [listProd, ...list].slice(0, MAX_PAGE_LIMIT);
+        const merged = [listProd, ...list];
+        if (merged.length <= MAX_PAGE_LIMIT) return merged;
+        const head = merged.slice(0, MAX_PAGE_LIMIT);
+        const headIds = new Set(head.map((p) => p.id));
+        const pinnedTail = merged.slice(MAX_PAGE_LIMIT).filter((p) => p.offer_zone && !headIds.has(p.id));
+        return [...head, ...pinnedTail];
+      }
+      if (listProd.offer_zone) {
+        return [...list, listProd];
       }
       return list;
     };
@@ -4881,7 +5036,7 @@ export function createApiApp(): express.Express {
           .select(getProductColumns('list'), { count: 'exact' })
           .order('created_at', { ascending: false })
           .range(0, MAX_PAGE_LIMIT - 1);
-        for (let attempt = 0; attempt < 2 && res.error && detectAndDisableUnsupportedProductColumn(res.error); attempt++) {
+        for (let attempt = 0; attempt < 3 && res.error && detectAndDisableUnsupportedProductColumn(res.error); attempt++) {
           res = await supabaseAdmin!
             .from('products')
             .select(getProductColumns('list'), { count: 'exact' })
@@ -4956,7 +5111,7 @@ export function createApiApp(): express.Express {
         .slice(0, 24)
         .map(([pid]) => pid);
 
-      // Ensure products tagged inside YouTube Shorts, Home Banners, Colour Variants, or top Best Sellers are always hydrated even if beyond initial page
+      // Ensure products tagged inside YouTube Shorts, Home Banners, Colour Variants, Offer Zone, or top Best Sellers are always hydrated even if beyond initial page
       const loadedIds = new Set(prodRows.map((r) => String(r.id || '').trim()).filter(Boolean));
       const rowVariantIds = prodRows.flatMap((r) => {
         const pid = String(r.id || '').trim();
@@ -4968,31 +5123,73 @@ export function createApiApp(): express.Express {
           ...homeBanners.flatMap((b) => b.productIds),
           ...bestSellerIds.slice(0, 12),
           ...rowVariantIds,
+          ...Array.from(fallbackOfferZoneSet),
         ])
       ).filter((id) => id && !loadedIds.has(id));
 
       let extraProdRows: Array<Record<string, unknown>> = [];
-      if (referencedIds.length > 0) {
-        try {
-          let extraRes = await supabaseAdmin!
-            .from('products')
-            .select(getProductColumns('list'))
-            .in('id', referencedIds.slice(0, 80));
-          for (let attempt = 0; attempt < 3 && extraRes.error && detectAndDisableUnsupportedProductColumn(extraRes.error); attempt++) {
-            extraRes = await supabaseAdmin!
-              .from('products')
-              .select(getProductColumns('list'))
-              .in('id', referencedIds.slice(0, 80));
-          }
-          if (!extraRes.error && Array.isArray(extraRes.data)) {
-            extraProdRows = extraRes.data as Array<Record<string, unknown>>;
-          }
-        } catch {
-          extraProdRows = [];
-        }
-      }
+      let offerZoneRows: Array<Record<string, unknown>> = [];
+      const [extraResSettled, offerZoneResSettled] = await Promise.allSettled([
+        referencedIds.length > 0
+          ? (async () => {
+              let extraRes = await supabaseAdmin!
+                .from('products')
+                .select(getProductColumns('list'))
+                .in('id', referencedIds.slice(0, 80));
+              for (
+                let attempt = 0;
+                attempt < 3 && extraRes.error && detectAndDisableUnsupportedProductColumn(extraRes.error);
+                attempt++
+              ) {
+                extraRes = await supabaseAdmin!
+                  .from('products')
+                  .select(getProductColumns('list'))
+                  .in('id', referencedIds.slice(0, 80));
+              }
+              return !extraRes.error && Array.isArray(extraRes.data)
+                ? (extraRes.data as Array<Record<string, unknown>>)
+                : [];
+            })()
+          : Promise.resolve([] as Array<Record<string, unknown>>),
+        productsOfferZoneColumnSupported
+          ? (async () => {
+              let ozRes = await supabaseAdmin!
+                .from('products')
+                .select(getProductColumns('list'))
+                .eq('offer_zone', true)
+                .order('updated_at', { ascending: false })
+                .limit(60);
+              for (
+                let attempt = 0;
+                attempt < 3 && ozRes.error && detectAndDisableUnsupportedProductColumn(ozRes.error);
+                attempt++
+              ) {
+                if (!productsOfferZoneColumnSupported) return [] as Array<Record<string, unknown>>;
+                ozRes = await supabaseAdmin!
+                  .from('products')
+                  .select(getProductColumns('list'))
+                  .eq('offer_zone', true)
+                  .order('updated_at', { ascending: false })
+                  .limit(60);
+              }
+              return !ozRes.error && Array.isArray(ozRes.data)
+                ? (ozRes.data as Array<Record<string, unknown>>)
+                : [];
+            })()
+          : Promise.resolve([] as Array<Record<string, unknown>>),
+      ]);
+      if (extraResSettled.status === 'fulfilled') extraProdRows = extraResSettled.value;
+      if (offerZoneResSettled.status === 'fulfilled') offerZoneRows = offerZoneResSettled.value;
 
-      const products: StoreListProduct[] = [...prodRows, ...extraProdRows].map((row) => {
+      const mergedRowMap = new Map<string, Record<string, unknown>>();
+      [...prodRows, ...extraProdRows, ...offerZoneRows].forEach((row) => {
+        const rid = String(row?.id || '').trim();
+        if (rid && !mergedRowMap.has(rid)) {
+          mergedRowMap.set(rid, row);
+        }
+      });
+
+      const products: StoreListProduct[] = Array.from(mergedRowMap.values()).map((row) => {
         const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet));
         return {
           ...norm,
@@ -5050,9 +5247,6 @@ export function createApiApp(): express.Express {
         customerNotifications,
         settings: {
           whatsappNumber: String(settingsRow.whatsapp_number || '919876543210'),
-          payeeName: String(settingsRow.payee_name || 'Neydhal Clothing'),
-          upiId: String(settingsRow.upi_id || 'neydhalclothing@upi'),
-          upiDetails: String(settingsRow.upi_details || ''),
           socialLinks: extractSocialLinksFromSettingsRow(settingsRow as Record<string, unknown>),
           youtubeShorts,
           homeBanners,
@@ -5101,10 +5295,26 @@ export function createApiApp(): express.Express {
           .select(getProductColumns('list'), { count: 'exact' })
           .order('created_at', { ascending: false })
           .range(0, MAX_PAGE_LIMIT - 1);
-        for (let attempt = 0; attempt < 2 && res.error && detectAndDisableUnsupportedProductColumn(res.error); attempt++) {
+        for (let attempt = 0; attempt < 3 && res.error && detectAndDisableUnsupportedProductColumn(res.error); attempt++) {
           res = await supabaseAdmin!
             .from('products')
             .select(getProductColumns('list'), { count: 'exact' })
+            .order('created_at', { ascending: false })
+            .range(0, MAX_PAGE_LIMIT - 1);
+        }
+        return res;
+      };
+
+      const fetchAdminOrdersInitial = async () => {
+        let res = await supabaseAdmin!
+          .from('orders')
+          .select(getOrderAdminColumns() as '*', { count: 'exact' })
+          .order('created_at', { ascending: false })
+          .range(0, MAX_PAGE_LIMIT - 1);
+        if (res.error && detectAndDisableUnsupportedOrderColumn(res.error)) {
+          res = await supabaseAdmin!
+            .from('orders')
+            .select(getOrderAdminColumns() as '*', { count: 'exact' })
             .order('created_at', { ascending: false })
             .range(0, MAX_PAGE_LIMIT - 1);
         }
@@ -5120,11 +5330,7 @@ export function createApiApp(): express.Express {
             .select(NOTICE_COLUMNS)
             .order('sort_order', { ascending: true })
             .limit(25),
-          supabaseAdmin
-            .from('orders')
-            .select(ORDER_ADMIN_COLUMNS, { count: 'exact' })
-            .order('created_at', { ascending: false })
-            .range(0, MAX_PAGE_LIMIT - 1),
+          fetchAdminOrdersInitial(),
           supabaseAdmin
             .from('couriers')
             .select(COURIER_COLUMNS)
@@ -5227,9 +5433,6 @@ export function createApiApp(): express.Express {
         }),
         settings: {
           whatsappNumber: String(settingsRow.whatsapp_number || '919876543210'),
-          payeeName: String(settingsRow.payee_name || 'Neydhal Clothing'),
-          upiId: String(settingsRow.upi_id || 'neydhalclothing@upi'),
-          upiDetails: String(settingsRow.upi_details || ''),
           socialLinks: extractSocialLinksFromSettingsRow(settingsRow as Record<string, unknown>),
           youtubeShorts: extractYoutubeShortsFromSettingsRow(settingsRow as Record<string, unknown>),
           homeBanners: extractHomeBannersFromSettingsRow(settingsRow as Record<string, unknown>),
@@ -5657,13 +5860,14 @@ export function createApiApp(): express.Express {
       const category = rawCat === 'saree' || rawCat === 'blouse' ? rawCat : '';
       const subcategory = String(req.query.subcategory || '').trim().slice(0, 80);
       const search = String(req.query.search || '').trim().replace(/[,%()]/g, ' ').slice(0, 80);
+      const onlyOfferZone = req.query.offer_zone === '1' || req.query.offer === '1';
       const wantsFresh = req.query.fresh === '1';
       if (wantsFresh) {
         const isAdmin = Boolean(await getAuthenticatedAdmin(req));
         await probeStoreDbForChanges(isAdmin);
       }
       const forceFresh = wantsFresh;
-      const cacheKey = `${storeVersion}|p=${page}|l=${limit}|c=${category}|s=${subcategory}|q=${search.toLowerCase()}`;
+      const cacheKey = `${storeVersion}|p=${page}|l=${limit}|c=${category}|s=${subcategory}|q=${search.toLowerCase()}|oz=${onlyOfferZone ? '1' : '0'}`;
       const now = Date.now();
       const cached = !forceFresh ? storeQueryCache.get(cacheKey) : undefined;
       if (cached && cached.expiresAt > now) {
@@ -5671,7 +5875,30 @@ export function createApiApp(): express.Express {
         return;
       }
 
+      const warmSettings =
+        !forceFresh &&
+        rawSettingsCache &&
+        now - rawSettingsCache.cachedAt < STORE_BOOTSTRAP_CACHE_TTL_MS
+          ? rawSettingsCache.row
+          : null;
+      const settingsRow = warmSettings
+        ? warmSettings
+        : await fetchStoreSettingsRow(supabaseAdmin, 'public');
+      if (!warmSettings) {
+        rawSettingsCache = { row: settingsRow as Record<string, unknown>, cachedAt: Date.now() };
+      }
+
+      const visibility = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
+      const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
+      const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
+      const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
+      const fallbackOfferIds = Array.from(fallbackOfferZoneSet);
+      const hiddenProdSet = new Set(visibility.hiddenProducts);
+
       const runStoreProductsQuery = async (cols: '*') => {
+        if (onlyOfferZone && !productsOfferZoneColumnSupported && fallbackOfferIds.length === 0) {
+          return { data: [], count: 0, error: null };
+        }
         let q = supabaseAdmin!
           .from('products')
           .select(cols, { count: 'exact' })
@@ -5681,32 +5908,27 @@ export function createApiApp(): express.Express {
         if (search) {
           q = q.or(`title.ilike.%${search}%,sku.ilike.%${search}%,fabric.ilike.%${search}%,subcategory.ilike.%${search}%`);
         }
+        if (onlyOfferZone) {
+          if (productsOfferZoneColumnSupported) {
+            if (fallbackOfferIds.length > 0) {
+              const safeIds = fallbackOfferIds.slice(0, 60).map((id) => `"${id.replace(/"/g, '')}"`).join(',');
+              q = q.or(`offer_zone.eq.true,id.in.(${safeIds})`);
+            } else {
+              q = q.eq('offer_zone', true);
+            }
+          } else {
+            q = q.in('id', fallbackOfferIds.slice(0, 80));
+          }
+        }
         return q.range(from, to);
       };
 
-      const warmSettings =
-        !forceFresh &&
-        rawSettingsCache &&
-        now - rawSettingsCache.cachedAt < STORE_BOOTSTRAP_CACHE_TTL_MS
-          ? rawSettingsCache.row
-          : null;
-      let [prodRes, settingsRow] = await Promise.all([
-        runStoreProductsQuery(getProductColumns('list')),
-        warmSettings ? Promise.resolve(warmSettings) : fetchStoreSettingsRow(supabaseAdmin, 'public'),
-      ]);
-      for (let attempt = 0; attempt < 2 && prodRes.error && detectAndDisableUnsupportedProductColumn(prodRes.error); attempt++) {
+      let prodRes = await runStoreProductsQuery(getProductColumns('list'));
+      for (let attempt = 0; attempt < 3 && prodRes.error && detectAndDisableUnsupportedProductColumn(prodRes.error); attempt++) {
         prodRes = await runStoreProductsQuery(getProductColumns('list'));
       }
       if (prodRes.error) throw prodRes.error;
-      if (!warmSettings) {
-        rawSettingsCache = { row: settingsRow as Record<string, unknown>, cachedAt: Date.now() };
-      }
 
-      const visibility = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
-      const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
-      const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
-      const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
-      const hiddenProdSet = new Set(visibility.hiddenProducts);
       const rows = (prodRes.data || []) as Array<Record<string, unknown>>;
       const total = prodRes.count ?? rows.length;
       const products = rows.map((row) => {
@@ -5788,7 +6010,7 @@ export function createApiApp(): express.Express {
           .limit(1),
         warmSettings ? Promise.resolve(warmSettings) : fetchStoreSettingsRow(supabaseAdmin, 'public'),
       ]);
-      for (let attempt = 0; attempt < 2 && byIdRes.error && detectAndDisableUnsupportedProductColumn(byIdRes.error); attempt++) {
+      for (let attempt = 0; attempt < 3 && byIdRes.error && detectAndDisableUnsupportedProductColumn(byIdRes.error); attempt++) {
         byIdRes = await supabaseAdmin
           .from('products')
           .select(getProductColumns('detail'))
@@ -5807,7 +6029,7 @@ export function createApiApp(): express.Express {
           .select(getProductColumns('detail'))
           .ilike('sku', idOrSku)
           .limit(1);
-        for (let attempt = 0; attempt < 2 && bySkuRes.error && detectAndDisableUnsupportedProductColumn(bySkuRes.error); attempt++) {
+        for (let attempt = 0; attempt < 3 && bySkuRes.error && detectAndDisableUnsupportedProductColumn(bySkuRes.error); attempt++) {
           bySkuRes = await supabaseAdmin
             .from('products')
             .select(getProductColumns('detail'))
@@ -5854,9 +6076,448 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.post('/api/store/orders', async (req, res) => {
+  type PendingOrderStockPlan = {
+    prod: ReturnType<typeof normalizeServerProduct> & { hidden: boolean };
+    prevStockQty: number;
+    prevOutOfStock: boolean;
+    prevSizeStock: Record<string, number>;
+    nextSizeStock: Record<string, number>;
+    nextStockQty: number;
+    nextOutOfStock: boolean;
+  };
+
+  async function restoreOrderStockBackToInventory(
+    orderItems: Array<Record<string, unknown>>,
+    settingsRowInput?: Record<string, unknown>
+  ): Promise<Array<ReturnType<typeof normalizeServerProduct> & { hidden: boolean }>> {
+    if (!supabaseAdmin || !Array.isArray(orderItems) || orderItems.length === 0) return [];
+    const qtyByProdAndSize = new Map<string, { prodId: string; sizeKey: string; qty: number }>();
+    for (const rawIt of orderItems) {
+      const prodId = String(rawIt?.id || rawIt?.productId || '').trim();
+      if (!prodId) continue;
+      const qty = Math.max(1, Math.min(99, Math.floor(Number(rawIt?.quantity) || 1)));
+      const sizeKey = String(rawIt?.size || 'Standard').trim() || 'Standard';
+      const dedupeKey = `${prodId}::${sizeKey}`;
+      const prev = qtyByProdAndSize.get(dedupeKey);
+      qtyByProdAndSize.set(dedupeKey, {
+        prodId,
+        sizeKey,
+        qty: (prev ? prev.qty : 0) + qty,
+      });
+    }
+    const productIds = Array.from(new Set(Array.from(qtyByProdAndSize.values()).map((x) => x.prodId)));
+    if (productIds.length === 0) return [];
+
+    let productsRes = await supabaseAdmin
+      .from('products')
+      .select(getProductColumns('list'))
+      .in('id', productIds)
+      .limit(MAX_PAGE_LIMIT);
+    for (let attempt = 0; attempt < 3 && productsRes.error && detectAndDisableUnsupportedProductColumn(productsRes.error); attempt++) {
+      productsRes = await supabaseAdmin
+        .from('products')
+        .select(getProductColumns('list'))
+        .in('id', productIds)
+        .limit(MAX_PAGE_LIMIT);
+    }
+    if (productsRes.error) throw productsRes.error;
+
+    const settingsRow = settingsRowInput || (await fetchStoreSettingsRow(supabaseAdmin, 'admin'));
+    const visibility = extractVisibilityFromSettingsRow(settingsRow);
+    const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow);
+    const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow);
+    const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow);
+
+    const byProd = new Map<string, Array<{ sizeKey: string; qty: number }>>();
+    for (const item of qtyByProdAndSize.values()) {
+      const arr = byProd.get(item.prodId) || [];
+      arr.push({ sizeKey: item.sizeKey, qty: item.qty });
+      byProd.set(item.prodId, arr);
+    }
+
+    const restoredList: Array<ReturnType<typeof normalizeServerProduct> & { hidden: boolean }> = [];
+    const nowIso = new Date().toISOString();
+    for (const row of (productsRes.data || []) as Record<string, unknown>[]) {
+      const merged = mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet);
+      const norm = normalizeServerProduct(merged);
+      const additions = byProd.get(norm.id);
+      if (!additions || additions.length === 0) continue;
+
+      const nextSizeStock: Record<string, number> = { ...(norm.size_stock || {}) };
+      for (const add of additions) {
+        const key = norm.category === 'saree' ? (norm.sizes[0] || 'Standard') : add.sizeKey;
+        const curr = Math.max(0, Math.floor(Number(nextSizeStock[key]) || 0));
+        nextSizeStock[key] = curr + add.qty;
+      }
+      const nextStockQty = norm.sizes.reduce(
+        (sum, sz) => sum + Math.max(0, Math.floor(Number(nextSizeStock[sz]) || 0)),
+        0
+      );
+      const nextOutOfStock = nextStockQty <= 0;
+
+      const { data: savedRow, error: updErr } = await supabaseAdmin
+        .from('products')
+        .update({
+          stock_quantity: nextStockQty,
+          size_stock: nextSizeStock,
+          out_of_stock: nextOutOfStock,
+          updated_at: nowIso,
+        })
+        .eq('id', norm.id)
+        .select(getProductColumns('list'))
+        .maybeSingle();
+
+      if (!updErr && savedRow) {
+        const mergedSaved = mergeFallbackProductImagesRow(
+          savedRow as Record<string, unknown>,
+          fallbackImagesMap,
+          fallbackColorVariantsMap,
+          fallbackOfferZoneSet
+        );
+        const normSaved = normalizeServerProduct(mergedSaved);
+        const hidden =
+          visibility.hiddenProducts.includes(normSaved.id) ||
+          visibility.hiddenCategories.includes(`${normSaved.category}::${normSaved.subcategory}`);
+        const withHidden = { ...normSaved, hidden };
+        const updatedMs = toTsMs(mergedSaved.updated_at) || toTsMs(mergedSaved.created_at);
+        applyProductWriteThrough('upsert', withHidden, updatedMs);
+        restoredList.push(withHidden);
+      }
+    }
+    return restoredList;
+  }
+
+  async function findOrderRowById(orderId: string): Promise<Record<string, unknown> | null> {
+    if (!supabaseAdmin || !orderId) return null;
+    let res = await supabaseAdmin
+      .from('orders')
+      .select(getOrderAdminColumns() as '*')
+      .eq('id', orderId)
+      .maybeSingle();
+    if (res.error && detectAndDisableUnsupportedOrderColumn(res.error)) {
+      res = await supabaseAdmin
+        .from('orders')
+        .select(getOrderAdminColumns() as '*')
+        .eq('id', orderId)
+        .maybeSingle();
+    }
+    if (res.error) throw res.error;
+    return (res.data as Record<string, unknown> | null) || null;
+  }
+
+  async function findOrderRowByRazorpayOrderId(
+    razorpayOrderId: string,
+    hintOrderId = ''
+  ): Promise<Record<string, unknown> | null> {
+    if (!supabaseAdmin) return null;
+    if (hintOrderId) {
+      const direct = await findOrderRowById(hintOrderId);
+      if (direct) return direct;
+    }
+    if (!razorpayOrderId) return null;
+
+    if (ordersRazorpayColumnsSupported) {
+      const res = await supabaseAdmin
+        .from('orders')
+        .select(getOrderAdminColumns() as '*')
+        .eq('razorpay_order_id', razorpayOrderId)
+        .maybeSingle();
+      if (!res.error) {
+        return (res.data as Record<string, unknown> | null) || null;
+      }
+      if (!detectAndDisableUnsupportedOrderColumn(res.error)) {
+        throw res.error;
+      }
+    }
+
+    const recent = await supabaseAdmin
+      .from('orders')
+      .select(getOrderAdminColumns() as '*')
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (recent.error) throw recent.error;
+    for (const row of (recent.data || []) as Record<string, unknown>[]) {
+      const mapped = mapOrderRowToClient(row);
+      if (mapped.razorpayOrderId === razorpayOrderId) {
+        return row;
+      }
+    }
+    return null;
+  }
+
+  async function emitStockTransitionNotificationsForPlans(
+    updatedProductsMap: Map<
+      string,
+      {
+        plan: PendingOrderStockPlan;
+        savedProduct: ReturnType<typeof normalizeServerProduct> & { hidden: boolean };
+        updatedMs: number | undefined;
+      }
+    >,
+    orderNumber: string
+  ): Promise<void> {
+    for (const { plan, savedProduct } of updatedProductsMap.values()) {
+      const nextQty = Number(savedProduct.stock_quantity || 0);
+      if (plan.prevStockQty > 0 && nextQty <= 0) {
+        void sendAdminWebPush({
+          category: 'restock',
+          severity: 'rose',
+          badge: 'Out of Stock',
+          title: `Out of Stock Alert · ${savedProduct.sku} ${savedProduct.title}`,
+          body: `${savedProduct.category === 'saree' ? 'Saree' : 'Blouse'} stock reached 0 after order ${orderNumber}. Tap to restock.`,
+          tag: `oos-transition:${savedProduct.id}:${nextQty}`,
+          productId: savedProduct.id,
+          taskType: 'product_restock',
+          url: `/admin.html?productId=${encodeURIComponent(savedProduct.id)}#inventory`,
+        }).catch(() => {});
+      } else if (plan.prevStockQty > 1 && nextQty === 1) {
+        void sendAdminWebPush({
+          category: 'restock',
+          severity: 'amber',
+          badge: 'Low Stock',
+          title: `Low Stock Alert · ${savedProduct.sku} ${savedProduct.title}`,
+          body: `Only 1 unit remaining after order ${orderNumber}. Tap to update inventory.`,
+          tag: `low-transition:${savedProduct.id}:${nextQty}`,
+          productId: savedProduct.id,
+          taskType: 'product_restock',
+          url: `/admin.html?productId=${encodeURIComponent(savedProduct.id)}#inventory`,
+        }).catch(() => {});
+      }
+
+      const nextSizesObj =
+        savedProduct.size_stock && typeof savedProduct.size_stock === 'object'
+          ? (savedProduct.size_stock as Record<string, number>)
+          : {};
+      const wasAvailable = !plan.prevOutOfStock && plan.prevStockQty > 0;
+      const isNowOutOfStock = Boolean(savedProduct.out_of_stock) || nextQty <= 0;
+      const becameOutOfStock = wasAvailable && isNowOutOfStock;
+      const outOfStockSizes = Object.keys(plan.prevSizeStock).filter(
+        (sz) => Number(plan.prevSizeStock[sz] || 0) > 0 && Number(nextSizesObj[sz] || 0) <= 0
+      );
+
+      if (!savedProduct.hidden) {
+        if (becameOutOfStock) {
+          await emitCustomerStoreNotification({
+            category: 'out_of_stock',
+            badge: 'Out of Stock',
+            title: `Out of Stock · ${savedProduct.title}`,
+            message: `${savedProduct.subcategory} (${savedProduct.sku}) is currently out of stock.`,
+            productId: savedProduct.id,
+            productSku: savedProduct.sku,
+            productImage: savedProduct.image_url,
+            targetUrl: `/product.html?id=${encodeURIComponent(savedProduct.id)}`,
+            tag: `oos:${savedProduct.id}`,
+          }).catch(() => {});
+        } else if (savedProduct.category === 'blouse' && outOfStockSizes.length > 0 && nextQty > 0) {
+          await emitCustomerStoreNotification({
+            category: 'out_of_stock',
+            badge: 'Size Out of Stock',
+            title: `Size Out of Stock · ${savedProduct.title}`,
+            message: `${savedProduct.subcategory} (${savedProduct.sku}) — ${outOfStockSizes.join(', ')} ${outOfStockSizes.length === 1 ? 'size is' : 'sizes are'} currently out of stock.`,
+            productId: savedProduct.id,
+            productSku: savedProduct.sku,
+            productImage: savedProduct.image_url,
+            targetUrl: `/product.html?id=${encodeURIComponent(savedProduct.id)}`,
+            tag: `oos-size:${savedProduct.id}:${outOfStockSizes.join(',')}`,
+          }).catch(() => {});
+        }
+      }
+    }
+  }
+
+  async function markOrderPaidFromRazorpay(
+    orderRow: Record<string, unknown>,
+    opts: {
+      razorpayOrderId: string;
+      razorpayPaymentId: string;
+      methodLabel: string;
+      source: 'checkout' | 'webhook';
+    }
+  ): Promise<{ clientOrder: ReturnType<typeof mapOrderRowToClient>; alreadyPaid: boolean }> {
+    const existingMapped = mapOrderRowToClient(orderRow);
+    const alreadyPaid =
+      existingMapped.paymentStatus === 'Paid' &&
+      Boolean(existingMapped.paidAt) &&
+      (!opts.razorpayPaymentId || existingMapped.razorpayPaymentId === opts.razorpayPaymentId);
+
+    if (alreadyPaid || existingMapped.orderStatus === 'Refunded' || existingMapped.paymentStatus === 'Refunded') {
+      return { clientOrder: existingMapped, alreadyPaid: true };
+    }
+
+    const paidNowIso = existingMapped.paidAt || new Date().toISOString();
+    const existingLog = Array.isArray(orderRow.activity_log) ? [...orderRow.activity_log] : [];
+    const hasVerifiedLog = existingLog.some(
+      (entry) =>
+        entry &&
+        typeof entry === 'object' &&
+        String((entry as Record<string, unknown>).details || '').includes(opts.razorpayPaymentId)
+    );
+    if (!hasVerifiedLog) {
+      existingLog.push({
+        id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+        timestamp: paidNowIso,
+        action: 'Razorpay Payment Verified',
+        details: `${opts.methodLabel} · Payment ID: ${opts.razorpayPaymentId} · Order: ${opts.razorpayOrderId} · Amount: ₹${existingMapped.subtotal.toLocaleString('en-IN')} (${opts.source})`,
+      });
+    }
+
+    const nextOrderStatus =
+      existingMapped.orderStatus === 'Dispatched' || existingMapped.orderStatus === 'Refunded'
+        ? existingMapped.orderStatus
+        : 'Paid';
+
+    const updatePayload: Record<string, unknown> = {
+      order_status: nextOrderStatus,
+      payment_status: 'Paid',
+      payment_mode: opts.methodLabel || 'Razorpay',
+      payment_utr: opts.razorpayPaymentId,
+      paid_at: paidNowIso,
+      activity_log: existingLog,
+    };
+    if (ordersRazorpayColumnsSupported) {
+      if (opts.razorpayOrderId) updatePayload.razorpay_order_id = opts.razorpayOrderId;
+      if (opts.razorpayPaymentId) updatePayload.razorpay_payment_id = opts.razorpayPaymentId;
+    }
+
+    let updateRes = await supabaseAdmin!
+      .from('orders')
+      .update(updatePayload)
+      .eq('id', existingMapped.id)
+      .select(getOrderAdminColumns() as '*')
+      .maybeSingle();
+
+    if (updateRes.error && detectAndDisableUnsupportedOrderColumn(updateRes.error)) {
+      delete updatePayload.razorpay_order_id;
+      delete updatePayload.razorpay_payment_id;
+      updateRes = await supabaseAdmin!
+        .from('orders')
+        .update(updatePayload)
+        .eq('id', existingMapped.id)
+        .select(getOrderAdminColumns() as '*')
+        .maybeSingle();
+    }
+    if (updateRes.error) throw updateRes.error;
+
+    const updatedRow = ((updateRes.data as Record<string, unknown> | null) || {
+      ...orderRow,
+      ...updatePayload,
+    }) as Record<string, unknown>;
+    const clientOrder = mapOrderRowToClient(updatedRow);
+
+    const notifId = `notif-paid-${clientOrder.id}`;
+    const notifRow = {
+      id: notifId,
+      order_id: clientOrder.id,
+      category: 'payment',
+      severity: 'emerald',
+      badge: 'Order Paid',
+      title: `Payment Received · ${clientOrder.orderNumber}`,
+      message: `${clientOrder.customerName} paid ₹${clientOrder.subtotal.toLocaleString('en-IN')} via ${opts.methodLabel} (${opts.razorpayPaymentId}).`,
+      is_read: false,
+      created_at: paidNowIso,
+    };
+    const notifUpsertRes = await supabaseAdmin!
+      .from('admin_notifications')
+      .upsert([notifRow], { onConflict: 'id' });
+
+    const notifClient: AdminBootstrapData['notifications'][number] | null = !notifUpsertRes.error
+      ? {
+          id: notifRow.id,
+          dedupeKey: `paid-order:${clientOrder.id}`,
+          orderId: clientOrder.id,
+          category: notifRow.category,
+          severity: notifRow.severity,
+          badge: notifRow.badge,
+          title: notifRow.title,
+          message: notifRow.message,
+          read: false,
+          createdAt: paidNowIso,
+        }
+      : null;
+
+    adminVersion += 1;
+    const updatedMs = toTsMs(updatedRow.updated_at) || toTsMs(paidNowIso);
+    if (lastAdminDbFp && updatedMs) {
+      lastAdminDbFp = {
+        ...lastAdminDbFp,
+        oMs: Math.max(lastAdminDbFp.oMs, updatedMs),
+      };
+    } else {
+      adminFpNeedsReseed = true;
+    }
+
+    if (adminBootstrapCache) {
+      const existsInCache = adminBootstrapCache.data.orders.some((o) => o.id === clientOrder.id);
+      const nextOrders = existsInCache
+        ? adminBootstrapCache.data.orders.map((o) => (o.id === clientOrder.id ? clientOrder : o))
+        : [clientOrder, ...adminBootstrapCache.data.orders];
+      const nextNotifs = notifClient
+        ? [
+            notifClient,
+            ...adminBootstrapCache.data.notifications.filter((n) => n.id !== notifClient.id),
+          ].slice(0, 80)
+        : adminBootstrapCache.data.notifications;
+      rebuildAdminCacheFromData({
+        ...adminBootstrapCache.data,
+        dbToken: formatAdminDbToken(lastAdminDbFp),
+        orders: nextOrders,
+        notifications: nextNotifs,
+      });
+    }
+
+    const currentDbToken = formatAdminDbToken(lastAdminDbFp);
+    broadcastSse(adminSseClients, {
+      type: 'orders-updated',
+      storeVersion,
+      adminVersion,
+      ...(currentDbToken ? { dbToken: currentDbToken } : {}),
+      order: clientOrder,
+      ...(notifClient ? { notification: notifClient } : {}),
+    });
+
+    await Promise.race([
+      sendAdminWebPush({
+        id: notifClient?.id || notifId,
+        category: 'payment',
+        severity: 'emerald',
+        badge: 'Order Paid',
+        title: `Order Paid ${clientOrder.orderNumber} · ₹${clientOrder.subtotal.toLocaleString('en-IN')}`,
+        body: `${clientOrder.customerName} completed payment via ${opts.methodLabel}. Ready to pack & dispatch.`,
+        tag: `paid-order:${clientOrder.id}`,
+        orderId: clientOrder.id,
+        taskType: 'order_review',
+        url: `/admin.html?orderId=${encodeURIComponent(clientOrder.id)}#orders`,
+      }).catch((pushErr) => {
+        console.warn('Web push paid notification failed:', pushErr);
+      }),
+      new Promise<void>((resolve) => setTimeout(resolve, 6000)),
+    ]);
+
+    return { clientOrder, alreadyPaid: false };
+  }
+
+  app.get('/api/store/payments/razorpay/config', (_req, res) => {
+    const status = getRazorpayConfigStatus();
+    res.set('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      configured: status.configured,
+      mode: status.mode,
+      keyId: status.keyId,
+    });
+  });
+
+  app.post('/api/store/payments/razorpay/create-order', async (req, res) => {
+    const rzpStatus = getRazorpayConfigStatus();
+    if (!rzpStatus.configured) {
+      res.status(503).json({
+        error: 'Online payments via Razorpay are not configured on the server yet.',
+        razorpayConfigured: false,
+      });
+      return;
+    }
     if (!supabaseAdmin) {
-      res.status(503).json({ error: 'Supabase not configured on server.', fallbackLocal: true });
+      res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
     }
 
@@ -5908,7 +6569,7 @@ export function createApiApp(): express.Express {
           .select(getProductColumns('list'))
           .in('id', requestedProductIds)
           .limit(MAX_PAGE_LIMIT);
-        for (let attempt = 0; attempt < 2 && productsRes.error && detectAndDisableUnsupportedProductColumn(productsRes.error); attempt++) {
+        for (let attempt = 0; attempt < 3 && productsRes.error && detectAndDisableUnsupportedProductColumn(productsRes.error); attempt++) {
           productsRes = await supabaseAdmin!
             .from('products')
             .select(getProductColumns('list'))
@@ -6024,17 +6685,7 @@ export function createApiApp(): express.Express {
         });
       }
 
-      // Validate live stock availability per product & size before deducting
-      type ProductStockPlan = {
-        prod: ReturnType<typeof normalizeServerProduct> & { hidden: boolean };
-        prevStockQty: number;
-        prevOutOfStock: boolean;
-        prevSizeStock: Record<string, number>;
-        nextSizeStock: Record<string, number>;
-        nextStockQty: number;
-        nextOutOfStock: boolean;
-      };
-      const stockPlans = new Map<string, ProductStockPlan>();
+      const stockPlans = new Map<string, PendingOrderStockPlan>();
       const deductedSummaries: string[] = [];
 
       for (const { prodId, sizeKey, qty } of requestedQtyByProdAndSize.values()) {
@@ -6045,7 +6696,7 @@ export function createApiApp(): express.Express {
           });
           return;
         }
-        const plan: ProductStockPlan = stockPlans.get(prodId) || {
+        const plan: PendingOrderStockPlan = stockPlans.get(prodId) || {
           prod,
           prevStockQty: Math.max(0, Math.floor(Number(prod.stock_quantity) || 0)),
           prevOutOfStock: Boolean(prod.out_of_stock),
@@ -6083,11 +6734,25 @@ export function createApiApp(): express.Express {
         );
       }
 
+      const statePrices =
+        settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+          ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+          : {};
+      const stateRate = Number(statePrices[deliveryState]);
+      const defaultRate = Math.max(0, Number(settingsRow.delivery_default_price) || 0);
+      const deliveryCharge = Number.isFinite(stateRate) && stateRate >= 0 ? Math.round(stateRate) : defaultRate;
+      const totalPayable = itemsSubtotal + deliveryCharge;
+      const amountInPaise = Math.round(totalPayable * 100);
+      if (amountInPaise < 100) {
+        res.status(400).json({ error: 'Minimum online payment amount is ₹1.' });
+        return;
+      }
+
       const nowIso = new Date().toISOString();
       const updatedProductsMap = new Map<
         string,
         {
-          plan: ProductStockPlan;
+          plan: PendingOrderStockPlan;
           savedProduct: ReturnType<typeof normalizeServerProduct> & { hidden: boolean };
           updatedMs: number | undefined;
         }
@@ -6111,7 +6776,6 @@ export function createApiApp(): express.Express {
         }
       };
 
-      // Persist stock deduction atomically with optimistic concurrency check
       for (const [pid, plan] of stockPlans.entries()) {
         const updatePayload = {
           stock_quantity: plan.nextStockQty,
@@ -6127,7 +6791,7 @@ export function createApiApp(): express.Express {
           .select(getProductColumns('list'))
           .maybeSingle();
 
-        for (let attempt = 0; attempt < 2 && stockUpdateRes.error && detectAndDisableUnsupportedProductColumn(stockUpdateRes.error); attempt++) {
+        for (let attempt = 0; attempt < 3 && stockUpdateRes.error && detectAndDisableUnsupportedProductColumn(stockUpdateRes.error); attempt++) {
           stockUpdateRes = await supabaseAdmin
             .from('products')
             .update(updatePayload)
@@ -6153,7 +6817,8 @@ export function createApiApp(): express.Express {
         const rawSaved = mergeFallbackProductImagesRow(
           stockUpdateRes.data as Record<string, unknown>,
           fallbackImagesMap,
-          fallbackColorVariantsMap
+          fallbackColorVariantsMap,
+          fallbackOfferZoneSet
         );
         const normSaved = normalizeServerProduct(rawSaved);
         if (normSaved.images.length === 0 && plan.prod.images.length > 0) {
@@ -6164,15 +6829,6 @@ export function createApiApp(): express.Express {
         const updatedMs = toTsMs(rawSaved.updated_at) || toTsMs(rawSaved.created_at);
         updatedProductsMap.set(pid, { plan, savedProduct: savedWithHidden, updatedMs });
       }
-
-      const statePrices =
-        settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
-          ? (settingsRow.delivery_state_prices as Record<string, unknown>)
-          : {};
-      const stateRate = Number(statePrices[deliveryState]);
-      const defaultRate = Math.max(0, Number(settingsRow.delivery_default_price) || 0);
-      const deliveryCharge = Number.isFinite(stateRate) && stateRate >= 0 ? Math.round(stateRate) : defaultRate;
-      const totalPayable = itemsSubtotal + deliveryCharge;
 
       let maxNum = 1000;
       const trackOrderNumber = (numStr: unknown) => {
@@ -6193,27 +6849,61 @@ export function createApiApp(): express.Express {
       const orderId = `ord-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
       const notifId = `notif-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`;
       const stockSummaryNote = deductedSummaries.length > 0 ? ` · Stock reduced (${deductedSummaries.join(', ')})` : '';
+      const orderNumber = `NC-ORD-${maxNum + 1}`;
+
+      // Create Razorpay order on server with verified amount
+      let razorpayOrder: { id: string; amount: number; currency: string; receipt?: string } | null = null;
+      try {
+        razorpayOrder = await razorpayApiRequest<{
+          id: string;
+          amount: number;
+          currency: string;
+          receipt?: string;
+        }>('POST', '/orders', {
+          amount: amountInPaise,
+          currency: 'INR',
+          receipt: orderNumber.slice(0, 40),
+          notes: {
+            order_id: orderId,
+            order_number: orderNumber,
+            customer_name: customerName.slice(0, 80),
+            customer_phone: customerPhoneWa.slice(0, 20),
+          },
+        });
+      } catch (rzpErr) {
+        await rollbackUpdatedProducts();
+        const rzpMsg = rzpErr instanceof Error ? rzpErr.message : 'Razorpay order creation failed.';
+        console.error('Razorpay /v1/orders error:', rzpMsg);
+        res.status(502).json({ error: rzpMsg });
+        return;
+      }
+
+      if (!razorpayOrder?.id) {
+        await rollbackUpdatedProducts();
+        res.status(502).json({ error: 'Razorpay did not return a valid order ID.' });
+        return;
+      }
 
       let attemptNum = maxNum + 1;
       let insertedOrder: Record<string, unknown> | null = null;
-      let orderNumber = `NC-ORD-${attemptNum}`;
+      let finalOrderNumber = orderNumber;
       let notifRowClient: AdminBootstrapData['notifications'][number] | null = null;
 
       try {
         for (let attempt = 0; attempt < 3; attempt += 1) {
-          orderNumber = `NC-ORD-${attemptNum}`;
+          finalOrderNumber = `NC-ORD-${attemptNum}`;
           const activityLog = [
             {
               id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
               timestamp: nowIso,
-              action: 'Order Placed',
-              details: `Placed by ${customerName} (${totalUnits} pcs · Items ₹${itemsSubtotal.toLocaleString('en-IN')} + Delivery ${deliveryCharge > 0 ? `₹${deliveryCharge.toLocaleString('en-IN')}` : 'Free'} · Total ₹${totalPayable.toLocaleString('en-IN')}, ${formattedAddress})${stockSummaryNote}`,
+              action: 'Order Initiated (Razorpay)',
+              details: `Initiated by ${customerName} (${totalUnits} pcs · Items ₹${itemsSubtotal.toLocaleString('en-IN')} + Delivery ${deliveryCharge > 0 ? `₹${deliveryCharge.toLocaleString('en-IN')}` : 'Free'} · Total ₹${totalPayable.toLocaleString('en-IN')}, ${formattedAddress}) · Razorpay Order: ${razorpayOrder.id}${stockSummaryNote}`,
             },
           ];
 
-          const rowToInsert = {
+          const rowToInsert: Record<string, unknown> = {
             id: orderId,
-            order_number: orderNumber,
+            order_number: finalOrderNumber,
             customer_name: customerName,
             customer_phone: customerPhone,
             customer_phone_wa: customerPhoneWa,
@@ -6233,8 +6923,10 @@ export function createApiApp(): express.Express {
             total_savings: totalSavings,
             order_status: 'New',
             payment_status: 'Pending',
+            payment_mode: 'Razorpay',
             activity_log: activityLog,
             created_at: nowIso,
+            ...(ordersRazorpayColumnsSupported ? { razorpay_order_id: razorpayOrder.id } : {}),
           };
 
           const notifRow = {
@@ -6242,20 +6934,33 @@ export function createApiApp(): express.Express {
             order_id: orderId,
             category: 'order',
             severity: 'primary',
-            badge: 'New Order',
-            title: `New Order ${orderNumber} · ${customerName}`,
-            message: `${totalUnits} item${totalUnits === 1 ? '' : 's'} · ₹${totalPayable.toLocaleString('en-IN')} (${deliveryState})`,
+            badge: 'Checkout Started',
+            title: `New Checkout ${finalOrderNumber} · ${customerName}`,
+            message: `${totalUnits} item${totalUnits === 1 ? '' : 's'} · ₹${totalPayable.toLocaleString('en-IN')} (${deliveryState}) · Awaiting Razorpay completion`,
             is_read: false,
             created_at: nowIso,
           };
 
-          const [orderInsertRes, notifInsertRes] = await Promise.all([
-            supabaseAdmin.from('orders').insert([rowToInsert]).select(ORDER_ADMIN_COLUMNS).single(),
-            supabaseAdmin.from('admin_notifications').upsert([notifRow], { onConflict: 'id' }),
-          ]);
+          let orderInsertRes = await supabaseAdmin
+            .from('orders')
+            .insert([rowToInsert])
+            .select(getOrderAdminColumns() as '*')
+            .single();
+
+          if (orderInsertRes.error && detectAndDisableUnsupportedOrderColumn(orderInsertRes.error)) {
+            delete rowToInsert.razorpay_order_id;
+            orderInsertRes = await supabaseAdmin
+              .from('orders')
+              .insert([rowToInsert])
+              .select(getOrderAdminColumns() as '*')
+              .single();
+          }
 
           if (!orderInsertRes.error && orderInsertRes.data) {
             insertedOrder = orderInsertRes.data as Record<string, unknown>;
+            const notifInsertRes = await supabaseAdmin
+              .from('admin_notifications')
+              .upsert([notifRow], { onConflict: 'id' });
             if (!notifInsertRes.error) {
               notifRowClient = {
                 id: notifRow.id,
@@ -6290,78 +6995,12 @@ export function createApiApp(): express.Express {
         throw new Error('Could not assign a unique order number.');
       }
 
-      // Propagate stock write-through, SSE product updates, and stock transition alerts
       const updatedProductsList: Array<ReturnType<typeof normalizeServerProduct> & { hidden: boolean }> = [];
-      for (const { plan, savedProduct, updatedMs } of updatedProductsMap.values()) {
+      for (const { savedProduct, updatedMs } of updatedProductsMap.values()) {
         updatedProductsList.push(savedProduct);
         applyProductWriteThrough('upsert', savedProduct, updatedMs);
-
-        const nextQty = Number(savedProduct.stock_quantity || 0);
-        if (plan.prevStockQty > 0 && nextQty <= 0) {
-          void sendAdminWebPush({
-            category: 'restock',
-            severity: 'rose',
-            badge: 'Out of Stock',
-            title: `Out of Stock Alert · ${savedProduct.sku} ${savedProduct.title}`,
-            body: `${savedProduct.category === 'saree' ? 'Saree' : 'Blouse'} stock reached 0 after order ${orderNumber}. Tap to restock.`,
-            tag: `oos-transition:${savedProduct.id}:${nextQty}`,
-            productId: savedProduct.id,
-            taskType: 'product_restock',
-            url: `/admin.html?productId=${encodeURIComponent(savedProduct.id)}#inventory`,
-          }).catch(() => {});
-        } else if (plan.prevStockQty > 1 && nextQty === 1) {
-          void sendAdminWebPush({
-            category: 'restock',
-            severity: 'amber',
-            badge: 'Low Stock',
-            title: `Low Stock Alert · ${savedProduct.sku} ${savedProduct.title}`,
-            body: `Only 1 unit remaining after order ${orderNumber}. Tap to update inventory.`,
-            tag: `low-transition:${savedProduct.id}:${nextQty}`,
-            productId: savedProduct.id,
-            taskType: 'product_restock',
-            url: `/admin.html?productId=${encodeURIComponent(savedProduct.id)}#inventory`,
-          }).catch(() => {});
-        }
-
-        const nextSizesObj =
-          savedProduct.size_stock && typeof savedProduct.size_stock === 'object'
-            ? (savedProduct.size_stock as Record<string, number>)
-            : {};
-        const wasAvailable = !plan.prevOutOfStock && plan.prevStockQty > 0;
-        const isNowOutOfStock = Boolean(savedProduct.out_of_stock) || nextQty <= 0;
-        const becameOutOfStock = wasAvailable && isNowOutOfStock;
-        const outOfStockSizes = Object.keys(plan.prevSizeStock).filter(
-          (sz) => Number(plan.prevSizeStock[sz] || 0) > 0 && Number(nextSizesObj[sz] || 0) <= 0
-        );
-
-        if (!savedProduct.hidden) {
-          if (becameOutOfStock) {
-            await emitCustomerStoreNotification({
-              category: 'out_of_stock',
-              badge: 'Out of Stock',
-              title: `Out of Stock · ${savedProduct.title}`,
-              message: `${savedProduct.subcategory} (${savedProduct.sku}) is currently out of stock.`,
-              productId: savedProduct.id,
-              productSku: savedProduct.sku,
-              productImage: savedProduct.image_url,
-              targetUrl: `/product.html?id=${encodeURIComponent(savedProduct.id)}`,
-              tag: `oos:${savedProduct.id}`,
-            }).catch(() => {});
-          } else if (savedProduct.category === 'blouse' && outOfStockSizes.length > 0 && nextQty > 0) {
-            await emitCustomerStoreNotification({
-              category: 'out_of_stock',
-              badge: 'Size Out of Stock',
-              title: `Size Out of Stock · ${savedProduct.title}`,
-              message: `${savedProduct.subcategory} (${savedProduct.sku}) — ${outOfStockSizes.join(', ')} ${outOfStockSizes.length === 1 ? 'size is' : 'sizes are'} currently out of stock.`,
-              productId: savedProduct.id,
-              productSku: savedProduct.sku,
-              productImage: savedProduct.image_url,
-              targetUrl: `/product.html?id=${encodeURIComponent(savedProduct.id)}`,
-              tag: `oos-size:${savedProduct.id}:${outOfStockSizes.join(',')}`,
-            }).catch(() => {});
-          }
-        }
       }
+      await emitStockTransitionNotificationsForPlans(updatedProductsMap, finalOrderNumber);
 
       const clientOrder = mapOrderRowToClient(insertedOrder);
       adminVersion += 1;
@@ -6416,30 +7055,17 @@ export function createApiApp(): express.Express {
         ...(notifRowClient ? { notification: notifRowClient } : {}),
       });
 
-      const webPushPayload = {
-        id: notifRowClient?.id || notifId,
-        category: 'order',
-        severity: 'primary',
-        badge: 'New Order',
-        title: `New Order ${orderNumber} · ${customerName}`,
-        body: `${totalUnits} item${totalUnits === 1 ? '' : 's'} · ₹${totalPayable.toLocaleString('en-IN')} (${deliveryState})`,
-        tag: `new-order:${orderId}`,
-        orderId,
-        taskType: 'order_review',
-        url: `/admin.html?orderId=${encodeURIComponent(orderId)}#orders`,
-      };
-      await Promise.all([
-        flushR2CatalogSync(),
-        Promise.race([
-          sendAdminWebPush(webPushPayload).catch((pushErr) => {
-            console.warn('Web push order notification failed:', pushErr);
-          }),
-          new Promise<void>((resolve) => setTimeout(resolve, 8000)),
-        ]),
-      ]);
+      await flushR2CatalogSync();
 
       res.status(201).json({
         ok: true,
+        keyId: rzpStatus.keyId,
+        mode: rzpStatus.mode,
+        razorpayOrder: {
+          id: razorpayOrder.id,
+          amount: Number(razorpayOrder.amount) || amountInPaise,
+          currency: razorpayOrder.currency || 'INR',
+        },
         order: clientOrder,
         updatedProducts: updatedProductsList,
         storeVersion,
@@ -6448,9 +7074,393 @@ export function createApiApp(): express.Express {
       });
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
-      console.error(`Order creation failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: diag.friendlyMessage || 'Could not place order. Please try again.' });
+      console.error(`Razorpay order creation failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: diag.friendlyMessage || 'Could not initiate payment. Please try again.' });
     }
+  });
+
+  app.post('/api/store/payments/razorpay/verify', async (req, res) => {
+    const rzpStatus = getRazorpayConfigStatus();
+    if (!rzpStatus.configured) {
+      res.status(503).json({ error: 'Razorpay credentials are not configured on the server.' });
+      return;
+    }
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+
+    try {
+      const body = req.body || {};
+      const orderId = String(body.orderId || '').trim();
+      const razorpayOrderId = String(body.razorpay_order_id || body.razorpayOrderId || '').trim();
+      const razorpayPaymentId = String(body.razorpay_payment_id || body.razorpayPaymentId || '').trim();
+      const razorpaySignature = String(body.razorpay_signature || body.razorpaySignature || '').trim();
+
+      if (!orderId || !razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
+        res.status(400).json({ error: 'Incomplete Razorpay payment verification payload.' });
+        return;
+      }
+
+      if (!verifyRazorpayPaymentSignature(razorpayOrderId, razorpayPaymentId, razorpaySignature)) {
+        res.status(400).json({ error: 'Payment signature verification failed. Please contact support if amount was debited.' });
+        return;
+      }
+
+      const orderRow = await findOrderRowById(orderId);
+      if (!orderRow) {
+        res.status(404).json({ error: 'Order record not found.' });
+        return;
+      }
+
+      const mapped = mapOrderRowToClient(orderRow);
+      if (mapped.razorpayOrderId && mapped.razorpayOrderId !== razorpayOrderId) {
+        res.status(400).json({ error: 'Razorpay Order ID does not match this order.' });
+        return;
+      }
+
+      if (mapped.paymentStatus === 'Paid' && mapped.paidAt) {
+        res.json({
+          ok: true,
+          alreadyPaid: true,
+          order: mapped,
+          adminVersion,
+          storeVersion,
+        });
+        return;
+      }
+
+      const expectedPaise = Math.round(Number(mapped.subtotal || 0) * 100);
+      let paymentEntity = await razorpayApiRequest<{
+        id: string;
+        order_id?: string;
+        amount?: number;
+        currency?: string;
+        status?: string;
+        method?: string;
+      }>('GET', `/payments/${encodeURIComponent(razorpayPaymentId)}`);
+
+      if (paymentEntity.order_id && paymentEntity.order_id !== razorpayOrderId) {
+        res.status(400).json({ error: 'Razorpay payment does not belong to this order.' });
+        return;
+      }
+      if (String(paymentEntity.currency || '').toUpperCase() !== 'INR' || Number(paymentEntity.amount) !== expectedPaise) {
+        res.status(400).json({ error: 'Verified payment amount mismatch detected.' });
+        return;
+      }
+
+      if (String(paymentEntity.status || '').toLowerCase() === 'authorized') {
+        paymentEntity = await razorpayApiRequest<typeof paymentEntity>(
+          'POST',
+          `/payments/${encodeURIComponent(razorpayPaymentId)}/capture`,
+          { amount: expectedPaise, currency: 'INR' }
+        );
+      }
+
+      if (String(paymentEntity.status || '').toLowerCase() !== 'captured') {
+        res.status(402).json({
+          error: `Payment is currently "${String(paymentEntity.status || 'pending')}" and not captured.`,
+        });
+        return;
+      }
+
+      const methodLabel = formatRazorpayMethodLabel(paymentEntity.method);
+      const { clientOrder, alreadyPaid } = await markOrderPaidFromRazorpay(orderRow, {
+        razorpayOrderId,
+        razorpayPaymentId,
+        methodLabel,
+        source: 'checkout',
+      });
+
+      const currentDbToken = formatAdminDbToken(lastAdminDbFp);
+      res.json({
+        ok: true,
+        alreadyPaid,
+        order: clientOrder,
+        storeVersion,
+        adminVersion,
+        ...(currentDbToken ? { dbToken: currentDbToken } : {}),
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error('Razorpay payment verification failed:', diag.rawMessage || err);
+      res.status(500).json({
+        error: err instanceof Error ? err.message : diag.friendlyMessage || 'Could not verify payment.',
+      });
+    }
+  });
+
+  app.post('/api/store/payments/razorpay/cancel-pending', async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+
+    try {
+      const body = req.body || {};
+      const orderId = String(body.orderId || '').trim();
+      const razorpayOrderId = String(body.razorpayOrderId || body.razorpay_order_id || '').trim();
+      if (!orderId) {
+        res.status(400).json({ error: 'Order ID is required.' });
+        return;
+      }
+
+      const orderRow = await findOrderRowById(orderId);
+      if (!orderRow) {
+        res.json({ ok: true, alreadyRemoved: true });
+        return;
+      }
+
+      const mapped = mapOrderRowToClient(orderRow);
+      if (
+        mapped.paymentStatus === 'Paid' ||
+        Boolean(mapped.paidAt) ||
+        mapped.orderStatus === 'Paid' ||
+        mapped.orderStatus === 'Dispatched' ||
+        mapped.orderStatus === 'Refunded'
+      ) {
+        res.status(409).json({
+          error: 'Payment has already been completed for this order.',
+          order: mapped,
+        });
+        return;
+      }
+
+      const targetRzpOrderId = razorpayOrderId || mapped.razorpayOrderId;
+      if (targetRzpOrderId && getRazorpayConfigStatus().configured) {
+        try {
+          const rzpOrder = await razorpayApiRequest<{ id: string; status?: string; amount_paid?: number }>(
+            'GET',
+            `/orders/${encodeURIComponent(targetRzpOrderId)}`
+          );
+          if (rzpOrder.status === 'paid' || Number(rzpOrder.amount_paid || 0) > 0) {
+            res.status(409).json({
+              error: 'Payment was received for this order. Refreshing status...',
+              alreadyPaidOnGateway: true,
+            });
+            return;
+          }
+        } catch {
+          // Proceed with cleanup if gateway check is unavailable
+        }
+      }
+
+      const restoredProducts = await restoreOrderStockBackToInventory(
+        Array.isArray(orderRow.items) ? (orderRow.items as Array<Record<string, unknown>>) : []
+      );
+
+      await Promise.all([
+        supabaseAdmin.from('admin_notifications').delete().eq('order_id', mapped.id),
+        supabaseAdmin.from('orders').delete().eq('id', mapped.id),
+      ]);
+
+      adminVersion += 1;
+      if (adminBootstrapCache) {
+        const nextOrders = adminBootstrapCache.data.orders.filter((o) => o.id !== mapped.id);
+        const nextNotifs = adminBootstrapCache.data.notifications.filter((n) => n.orderId !== mapped.id);
+        const prevTotal = Number(adminBootstrapCache.data.pagination?.orders?.total) || 0;
+        const nextTotal = Math.max(nextOrders.length, Math.max(0, prevTotal - 1));
+        rebuildAdminCacheFromData({
+          ...adminBootstrapCache.data,
+          orders: nextOrders,
+          notifications: nextNotifs,
+          pagination: {
+            ...adminBootstrapCache.data.pagination,
+            orders: {
+              ...adminBootstrapCache.data.pagination.orders,
+              total: nextTotal,
+              hasMore: nextTotal > nextOrders.length,
+            },
+          },
+        });
+      }
+      adminFpNeedsReseed = true;
+
+      broadcastSse(adminSseClients, {
+        type: 'orders-updated',
+        storeVersion,
+        adminVersion,
+        deletedOrderId: mapped.id,
+      });
+
+      await flushR2CatalogSync();
+      res.json({
+        ok: true,
+        cancelledOrderId: mapped.id,
+        restoredProducts,
+        storeVersion,
+        adminVersion,
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error('Cancel pending Razorpay order failed:', diag.rawMessage || err);
+      res.status(500).json({ error: 'Could not release pending checkout reservation.' });
+    }
+  });
+
+  app.post('/api/webhooks/razorpay', async (req, res) => {
+    const rzpStatus = getRazorpayConfigStatus();
+    if (!rzpStatus.webhookConfigured) {
+      res.status(503).json({ error: 'Razorpay webhook secret not configured.' });
+      return;
+    }
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+
+    try {
+      const signature = String(req.headers['x-razorpay-signature'] || '').trim();
+      const rawBody = (req as express.Request & { rawBody?: Buffer }).rawBody;
+      const payloadToVerify = rawBody && rawBody.length > 0 ? rawBody : JSON.stringify(req.body || {});
+      if (!verifyRazorpayWebhookSignature(payloadToVerify, signature)) {
+        res.status(401).json({ error: 'Invalid Razorpay webhook signature.' });
+        return;
+      }
+
+      const eventBody = (req.body || {}) as Record<string, unknown>;
+      const eventName = String(eventBody.event || '').trim();
+      const payloadObj =
+        eventBody.payload && typeof eventBody.payload === 'object'
+          ? (eventBody.payload as Record<string, unknown>)
+          : {};
+      const paymentEntity =
+        (payloadObj.payment as { entity?: Record<string, unknown> } | undefined)?.entity || null;
+      const orderEntity =
+        (payloadObj.order as { entity?: Record<string, unknown> } | undefined)?.entity || null;
+      const refundEntity =
+        (payloadObj.refund as { entity?: Record<string, unknown> } | undefined)?.entity || null;
+
+      if (eventName === 'payment.captured' || eventName === 'order.paid') {
+        const rzpOrderId = String(paymentEntity?.order_id || orderEntity?.id || '').trim();
+        const rzpPaymentId = String(paymentEntity?.id || '').trim();
+        const notes =
+          (paymentEntity?.notes && typeof paymentEntity.notes === 'object'
+            ? (paymentEntity.notes as Record<string, unknown>)
+            : null) ||
+          (orderEntity?.notes && typeof orderEntity.notes === 'object'
+            ? (orderEntity.notes as Record<string, unknown>)
+            : null) ||
+          {};
+        const hintOrderId = String(notes.order_id || '').trim();
+        const orderRow = await findOrderRowByRazorpayOrderId(rzpOrderId, hintOrderId);
+        if (orderRow) {
+          const mapped = mapOrderRowToClient(orderRow);
+          const expectedPaise = Math.round(Number(mapped.subtotal || 0) * 100);
+          const paidPaise = Number(paymentEntity?.amount ?? orderEntity?.amount_paid ?? expectedPaise);
+          const currency = String(paymentEntity?.currency || orderEntity?.currency || 'INR').toUpperCase();
+          if (currency === 'INR' && paidPaise === expectedPaise && rzpPaymentId) {
+            await markOrderPaidFromRazorpay(orderRow, {
+              razorpayOrderId: rzpOrderId || mapped.razorpayOrderId,
+              razorpayPaymentId: rzpPaymentId,
+              methodLabel: formatRazorpayMethodLabel(paymentEntity?.method),
+              source: 'webhook',
+            });
+          }
+        }
+      } else if (eventName === 'payment.failed') {
+        const rzpOrderId = String(paymentEntity?.order_id || '').trim();
+        const notes =
+          paymentEntity?.notes && typeof paymentEntity.notes === 'object'
+            ? (paymentEntity.notes as Record<string, unknown>)
+            : {};
+        const hintOrderId = String(notes.order_id || '').trim();
+        const orderRow = await findOrderRowByRazorpayOrderId(rzpOrderId, hintOrderId);
+        if (orderRow) {
+          const mapped = mapOrderRowToClient(orderRow);
+          if (mapped.paymentStatus !== 'Paid' && mapped.orderStatus !== 'Refunded') {
+            const existingLog = Array.isArray(orderRow.activity_log) ? [...orderRow.activity_log] : [];
+            const failReason = String(
+              paymentEntity?.error_description || paymentEntity?.error_reason || 'Payment attempt failed'
+            );
+            existingLog.push({
+              id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+              timestamp: new Date().toISOString(),
+              action: 'Razorpay Payment Failed',
+              details: `${failReason}${paymentEntity?.id ? ` · Attempt ID: ${String(paymentEntity.id)}` : ''}`,
+            });
+            await supabaseAdmin
+              .from('orders')
+              .update({ activity_log: existingLog })
+              .eq('id', mapped.id);
+          }
+        }
+      } else if (eventName === 'refund.processed' && refundEntity) {
+        const paymentId = String(refundEntity.payment_id || '').trim();
+        const refundId = String(refundEntity.id || '').trim();
+        const notes =
+          refundEntity.notes && typeof refundEntity.notes === 'object'
+            ? (refundEntity.notes as Record<string, unknown>)
+            : {};
+        const hintOrderId = String(notes.order_id || '').trim();
+        let orderRow = hintOrderId ? await findOrderRowById(hintOrderId) : null;
+        if (!orderRow && paymentId) {
+          if (ordersRazorpayColumnsSupported) {
+            const resByPay = await supabaseAdmin
+              .from('orders')
+              .select(getOrderAdminColumns() as '*')
+              .eq('razorpay_payment_id', paymentId)
+              .maybeSingle();
+            if (!resByPay.error) {
+              orderRow = (resByPay.data as Record<string, unknown> | null) || null;
+            } else if (detectAndDisableUnsupportedOrderColumn(resByPay.error)) {
+              // ignore and fallback below
+            }
+          }
+          if (!orderRow) {
+            const recent = await supabaseAdmin
+              .from('orders')
+              .select(getOrderAdminColumns() as '*')
+              .eq('payment_utr', paymentId)
+              .maybeSingle();
+            if (!recent.error && recent.data) {
+              orderRow = recent.data as Record<string, unknown>;
+            }
+          }
+        }
+        if (orderRow) {
+          const mapped = mapOrderRowToClient(orderRow);
+          if (mapped.orderStatus !== 'Refunded') {
+            const refundedAt = new Date().toISOString();
+            const refundDetails = {
+              refundMode: 'Razorpay',
+              referenceNumber: refundId || paymentId,
+              refundedAt,
+              notes: 'Refund processed via Razorpay webhook.',
+            };
+            const existingLog = Array.isArray(orderRow.activity_log) ? [...orderRow.activity_log] : [];
+            existingLog.push({
+              id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+              timestamp: refundedAt,
+              action: 'Order Refunded (Razorpay)',
+              details: `Refund Mode: Razorpay · Refund Ref: ${refundDetails.referenceNumber} · Amount: ₹${mapped.subtotal.toLocaleString('en-IN')}`,
+            });
+            await supabaseAdmin
+              .from('orders')
+              .update({
+                order_status: 'Refunded',
+                payment_status: 'Refunded',
+                refund_details: refundDetails,
+                refunded_at: refundedAt,
+                activity_log: existingLog,
+              })
+              .eq('id', mapped.id);
+            notifyAdminDataChanged('orders-updated');
+          }
+        }
+      }
+
+      res.status(200).json({ ok: true, received: true });
+    } catch (err) {
+      console.error('Razorpay webhook error:', err);
+      res.status(500).json({ error: 'Webhook processing failed.' });
+    }
+  });
+
+  app.post('/api/store/orders', (_req, res) => {
+    res.status(410).json({
+      error: 'Direct order creation is disabled. Complete payment via Razorpay checkout.',
+    });
   });
 
   app.post('/api/store/orders/lookup', async (req, res) => {
@@ -6493,13 +7503,22 @@ export function createApiApp(): express.Express {
       }
 
       const uniqueOrderNumbers = Array.from(new Set(cleanedPairs.map((p) => p.orderNumber)));
-      const { data: rows, error } = await supabaseAdmin
+      let lookupRes = await supabaseAdmin
         .from('orders')
-        .select(ORDER_ADMIN_COLUMNS)
+        .select(getOrderAdminColumns() as '*')
         .in('order_number', uniqueOrderNumbers)
         .limit(50);
 
-      if (error) throw error;
+      if (lookupRes.error && detectAndDisableUnsupportedOrderColumn(lookupRes.error)) {
+        lookupRes = await supabaseAdmin
+          .from('orders')
+          .select(getOrderAdminColumns() as '*')
+          .in('order_number', uniqueOrderNumbers)
+          .limit(50);
+      }
+
+      if (lookupRes.error) throw lookupRes.error;
+      const rows = lookupRes.data;
 
       const rowByNumber = new Map<string, ReturnType<typeof mapOrderRowToClient>>();
       (rows || []).forEach((row) => {
@@ -6541,6 +7560,8 @@ export function createApiApp(): express.Express {
           refundStatus: found.refundStatus,
           paymentMode: found.paymentMode,
           paymentUtr: found.paymentUtr,
+          razorpayOrderId: found.razorpayOrderId,
+          razorpayPaymentId: found.razorpayPaymentId,
           paidAt: found.paidAt,
           dispatchDetails: found.dispatchDetails,
           dispatchedAt: found.dispatchedAt,
@@ -7190,14 +8211,21 @@ export function createApiApp(): express.Express {
         MAX_PAGE_LIMIT
       );
       const status = String(req.query.status || '').trim();
-      let q = supabaseAdmin
-        .from('orders')
-        .select(ORDER_ADMIN_COLUMNS, { count: 'exact' })
-        .order('created_at', { ascending: false });
-      if (status && status !== 'ALL') {
-        q = q.eq('order_status', status);
+      const runOrdersQuery = () => {
+        let q = supabaseAdmin!
+          .from('orders')
+          .select(getOrderAdminColumns() as '*', { count: 'exact' })
+          .order('created_at', { ascending: false });
+        if (status && status !== 'ALL') {
+          q = q.eq('order_status', status);
+        }
+        return q.range(from, to);
+      };
+      let ordersRes = await runOrdersQuery();
+      if (ordersRes.error && detectAndDisableUnsupportedOrderColumn(ordersRes.error)) {
+        ordersRes = await runOrdersQuery();
       }
-      const { data, count, error } = await q.range(from, to);
+      const { data, count, error } = ordersRes;
       if (error) throw error;
       const rows = (data || []) as Array<Record<string, unknown>>;
       const total = count ?? rows.length;
@@ -7313,6 +8341,7 @@ export function createApiApp(): express.Express {
       }
       if (!productsOfferZoneColumnSupported && normalized.offer_zone) {
         await persistFallbackOfferZoneUpdates({ [normalized.id]: true });
+        rawSettingsCache = null;
       }
       await syncProductImagesTable(normalized.id, normalized.images);
       const savedProduct = normalizeServerProduct({
@@ -7330,11 +8359,12 @@ export function createApiApp(): express.Express {
         const visForSync = extractVisibilityFromSettingsRow(settingsForSync);
         const fbImgsSync = extractFallbackProductImagesMap(settingsForSync);
         const fbVarsSync = extractFallbackProductColorVariantsMap(settingsForSync);
+        const fbOfferSync = extractFallbackOfferZoneSet(settingsForSync);
         let linkedRowsRes = await supabaseAdmin
           .from('products')
           .select(getProductColumns('list'))
           .in('id', savedProduct.color_variants);
-        for (let attempt = 0; attempt < 2 && linkedRowsRes.error && detectAndDisableUnsupportedProductColumn(linkedRowsRes.error); attempt++) {
+        for (let attempt = 0; attempt < 3 && linkedRowsRes.error && detectAndDisableUnsupportedProductColumn(linkedRowsRes.error); attempt++) {
           linkedRowsRes = await supabaseAdmin
             .from('products')
             .select(getProductColumns('list'))
@@ -7342,7 +8372,7 @@ export function createApiApp(): express.Express {
         }
         const fbVariantUpdates: Record<string, string[] | null> = {};
         for (const lRow of (linkedRowsRes.data || []) as Array<Record<string, unknown>>) {
-          const mergedL = mergeFallbackProductImagesRow(lRow, fbImgsSync, fbVarsSync);
+          const mergedL = mergeFallbackProductImagesRow(lRow, fbImgsSync, fbVarsSync, fbOfferSync);
           const normL = normalizeServerProduct(mergedL);
           const nextVars = sanitizeColorVariantsList([...normL.color_variants, savedProduct.id], normL.id);
           if (nextVars.length === normL.color_variants.length && nextVars.every((v, i) => v === normL.color_variants[i])) {
@@ -7448,11 +8478,10 @@ export function createApiApp(): express.Express {
           .eq('id', productId)
           .limit(1)
           .maybeSingle();
-        if (existingFetch.error && isMissingImagesColumnError(existingFetch.error)) {
-          productsImagesColumnSupported = false;
+        for (let attempt = 0; attempt < 3 && existingFetch.error && detectAndDisableUnsupportedProductColumn(existingFetch.error); attempt++) {
           existingFetch = await supabaseAdmin
             .from('products')
-            .select(PRODUCT_DETAIL_COLUMNS_BASE as '*')
+            .select(getProductColumns('detail'))
             .eq('id', productId)
             .limit(1)
             .maybeSingle();
@@ -7594,12 +8623,15 @@ export function createApiApp(): express.Express {
 
       if (!productsImagesColumnSupported) {
         await persistFallbackProductImagesUpdates({ [productId]: merged.images });
+        rawSettingsCache = null;
       }
       if (!productsColorVariantsColumnSupported && (body.color_variants !== undefined || body.colorVariants !== undefined)) {
         await persistFallbackProductColorVariantsUpdates({ [productId]: merged.color_variants });
+        rawSettingsCache = null;
       }
       if (!productsOfferZoneColumnSupported && (body.offer_zone !== undefined || body.offerZone !== undefined)) {
         await persistFallbackOfferZoneUpdates({ [productId]: merged.offer_zone });
+        rawSettingsCache = null;
       }
       await syncProductImagesTable(productId, merged.images);
       const savedRec = data as Record<string, unknown>;
@@ -7657,11 +8689,12 @@ export function createApiApp(): express.Express {
           const visForSync = extractVisibilityFromSettingsRow(settingsForSync);
           const fbImgsSync = extractFallbackProductImagesMap(settingsForSync);
           const fbVarsSync = extractFallbackProductColorVariantsMap(settingsForSync);
+          const fbOfferSync = extractFallbackOfferZoneSet(settingsForSync);
           let linkedRowsRes = await supabaseAdmin
             .from('products')
             .select(getProductColumns('list'))
             .in('id', affectedIds);
-          for (let attempt = 0; attempt < 2 && linkedRowsRes.error && detectAndDisableUnsupportedProductColumn(linkedRowsRes.error); attempt++) {
+          for (let attempt = 0; attempt < 3 && linkedRowsRes.error && detectAndDisableUnsupportedProductColumn(linkedRowsRes.error); attempt++) {
             linkedRowsRes = await supabaseAdmin
               .from('products')
               .select(getProductColumns('list'))
@@ -7670,7 +8703,7 @@ export function createApiApp(): express.Express {
           const addedSet = new Set(addedIds);
           const fbVariantUpdates: Record<string, string[] | null> = {};
           for (const lRow of (linkedRowsRes.data || []) as Array<Record<string, unknown>>) {
-            const mergedL = mergeFallbackProductImagesRow(lRow, fbImgsSync, fbVarsSync);
+            const mergedL = mergeFallbackProductImagesRow(lRow, fbImgsSync, fbVarsSync, fbOfferSync);
             const normL = normalizeServerProduct(mergedL);
             const nextVars = addedSet.has(normL.id)
               ? sanitizeColorVariantsList([...normL.color_variants, productId], normL.id)
@@ -7950,7 +8983,7 @@ export function createApiApp(): express.Express {
         let { error } = await supabaseAdmin
           .from('products')
           .upsert(buildRows(), { onConflict: 'id' });
-        for (let attempt = 0; attempt < 2 && error && detectAndDisableUnsupportedProductColumn(error); attempt++) {
+        for (let attempt = 0; attempt < 3 && error && detectAndDisableUnsupportedProductColumn(error); attempt++) {
           const retry = await supabaseAdmin.from('products').upsert(buildRows(), { onConflict: 'id' });
           error = retry.error;
         }
@@ -8479,11 +9512,14 @@ export function createApiApp(): express.Express {
             .from('orders')
             .update(candidate)
             .eq('id', orderId)
-            .select(ORDER_ADMIN_COLUMNS)
+            .select(getOrderAdminColumns() as '*')
             .maybeSingle();
 
           if (!error) {
             return { data: (data as Record<string, unknown> | null) || null };
+          }
+          if (detectAndDisableUnsupportedOrderColumn(error)) {
+            continue;
           }
 
           lastErr = error;
@@ -8682,9 +9718,6 @@ export function createApiApp(): express.Express {
       if (body.whatsappNumber !== undefined) {
         dbUpdate.whatsapp_number = String(body.whatsappNumber || '').replace(/[^\d]/g, '') || '919876543210';
       }
-      if (body.payeeName !== undefined) dbUpdate.payee_name = String(body.payeeName || '').trim();
-      if (body.upiId !== undefined) dbUpdate.upi_id = String(body.upiId || '').trim();
-      if (body.upiDetails !== undefined) dbUpdate.upi_details = String(body.upiDetails || '').trim();
       if (body.orderDeletionLocked !== undefined) {
         dbUpdate.order_deletion_locked = Boolean(body.orderDeletionLocked);
       }
@@ -9240,9 +10273,6 @@ export function createApiApp(): express.Express {
         };
         const updatePayload: Record<string, unknown> = {
           whatsapp_number: socialLinks.whatsapp || waNum,
-          payee_name: String(s.payeeName || 'Neydhal Clothing'),
-          upi_id: String(s.upiId || 'neydhalclothing@upi'),
-          upi_details: String(s.upiDetails || ''),
           delivery_default_price: Math.max(0, Math.round(Number(delivery.defaultPrice) || 0)),
           delivery_state_prices: preservedStateMap,
           social_links: socialLinks,
@@ -9352,6 +10382,18 @@ export function createApiApp(): express.Express {
       bucketName: configured ? R2_BUCKET_NAME : '',
       publicBaseUrl: configured ? R2_PUBLIC_BASE_URL : '',
       ...(stats ? { stats } : {}),
+    });
+  });
+
+  app.get('/api/admin/razorpay/status', requireAdmin, (_req, res) => {
+    const status = getRazorpayConfigStatus();
+    res.set('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      configured: status.configured,
+      webhookConfigured: status.webhookConfigured,
+      mode: status.mode,
+      maskedKeyId: status.maskedKeyId,
     });
   });
 
@@ -9647,7 +10689,6 @@ export function createApiApp(): express.Express {
       { loc: `${origin}/category.html`, changefreq: 'daily', priority: '0.9' },
       { loc: `${origin}/search.html`, changefreq: 'daily', priority: '0.9' },
       { loc: `${origin}/products.html`, changefreq: 'daily', priority: '0.8' },
-      { loc: `${origin}/payment-guide.html`, changefreq: 'monthly', priority: '0.6' },
     ];
 
     if (supabaseAdmin) {
@@ -9731,13 +10772,13 @@ export function createApiApp(): express.Express {
 const HTML_PAGE_FILE_BY_PATH: Record<string, string> = {
   '/': 'index.html',
   '/index.html': 'index.html',
+  '/banner.html': 'banner.html',
   '/category.html': 'category.html',
   '/short.html': 'short.html',
   '/search.html': 'search.html',
   '/products.html': 'products.html',
   '/product.html': 'product.html',
   '/place-order.html': 'place-order.html',
-  '/payment-guide.html': 'payment-guide.html',
   '/wishlist.html': 'wishlist.html',
   '/my-orders.html': 'my-orders.html',
   '/admin.html': 'admin.html',

@@ -16,12 +16,12 @@ Your application already includes technical SEO foundations out of the box:
 1. **Multi-Resolution Root Favicon (`/public/favicon.ico`)**
    - Built into `dist/favicon.ico` and served directly at `https://www.neydhalclothing.in/favicon.ico`.
    - Contains **96×96, 48×48, 32×32, and 16×16** RGBA frames—meeting Google Search's **multiple of 48px** square icon requirement for Search Results favicons.
-   - Referenced in `<head>` across all storefront HTML pages (`index.html`, `collection.html`, `products.html`, `product.html`, `payment-guide.html`, `place-order.html`, and `admin.html`) via `<link rel="icon" href="/favicon.ico" sizes="any" />` and `<link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />`, with `Content-Type: image/x-icon` and CDN cache headers in `vercel.json`.
+   - Referenced in `<head>` across all storefront HTML pages (`index.html`, `category.html`, `products.html`, `product.html`, `my-orders.html`, `place-order.html`, and `admin.html`) via `<link rel="icon" href="/favicon.ico" sizes="any" />` and `<link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />`, with `Content-Type: image/x-icon` and CDN cache headers in `vercel.json`.
 
 2. **Dynamic XML Sitemap (`/sitemap.xml`)**
    - Generated dynamically in `server.ts` (`/sitemap.xml`) and routed through Vercel (`vercel.json`).
    - Automatically includes:
-     - Storefront core pages (`/`, `/collection.html`, `/products.html`, `/payment-guide.html`)
+     - Storefront core pages (`/`, `/category.html`, `/products.html`)
      - Every visible **Saree** and **Blouse** category (`/products.html?type=...&category=...`)
      - Up to **250 active, non-hidden products** (`/product.html?id=...`)
 
