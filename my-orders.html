@@ -180,8 +180,8 @@
           </a>
         </nav>
 
-        <!-- Zone 3: Wishlist, Search, Updates & Shopping Bag -->
-        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Zone 3: Wishlist, Search, Updates, Bag & My Account -->
+        <div class="flex items-center gap-1 sm:gap-2 shrink-0">
           <a
             href="wishlist.html"
             id="header-wishlist-btn"
@@ -229,6 +229,16 @@
             <i class="fa-solid fa-bag-shopping text-[#431067] text-xs" aria-hidden="true"></i>
             <span>Bag (<span id="header-bag-count" class="tabular-nums">0</span>)</span>
           </button>
+          <a
+            href="my-account.html"
+            id="header-account-btn"
+            aria-label="My Account"
+            title="My Account"
+            class="inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-2.5 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-user text-gold-soft text-xs" aria-hidden="true"></i>
+            <span class="hidden md:inline ml-1.5">My Account</span>
+          </a>
         </div>
       </div>
     </header>
@@ -705,6 +715,9 @@
             whatsapp: DEFAULT_WHATSAPP_NUMBER,
           },
           lastSyncAt: 0,
+          liveTrackingLoadingOrders: new Set(),
+          liveTrackingErrors: {},
+          liveTrackingExpandedOrders: new Set(),
         };
 
         const els = {
@@ -889,14 +902,45 @@
           showToast(`Removed ${target} from this device`);
         }
 
-        function getOrderStatusTone(status) {
+        function isOrderPaidFlag(order) {
+          if (!order || typeof order !== 'object') return false;
+          const st = String(order.orderStatus || '').trim();
+          const ps = String(order.paymentStatus || '').trim();
+          return (
+            ps === 'Paid' ||
+            st === 'Paid' ||
+            Boolean(order.paidAt) ||
+            Boolean(String(order.razorpayPaymentId || '').trim()) ||
+            String(order.paymentUtr || '').trim().startsWith('pay_')
+          );
+        }
+
+        function getNormalizedOrderStatus(order) {
+          const st = String((order && order.orderStatus) || 'New').trim();
+          if (st === 'Dispatched' || st === 'Cancelled' || st === 'Refunded') return st;
+          if (isOrderPaidFlag(order)) return 'Confirmed';
+          return st || 'New';
+        }
+
+        function getOrderStatusLabel(order) {
+          const st = getNormalizedOrderStatus(order);
+          if (st === 'Confirmed' && isOrderPaidFlag(order)) {
+            return 'Confirmed & Paid';
+          }
+          return st;
+        }
+
+        function getOrderStatusTone(status, isPaid) {
           const st = String(status || 'New').trim();
           switch (st) {
             case 'Dispatched':
               return { cls: 'bg-emerald-50 text-emerald-800 border-emerald-200', icon: 'fa-truck-fast' };
             case 'Paid':
-              return { cls: 'bg-indigo-50 text-indigo-800 border-indigo-200', icon: 'fa-circle-check' };
+              return { cls: 'bg-emerald-50 text-emerald-800 border-emerald-200', icon: 'fa-circle-check' };
             case 'Confirmed':
+              return isPaid
+                ? { cls: 'bg-emerald-50 text-emerald-800 border-emerald-200', icon: 'fa-circle-check' }
+                : { cls: 'bg-amber-50 text-amber-800 border-amber-200', icon: 'fa-clock' };
             case 'Payment Sent':
               return { cls: 'bg-amber-50 text-amber-800 border-amber-200', icon: 'fa-clock' };
             case 'Cancelled':
@@ -909,11 +953,12 @@
         }
 
         function getPaymentBadgeHtml(order) {
-          const ps = String(order.paymentStatus || (order.orderStatus === 'Paid' || order.orderStatus === 'Dispatched' ? 'Paid' : 'Pending')).trim();
-          if (order.refundStatus === 'Refunded' || ps === 'Refunded') {
+          const st = getNormalizedOrderStatus(order);
+          const ps = String(order.paymentStatus || (isOrderPaidFlag(order) || st === 'Dispatched' ? 'Paid' : 'Pending')).trim();
+          if (order.refundStatus === 'Refunded' || ps === 'Refunded' || st === 'Refunded') {
             return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-[#431067] border border-stonewarm"><i class="fa-solid fa-rotate-left text-[10px]" aria-hidden="true"></i><span>Refunded</span></span>';
           }
-          if (ps === 'Paid') {
+          if (ps === 'Paid' || isOrderPaidFlag(order)) {
             return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200"><i class="fa-solid fa-check text-[10px]" aria-hidden="true"></i><span>Payment Verified</span></span>';
           }
           if (ps === 'Link Sent') {
@@ -983,12 +1028,106 @@
           `;
         }
 
+        function getLiveTrackingTone(status) {
+          const st = String(status || '').trim().toLowerCase();
+          if (st === 'delivered') {
+            return 'bg-emerald-100 text-emerald-900 border-emerald-300';
+          }
+          if (st === 'out_for_delivery' || st === 'picked_up' || st === 'in_transit') {
+            return 'bg-purple-50 text-[#431067] border-[#431067]/30';
+          }
+          if (st === 'exception' || st === 'failed_attempt' || st === 'undelivered' || st === 'return_to_sender' || st === 'rto') {
+            return 'bg-rose-100 text-rose-800 border-rose-300';
+          }
+          return 'bg-amber-50 text-amber-900 border-amber-200';
+        }
+
+        function buildLiveTrackingHtml(order, dispatch) {
+          const orderKey = String((order && order.orderNumber) || '').trim().toUpperCase();
+          const live = dispatch && dispatch.liveTracking && typeof dispatch.liveTracking === 'object' ? dispatch.liveTracking : null;
+          const liveErr = orderKey && state.liveTrackingErrors[orderKey] ? String(state.liveTrackingErrors[orderKey]) : '';
+          const checkpoints = live && Array.isArray(live.checkpoints) ? live.checkpoints : [];
+          const isExpanded = Boolean(orderKey && state.liveTrackingExpandedOrders.has(orderKey));
+          const visibleCount = isExpanded ? checkpoints.length : Math.min(4, checkpoints.length);
+          const visibleCheckpoints = checkpoints.slice(0, visibleCount);
+
+          if (!live && !liveErr) return '';
+
+          if (!live && liveErr) {
+            return `
+              <div class="mt-3 pt-3 border-t border-emerald-200/80 text-xs text-rose-700 flex items-center gap-2">
+                <i class="fa-solid fa-circle-exclamation shrink-0" aria-hidden="true"></i>
+                <span>${escapeHtml(liveErr)}</span>
+              </div>
+            `;
+          }
+
+          const routeText =
+            live.originCity || live.destinationCity
+              ? `${live.originCity || 'Origin'} → ${live.destinationCity || 'Destination'}`
+              : '';
+          const updatedLabel = live.updatedAt ? formatOrderTimestamp(live.updatedAt) : '';
+          const toneCls = getLiveTrackingTone(live.status);
+
+          const timelineHtml =
+            visibleCheckpoints.length > 0
+              ? `
+                <ol class="mt-3 space-y-2.5 border-l-2 border-emerald-300 pl-3.5 ml-1">
+                  ${visibleCheckpoints
+                    .map((cp, idx) => {
+                      const when = [cp.date, cp.time].filter(Boolean).join(' ');
+                      const isFirst = idx === 0;
+                      return `
+                        <li class="relative text-xs">
+                          <span class="w-2.5 h-2.5 rounded-full ${isFirst ? 'bg-[#431067] ring-2 ring-[#431067]/25' : 'bg-emerald-500'} absolute -left-[21px] top-1 border border-white"></span>
+                          <p class="font-semibold ${isFirst ? 'text-stone-900' : 'text-stone-700'}">${escapeHtml(cp.activity || 'Status Updated')}</p>
+                          <p class="text-[11px] text-stone-600 flex flex-wrap items-center gap-x-2">
+                            ${cp.location ? `<span>${escapeHtml(cp.location)}</span>` : ''}
+                            ${when ? `<span class="tabular-nums text-stone-500">${escapeHtml(when)}</span>` : ''}
+                          </p>
+                        </li>
+                      `;
+                    })
+                    .join('')}
+                </ol>
+                ${
+                  checkpoints.length > 4
+                    ? `<button type="button" data-toggle-checkpoints="${escapeHtml(orderKey)}" class="mt-2.5 text-[11px] font-semibold text-[#431067] hover:underline cursor-pointer">
+                         ${isExpanded ? 'Show fewer updates' : `View all ${checkpoints.length} tracking updates`}
+                       </button>`
+                    : ''
+                }
+              `
+              : `<p class="mt-2 text-xs text-stone-600">No scan checkpoints reported by the courier yet.</p>`;
+
+          return `
+            <div class="mt-3 pt-3 border-t border-emerald-200/80 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${toneCls}">
+                    <i class="fa-solid fa-location-dot text-[10px]" aria-hidden="true"></i>
+                    <span>${escapeHtml(live.statusLabel || 'In Transit')}</span>
+                  </span>
+                  ${routeText ? `<span class="text-[11px] font-medium text-stone-700">${escapeHtml(routeText)}</span>` : ''}
+                </div>
+                ${updatedLabel ? `<span class="text-[11px] text-stone-500">Updated ${escapeHtml(updatedLabel)}</span>` : ''}
+              </div>
+              ${live.mostRecentStatus ? `<p class="text-xs font-medium text-stone-800">${escapeHtml(live.mostRecentStatus)}</p>` : ''}
+              ${live.deliveredDate ? `<p class="text-[11px] font-semibold text-emerald-800">Delivered on: ${escapeHtml(live.deliveredDate)}</p>` : ''}
+              ${liveErr ? `<p class="text-[11px] text-rose-700">${escapeHtml(liveErr)}</p>` : ''}
+              ${timelineHtml}
+            </div>
+          `;
+        }
+
         function createOrderCard(order) {
           const card = document.createElement('article');
           card.className = 'bg-white border border-stonewarm rounded-2xl shadow-sm overflow-hidden';
 
-          const st = String(order.orderStatus || 'New').trim();
-          const tone = getOrderStatusTone(st);
+          const st = getNormalizedOrderStatus(order);
+          const isPaid = isOrderPaidFlag(order);
+          const statusLabel = getOrderStatusLabel(order);
+          const tone = getOrderStatusTone(st, isPaid);
           const createdLabel = formatOrderTimestamp(order.createdAt || order.savedAt);
           const items = Array.isArray(order.items) ? order.items : [];
           const itemsCount = Number(order.totalUnits) || items.reduce((s, it) => s + (Number(it && it.quantity) || 0), 0);
@@ -1004,6 +1143,10 @@
               (dispatch && (dispatch.courierName || dispatch.awbNumber || dispatch.trackingLink))
           );
           const safeTrackHref = dispatch && dispatch.trackingLink ? sanitizeSafeHttpUrl(dispatch.trackingLink) : '';
+          const orderKey = String(order.orderNumber || '').trim().toUpperCase();
+          const hasAwb = Boolean(dispatch && dispatch.awbNumber);
+          const isLiveLoading = Boolean(orderKey && state.liveTrackingLoadingOrders.has(orderKey));
+          const hasCachedLive = Boolean(dispatch && dispatch.liveTracking);
 
           const refund = order.refundDetails && typeof order.refundDetails === 'object' ? order.refundDetails : null;
           const hasCancelOrRefund = Boolean(
@@ -1013,31 +1156,49 @@
           let dispatchHtml = '';
           if (hasDispatchInfo) {
             dispatchHtml = `
-              <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="space-y-1 min-w-0">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-900">
-                      <i class="fa-solid fa-truck-fast text-emerald-700" aria-hidden="true"></i>
-                      <span>Courier Dispatch Details</span>
-                    </span>
-                    ${order.dispatchedAt || (dispatch && dispatch.dispatchedAt)
-                      ? `<span class="text-[11px] text-emerald-800/80">${escapeHtml(formatOrderTimestamp(order.dispatchedAt || dispatch.dispatchedAt))}</span>`
-                      : ''}
+              <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 sm:p-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="space-y-1 min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-900">
+                        <i class="fa-solid fa-truck-fast text-emerald-700" aria-hidden="true"></i>
+                        <span>Courier Dispatch Details</span>
+                      </span>
+                      ${order.dispatchedAt || (dispatch && dispatch.dispatchedAt)
+                        ? `<span class="text-[11px] text-emerald-800/80">${escapeHtml(formatOrderTimestamp(order.dispatchedAt || dispatch.dispatchedAt))}</span>`
+                        : ''}
+                    </div>
+                    <div class="text-xs sm:text-sm text-stone-800 flex flex-wrap items-center gap-x-4 gap-y-1">
+                      ${dispatch && dispatch.courierName ? `<span><strong>Partner:</strong> ${escapeHtml(dispatch.courierName)}</span>` : ''}
+                      ${dispatch && dispatch.awbNumber ? `<span class="inline-flex items-center gap-1.5"><strong>AWB:</strong> <code class="font-mono font-semibold text-[#431067]">${escapeHtml(dispatch.awbNumber)}</code> <button type="button" data-copy-text="${escapeHtml(dispatch.awbNumber)}" data-copy-label="AWB" class="text-[11px] text-[#431067] hover:underline font-medium cursor-pointer">Copy</button></span>` : ''}
+                      ${dispatch && dispatch.customerCarePhone ? `<span><strong>Care:</strong> ${escapeHtml(dispatch.customerCarePhone)}</span>` : ''}
+                    </div>
                   </div>
-                  <div class="text-xs sm:text-sm text-stone-800 flex flex-wrap items-center gap-x-4 gap-y-1">
-                    ${dispatch && dispatch.courierName ? `<span><strong>Partner:</strong> ${escapeHtml(dispatch.courierName)}</span>` : ''}
-                    ${dispatch && dispatch.awbNumber ? `<span class="inline-flex items-center gap-1.5"><strong>AWB:</strong> <code class="font-mono font-semibold text-[#431067]">${escapeHtml(dispatch.awbNumber)}</code> <button type="button" data-copy-text="${escapeHtml(dispatch.awbNumber)}" data-copy-label="AWB" class="text-[11px] text-[#431067] hover:underline font-medium cursor-pointer">Copy</button></span>` : ''}
-                    ${dispatch && dispatch.customerCarePhone ? `<span><strong>Care:</strong> ${escapeHtml(dispatch.customerCarePhone)}</span>` : ''}
+                  <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    ${
+                      hasAwb
+                        ? `<button
+                             type="button"
+                             data-live-track-order="${escapeHtml(orderKey)}"
+                             ${isLiveLoading ? 'disabled' : ''}
+                             class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] disabled:opacity-60 rounded-lg shadow-sm transition-colors whitespace-nowrap cursor-pointer"
+                           >
+                             <i class="fa-solid ${isLiveLoading ? 'fa-spinner animate-spin' : 'fa-satellite-dish'} text-[11px]" aria-hidden="true"></i>
+                             <span>${isLiveLoading ? 'Fetching...' : hasCachedLive ? 'Refresh Live Track' : 'Live Track'}</span>
+                           </button>`
+                        : ''
+                    }
+                    ${
+                      safeTrackHref
+                        ? `<a href="${escapeHtml(safeTrackHref)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-semibold text-emerald-900 bg-white hover:bg-emerald-100 border border-emerald-300 rounded-lg transition-colors whitespace-nowrap shrink-0">
+                             <i class="fa-solid fa-arrow-up-right-from-square text-[11px]" aria-hidden="true"></i>
+                             <span>Courier Portal</span>
+                           </a>`
+                        : ''
+                    }
                   </div>
                 </div>
-                ${
-                  safeTrackHref
-                    ? `<a href="${escapeHtml(safeTrackHref)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0">
-                         <i class="fa-solid fa-arrow-up-right-from-square text-[11px]" aria-hidden="true"></i>
-                         <span>Track Shipment</span>
-                       </a>`
-                    : ''
-                }
+                ${buildLiveTrackingHtml(order, dispatch)}
               </div>
             `;
           }
@@ -1124,7 +1285,7 @@
               <div class="flex flex-wrap items-center gap-2">
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${tone.cls}">
                   <i class="fa-solid ${tone.icon} text-[10px]" aria-hidden="true"></i>
-                  <span>${escapeHtml(st)}</span>
+                  <span>${escapeHtml(statusLabel)}</span>
                 </span>
                 ${getPaymentBadgeHtml(order)}
               </div>
@@ -1184,6 +1345,27 @@
             });
           });
 
+          const liveTrackBtn = card.querySelector('[data-live-track-order]');
+          if (liveTrackBtn) {
+            liveTrackBtn.addEventListener('click', () => {
+              handleLiveTrackOrder(liveTrackBtn.getAttribute('data-live-track-order'));
+            });
+          }
+
+          const toggleCheckpointsBtn = card.querySelector('[data-toggle-checkpoints]');
+          if (toggleCheckpointsBtn) {
+            toggleCheckpointsBtn.addEventListener('click', () => {
+              const key = String(toggleCheckpointsBtn.getAttribute('data-toggle-checkpoints') || '').trim().toUpperCase();
+              if (!key) return;
+              if (state.liveTrackingExpandedOrders.has(key)) {
+                state.liveTrackingExpandedOrders.delete(key);
+              } else {
+                state.liveTrackingExpandedOrders.add(key);
+              }
+              renderOrders();
+            });
+          }
+
           const removeBtn = card.querySelector('[data-remove-order]');
           if (removeBtn) {
             removeBtn.addEventListener('click', () => {
@@ -1192,6 +1374,49 @@
           }
 
           return card;
+        }
+
+        async function handleLiveTrackOrder(rawOrderNumber) {
+          const orderNumber = String(rawOrderNumber || '').trim().toUpperCase();
+          if (!orderNumber || state.liveTrackingLoadingOrders.has(orderNumber)) return;
+          const existing = state.orders.find(
+            (o) => String((o && o.orderNumber) || '').trim().toUpperCase() === orderNumber
+          );
+          const customerPhone = existing ? normalizeLast10(existing.customerPhoneWa || existing.customerPhone) : '';
+          const forceRefresh = Boolean(existing && existing.dispatchDetails && existing.dispatchDetails.liveTracking);
+
+          state.liveTrackingLoadingOrders.add(orderNumber);
+          delete state.liveTrackingErrors[orderNumber];
+          renderOrders();
+
+          try {
+            const resp = await fetch('/api/store/orders/track', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ orderNumber, customerPhone, forceRefresh }),
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || !data || !data.liveTracking) {
+              throw new Error((data && data.error) || 'Could not fetch live tracking details right now.');
+            }
+            state.orders = state.orders.map((o) => {
+              if (String((o && o.orderNumber) || '').trim().toUpperCase() !== orderNumber) return o;
+              const nextDispatch =
+                data.dispatchDetails && typeof data.dispatchDetails === 'object'
+                  ? data.dispatchDetails
+                  : { ...(o.dispatchDetails || {}), liveTracking: data.liveTracking };
+              return { ...o, dispatchDetails: nextDispatch };
+            });
+            writeMyOrders(state.orders);
+            showToast(`Live status: ${data.liveTracking.statusLabel || 'Updated'}`);
+          } catch (err) {
+            const msg = err && err.message ? err.message : 'Live tracking is currently unavailable.';
+            state.liveTrackingErrors[orderNumber] = msg;
+            showToast(msg);
+          } finally {
+            state.liveTrackingLoadingOrders.delete(orderNumber);
+            renderOrders();
+          }
         }
 
         function renderOrders() {

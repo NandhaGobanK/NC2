@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#431067" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <title>Staff Console — Neydhal Clothing</title>
+  </head>
+  <body style="background:#FAF7FC;color:#1B1224;font-family:Inter,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">
+    <p style="font-size:14px;font-weight:600;color:#431067;">Opening operations console...</p>
+    <script>
+      (function () {
+        'use strict';
+        fetch('/api/staff/auth/status', { credentials: 'same-origin' })
+          .then(function (r) {
+            return r.json();
+          })
+          .then(function (data) {
+            if (data && data.authenticated) {
+              window.location.replace('/admin.html?portal=staff');
+            } else {
+              window.location.replace('/staff-login.html');
+            }
+          })
+          .catch(function () {
+            window.location.replace('/staff-login.html');
+          });
+      })();
+    </script>
+  </body>
+</html>

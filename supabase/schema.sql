@@ -98,6 +98,9 @@ create table if not exists public.orders (
   refunded_at timestamptz null,
   razorpay_order_id text not null default '',
   razorpay_payment_id text not null default '',
+  assigned_staff_id text not null default '',
+  assigned_staff_username text not null default '',
+  assigned_at timestamptz null,
   activity_log jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -110,9 +113,17 @@ alter table public.orders add column if not exists refund_details jsonb null;
 alter table public.orders add column if not exists refunded_at timestamptz null;
 alter table public.orders add column if not exists razorpay_order_id text not null default '';
 alter table public.orders add column if not exists razorpay_payment_id text not null default '';
+alter table public.orders add column if not exists assigned_staff_id text not null default '';
+alter table public.orders add column if not exists assigned_staff_username text not null default '';
+alter table public.orders add column if not exists assigned_at timestamptz null;
 
 create index if not exists idx_orders_razorpay_order_id
   on public.orders (razorpay_order_id) where razorpay_order_id <> '';
+create index if not exists idx_orders_assigned_staff_id
+  on public.orders (assigned_staff_id) where assigned_staff_id <> '';
+create index if not exists idx_orders_dispatch_awb
+  on public.orders ((dispatch_details->>'awbNumber'))
+  where dispatch_details is not null and coalesce(dispatch_details->>'awbNumber', '') <> '';
 
 alter table public.orders drop constraint if exists orders_order_status_check;
 alter table public.orders add constraint orders_order_status_check
@@ -137,11 +148,14 @@ create table if not exists public.couriers (
   id text primary key,
   name text not null,
   tracking_url_template text not null default '',
+  courier_slug text not null default '',
   address text not null default '',
   customer_care_phone text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.couriers add column if not exists courier_slug text not null default '';
 
 -- 6. STORE SETTINGS (Singleton Configuration Row)
 create table if not exists public.store_settings (
@@ -155,6 +169,7 @@ create table if not exists public.store_settings (
   social_links jsonb not null default '{}'::jsonb,
   youtube_shorts jsonb not null default '[]'::jsonb,
   home_banners jsonb not null default '[]'::jsonb,
+  staff_permissions jsonb not null default '{}'::jsonb,
   order_deletion_locked boolean not null default true,
   reset_passcode_hash text null,
   reset_passcode_salt text null,
@@ -168,18 +183,83 @@ alter table public.store_settings
   add column if not exists youtube_shorts jsonb not null default '[]'::jsonb;
 alter table public.store_settings
   add column if not exists home_banners jsonb not null default '[]'::jsonb;
+alter table public.store_settings
+  add column if not exists staff_permissions jsonb not null default '{}'::jsonb;
 
--- 7. ADMIN USERS (Server-Verified Scrypt Credentials)
+-- 7. ADMIN USERS (Server-Verified Scrypt Credentials + Google OAuth Ledger)
 create table if not exists public.admin_users (
   id text primary key,
   username text not null unique,
   password_hash text not null,
   salt text not null,
+  google_email text not null default '',
+  google_sub text not null default '',
+  is_permanent boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
+alter table public.admin_users add column if not exists google_email text not null default '';
+alter table public.admin_users add column if not exists google_sub text not null default '';
+alter table public.admin_users add column if not exists is_permanent boolean not null default false;
+
 create unique index if not exists idx_admin_users_lower_username on public.admin_users (lower(username));
+create index if not exists idx_admin_users_lower_google_email on public.admin_users (lower(google_email)) where google_email <> '';
+create index if not exists idx_admin_users_google_sub on public.admin_users (google_sub) where google_sub <> '';
+
+-- 7B. STAFF USERS (Ledger-Managed Staff Credentials + Google OAuth)
+create table if not exists public.staff_users (
+  id text primary key,
+  username text not null unique,
+  full_name text not null default '',
+  password_hash text not null,
+  salt text not null,
+  google_email text not null default '',
+  google_sub text not null default '',
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.staff_users add column if not exists full_name text not null default '';
+alter table public.staff_users add column if not exists google_email text not null default '';
+alter table public.staff_users add column if not exists google_sub text not null default '';
+alter table public.staff_users add column if not exists is_active boolean not null default true;
+
+create unique index if not exists idx_staff_users_lower_username on public.staff_users (lower(username));
+create index if not exists idx_staff_users_lower_google_email on public.staff_users (lower(google_email)) where google_email <> '';
+create index if not exists idx_staff_users_google_sub on public.staff_users (google_sub) where google_sub <> '';
+
+-- 7C. CUSTOMER USERS (Registered Storefront Customers + Google OAuth)
+create table if not exists public.customer_users (
+  id text primary key,
+  full_name text not null,
+  email text not null default '',
+  whatsapp_number text not null,
+  upi_number text not null default '',
+  use_both_for_checkout boolean not null default true,
+  password_hash text not null default '',
+  salt text not null default '',
+  google_sub text not null default '',
+  google_email text not null default '',
+  avatar_url text not null default '',
+  saved_addresses jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.customer_users add column if not exists email text not null default '';
+alter table public.customer_users add column if not exists upi_number text not null default '';
+alter table public.customer_users add column if not exists use_both_for_checkout boolean not null default true;
+alter table public.customer_users add column if not exists google_sub text not null default '';
+alter table public.customer_users add column if not exists google_email text not null default '';
+alter table public.customer_users add column if not exists avatar_url text not null default '';
+alter table public.customer_users add column if not exists saved_addresses jsonb not null default '[]'::jsonb;
+
+create unique index if not exists idx_customer_users_whatsapp on public.customer_users (whatsapp_number);
+create index if not exists idx_customer_users_lower_email on public.customer_users (lower(email)) where email <> '';
+create index if not exists idx_customer_users_lower_google_email on public.customer_users (lower(google_email)) where google_email <> '';
+create index if not exists idx_customer_users_google_sub on public.customer_users (google_sub) where google_sub <> '';
 
 -- 8. ADMIN NOTIFICATIONS
 create table if not exists public.admin_notifications (
@@ -281,6 +361,16 @@ create trigger trg_admin_users_updated_at
   before update on public.admin_users
   for each row execute function public.set_updated_at();
 
+drop trigger if exists trg_staff_users_updated_at on public.staff_users;
+create trigger trg_staff_users_updated_at
+  before update on public.staff_users
+  for each row execute function public.set_updated_at();
+
+drop trigger if exists trg_customer_users_updated_at on public.customer_users;
+create trigger trg_customer_users_updated_at
+  before update on public.customer_users
+  for each row execute function public.set_updated_at();
+
 drop trigger if exists trg_admin_push_subscriptions_updated_at on public.admin_push_subscriptions;
 create trigger trg_admin_push_subscriptions_updated_at
   before update on public.admin_push_subscriptions
@@ -304,6 +394,8 @@ alter table public.notices enable row level security;
 alter table public.couriers enable row level security;
 alter table public.store_settings enable row level security;
 alter table public.admin_users enable row level security;
+alter table public.staff_users enable row level security;
+alter table public.customer_users enable row level security;
 alter table public.admin_notifications enable row level security;
 alter table public.admin_push_subscriptions enable row level security;
 alter table public.customer_notifications enable row level security;
@@ -356,6 +448,8 @@ grant all on table
   public.couriers,
   public.store_settings,
   public.admin_users,
+  public.staff_users,
+  public.customer_users,
   public.admin_notifications,
   public.admin_push_subscriptions,
   public.customer_notifications,

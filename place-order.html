@@ -188,8 +188,8 @@
           </a>
         </nav>
 
-        <!-- Zone 3: Wishlist, Search, Updates & Back to Shopping Link -->
-        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Zone 3: Wishlist, Search, Updates, Back & My Account -->
+        <div class="flex items-center gap-1 sm:gap-2 shrink-0">
           <a
             href="wishlist.html"
             id="header-wishlist-btn"
@@ -236,6 +236,16 @@
             <i class="fa-solid fa-arrow-left text-[#431067] text-xs" aria-hidden="true"></i>
             <span class="sm:hidden">Shop</span>
             <span class="hidden sm:inline">Continue Shopping</span>
+          </a>
+          <a
+            href="my-account.html"
+            id="header-account-btn"
+            aria-label="My Account"
+            title="My Account"
+            class="inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-2.5 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-user text-gold-soft text-xs" aria-hidden="true"></i>
+            <span class="hidden md:inline ml-1.5">My Account</span>
           </a>
         </div>
       </div>
@@ -375,6 +385,10 @@
                 <p class="text-xs text-stone-500 mt-1">
                   Fields marked with * are compulsory. Delivery Notes &amp; Requests is optional.
                 </p>
+                <div
+                  id="order-account-prefill-note"
+                  class="hidden mt-2.5 px-3 py-2 rounded-lg bg-[#FAF5FF] border border-[#E5D4F7] text-xs text-[#431067] flex flex-wrap items-center justify-between gap-2"
+                ></div>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -400,72 +414,122 @@
                 </div>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label for="order-customer-door" class="block text-xs font-semibold text-stone-700 mb-1.5">Door / Flat / House Number *</label>
-                  <input
-                    id="order-customer-door"
-                    type="text"
-                    required
-                    placeholder="e.g. No. 12B / Flat 304"
-                    class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                  />
+              <!-- Delivery Address Source Selection: Saved Address vs Manual Entry -->
+              <div id="checkout-address-mode-box" class="space-y-3 pt-1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="block text-xs font-semibold text-stone-700">Delivery Address *</span>
+                  <a
+                    href="my-account.html#saved-addresses"
+                    class="text-[11px] font-semibold text-[#431067] hover:underline underline-offset-2"
+                  >
+                    Manage Saved Addresses
+                  </a>
                 </div>
-                <div>
-                  <label for="order-customer-street" class="block text-xs font-semibold text-stone-700 mb-1.5">Street Name / Colony Name *</label>
-                  <input
-                    id="order-customer-street"
-                    type="text"
-                    required
-                    placeholder="e.g. Gandhi Road / Anna Nagar"
-                    class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                  />
+
+                <div role="radiogroup" aria-label="Delivery Address Entry Option" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    id="addr-mode-saved-btn"
+                    type="button"
+                    role="radio"
+                    aria-checked="false"
+                    class="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-xl border border-stonewarm bg-ivory/60 text-stone-700 hover:bg-sand/70 transition-colors cursor-pointer"
+                  >
+                    <span class="inline-flex items-center gap-2">
+                      <i class="fa-solid fa-bookmark text-xs" aria-hidden="true"></i>
+                      <span>Choose Saved Address</span>
+                    </span>
+                    <span id="addr-mode-saved-badge" class="hidden px-2 py-0.5 rounded-md bg-white border border-stonewarm text-[10px] font-bold text-[#431067] tabular-nums">0</span>
+                  </button>
+
+                  <button
+                    id="addr-mode-manual-btn"
+                    type="button"
+                    role="radio"
+                    aria-checked="true"
+                    class="flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-xl border-2 border-[#431067] bg-[#FAF5FF] text-[#431067] shadow-sm transition-colors cursor-pointer"
+                  >
+                    <i class="fa-solid fa-pen-to-square text-xs" aria-hidden="true"></i>
+                    <span>Enter Address Manually</span>
+                  </button>
+                </div>
+
+                <div id="checkout-saved-address-panel" class="hidden space-y-2.5">
+                  <div id="checkout-saved-address-list" class="space-y-2.5"></div>
+                  <div
+                    id="checkout-saved-empty-note"
+                    class="hidden rounded-xl border border-stonewarm bg-sand/50 p-4 text-xs text-stone-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  ></div>
                 </div>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label for="order-customer-town" class="block text-xs font-semibold text-stone-700 mb-1.5">Town / Village Name *</label>
-                  <input
-                    id="order-customer-town"
-                    type="text"
-                    required
-                    placeholder="Enter town or village name"
-                    class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                  />
+              <div id="checkout-manual-address-fields" class="space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="order-customer-door" class="block text-xs font-semibold text-stone-700 mb-1.5">Door / Flat / House Number *</label>
+                    <input
+                      id="order-customer-door"
+                      type="text"
+                      required
+                      placeholder="e.g. No. 12B / Flat 304"
+                      class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    />
+                  </div>
+                  <div>
+                    <label for="order-customer-street" class="block text-xs font-semibold text-stone-700 mb-1.5">Street Name / Colony Name *</label>
+                    <input
+                      id="order-customer-street"
+                      type="text"
+                      required
+                      placeholder="e.g. Gandhi Road / Anna Nagar"
+                      class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label for="order-customer-city" class="block text-xs font-semibold text-stone-700 mb-1.5">City Name *</label>
-                  <input
-                    id="order-customer-city"
-                    type="text"
-                    required
-                    placeholder="Enter city / district name"
-                    class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                  />
-                </div>
-              </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div class="sm:col-span-2">
-                  <label for="order-customer-state" class="block text-xs font-semibold text-stone-700 mb-1.5">State / Union Territory (India) *</label>
-                  <select
-                    id="order-customer-state"
-                    required
-                    class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                  ></select>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="order-customer-town" class="block text-xs font-semibold text-stone-700 mb-1.5">Town / Village Name *</label>
+                    <input
+                      id="order-customer-town"
+                      type="text"
+                      required
+                      placeholder="Enter town or village name"
+                      class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    />
+                  </div>
+                  <div>
+                    <label for="order-customer-city" class="block text-xs font-semibold text-stone-700 mb-1.5">City Name *</label>
+                    <input
+                      id="order-customer-city"
+                      type="text"
+                      required
+                      placeholder="Enter city / district name"
+                      class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label for="order-customer-pincode" class="block text-xs font-semibold text-stone-700 mb-1.5">Pincode *</label>
-                  <input
-                    id="order-customer-pincode"
-                    type="text"
-                    inputmode="numeric"
-                    maxlength="6"
-                    required
-                    placeholder="6-digit PIN"
-                    class="w-full px-3.5 py-2.5 text-sm tabular-nums font-mono bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                  />
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div class="sm:col-span-2">
+                    <label for="order-customer-state" class="block text-xs font-semibold text-stone-700 mb-1.5">State / Union Territory (India) *</label>
+                    <select
+                      id="order-customer-state"
+                      required
+                      class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    ></select>
+                  </div>
+                  <div>
+                    <label for="order-customer-pincode" class="block text-xs font-semibold text-stone-700 mb-1.5">Pincode *</label>
+                    <input
+                      id="order-customer-pincode"
+                      type="text"
+                      inputmode="numeric"
+                      maxlength="6"
+                      required
+                      placeholder="6-digit PIN"
+                      class="w-full px-3.5 py-2.5 text-sm tabular-nums font-mono bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -1027,6 +1091,18 @@
           lastKnownStoreVersion: null,
           lastBootstrapSignature: '',
           loadProductsInFlight: null,
+          authenticatedCustomer: null,
+          savedAddresses: [],
+          selectedSavedAddressId: '',
+          addressMode: 'manual',
+          manualAddressDraft: {
+            doorNumber: '',
+            streetName: '',
+            townVillage: '',
+            cityName: '',
+            deliveryState: '',
+            pincode: '',
+          },
         };
 
         const els = {
@@ -1050,6 +1126,13 @@
           orderSummaryTotal: document.getElementById('order-summary-total'),
           orderCustomerName: document.getElementById('order-customer-name'),
           orderCustomerPhone: document.getElementById('order-customer-phone'),
+          addrModeSavedBtn: document.getElementById('addr-mode-saved-btn'),
+          addrModeManualBtn: document.getElementById('addr-mode-manual-btn'),
+          addrModeSavedBadge: document.getElementById('addr-mode-saved-badge'),
+          checkoutSavedAddressPanel: document.getElementById('checkout-saved-address-panel'),
+          checkoutSavedAddressList: document.getElementById('checkout-saved-address-list'),
+          checkoutSavedEmptyNote: document.getElementById('checkout-saved-empty-note'),
+          checkoutManualAddressFields: document.getElementById('checkout-manual-address-fields'),
           orderCustomerDoor: document.getElementById('order-customer-door'),
           orderCustomerStreet: document.getElementById('order-customer-street'),
           orderCustomerTown: document.getElementById('order-customer-town'),
@@ -1591,6 +1674,11 @@
           els.orderCustomerState.appendChild(utGroup);
           if (prev && INDIA_STATES_AND_UTS.some((s) => s.name === prev)) {
             els.orderCustomerState.value = prev;
+          } else if (state.addressMode === 'saved' && state.selectedSavedAddressId) {
+            const selectedAddr = (state.savedAddresses || []).find((a) => a.id === state.selectedSavedAddressId);
+            if (selectedAddr && selectedAddr.deliveryState) {
+              els.orderCustomerState.value = selectedAddr.deliveryState;
+            }
           }
         }
 
@@ -1972,6 +2060,15 @@
           if (digits.length < 10) {
             showToast('Please enter a valid 10-digit mobile number');
             els.orderCustomerPhone?.focus();
+            return;
+          }
+          if (
+            state.addressMode === 'saved' &&
+            (!doorNumber || !streetName || !townVillage || !cityName || !deliveryState || pincode.length !== 6)
+          ) {
+            setCheckoutAddressMode('manual');
+            showToast('Please select a saved address or enter your delivery address manually');
+            els.orderCustomerDoor?.focus();
             return;
           }
           if (!doorNumber) {
@@ -2608,8 +2705,34 @@
           if (els.placeOrderForm) {
             els.placeOrderForm.addEventListener('submit', submitCustomerOrder);
           }
+          if (els.addrModeSavedBtn) {
+            els.addrModeSavedBtn.addEventListener('click', () => setCheckoutAddressMode('saved'));
+          }
+          if (els.addrModeManualBtn) {
+            els.addrModeManualBtn.addEventListener('click', () => setCheckoutAddressMode('manual'));
+          }
+          [
+            els.orderCustomerDoor,
+            els.orderCustomerStreet,
+            els.orderCustomerTown,
+            els.orderCustomerCity,
+            els.orderCustomerState,
+            els.orderCustomerPincode,
+          ].forEach((fieldEl) => {
+            if (!fieldEl) return;
+            fieldEl.addEventListener('input', () => {
+              if (state.addressMode === 'manual') {
+                captureManualAddressDraft();
+              }
+            });
+          });
           if (els.orderCustomerState) {
-            els.orderCustomerState.addEventListener('change', updateOrderCheckoutSummaryTotals);
+            els.orderCustomerState.addEventListener('change', () => {
+              if (state.addressMode === 'manual') {
+                captureManualAddressDraft();
+              }
+              updateOrderCheckoutSummaryTotals();
+            });
           }
 
           window.addEventListener('storage', (e) => {
@@ -2734,13 +2857,292 @@
           // Checkout syncs on load, BroadcastChannel updates, and throttled focus/visibility version checks.
         }
 
+        function captureManualAddressDraft() {
+          state.manualAddressDraft = {
+            doorNumber: els.orderCustomerDoor ? els.orderCustomerDoor.value : '',
+            streetName: els.orderCustomerStreet ? els.orderCustomerStreet.value : '',
+            townVillage: els.orderCustomerTown ? els.orderCustomerTown.value : '',
+            cityName: els.orderCustomerCity ? els.orderCustomerCity.value : '',
+            deliveryState: els.orderCustomerState ? els.orderCustomerState.value : '',
+            pincode: els.orderCustomerPincode ? els.orderCustomerPincode.value : '',
+          };
+        }
+
+        function setAddressInputsRequired(isRequired) {
+          [
+            els.orderCustomerDoor,
+            els.orderCustomerStreet,
+            els.orderCustomerTown,
+            els.orderCustomerCity,
+            els.orderCustomerState,
+            els.orderCustomerPincode,
+          ].forEach((el) => {
+            if (el) el.required = Boolean(isRequired);
+          });
+        }
+
+        function applyAddressToFormFields(addr) {
+          const a = addr || {};
+          if (els.orderCustomerDoor) els.orderCustomerDoor.value = a.doorNumber || '';
+          if (els.orderCustomerStreet) els.orderCustomerStreet.value = a.streetName || '';
+          if (els.orderCustomerTown) els.orderCustomerTown.value = a.townVillage || '';
+          if (els.orderCustomerCity) els.orderCustomerCity.value = a.cityName || '';
+          if (els.orderCustomerState) els.orderCustomerState.value = a.deliveryState || '';
+          if (els.orderCustomerPincode) els.orderCustomerPincode.value = a.pincode || '';
+          updateOrderCheckoutSummaryTotals();
+        }
+
+        function renderSavedAddressChoices() {
+          const list = Array.isArray(state.savedAddresses) ? state.savedAddresses : [];
+          if (els.addrModeSavedBadge) {
+            if (list.length > 0) {
+              els.addrModeSavedBadge.textContent = String(list.length);
+              els.addrModeSavedBadge.classList.remove('hidden');
+            } else {
+              els.addrModeSavedBadge.classList.add('hidden');
+            }
+          }
+
+          if (!els.checkoutSavedAddressList || !els.checkoutSavedEmptyNote) return;
+          els.checkoutSavedAddressList.replaceChildren();
+          els.checkoutSavedEmptyNote.replaceChildren();
+
+          if (list.length === 0) {
+            els.checkoutSavedAddressList.classList.add('hidden');
+            els.checkoutSavedEmptyNote.classList.remove('hidden');
+
+            const textSpan = document.createElement('span');
+            textSpan.className = 'font-medium text-stone-700';
+            textSpan.textContent = state.authenticatedCustomer
+              ? 'No saved delivery address found in My Account yet.'
+              : 'Sign in to your Customer Account to use a saved delivery address.';
+
+            const btnGroup = document.createElement('div');
+            btnGroup.className = 'flex flex-wrap items-center gap-2 shrink-0';
+
+            const actionLink = document.createElement('a');
+            actionLink.className = 'px-3 py-1.5 rounded-lg font-semibold text-white bg-[#431067] hover:bg-[#2F094B] transition-colors';
+            if (state.authenticatedCustomer) {
+              actionLink.href = 'my-account.html#saved-addresses';
+              actionLink.textContent = 'Add Address in My Account';
+            } else {
+              actionLink.href = 'customer-login.html';
+              actionLink.textContent = 'Sign In';
+            }
+
+            const manualBtn = document.createElement('button');
+            manualBtn.type = 'button';
+            manualBtn.className = 'px-3 py-1.5 rounded-lg font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm transition-colors cursor-pointer';
+            manualBtn.textContent = 'Enter Manually';
+            manualBtn.addEventListener('click', () => setCheckoutAddressMode('manual'));
+
+            btnGroup.appendChild(actionLink);
+            btnGroup.appendChild(manualBtn);
+            els.checkoutSavedEmptyNote.appendChild(textSpan);
+            els.checkoutSavedEmptyNote.appendChild(btnGroup);
+            return;
+          }
+
+          els.checkoutSavedAddressList.classList.remove('hidden');
+          els.checkoutSavedEmptyNote.classList.add('hidden');
+
+          list.forEach((addr) => {
+            const isSelected = addr.id === state.selectedSavedAddressId;
+            const labelEl = document.createElement('label');
+            labelEl.className = isSelected
+              ? 'block rounded-xl border-2 border-[#431067] bg-[#FAF5FF] p-3.5 cursor-pointer transition-colors'
+              : 'block rounded-xl border border-stonewarm bg-ivory/50 hover:bg-sand/50 p-3.5 cursor-pointer transition-colors';
+
+            const row = document.createElement('div');
+            row.className = 'flex items-start gap-3';
+
+            const radio = document.createElement('input');
+            radio.type = 'radio';
+            radio.name = 'checkout-saved-address-choice';
+            radio.value = addr.id;
+            radio.checked = isSelected;
+            radio.className = 'mt-1 w-4 h-4 text-[#431067] border-stonewarm focus:ring-[#431067]';
+            radio.addEventListener('change', () => {
+              state.selectedSavedAddressId = addr.id;
+              if (addr.recipientName && els.orderCustomerName) {
+                els.orderCustomerName.value = addr.recipientName;
+              }
+              if (addr.phone && els.orderCustomerPhone) {
+                els.orderCustomerPhone.value = addr.phone;
+              }
+              renderSavedAddressChoices();
+              applyAddressToFormFields(addr);
+            });
+
+            const body = document.createElement('div');
+            body.className = 'min-w-0 flex-1 space-y-1';
+
+            const header = document.createElement('div');
+            header.className = 'flex flex-wrap items-center gap-2';
+            if (addr.label) {
+              const badge = document.createElement('span');
+              badge.className = 'px-2 py-0.5 rounded bg-white border border-stonewarm text-[11px] font-semibold text-[#431067]';
+              badge.textContent = addr.label;
+              header.appendChild(badge);
+            }
+            if (addr.isDefault) {
+              const defBadge = document.createElement('span');
+              defBadge.className = 'px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800';
+              defBadge.textContent = 'Default';
+              header.appendChild(defBadge);
+            }
+            const contactLine = document.createElement('span');
+            contactLine.className = 'text-xs font-semibold text-stone-900';
+            const recName = addr.recipientName || (state.authenticatedCustomer ? state.authenticatedCustomer.fullName : '');
+            const recPhone = addr.phone || (state.authenticatedCustomer ? state.authenticatedCustomer.whatsappNumber : '');
+            contactLine.textContent = [recName, recPhone].filter(Boolean).join(' · ');
+            if (contactLine.textContent) {
+              header.appendChild(contactLine);
+            }
+            body.appendChild(header);
+
+            const addrText = document.createElement('p');
+            addrText.className = 'text-xs sm:text-sm text-stone-700 leading-relaxed';
+            addrText.textContent = `${addr.doorNumber}, ${addr.streetName}, ${addr.townVillage}, ${addr.cityName}, ${addr.deliveryState} - ${addr.pincode}`;
+            body.appendChild(addrText);
+
+            row.appendChild(radio);
+            row.appendChild(body);
+            labelEl.appendChild(row);
+            els.checkoutSavedAddressList.appendChild(labelEl);
+          });
+        }
+
+        function setCheckoutAddressMode(mode) {
+          const prevMode = state.addressMode;
+          const nextMode = mode === 'saved' ? 'saved' : 'manual';
+          if (prevMode === 'manual' && nextMode === 'saved') {
+            captureManualAddressDraft();
+          }
+          state.addressMode = nextMode;
+
+          const isSaved = nextMode === 'saved';
+          if (els.addrModeSavedBtn) {
+            els.addrModeSavedBtn.setAttribute('aria-checked', String(isSaved));
+            els.addrModeSavedBtn.className = isSaved
+              ? 'flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-xl border-2 border-[#431067] bg-[#FAF5FF] text-[#431067] shadow-sm transition-colors cursor-pointer'
+              : 'flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-xl border border-stonewarm bg-ivory/60 text-stone-700 hover:bg-sand/70 transition-colors cursor-pointer';
+          }
+          if (els.addrModeManualBtn) {
+            els.addrModeManualBtn.setAttribute('aria-checked', String(!isSaved));
+            els.addrModeManualBtn.className = !isSaved
+              ? 'flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-xl border-2 border-[#431067] bg-[#FAF5FF] text-[#431067] shadow-sm transition-colors cursor-pointer'
+              : 'flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-xl border border-stonewarm bg-ivory/60 text-stone-700 hover:bg-sand/70 transition-colors cursor-pointer';
+          }
+
+          if (els.checkoutSavedAddressPanel) {
+            els.checkoutSavedAddressPanel.classList.toggle('hidden', !isSaved);
+          }
+
+          if (isSaved) {
+            renderSavedAddressChoices();
+            const list = state.savedAddresses || [];
+            if (list.length > 0) {
+              const selected =
+                list.find((a) => a.id === state.selectedSavedAddressId) ||
+                list.find((a) => a.isDefault) ||
+                list[0];
+              state.selectedSavedAddressId = selected.id;
+              renderSavedAddressChoices();
+              if (els.checkoutManualAddressFields) {
+                els.checkoutManualAddressFields.classList.add('hidden');
+              }
+              setAddressInputsRequired(false);
+              if (selected.recipientName && els.orderCustomerName && !String(els.orderCustomerName.value || '').trim()) {
+                els.orderCustomerName.value = selected.recipientName;
+              }
+              if (selected.phone && els.orderCustomerPhone && !String(els.orderCustomerPhone.value || '').trim()) {
+                els.orderCustomerPhone.value = selected.phone;
+              }
+              applyAddressToFormFields(selected);
+            } else {
+              if (els.checkoutManualAddressFields) {
+                els.checkoutManualAddressFields.classList.add('hidden');
+              }
+              setAddressInputsRequired(false);
+              applyAddressToFormFields({});
+            }
+          } else {
+            if (els.checkoutManualAddressFields) {
+              els.checkoutManualAddressFields.classList.remove('hidden');
+            }
+            setAddressInputsRequired(true);
+            applyAddressToFormFields(state.manualAddressDraft || {});
+          }
+        }
+
+        async function prefillCustomerAccountDetails() {
+          try {
+            const resp = await fetch('/api/customer/auth/status', {
+              credentials: 'same-origin',
+              cache: 'no-store'
+            });
+            if (!resp.ok) return;
+            const data = await resp.json().catch(() => null);
+            const customer = data && data.authenticated ? data.customer : null;
+            if (!customer) {
+              state.authenticatedCustomer = null;
+              state.savedAddresses = [];
+              renderSavedAddressChoices();
+              return;
+            }
+
+            state.authenticatedCustomer = customer;
+            state.savedAddresses = Array.isArray(customer.savedAddresses) ? customer.savedAddresses : [];
+
+            if (els.orderCustomerName && !String(els.orderCustomerName.value || '').trim() && customer.fullName) {
+              els.orderCustomerName.value = customer.fullName;
+            }
+            if (els.orderCustomerPhone && !String(els.orderCustomerPhone.value || '').trim() && customer.whatsappNumber) {
+              els.orderCustomerPhone.value = customer.whatsappNumber;
+            }
+
+            if (state.savedAddresses.length > 0) {
+              const defAddr = state.savedAddresses.find((a) => a.isDefault) || state.savedAddresses[0];
+              state.selectedSavedAddressId = defAddr.id;
+              setCheckoutAddressMode('saved');
+            } else {
+              renderSavedAddressChoices();
+            }
+
+            const noteEl = document.getElementById('order-account-prefill-note');
+            if (noteEl) {
+              noteEl.replaceChildren();
+              const msgSpan = document.createElement('span');
+              msgSpan.className = 'inline-flex items-center gap-1.5 font-medium';
+              const icon = document.createElement('i');
+              icon.className = 'fa-solid fa-circle-check text-emerald-600';
+              icon.setAttribute('aria-hidden', 'true');
+              msgSpan.appendChild(icon);
+              const detailsText = state.savedAddresses.length > 0
+                ? `Signed in as ${customer.fullName || 'Customer'} · Saved WhatsApp (${customer.whatsappNumber || '-'}) & ${state.savedAddresses.length} saved address${state.savedAddresses.length > 1 ? 'es' : ''}.`
+                : `Signed in as ${customer.fullName || 'Customer'} · Saved WhatsApp (${customer.whatsappNumber || '-'}).`;
+              msgSpan.appendChild(document.createTextNode(detailsText));
+              const link = document.createElement('a');
+              link.href = 'my-account.html';
+              link.className = 'font-semibold underline hover:text-[#2F094B]';
+              link.textContent = 'Manage Account';
+              noteEl.appendChild(msgSpan);
+              noteEl.appendChild(link);
+              noteEl.classList.remove('hidden');
+            }
+          } catch (_) {}
+        }
+
         function init() {
           renderNoticeBoard();
           hydrateImmediateFromLocal();
           bindEvents();
+          setCheckoutAddressMode('manual');
           connectStoreLiveSync();
           loadProducts();
           fetchRazorpayConfig();
+          prefillCustomerAccountDetails();
         }
 
         document.addEventListener('DOMContentLoaded', init);

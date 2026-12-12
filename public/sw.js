@@ -88,8 +88,22 @@ self.addEventListener('fetch', (event) => {
   if (parsedUrl.origin !== self.location.origin) return;
 
   const pathname = parsedUrl.pathname;
-  if (pathname === '/admin' || pathname.startsWith('/admin.') || pathname.startsWith('/admin-')) return;
-  if (pathname.startsWith('/api/admin/')) return;
+  if (
+    pathname === '/admin' ||
+    pathname.startsWith('/admin.') ||
+    pathname.startsWith('/admin-') ||
+    pathname === '/staff' ||
+    pathname.startsWith('/staff.') ||
+    pathname.startsWith('/staff-') ||
+    pathname.startsWith('/customer-login') ||
+    pathname.startsWith('/my-account') ||
+    pathname.startsWith('/auth/')
+  ) {
+    return;
+  }
+  if (pathname.startsWith('/api/admin/') || pathname.startsWith('/api/staff/') || pathname.startsWith('/api/customer/')) {
+    return;
+  }
   if (pathname === '/api/store/events' || pathname.startsWith('/api/store/push')) return;
 
   // Network-first with cache fallback for public store read APIs (skip ?fresh=1 or ?v=)

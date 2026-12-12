@@ -24,6 +24,14 @@
       "destination": "/api/index?__vercel_path=sitemap.xml"
     },
     {
+      "source": "/auth/callback",
+      "destination": "/api/index?__vercel_path=auth/callback"
+    },
+    {
+      "source": "/auth/callback/",
+      "destination": "/api/index?__vercel_path=auth/callback"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/index?__vercel_path=$1"
     }
@@ -55,7 +63,7 @@
       ]
     },
     {
-      "source": "/(index\\.html|category\\.html|short\\.html|banner\\.html|search\\.html|products\\.html|product\\.html|place-order\\.html|wishlist\\.html|my-orders\\.html)?",
+      "source": "/(index\\.html|category\\.html|short\\.html|banner\\.html|search\\.html|products\\.html|product\\.html|place-order\\.html|wishlist\\.html|my-orders\\.html|my-account\\.html|customer-login\\.html|staff-login\\.html|staff\\.html|admin-login\\.html)?",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
       ]

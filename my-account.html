@@ -1,0 +1,1179 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#431067" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>My Account — Neydhal Clothing</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              ivory: '#FAF7FC',
+              sand: '#F3ECF8',
+              stonewarm: '#E2D6EC',
+              rosewood: { DEFAULT: '#431067', dark: '#2F094B', light: '#5D1B8C' },
+              gold: { DEFAULT: '#B8863B', soft: '#E3C17D', muted: '#F5EFFA' },
+            },
+            fontFamily: {
+              serif: ['"Playfair Display"', 'Georgia', 'serif'],
+              sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      body {
+        background-color: #FAF7FC;
+        color: #1B1224;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .font-display {
+        font-family: 'Playfair Display', Georgia, serif;
+      }
+    </style>
+    <script src="/storefront-wishlist.js?v=1"></script>
+  </head>
+
+  <body class="min-h-screen flex flex-col selection:bg-[#431067] selection:text-white">
+    <header class="sticky top-0 z-40 bg-[#431067]/95 backdrop-blur-md border-b border-[#5D1B8C] text-white">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6 lg:gap-8">
+        <a
+          href="index.html"
+          class="inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap min-w-0 truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
+        >
+          <img
+            src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
+            alt="Neydhal Clothing logo"
+            class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white p-0.5 object-contain shrink-0 shadow-sm"
+          />
+          <span class="truncate">Neydhal Clothing</span>
+        </a>
+
+        <nav aria-label="Primary Navigation" class="hidden lg:flex items-center gap-6 text-sm font-medium text-white/85">
+          <a href="index.html" class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0">Home</a>
+          <a href="category.html" class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0">Category</a>
+          <a href="my-orders.html" class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0">My Orders</a>
+        </nav>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <a
+            href="wishlist.html"
+            id="header-wishlist-btn"
+            aria-label="Open Wishlist"
+            title="Saved Wishlist"
+            class="hidden lg:inline-flex items-center justify-center px-3 py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0"
+          >
+            <i class="fa-solid fa-heart text-gold-soft text-xs" aria-hidden="true"></i>
+            <span class="hidden xl:inline ml-1.5">Wishlist</span>
+            <span id="header-wishlist-count" class="hidden ml-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[18px] text-center tabular-nums">0</span>
+          </a>
+          <a
+            href="search.html"
+            id="header-search-btn"
+            aria-label="Search Products &amp; SKU"
+            title="Search Sarees, Blouses &amp; SKUs"
+            class="inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0"
+          >
+            <i class="fa-solid fa-magnifying-glass text-gold-soft text-xs" aria-hidden="true"></i>
+            <span class="hidden md:inline ml-1.5">Search</span>
+          </a>
+          <button
+            id="nc-header-notif-btn"
+            type="button"
+            aria-label="Store Updates &amp; Alerts"
+            title="New Stock, Restock &amp; Notice Board Alerts"
+            class="relative inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <span class="relative inline-flex items-center justify-center">
+              <i class="fa-solid fa-bell text-gold-soft text-xs" aria-hidden="true"></i>
+              <span id="nc-header-notif-badge" class="hidden absolute -top-2 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[16px] text-center tabular-nums shadow-sm ring-1 ring-[#431067] pointer-events-none">0</span>
+            </span>
+            <span class="hidden md:inline ml-2.5">Updates</span>
+          </button>
+          <a
+            href="my-account.html"
+            id="header-account-btn"
+            aria-current="page"
+            aria-label="My Account"
+            title="My Account"
+            class="inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-[#2F094B] bg-gold-soft rounded-lg border border-gold-soft shadow-sm transition-colors whitespace-nowrap shrink-0"
+          >
+            <i class="fa-solid fa-user text-xs" aria-hidden="true"></i>
+            <span class="hidden md:inline ml-1.5">My Account</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-28 sm:py-8 lg:pb-12">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <span class="text-xs font-semibold uppercase tracking-[0.14em] text-[#431067]/80">My Account</span>
+        <button
+          id="acct-close-page-btn"
+          type="button"
+          aria-label="Close My Account page"
+          title="Close My Account"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-700 bg-white hover:bg-sand hover:text-[#431067] border border-stonewarm rounded-lg shadow-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+        >
+          <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+          <span>Close</span>
+        </button>
+      </div>
+
+      <!-- Auth Verifying State -->
+      <div id="account-loading" class="bg-white border border-stonewarm rounded-2xl p-8 text-center shadow-sm">
+        <div class="w-10 h-10 rounded-full border-2 border-[#431067] border-t-transparent animate-spin mx-auto mb-3"></div>
+        <p class="text-sm font-medium text-stone-600">Opening your Neydhal account...</p>
+      </div>
+
+      <!-- Authenticated My Account Content -->
+      <div id="account-content" class="hidden space-y-6">
+        <section class="bg-white border border-stonewarm rounded-2xl p-5 sm:p-7 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-4 min-w-0">
+            <img id="acct-avatar-img" src="" alt="" class="hidden w-14 h-14 rounded-full border border-stonewarm object-cover shrink-0" />
+            <div id="acct-avatar-fallback" class="w-14 h-14 rounded-full bg-[#431067] text-gold-soft flex items-center justify-center font-display text-xl font-bold shrink-0">N</div>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h1 id="acct-display-name" class="font-display text-2xl font-semibold text-stone-900 truncate">Welcome</h1>
+                <span id="acct-google-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800">
+                  <i class="fa-brands fa-google text-[10px]" aria-hidden="true"></i>
+                  <span>Google Linked</span>
+                </span>
+              </div>
+              <p id="acct-subtitle" class="text-xs sm:text-sm text-stone-600 mt-0.5 truncate"></p>
+            </div>
+          </div>
+          <button
+            id="acct-signout-btn"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <i class="fa-solid fa-right-from-bracket text-xs" aria-hidden="true"></i>
+            <span>Sign Out</span>
+          </button>
+        </section>
+
+        <!-- Quick Shortcuts -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <a href="my-orders.html" class="bg-white hover:bg-sand/40 border border-stonewarm rounded-xl p-4 shadow-sm flex items-center gap-3.5 transition-colors">
+            <div class="w-10 h-10 rounded-lg bg-sand text-[#431067] flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-box-open" aria-hidden="true"></i>
+            </div>
+            <div>
+              <p class="text-sm font-semibold text-stone-900">My Orders</p>
+              <p class="text-xs text-stone-500">Track status &amp; invoices</p>
+            </div>
+          </a>
+          <a href="wishlist.html" class="bg-white hover:bg-sand/40 border border-stonewarm rounded-xl p-4 shadow-sm flex items-center gap-3.5 transition-colors">
+            <div class="w-10 h-10 rounded-lg bg-sand text-[#431067] flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-heart" aria-hidden="true"></i>
+            </div>
+            <div>
+              <p class="text-sm font-semibold text-stone-900">Saved Wishlist</p>
+              <p class="text-xs text-stone-500">View favorite sarees &amp; blouses</p>
+            </div>
+          </a>
+          <a href="index.html" class="bg-white hover:bg-sand/40 border border-stonewarm rounded-xl p-4 shadow-sm flex items-center gap-3.5 transition-colors">
+            <div class="w-10 h-10 rounded-lg bg-sand text-[#431067] flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
+            </div>
+            <div>
+              <p class="text-sm font-semibold text-stone-900">Explore Store</p>
+              <p class="text-xs text-stone-500">Browse new arrivals</p>
+            </div>
+          </a>
+        </section>
+
+        <!-- Saved Checkout & Contact Profile -->
+        <section class="bg-white border border-stonewarm rounded-2xl p-5 sm:p-7 shadow-sm space-y-5">
+          <div class="border-b border-stonewarm/70 pb-3.5">
+            <h2 class="font-display text-xl font-semibold text-stone-900">Saved Profile &amp; Checkout Preferences</h2>
+            <p class="text-xs text-stone-500 mt-1">Manage your WhatsApp and UPI numbers used during checkout.</p>
+          </div>
+
+          <p id="profile-error-msg" class="hidden text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3.5 py-2.5"></p>
+          <p id="profile-success-msg" class="hidden text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3.5 py-2.5"></p>
+
+          <form id="acct-profile-form" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="prof-full-name" class="block text-xs font-semibold text-stone-800 mb-1">Full Name *</label>
+                <input
+                  id="prof-full-name"
+                  type="text"
+                  required
+                  class="w-full px-3.5 py-2.5 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+              <div>
+                <label for="prof-email" class="block text-xs font-semibold text-stone-800 mb-1">Email Address</label>
+                <input
+                  id="prof-email"
+                  type="email"
+                  class="w-full px-3.5 py-2.5 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="prof-whatsapp" class="block text-xs font-semibold text-stone-800 mb-1">WhatsApp Number *</label>
+                <input
+                  id="prof-whatsapp"
+                  type="tel"
+                  required
+                  class="w-full px-3.5 py-2.5 text-sm tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+              <div>
+                <label for="prof-upi" class="block text-xs font-semibold text-stone-800 mb-1">UPI Number / UPI ID *</label>
+                <input
+                  id="prof-upi"
+                  type="text"
+                  required
+                  class="w-full px-3.5 py-2.5 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-stonewarm bg-sand/50 p-3.5">
+              <label class="flex items-start gap-2.5 text-xs text-stone-800 cursor-pointer select-none">
+                <input id="prof-same-upi" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-stonewarm text-[#431067]" />
+                <span>UPI number is the same as my WhatsApp number</span>
+              </label>
+            </div>
+
+            <div class="flex justify-end">
+              <button
+                id="prof-save-btn"
+                type="submit"
+                class="px-5 py-2.5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors cursor-pointer"
+              >
+                Save Account Details
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Saved Delivery Addresses -->
+        <section id="saved-addresses" class="bg-white border border-stonewarm rounded-2xl p-5 sm:p-7 shadow-sm space-y-5">
+          <div class="border-b border-stonewarm/70 pb-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-display text-xl font-semibold text-stone-900">Saved Delivery Addresses</h2>
+              <p class="text-xs text-stone-500 mt-1">Save your delivery address here to select it directly during checkout.</p>
+            </div>
+            <button
+              id="addr-add-new-btn"
+              type="button"
+              class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-[#431067]/25 rounded-lg transition-colors cursor-pointer"
+            >
+              <i class="fa-solid fa-plus text-[11px]" aria-hidden="true"></i>
+              <span>Add New Address</span>
+            </button>
+          </div>
+
+          <p id="addr-error-msg" class="hidden text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3.5 py-2.5"></p>
+          <p id="addr-success-msg" class="hidden text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3.5 py-2.5"></p>
+
+          <div id="acct-address-list" class="hidden space-y-3"></div>
+
+          <form id="acct-address-form" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label for="addr-label" class="block text-xs font-semibold text-stone-800 mb-1">
+                  Address Label <span class="font-normal text-stone-500">(Optional)</span>
+                </label>
+                <input
+                  id="addr-label"
+                  type="text"
+                  maxlength="40"
+                  placeholder="e.g. Home, Office"
+                  class="w-full px-3.5 py-2.5 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+              <div>
+                <label for="addr-recipient-name" class="block text-xs font-semibold text-stone-800 mb-1">Recipient Full Name</label>
+                <input
+                  id="addr-recipient-name"
+                  type="text"
+                  maxlength="100"
+                  placeholder="Full name for delivery"
+                  class="w-full px-3.5 py-2.5 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+              <div>
+                <label for="addr-phone" class="block text-xs font-semibold text-stone-800 mb-1">Delivery Contact Mobile</label>
+                <input
+                  id="addr-phone"
+                  type="tel"
+                  maxlength="15"
+                  placeholder="10-digit mobile number"
+                  class="w-full px-3.5 py-2.5 text-sm tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="addr-door" class="block text-xs font-semibold text-stone-800 mb-1">Door / Flat / House Number *</label>
+                <input
+                  id="addr-door"
+                  type="text"
+                  required
+                  placeholder="e.g. No. 12B / Flat 304"
+                  class="w-full px-3.5 py-2.5 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+              <div>
+                <label for="addr-street" class="block text-xs font-semibold text-stone-800 mb-1">Street Name / Colony Name *</label>
+                <input
+                  id="addr-street"
+                  type="text"
+                  required
+                  placeholder="e.g. Gandhi Road / Anna Nagar"
+                  class="w-full px-3.5 py-2.5 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="addr-town" class="block text-xs font-semibold text-stone-800 mb-1">Town / Village Name *</label>
+                <input
+                  id="addr-town"
+                  type="text"
+                  required
+                  placeholder="Enter town or village name"
+                  class="w-full px-3.5 py-2.5 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+              <div>
+                <label for="addr-city" class="block text-xs font-semibold text-stone-800 mb-1">City Name *</label>
+                <input
+                  id="addr-city"
+                  type="text"
+                  required
+                  placeholder="Enter city / district name"
+                  class="w-full px-3.5 py-2.5 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="sm:col-span-2">
+                <label for="addr-state" class="block text-xs font-semibold text-stone-800 mb-1">State / Union Territory (India) *</label>
+                <select
+                  id="addr-state"
+                  required
+                  class="w-full px-3.5 py-2.5 text-sm bg-ivory border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                ></select>
+              </div>
+              <div>
+                <label for="addr-pincode" class="block text-xs font-semibold text-stone-800 mb-1">Pincode *</label>
+                <input
+                  id="addr-pincode"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="6"
+                  required
+                  placeholder="6-digit PIN"
+                  class="w-full px-3.5 py-2.5 text-sm tabular-nums font-mono bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-stonewarm bg-sand/50 p-3">
+              <label class="flex items-start gap-2.5 text-xs text-stone-800 cursor-pointer select-none">
+                <input id="addr-is-default" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded border-stonewarm text-[#431067]" />
+                <span>Set as default delivery address on checkout</span>
+              </label>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2.5">
+              <button
+                id="addr-cancel-btn"
+                type="button"
+                class="hidden px-4 py-2.5 text-xs sm:text-sm font-semibold text-stone-700 bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                id="addr-save-btn"
+                type="submit"
+                class="px-5 py-2.5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors cursor-pointer"
+              >
+                Save Delivery Address
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </main>
+
+    <!-- Quiet Editorial Footer -->
+    <footer class="border-t border-[#5D1B8C] bg-[#431067] text-ivory">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">
+          <div class="inline-flex items-center gap-2">
+            <img
+              src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
+              alt="Neydhal Clothing logo"
+              class="w-7 h-7 rounded-full bg-white p-0.5 object-contain shrink-0"
+            />
+            <span class="font-display text-lg font-semibold text-white">Neydhal Clothing</span>
+          </div>
+        </div>
+        <div class="flex flex-col items-center sm:items-end gap-3 text-xs text-ivory/85">
+          <div id="footer-social-links" class="flex items-center gap-2.5" aria-label="Social Media &amp; Contact Handles"></div>
+          <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2.5">
+            <button
+              id="nc-footer-pwa-install-btn"
+              type="button"
+              aria-label="Install Neydhal Clothing App"
+              class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#2F094B] bg-gold-soft hover:bg-[#EDD090] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+            >
+              <i class="fa-solid fa-mobile-screen-button text-[11px]" aria-hidden="true"></i>
+              <span>Install App</span>
+            </button>
+            <button
+              type="button"
+              aria-label="Scroll back to top"
+              class="back-to-top-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+            >
+              <i class="fa-solid fa-arrow-up text-[11px]" aria-hidden="true"></i>
+              <span>Back to Top</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Android-style Bottom Navigation Bar (Mobile & Tablet Only) -->
+    <nav
+      id="mobile-bottom-nav"
+      aria-label="Mobile Navigation"
+      class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E] backdrop-blur-md border-t border-[#9E6F24]/50 shadow-[0_-4px_20px_rgba(184,134,59,0.28)] pb-[env(safe-area-inset-bottom)]"
+    >
+      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto px-1 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]">
+        <a
+          href="index.html"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+        >
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+            <i class="fa-solid fa-house text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Home</span>
+        </a>
+
+        <a
+          href="category.html"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+        >
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+            <i class="fa-solid fa-table-cells-large text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Category</span>
+        </a>
+
+        <a
+          href="wishlist.html"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+        >
+          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+            <i class="fa-solid fa-heart text-sm" aria-hidden="true"></i>
+            <span
+              id="bottom-wishlist-count"
+              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-[#431067] text-[#F5E0A1] text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
+            >0</span>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Wishlist</span>
+        </a>
+
+        <a
+          href="my-orders.html"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+        >
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+            <i class="fa-solid fa-box-open text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">My Orders</span>
+        </a>
+
+        <a
+          href="search.html?openBag=1"
+          id="bottom-nav-bag-btn"
+          aria-label="Open Shopping Bag"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+        >
+          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+            <i class="fa-solid fa-bag-shopping text-sm" aria-hidden="true"></i>
+            <span
+              id="bottom-bag-count"
+              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-[#431067] text-[#F5E0A1] text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
+            >0</span>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Bag</span>
+        </a>
+      </div>
+    </nav>
+
+    <script>
+      (function () {
+        'use strict';
+
+        const INDIA_STATES_AND_UTS = [
+          { name: 'Andhra Pradesh', type: 'State' },
+          { name: 'Arunachal Pradesh', type: 'State' },
+          { name: 'Assam', type: 'State' },
+          { name: 'Bihar', type: 'State' },
+          { name: 'Chhattisgarh', type: 'State' },
+          { name: 'Goa', type: 'State' },
+          { name: 'Gujarat', type: 'State' },
+          { name: 'Haryana', type: 'State' },
+          { name: 'Himachal Pradesh', type: 'State' },
+          { name: 'Jharkhand', type: 'State' },
+          { name: 'Karnataka', type: 'State' },
+          { name: 'Kerala', type: 'State' },
+          { name: 'Madhya Pradesh', type: 'State' },
+          { name: 'Maharashtra', type: 'State' },
+          { name: 'Manipur', type: 'State' },
+          { name: 'Meghalaya', type: 'State' },
+          { name: 'Mizoram', type: 'State' },
+          { name: 'Nagaland', type: 'State' },
+          { name: 'Odisha', type: 'State' },
+          { name: 'Punjab', type: 'State' },
+          { name: 'Rajasthan', type: 'State' },
+          { name: 'Sikkim', type: 'State' },
+          { name: 'Tamil Nadu', type: 'State' },
+          { name: 'Telangana', type: 'State' },
+          { name: 'Tripura', type: 'State' },
+          { name: 'Uttar Pradesh', type: 'State' },
+          { name: 'Uttarakhand', type: 'State' },
+          { name: 'West Bengal', type: 'State' },
+          { name: 'Andaman and Nicobar Islands', type: 'UT' },
+          { name: 'Chandigarh', type: 'UT' },
+          { name: 'Dadra and Nagar Haveli and Daman and Diu', type: 'UT' },
+          { name: 'Delhi', type: 'UT' },
+          { name: 'Jammu and Kashmir', type: 'UT' },
+          { name: 'Ladakh', type: 'UT' },
+          { name: 'Lakshadweep', type: 'UT' },
+          { name: 'Puducherry', type: 'UT' },
+        ];
+
+        const closePageBtn = document.getElementById('acct-close-page-btn');
+        const footerSocialLinksEl = document.getElementById('footer-social-links');
+        const bottomBagCountEl = document.getElementById('bottom-bag-count');
+
+        const loadingEl = document.getElementById('account-loading');
+        const contentEl = document.getElementById('account-content');
+        const avatarImg = document.getElementById('acct-avatar-img');
+        const avatarFallback = document.getElementById('acct-avatar-fallback');
+        const displayNameEl = document.getElementById('acct-display-name');
+        const googleBadgeEl = document.getElementById('acct-google-badge');
+        const subtitleEl = document.getElementById('acct-subtitle');
+        const signoutBtn = document.getElementById('acct-signout-btn');
+
+        const profileForm = document.getElementById('acct-profile-form');
+        const profName = document.getElementById('prof-full-name');
+        const profEmail = document.getElementById('prof-email');
+        const profWhatsapp = document.getElementById('prof-whatsapp');
+        const profUpi = document.getElementById('prof-upi');
+        const profSameUpi = document.getElementById('prof-same-upi');
+        const profSaveBtn = document.getElementById('prof-save-btn');
+        const profErr = document.getElementById('profile-error-msg');
+        const profOk = document.getElementById('profile-success-msg');
+
+        const addrAddNewBtn = document.getElementById('addr-add-new-btn');
+        const addrListEl = document.getElementById('acct-address-list');
+        const addrForm = document.getElementById('acct-address-form');
+        const addrLabel = document.getElementById('addr-label');
+        const addrRecipientName = document.getElementById('addr-recipient-name');
+        const addrPhone = document.getElementById('addr-phone');
+        const addrDoor = document.getElementById('addr-door');
+        const addrStreet = document.getElementById('addr-street');
+        const addrTown = document.getElementById('addr-town');
+        const addrCity = document.getElementById('addr-city');
+        const addrState = document.getElementById('addr-state');
+        const addrPincode = document.getElementById('addr-pincode');
+        const addrIsDefault = document.getElementById('addr-is-default');
+        const addrSaveBtn = document.getElementById('addr-save-btn');
+        const addrCancelBtn = document.getElementById('addr-cancel-btn');
+        const addrErr = document.getElementById('addr-error-msg');
+        const addrOk = document.getElementById('addr-success-msg');
+
+        let currentCustomer = null;
+        let editingAddressId = null;
+
+        function populateAddressStateSelect() {
+          addrState.replaceChildren();
+          const placeholder = document.createElement('option');
+          placeholder.value = '';
+          placeholder.textContent = 'Select State / Union Territory…';
+          addrState.appendChild(placeholder);
+
+          const statesGroup = document.createElement('optgroup');
+          statesGroup.label = 'Indian States';
+          const utGroup = document.createElement('optgroup');
+          utGroup.label = 'Union Territories';
+
+          INDIA_STATES_AND_UTS.forEach((entry) => {
+            const opt = document.createElement('option');
+            opt.value = entry.name;
+            opt.textContent = entry.name;
+            if (entry.type === 'UT') {
+              utGroup.appendChild(opt);
+            } else {
+              statesGroup.appendChild(opt);
+            }
+          });
+          addrState.appendChild(statesGroup);
+          addrState.appendChild(utGroup);
+        }
+
+        function resetAddressForm(prefillFromCustomer = true) {
+          editingAddressId = null;
+          addrLabel.value = '';
+          addrRecipientName.value = prefillFromCustomer && currentCustomer ? currentCustomer.fullName || '' : '';
+          addrPhone.value = prefillFromCustomer && currentCustomer ? currentCustomer.whatsappNumber || '' : '';
+          addrDoor.value = '';
+          addrStreet.value = '';
+          addrTown.value = '';
+          addrCity.value = '';
+          addrState.value = '';
+          addrPincode.value = '';
+          addrIsDefault.checked = true;
+          addrSaveBtn.textContent = 'Save Delivery Address';
+        }
+
+        function openAddressForm(addressObj) {
+          addrErr.classList.add('hidden');
+          addrOk.classList.add('hidden');
+          if (addressObj) {
+            editingAddressId = addressObj.id;
+            addrLabel.value = addressObj.label || '';
+            addrRecipientName.value = addressObj.recipientName || (currentCustomer ? currentCustomer.fullName || '' : '');
+            addrPhone.value = addressObj.phone || (currentCustomer ? currentCustomer.whatsappNumber || '' : '');
+            addrDoor.value = addressObj.doorNumber || '';
+            addrStreet.value = addressObj.streetName || '';
+            addrTown.value = addressObj.townVillage || '';
+            addrCity.value = addressObj.cityName || '';
+            addrState.value = addressObj.deliveryState || '';
+            addrPincode.value = addressObj.pincode || '';
+            addrIsDefault.checked = Boolean(addressObj.isDefault);
+            addrSaveBtn.textContent = 'Update Address';
+          } else {
+            resetAddressForm(true);
+          }
+          addrForm.classList.remove('hidden');
+          const hasAny = Boolean(currentCustomer && Array.isArray(currentCustomer.savedAddresses) && currentCustomer.savedAddresses.length > 0);
+          addrCancelBtn.classList.toggle('hidden', !hasAny);
+          addrAddNewBtn.classList.add('hidden');
+          addrDoor.focus();
+        }
+
+        function renderSavedAddresses(addresses) {
+          const list = Array.isArray(addresses) ? addresses : [];
+          addrListEl.replaceChildren();
+
+          if (list.length === 0) {
+            addrListEl.classList.add('hidden');
+            addrAddNewBtn.classList.add('hidden');
+            addrCancelBtn.classList.add('hidden');
+            addrForm.classList.remove('hidden');
+            if (!editingAddressId && !addrDoor.value.trim()) {
+              resetAddressForm(true);
+            }
+            return;
+          }
+
+          addrListEl.classList.remove('hidden');
+          list.forEach((addr) => {
+            const card = document.createElement('div');
+            card.className = addr.isDefault
+              ? 'rounded-xl border border-[#431067]/40 bg-[#FAF5FF]/70 p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3'
+              : 'rounded-xl border border-stonewarm bg-ivory/60 p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3';
+
+            const info = document.createElement('div');
+            info.className = 'space-y-1 min-w-0';
+
+            const topRow = document.createElement('div');
+            topRow.className = 'flex flex-wrap items-center gap-2';
+
+            if (addr.label) {
+              const labelBadge = document.createElement('span');
+              labelBadge.className = 'px-2 py-0.5 rounded bg-sand border border-stonewarm text-[11px] font-semibold text-[#431067]';
+              labelBadge.textContent = addr.label;
+              topRow.appendChild(labelBadge);
+            }
+            if (addr.isDefault) {
+              const defBadge = document.createElement('span');
+              defBadge.className = 'px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800';
+              defBadge.textContent = 'Default';
+              topRow.appendChild(defBadge);
+            }
+            const namePhone = document.createElement('span');
+            namePhone.className = 'text-xs font-semibold text-stone-900';
+            const recName = addr.recipientName || (currentCustomer ? currentCustomer.fullName : '');
+            const recPhone = addr.phone || (currentCustomer ? currentCustomer.whatsappNumber : '');
+            namePhone.textContent = [recName, recPhone].filter(Boolean).join(' · ');
+            if (namePhone.textContent) {
+              topRow.appendChild(namePhone);
+            }
+            info.appendChild(topRow);
+
+            const linesEl = document.createElement('p');
+            linesEl.className = 'text-xs sm:text-sm text-stone-700 leading-relaxed';
+            linesEl.textContent = `${addr.doorNumber}, ${addr.streetName}, ${addr.townVillage}, ${addr.cityName}, ${addr.deliveryState} - ${addr.pincode}`;
+            info.appendChild(linesEl);
+
+            const actions = document.createElement('div');
+            actions.className = 'flex flex-wrap items-center gap-2 shrink-0';
+
+            if (!addr.isDefault) {
+              const defBtn = document.createElement('button');
+              defBtn.type = 'button';
+              defBtn.className = 'px-2.5 py-1.5 text-[11px] font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors cursor-pointer';
+              defBtn.textContent = 'Set Default';
+              defBtn.addEventListener('click', () => handleSetDefaultAddress(addr.id));
+              actions.appendChild(defBtn);
+            }
+
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors cursor-pointer';
+            editBtn.textContent = 'Edit';
+            editBtn.addEventListener('click', () => openAddressForm(addr));
+            actions.appendChild(editBtn);
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors cursor-pointer';
+            delBtn.textContent = 'Remove';
+            delBtn.addEventListener('click', () => handleDeleteAddress(addr.id));
+            actions.appendChild(delBtn);
+
+            card.appendChild(info);
+            card.appendChild(actions);
+            addrListEl.appendChild(card);
+          });
+
+          if (!editingAddressId) {
+            addrForm.classList.add('hidden');
+            addrAddNewBtn.classList.toggle('hidden', list.length >= 5);
+          }
+        }
+
+        async function handleSetDefaultAddress(addrId) {
+          addrErr.classList.add('hidden');
+          addrOk.classList.add('hidden');
+          try {
+            const res = await fetch(`/api/customer/addresses/${encodeURIComponent(addrId)}`, {
+              method: 'PATCH',
+              credentials: 'same-origin',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+              },
+              body: JSON.stringify({ isDefault: true }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || 'Could not update default address.');
+            renderCustomer(data.customer);
+            addrOk.textContent = 'Default delivery address updated.';
+            addrOk.classList.remove('hidden');
+          } catch (err) {
+            addrErr.textContent = err.message || 'Could not update default address.';
+            addrErr.classList.remove('hidden');
+          }
+        }
+
+        async function handleDeleteAddress(addrId) {
+          addrErr.classList.add('hidden');
+          addrOk.classList.add('hidden');
+          try {
+            const res = await fetch(`/api/customer/addresses/${encodeURIComponent(addrId)}`, {
+              method: 'DELETE',
+              credentials: 'same-origin',
+              headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || 'Could not remove address.');
+            if (editingAddressId === addrId) {
+              editingAddressId = null;
+            }
+            renderCustomer(data.customer);
+            addrOk.textContent = 'Saved address removed.';
+            addrOk.classList.remove('hidden');
+          } catch (err) {
+            addrErr.textContent = err.message || 'Could not remove address.';
+            addrErr.classList.remove('hidden');
+          }
+        }
+
+        function renderCustomer(customer) {
+          currentCustomer = customer;
+          displayNameEl.textContent = customer.fullName || 'Customer Account';
+          subtitleEl.textContent = customer.email
+            ? `${customer.email} · WhatsApp: ${customer.whatsappNumber}`
+            : `WhatsApp: ${customer.whatsappNumber}`;
+
+          if (customer.avatarUrl) {
+            avatarImg.src = customer.avatarUrl;
+            avatarImg.classList.remove('hidden');
+            avatarFallback.classList.add('hidden');
+          } else {
+            avatarFallback.textContent = (customer.fullName || 'N').charAt(0).toUpperCase();
+            avatarImg.classList.add('hidden');
+            avatarFallback.classList.remove('hidden');
+          }
+
+          googleBadgeEl.classList.toggle('hidden', !customer.googleLinked);
+
+          profName.value = customer.fullName || '';
+          profEmail.value = customer.email || '';
+          profWhatsapp.value = customer.whatsappNumber || '';
+          profUpi.value = customer.upiNumber || '';
+
+          const sameAsWa =
+            Boolean(customer.whatsappNumber) && customer.upiNumber === customer.whatsappNumber;
+          profSameUpi.checked = sameAsWa;
+          profUpi.readOnly = sameAsWa;
+          profUpi.classList.toggle('bg-sand/60', sameAsWa);
+
+          renderSavedAddresses(customer.savedAddresses || []);
+        }
+
+        profSameUpi.addEventListener('change', () => {
+          if (profSameUpi.checked) {
+            profUpi.value = profWhatsapp.value.trim();
+            profUpi.readOnly = true;
+            profUpi.classList.add('bg-sand/60');
+          } else {
+            profUpi.readOnly = false;
+            profUpi.classList.remove('bg-sand/60');
+          }
+        });
+
+        profWhatsapp.addEventListener('input', () => {
+          if (profSameUpi.checked) {
+            profUpi.value = profWhatsapp.value.trim();
+          }
+        });
+
+        profileForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          profErr.classList.add('hidden');
+          profOk.classList.add('hidden');
+          profSaveBtn.disabled = true;
+          try {
+            const res = await fetch('/api/customer/profile', {
+              method: 'PATCH',
+              credentials: 'same-origin',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+              },
+              body: JSON.stringify({
+                fullName: profName.value.trim(),
+                email: profEmail.value.trim(),
+                whatsappNumber: profWhatsapp.value.trim(),
+                upiNumber: profSameUpi.checked ? profWhatsapp.value.trim() : profUpi.value.trim(),
+                useBothForCheckout: true,
+              }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || 'Could not update profile.');
+            renderCustomer(data.customer);
+            profOk.textContent = 'Account details updated successfully.';
+            profOk.classList.remove('hidden');
+          } catch (err) {
+            profErr.textContent = err.message || 'Update failed.';
+            profErr.classList.remove('hidden');
+          } finally {
+            profSaveBtn.disabled = false;
+          }
+        });
+
+        addrAddNewBtn.addEventListener('click', () => openAddressForm(null));
+
+        addrCancelBtn.addEventListener('click', () => {
+          editingAddressId = null;
+          addrErr.classList.add('hidden');
+          renderSavedAddresses(currentCustomer ? currentCustomer.savedAddresses || [] : []);
+        });
+
+        addrForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          addrErr.classList.add('hidden');
+          addrOk.classList.add('hidden');
+
+          const payload = {
+            label: addrLabel.value.trim(),
+            recipientName: addrRecipientName.value.trim(),
+            phone: addrPhone.value.trim(),
+            doorNumber: addrDoor.value.trim(),
+            streetName: addrStreet.value.trim(),
+            townVillage: addrTown.value.trim(),
+            cityName: addrCity.value.trim(),
+            deliveryState: addrState.value.trim(),
+            pincode: addrPincode.value.replace(/\D+/g, ''),
+            isDefault: Boolean(addrIsDefault.checked),
+          };
+
+          if (payload.pincode.length !== 6) {
+            addrErr.textContent = 'Please enter a valid 6-digit pincode.';
+            addrErr.classList.remove('hidden');
+            addrPincode.focus();
+            return;
+          }
+
+          addrSaveBtn.disabled = true;
+          try {
+            const url = editingAddressId
+              ? `/api/customer/addresses/${encodeURIComponent(editingAddressId)}`
+              : '/api/customer/addresses';
+            const method = editingAddressId ? 'PATCH' : 'POST';
+            const res = await fetch(url, {
+              method,
+              credentials: 'same-origin',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+              },
+              body: JSON.stringify(payload),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || 'Could not save delivery address.');
+            const wasEdit = Boolean(editingAddressId);
+            editingAddressId = null;
+            renderCustomer(data.customer);
+            addrOk.textContent = wasEdit ? 'Delivery address updated.' : 'Delivery address saved for checkout.';
+            addrOk.classList.remove('hidden');
+          } catch (err) {
+            addrErr.textContent = err.message || 'Could not save delivery address.';
+            addrErr.classList.remove('hidden');
+          } finally {
+            addrSaveBtn.disabled = false;
+          }
+        });
+
+        signoutBtn.addEventListener('click', async () => {
+          await fetch('/api/customer/auth/logout', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          }).catch(() => {});
+          window.location.replace('/customer-login.html');
+        });
+
+        const DEFAULT_WHATSAPP_NUMBER = '918110858697';
+        const STORAGE_KEYS = {
+          BAG: 'ananta_couture_bag_v1',
+          WHATSAPP: 'ananta_couture_whatsapp_v1',
+          SOCIAL_LINKS: 'ananta_couture_social_links_v1',
+        };
+
+        function sanitizePhone(raw) {
+          let digits = String(raw || '').replace(/[^\d]/g, '');
+          if (digits.length === 10) digits = `91${digits}`;
+          return digits.length >= 10 && digits.length <= 15 ? digits : DEFAULT_WHATSAPP_NUMBER;
+        }
+
+        function sanitizeStoreSocialUrl(raw) {
+          const trimmed = String(raw || '').trim();
+          if (!trimmed) return '';
+          try {
+            const parsed = new URL(/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed) ? trimmed : `https://${trimmed}`);
+            return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : '';
+          } catch {
+            return '';
+          }
+        }
+
+        function sanitizeStoreGmail(raw) {
+          const cleaned = String(raw || '').trim().replace(/^mailto:/i, '').replace(/[\s<>'"]/g, '');
+          return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned) ? cleaned.slice(0, 160) : '';
+        }
+
+        function normalizeStoreSocialLinks(raw, fallbackWa) {
+          const obj = raw && typeof raw === 'object' ? raw : {};
+          const waDigits = String(obj.whatsapp || '').replace(/[^\d]/g, '') || sanitizePhone(fallbackWa || DEFAULT_WHATSAPP_NUMBER);
+          return {
+            facebook: sanitizeStoreSocialUrl(obj.facebook),
+            instagram: sanitizeStoreSocialUrl(obj.instagram),
+            youtube: sanitizeStoreSocialUrl(obj.youtube),
+            gmail: sanitizeStoreGmail(obj.gmail),
+            whatsapp: waDigits,
+          };
+        }
+
+        function renderFooterSocialLinks(socialObj, whatsappNum) {
+          if (!footerSocialLinksEl) return;
+          const s = normalizeStoreSocialLinks(socialObj, whatsappNum);
+          const items = [
+            { label: 'YouTube', icon: 'fa-brands fa-youtube', href: s.youtube, external: true },
+            { label: 'Instagram', icon: 'fa-brands fa-instagram', href: s.instagram, external: true },
+            { label: 'Facebook', icon: 'fa-brands fa-facebook-f', href: s.facebook, external: true },
+            { label: 'Gmail', icon: 'fa-solid fa-envelope', href: s.gmail ? `mailto:${s.gmail}` : '', external: false },
+            { label: 'WhatsApp', icon: 'fa-brands fa-whatsapp', href: s.whatsapp ? `https://wa.me/${s.whatsapp}` : '', external: true },
+          ];
+          footerSocialLinksEl.replaceChildren();
+          items.forEach((item) => {
+            const iconEl = document.createElement('i');
+            iconEl.className = `${item.icon} text-xs`;
+            iconEl.setAttribute('aria-hidden', 'true');
+            if (item.href) {
+              const a = document.createElement('a');
+              a.href = item.href;
+              if (item.external) {
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+              }
+              a.setAttribute('aria-label', item.label);
+              a.className =
+                'w-8 h-8 rounded-full inline-flex items-center justify-center bg-white/15 hover:bg-gold-soft text-white hover:text-[#431067] border border-white/30 hover:border-gold-soft shadow-sm transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft';
+              a.appendChild(iconEl);
+              footerSocialLinksEl.appendChild(a);
+            } else {
+              const span = document.createElement('span');
+              span.setAttribute('aria-label', `${item.label} not configured`);
+              span.className = 'w-8 h-8 rounded-full inline-flex items-center justify-center bg-white/5 text-white/45 border border-white/15 cursor-default';
+              span.appendChild(iconEl);
+              footerSocialLinksEl.appendChild(span);
+            }
+          });
+        }
+
+        function hydrateFooterFromLocal() {
+          const savedPhone = localStorage.getItem(STORAGE_KEYS.WHATSAPP);
+          const wa = sanitizePhone(savedPhone || DEFAULT_WHATSAPP_NUMBER);
+          let social = {};
+          try {
+            const rawSocial = localStorage.getItem(STORAGE_KEYS.SOCIAL_LINKS);
+            social = rawSocial ? JSON.parse(rawSocial) : {};
+          } catch {
+            social = {};
+          }
+          renderFooterSocialLinks(social, wa);
+        }
+
+        async function syncFooterFromBootstrap() {
+          try {
+            const res = await fetch('/api/store/bootstrap', { credentials: 'same-origin' });
+            if (!res.ok) return;
+            const boot = await res.json().catch(() => null);
+            const settings = boot && boot.settings ? boot.settings : null;
+            if (!settings) return;
+            const wa = sanitizePhone(settings.whatsappNumber || DEFAULT_WHATSAPP_NUMBER);
+            const social = normalizeStoreSocialLinks(settings.socialLinks || {}, wa);
+            localStorage.setItem(STORAGE_KEYS.WHATSAPP, wa);
+            localStorage.setItem(STORAGE_KEYS.SOCIAL_LINKS, JSON.stringify(social));
+            renderFooterSocialLinks(social, wa);
+          } catch (_) {
+            // Keep locally cached footer social links on network error.
+          }
+        }
+
+        function syncBottomBagCount() {
+          if (!bottomBagCountEl) return;
+          let totalQty = 0;
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.BAG);
+            const parsed = raw ? JSON.parse(raw) : [];
+            if (Array.isArray(parsed)) {
+              totalQty = parsed.reduce((sum, item) => sum + (Number(item && item.quantity) || 1), 0);
+            }
+          } catch {
+            totalQty = 0;
+          }
+          bottomBagCountEl.textContent = String(totalQty);
+          bottomBagCountEl.classList.toggle('hidden', totalQty <= 0);
+        }
+
+        if (closePageBtn) {
+          closePageBtn.addEventListener('click', () => {
+            try {
+              if (document.referrer) {
+                const refUrl = new URL(document.referrer);
+                const blocked = new Set(['/customer-login.html', '/my-account.html', '/auth/callback']);
+                if (
+                  refUrl.origin === window.location.origin &&
+                  !blocked.has(refUrl.pathname) &&
+                  !refUrl.pathname.startsWith('/api/')
+                ) {
+                  window.location.href = refUrl.toString();
+                  return;
+                }
+              }
+            } catch (_) {
+              // Fallback to store home page.
+            }
+            window.location.href = 'index.html';
+          });
+        }
+
+        document.querySelectorAll('.back-to-top-btn').forEach((btn) => {
+          btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+        });
+
+        window.addEventListener('storage', (e) => {
+          if (e.key === STORAGE_KEYS.BAG) syncBottomBagCount();
+          if (e.key === STORAGE_KEYS.WHATSAPP || e.key === STORAGE_KEYS.SOCIAL_LINKS) hydrateFooterFromLocal();
+        });
+
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) {
+            syncBottomBagCount();
+            hydrateFooterFromLocal();
+          }
+        });
+
+        async function init() {
+          populateAddressStateSelect();
+          hydrateFooterFromLocal();
+          syncBottomBagCount();
+          syncFooterFromBootstrap();
+          try {
+            const res = await fetch('/api/customer/auth/status', { credentials: 'same-origin' });
+            const status = await res.json().catch(() => ({}));
+            if (!status.authenticated || !status.customer) {
+              window.location.replace('/customer-login.html');
+              return;
+            }
+            renderCustomer(status.customer);
+            loadingEl.classList.add('hidden');
+            contentEl.classList.remove('hidden');
+          } catch (_) {
+            window.location.replace('/customer-login.html');
+          }
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+      })();
+    </script>
+    <script src="/storefront-pwa.js?v=3" defer></script>
+  </body>
+</html>

@@ -275,7 +275,6 @@
 
   async function openAdminAuthGate() {
     if (gateOpening) return;
-    if (modalRoot && !modalRoot.classList.contains('hidden')) return;
     gateOpening = true;
     try {
       const res = await fetch(AUTH_ENDPOINTS.status, { credentials: 'same-origin' });
@@ -284,11 +283,9 @@
         window.location.href = 'admin.html';
         return;
       }
-      const root = ensureModalDom();
-      setMode(status.needsSetup ? 'setup' : 'login');
-      root.classList.remove('hidden');
+      window.location.href = 'admin-login.html';
     } catch (_) {
-      window.location.href = 'admin.html';
+      window.location.href = 'admin-login.html';
     } finally {
       gateOpening = false;
     }

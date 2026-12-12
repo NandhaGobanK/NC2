@@ -19,10 +19,19 @@ const PORT = Number(process.env.PORT) || 3000;
 
 const DATA_DIR = path.resolve(__dirname, '.data');
 const AUTH_STORE_FILE = path.resolve(DATA_DIR, 'admin-auth.json');
+const STAFF_AUTH_STORE_FILE = path.resolve(DATA_DIR, 'staff-auth.json');
+const CUSTOMER_AUTH_STORE_FILE = path.resolve(DATA_DIR, 'customer-auth.json');
 const SCHEMA_SQL_FILE = path.resolve(__dirname, 'supabase', 'schema.sql');
 const SESSION_SECRET_FILE = path.resolve(DATA_DIR, 'session-secret');
 const SESSION_COOKIE_NAME = 'nc_admin_session';
+const STAFF_SESSION_COOKIE_NAME = 'nc_staff_session';
+const CUSTOMER_SESSION_COOKIE_NAME = 'nc_customer_session';
+const CUSTOMER_GOOGLE_PENDING_COOKIE = 'nc_customer_google_pending';
+const OAUTH_STATE_COOKIE_NAME = 'oauth_state_nonce';
 const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
+const CUSTOMER_SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
+const OAUTH_STATE_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const MAX_PENDING_OAUTH_STATES = 1000;
 
 function resolveSessionSigningSecret(): string {
   const envSecret = process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim();
@@ -176,6 +185,16 @@ const RAZORPAY_KEY_ID = stripWrappingQuotes(process.env.RAZORPAY_KEY_ID || '');
 const RAZORPAY_KEY_SECRET = stripWrappingQuotes(process.env.RAZORPAY_KEY_SECRET || '');
 const RAZORPAY_WEBHOOK_SECRET = stripWrappingQuotes(process.env.RAZORPAY_WEBHOOK_SECRET || '');
 
+const TRACKCOURIER_API_KEY = stripWrappingQuotes(process.env.TRACKCOURIER_API_KEY || '');
+const TRACKCOURIER_WEBHOOK_SECRET = stripWrappingQuotes(process.env.TRACKCOURIER_WEBHOOK_SECRET || '');
+
+const GOOGLE_CLIENT_ID = stripWrappingQuotes(process.env['GOOGLE_CLIENT_ID'] || '');
+const GOOGLE_CLIENT_SECRET = stripWrappingQuotes(process.env['GOOGLE_CLIENT_SECRET'] || '');
+
+function isGoogleOAuthConfigured(): boolean {
+  return Boolean(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET);
+}
+
 function getRazorpayConfigStatus() {
   const configured = Boolean(RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET);
   const webhookConfigured = Boolean(RAZORPAY_WEBHOOK_SECRET);
@@ -292,6 +311,190 @@ function extractRazorpayOrderIdFromLog(activityLog: unknown[]): string {
     if (m && m[1]) return m[1];
   }
   return '';
+}
+
+function getTrackCourierConfigStatus() {
+  const configured = Boolean(TRACKCOURIER_API_KEY);
+  const webhookConfigured = Boolean(TRACKCOURIER_WEBHOOK_SECRET);
+  const maskedApiKey = TRACKCOURIER_API_KEY
+    ? TRACKCOURIER_API_KEY.length > 10
+      ? `${TRACKCOURIER_API_KEY.slice(0, 6)}••••${TRACKCOURIER_API_KEY.slice(-4)}`
+      : '••••'
+    : '';
+  return {
+    configured,
+    webhookConfigured,
+    maskedApiKey,
+  };
+}
+
+function verifyTrackCourierWebhookSignature(
+  rawBody: Buffer | string,
+  signatureHeader: string
+): boolean {
+  if (!TRACKCOURIER_WEBHOOK_SECRET || !signatureHeader) return false;
+  const payloadBuf = Buffer.isBuffer(rawBody) ? rawBody : Buffer.from(String(rawBody || ''), 'utf8');
+  if (payloadBuf.length === 0) return false;
+  const normalizedHeader = String(signatureHeader || '').trim().replace(/^sha256=/i, '');
+  const expected = crypto
+    .createHmac('sha256', TRACKCOURIER_WEBHOOK_SECRET)
+    .update(payloadBuf)
+    .digest('hex');
+  return timingSafeHexEqual(expected, normalizedHeader);
+}
+
+function sanitizeTrackCourierSlug(raw: unknown): string {
+  return String(raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
+}
+
+function guessTrackCourierSlug(courierName: string, trackingLink = ''): string {
+  const hay = `${String(courierName || '')} ${String(trackingLink || '')}`.toLowerCase();
+  if (hay.includes('bluedart') || hay.includes('blue dart')) return 'bluedart';
+  if (hay.includes('dtdc')) return 'dtdc';
+  if (hay.includes('delhivery')) return 'delhivery';
+  if (hay.includes('india post') || hay.includes('indiapost') || hay.includes('speed post')) return 'india-post';
+  if (hay.includes('xpressbees')) return 'xpressbees';
+  if (hay.includes('ecom express') || hay.includes('ecomexpress')) return 'ecom-express';
+  if (hay.includes('ekart')) return 'ekart';
+  if (hay.includes('shadowfax')) return 'shadowfax';
+  if (hay.includes('trackon')) return 'trackon';
+  if (hay.includes('professional courier') || hay.includes('tpcindia')) return 'the-professional-couriers';
+  if (hay.includes('st courier') || hay.includes('stcourier')) return 'st-courier';
+  if (hay.includes('tirupati')) return 'shree-tirupati-courier';
+  if (hay.includes('maruti')) return 'shree-maruti-courier';
+  if (hay.includes('anjani')) return 'shree-anjani-courier';
+  if (hay.includes('fedex')) return 'fedex';
+  if (hay.includes('aramex')) return 'aramex';
+  if (hay.includes('dhl')) return 'dhl';
+  if (hay.includes('amazon')) return 'amazon-shipping';
+  return sanitizeTrackCourierSlug(courierName);
+}
+
+function formatTrackCourierStateLabel(state: unknown): string {
+  const s = String(state || '').trim().toLowerCase();
+  switch (s) {
+    case 'delivered':
+      return 'Delivered';
+    case 'out_for_delivery':
+      return 'Out for Delivery';
+    case 'in_transit':
+      return 'In Transit';
+    case 'picked_up':
+    case 'pickup':
+      return 'Picked Up';
+    case 'info_received':
+    case 'pending':
+      return 'Shipment Info Received';
+    case 'exception':
+    case 'failed_attempt':
+    case 'undelivered':
+      return 'Delivery Exception';
+    case 'return_to_sender':
+    case 'rto':
+      return 'Returning to Sender';
+    case 'expired':
+      return 'Tracking Expired';
+    default:
+      return s
+        ? s
+            .split(/[_-]+/)
+            .filter(Boolean)
+            .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+            .join(' ')
+        : 'In Transit';
+  }
+}
+
+function normalizeTrackCourierSnapshot(
+  rawData: Record<string, unknown>,
+  fallbackSlug = '',
+  source: 'api' | 'webhook' = 'api'
+) {
+  const payload =
+    rawData.data && typeof rawData.data === 'object'
+      ? (rawData.data as Record<string, unknown>)
+      : rawData;
+  const rawCheckpoints = Array.isArray(payload.checkpoints) ? payload.checkpoints : [];
+  const checkpoints = rawCheckpoints
+    .filter((cp): cp is Record<string, unknown> => Boolean(cp && typeof cp === 'object'))
+    .slice(0, 50)
+    .map((cp) => ({
+      date: String(cp.date || '').trim(),
+      time: String(cp.time || '').trim(),
+      location: String(cp.location || '').trim(),
+      activity: String(cp.activity || cp.status || '').trim(),
+      courierName: String(cp.courier_name || '').trim(),
+      state: String(cp.checkpoint_state || '').trim().toLowerCase(),
+    }));
+
+  const rawStatus = String(payload.status || (checkpoints[0] && checkpoints[0].state) || 'unknown')
+    .trim()
+    .toLowerCase();
+  const mostRecentStatus = String(
+    payload.most_recent_status || (checkpoints[0] && checkpoints[0].activity) || ''
+  ).trim();
+
+  return {
+    provider: 'trackcourier.io',
+    courierSlug: sanitizeTrackCourierSlug(payload.courier || fallbackSlug),
+    trackingNumber: String(payload.tracking_number || '').trim(),
+    status: rawStatus || 'unknown',
+    statusLabel: formatTrackCourierStateLabel(rawStatus),
+    mostRecentStatus,
+    originCity: payload.origin_city ? String(payload.origin_city).trim() : null,
+    destinationCity: payload.destination_city ? String(payload.destination_city).trim() : null,
+    deliveredDate: payload.delivered_date ? String(payload.delivered_date).trim() : null,
+    checkpoints,
+    updatedAt: new Date().toISOString(),
+    source,
+  };
+}
+
+let trackCourierCouriersCache: {
+  items: Array<{ slug: string; name: string }>;
+  cachedAt: number;
+} | null = null;
+
+async function trackCourierApiRequest<T = Record<string, unknown>>(apiPath: string): Promise<T> {
+  if (!TRACKCOURIER_API_KEY) {
+    throw new Error('TrackCourier.io API key (TRACKCOURIER_API_KEY) is not configured on the server.');
+  }
+  const resp = await fetch(`https://api.trackcourier.io/v1${apiPath}`, {
+    method: 'GET',
+    headers: {
+      'X-API-Key': TRACKCOURIER_API_KEY,
+      Accept: 'application/json',
+    },
+    signal: AbortSignal.timeout(15000),
+  });
+  const text = await resp.text().catch(() => '');
+  let parsed: Record<string, unknown> = {};
+  if (text) {
+    try {
+      parsed = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      parsed = {};
+    }
+  }
+  if (!resp.ok) {
+    const errObj =
+      parsed.error && typeof parsed.error === 'object'
+        ? (parsed.error as Record<string, unknown>)
+        : null;
+    const msg = String(
+      errObj?.message ||
+        parsed.message ||
+        parsed.error ||
+        `TrackCourier.io API error (${resp.status})`
+    );
+    throw new Error(msg);
+  }
+  return parsed as T;
 }
 
 function isValidR2PublicBaseUrl(rawUrl: string): boolean {
@@ -940,6 +1143,54 @@ interface AdminUserRecord {
   username: string;
   passwordHash: string;
   salt: string;
+  googleEmail?: string;
+  googleSub?: string;
+  isPermanent?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface StaffUserRecord {
+  id: string;
+  username: string;
+  fullName: string;
+  passwordHash: string;
+  salt: string;
+  googleEmail: string;
+  googleSub: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface CustomerSavedAddress {
+  id: string;
+  label: string;
+  recipientName: string;
+  phone: string;
+  doorNumber: string;
+  streetName: string;
+  townVillage: string;
+  cityName: string;
+  deliveryState: string;
+  pincode: string;
+  isDefault: boolean;
+  updatedAt: string;
+}
+
+interface CustomerUserRecord {
+  id: string;
+  fullName: string;
+  email: string;
+  whatsappNumber: string;
+  upiNumber: string;
+  useBothForCheckout: boolean;
+  passwordHash: string;
+  salt: string;
+  googleSub: string;
+  googleEmail: string;
+  avatarUrl: string;
+  savedAddresses?: CustomerSavedAddress[];
   createdAt: string;
   updatedAt: string;
 }
@@ -958,6 +1209,20 @@ interface AdminAuthStore {
   supabaseWarning?: string;
 }
 
+interface StaffAuthStore {
+  staffs: StaffUserRecord[];
+  source?: 'supabase' | 'local';
+  supabaseSchemaMissing?: boolean;
+  supabaseWarning?: string;
+}
+
+interface CustomerAuthStore {
+  customers: CustomerUserRecord[];
+  source?: 'supabase' | 'local';
+  supabaseSchemaMissing?: boolean;
+  supabaseWarning?: string;
+}
+
 interface RateLimitBucket {
   count: number;
   resetAt: number;
@@ -968,15 +1233,82 @@ const authRateLimits = new Map<string, RateLimitBucket>();
 const AUTH_STORE_CACHE_TTL_MS = 45000;
 let authStoreCache: { expiresAt: number; store: AdminAuthStore } | null = null;
 let authStoreFetchInFlight: Promise<AdminAuthStore> | null = null;
+let adminExtendedColsSupported = true;
+
+let staffStoreCache: { expiresAt: number; store: StaffAuthStore } | null = null;
+let staffStoreFetchInFlight: Promise<StaffAuthStore> | null = null;
+
+let customerStoreCache: { expiresAt: number; store: CustomerAuthStore } | null = null;
+let customerStoreFetchInFlight: Promise<CustomerAuthStore> | null = null;
+let customerAddressColSupported = true;
 
 function invalidateAuthStoreCache(): void {
   authStoreCache = null;
+}
+
+function invalidateStaffStoreCache(): void {
+  staffStoreCache = null;
+}
+
+function invalidateCustomerStoreCache(): void {
+  customerStoreCache = null;
 }
 
 function ensureDataDir(): void {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
+}
+
+function normalizeGoogleEmail(raw: unknown): string {
+  const s = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  return s;
+}
+
+function normalizeGoogleAccountIdentifier(raw: unknown): { email: string; sub: string } {
+  const s = typeof raw === 'string' ? raw.trim() : '';
+  if (!s) return { email: '', sub: '' };
+  if (s.includes('@')) {
+    return { email: s.toLowerCase(), sub: '' };
+  }
+  return { email: '', sub: s };
+}
+
+function isValidEmailAddress(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+}
+
+function isValidGoogleAccountInput(value: string): boolean {
+  if (!value) return false;
+  if (value.includes('@')) return isValidEmailAddress(value);
+  return /^[a-zA-Z0-9._-]{6,128}$/.test(value);
+}
+
+function normalizePhoneDigits(raw: unknown): string {
+  const digits = String(raw || '').replace(/\D+/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) {
+    return digits.slice(2);
+  }
+  if (digits.length === 11 && digits.startsWith('0')) {
+    return digits.slice(1);
+  }
+  return digits;
+}
+
+function ensurePermanentAdminFlag(admins: AdminUserRecord[]): AdminUserRecord[] {
+  if (!Array.isArray(admins) || admins.length === 0) return [];
+  const hasExplicit = admins.some((a) => Boolean(a.isPermanent));
+  if (hasExplicit) {
+    let found = false;
+    return admins.map((a) => {
+      if (a.isPermanent && !found) {
+        found = true;
+        return { ...a, isPermanent: true };
+      }
+      return { ...a, isPermanent: false };
+    });
+  }
+  return admins.map((a, idx) => ({ ...a, isPermanent: idx === 0 }));
 }
 
 function readLocalAuthStore(): AdminAuthStore {
@@ -986,8 +1318,16 @@ function readLocalAuthStore(): AdminAuthStore {
     }
     const raw = fs.readFileSync(AUTH_STORE_FILE, 'utf8');
     const parsed = JSON.parse(raw) as Partial<AdminAuthStore>;
+    const admins = Array.isArray(parsed.admins)
+      ? parsed.admins.map((a) => ({
+          ...a,
+          googleEmail: normalizeGoogleEmail(a.googleEmail),
+          googleSub: typeof a.googleSub === 'string' ? a.googleSub.trim() : '',
+          isPermanent: Boolean(a.isPermanent),
+        }))
+      : [];
     return {
-      admins: Array.isArray(parsed.admins) ? parsed.admins : [],
+      admins: ensurePermanentAdminFlag(admins),
       resetPasscode: parsed.resetPasscode || null,
       source: 'local',
     };
@@ -1000,7 +1340,7 @@ function writeLocalAuthStore(store: AdminAuthStore): void {
   ensureDataDir();
   const tempFile = `${AUTH_STORE_FILE}.${process.pid}.tmp`;
   const payload = {
-    admins: store.admins,
+    admins: ensurePermanentAdminFlag(store.admins),
     resetPasscode: store.resetPasscode,
   };
   fs.writeFileSync(tempFile, JSON.stringify(payload, null, 2), { encoding: 'utf8', mode: 0o600 });
@@ -1029,30 +1369,66 @@ async function readAuthStore(options?: { forceRefresh?: boolean }): Promise<Admi
 
   const run = (async (): Promise<AdminAuthStore> => {
     try {
-      const [usersRes, settingsRes] = await Promise.all([
-        supabaseAdmin
+      const selectCols = adminExtendedColsSupported
+        ? 'id, username, password_hash, salt, google_email, google_sub, is_permanent, created_at, updated_at'
+        : 'id, username, password_hash, salt, created_at, updated_at';
+
+      let usersRes = await supabaseAdmin
+        .from('admin_users')
+        .select(selectCols as '*')
+        .order('created_at', { ascending: true });
+
+      if (
+        usersRes.error &&
+        adminExtendedColsSupported &&
+        (isMissingColumnNamedError(usersRes.error, 'google_email') ||
+          isMissingColumnNamedError(usersRes.error, 'google_sub') ||
+          isMissingColumnNamedError(usersRes.error, 'is_permanent'))
+      ) {
+        adminExtendedColsSupported = false;
+        usersRes = await supabaseAdmin
           .from('admin_users')
-          .select('id, username, password_hash, salt, created_at, updated_at')
-          .order('created_at', { ascending: true }),
-        supabaseAdmin
-          .from('store_settings')
-          .select('reset_passcode_hash, reset_passcode_salt, reset_passcode_updated_at')
-          .eq('id', 'default')
-          .maybeSingle(),
-      ]);
+          .select('id, username, password_hash, salt, created_at, updated_at' as '*')
+          .order('created_at', { ascending: true });
+      }
+
+      const settingsRes = await supabaseAdmin
+        .from('store_settings')
+        .select('reset_passcode_hash, reset_passcode_salt, reset_passcode_updated_at')
+        .eq('id', 'default')
+        .maybeSingle();
 
       if (usersRes.error) throw usersRes.error;
       if (settingsRes.error) throw settingsRes.error;
 
-      const admins: AdminUserRecord[] = (usersRes.data || []).map((row) => ({
-        id: String(row.id),
-        username: String(row.username),
-        passwordHash: String(row.password_hash),
-        salt: String(row.salt),
-        createdAt: String(row.created_at || new Date().toISOString()),
-        updatedAt: String(row.updated_at || new Date().toISOString()),
-      }));
+      const localFallback = !adminExtendedColsSupported ? readLocalAuthStore() : null;
+      const localById = new Map((localFallback?.admins || []).map((a) => [a.id, a]));
 
+      const rawAdmins: AdminUserRecord[] = ((usersRes.data || []) as Array<Record<string, unknown>>).map(
+        (row) => {
+          const id = String(row.id);
+          const localMatch = localById.get(id);
+          return {
+            id,
+            username: String(row.username),
+            passwordHash: String(row.password_hash),
+            salt: String(row.salt),
+            googleEmail: adminExtendedColsSupported
+              ? normalizeGoogleEmail(row.google_email)
+              : normalizeGoogleEmail(localMatch?.googleEmail),
+            googleSub: adminExtendedColsSupported
+              ? String(row.google_sub || '').trim()
+              : String(localMatch?.googleSub || '').trim(),
+            isPermanent: adminExtendedColsSupported
+              ? Boolean(row.is_permanent)
+              : Boolean(localMatch?.isPermanent),
+            createdAt: String(row.created_at || new Date().toISOString()),
+            updatedAt: String(row.updated_at || new Date().toISOString()),
+          };
+        }
+      );
+
+      const admins = ensurePermanentAdminFlag(rawAdmins);
       const s = settingsRes.data;
       const resetPasscode: ResetPasscodeRecord | null =
         s && s.reset_passcode_hash && s.reset_passcode_salt
@@ -1083,6 +1459,281 @@ async function readAuthStore(options?: { forceRefresh?: boolean }): Promise<Admi
 
   if (!forceRefresh) {
     authStoreFetchInFlight = run;
+  }
+  return run;
+}
+
+function readLocalStaffAuthStore(): StaffAuthStore {
+  try {
+    if (!fs.existsSync(STAFF_AUTH_STORE_FILE)) {
+      return { staffs: [], source: 'local' };
+    }
+    const raw = fs.readFileSync(STAFF_AUTH_STORE_FILE, 'utf8');
+    const parsed = JSON.parse(raw) as Partial<StaffAuthStore>;
+    const staffs: StaffUserRecord[] = Array.isArray(parsed.staffs)
+      ? parsed.staffs.map((s) => ({
+          id: String(s.id || ''),
+          username: String(s.username || ''),
+          fullName: String(s.fullName || ''),
+          passwordHash: String(s.passwordHash || ''),
+          salt: String(s.salt || ''),
+          googleEmail: normalizeGoogleEmail(s.googleEmail),
+          googleSub: String(s.googleSub || '').trim(),
+          isActive: s.isActive !== false,
+          createdAt: String(s.createdAt || new Date().toISOString()),
+          updatedAt: String(s.updatedAt || new Date().toISOString()),
+        }))
+      : [];
+    return { staffs, source: 'local' };
+  } catch {
+    return { staffs: [], source: 'local' };
+  }
+}
+
+function writeLocalStaffAuthStore(store: StaffAuthStore): void {
+  ensureDataDir();
+  const tempFile = `${STAFF_AUTH_STORE_FILE}.${process.pid}.tmp`;
+  fs.writeFileSync(tempFile, JSON.stringify({ staffs: store.staffs }, null, 2), {
+    encoding: 'utf8',
+    mode: 0o600,
+  });
+  fs.renameSync(tempFile, STAFF_AUTH_STORE_FILE);
+  invalidateStaffStoreCache();
+}
+
+async function readStaffAuthStore(options?: { forceRefresh?: boolean }): Promise<StaffAuthStore> {
+  if (!supabaseAdmin) {
+    return readLocalStaffAuthStore();
+  }
+  const forceRefresh = Boolean(options?.forceRefresh);
+  const now = Date.now();
+  if (!forceRefresh && staffStoreCache && staffStoreCache.expiresAt > now) {
+    return staffStoreCache.store;
+  }
+  if (!forceRefresh && staffStoreFetchInFlight) {
+    return staffStoreFetchInFlight;
+  }
+  const run = (async (): Promise<StaffAuthStore> => {
+    try {
+      const res = await supabaseAdmin
+        .from('staff_users')
+        .select('id, username, full_name, password_hash, salt, google_email, google_sub, is_active, created_at, updated_at')
+        .order('created_at', { ascending: true });
+      if (res.error) throw res.error;
+      const staffs: StaffUserRecord[] = ((res.data || []) as Array<Record<string, unknown>>).map((row) => ({
+        id: String(row.id),
+        username: String(row.username),
+        fullName: String(row.full_name || ''),
+        passwordHash: String(row.password_hash || ''),
+        salt: String(row.salt || ''),
+        googleEmail: normalizeGoogleEmail(row.google_email),
+        googleSub: String(row.google_sub || '').trim(),
+        isActive: row.is_active !== false,
+        createdAt: String(row.created_at || new Date().toISOString()),
+        updatedAt: String(row.updated_at || new Date().toISOString()),
+      }));
+      const store: StaffAuthStore = { staffs, source: 'supabase' };
+      staffStoreCache = { expiresAt: Date.now() + AUTH_STORE_CACHE_TTL_MS, store };
+      return store;
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.warn(`[Staff Auth] Supabase fallback to local store: ${diag.friendlyMessage}`);
+      const local = readLocalStaffAuthStore();
+      local.supabaseSchemaMissing = diag.schemaMissing;
+      local.supabaseWarning = diag.friendlyMessage;
+      return local;
+    } finally {
+      staffStoreFetchInFlight = null;
+    }
+  })();
+  if (!forceRefresh) {
+    staffStoreFetchInFlight = run;
+  }
+  return run;
+}
+
+function sanitizeCustomerSavedAddresses(raw: unknown): CustomerSavedAddress[] {
+  let list: unknown[] = [];
+  if (Array.isArray(raw)) {
+    list = raw;
+  } else if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) list = parsed;
+    } catch {
+      list = [];
+    }
+  }
+  const normalized: CustomerSavedAddress[] = [];
+  for (const item of list.slice(0, 5)) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const doorNumber = String(obj.doorNumber || '').trim().slice(0, 120);
+    const streetName = String(obj.streetName || '').trim().slice(0, 160);
+    const townVillage = String(obj.townVillage || '').trim().slice(0, 120);
+    const cityName = String(obj.cityName || '').trim().slice(0, 120);
+    const deliveryState = String(obj.deliveryState || '').trim().slice(0, 80);
+    const pincode = String(obj.pincode || '').replace(/\D+/g, '').slice(0, 6);
+    if (!doorNumber || !streetName || !townVillage || !cityName || !deliveryState || pincode.length !== 6) {
+      continue;
+    }
+    const rawId = String(obj.id || '').trim();
+    const id = /^addr-[a-zA-Z0-9_-]{3,60}$/.test(rawId)
+      ? rawId
+      : `addr-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+    normalized.push({
+      id,
+      label: String(obj.label || '').trim().slice(0, 40),
+      recipientName: String(obj.recipientName || '').trim().slice(0, 100),
+      phone: normalizePhoneDigits(obj.phone).slice(0, 15),
+      doorNumber,
+      streetName,
+      townVillage,
+      cityName,
+      deliveryState,
+      pincode,
+      isDefault: Boolean(obj.isDefault),
+      updatedAt: String(obj.updatedAt || new Date().toISOString()),
+    });
+  }
+  if (normalized.length > 0 && !normalized.some((a) => a.isDefault)) {
+    normalized[0].isDefault = true;
+  } else if (normalized.filter((a) => a.isDefault).length > 1) {
+    let seen = false;
+    for (const a of normalized) {
+      if (a.isDefault && !seen) {
+        seen = true;
+      } else {
+        a.isDefault = false;
+      }
+    }
+  }
+  return normalized;
+}
+
+function readLocalCustomerAuthStore(): CustomerAuthStore {
+  try {
+    if (!fs.existsSync(CUSTOMER_AUTH_STORE_FILE)) {
+      return { customers: [], source: 'local' };
+    }
+    const raw = fs.readFileSync(CUSTOMER_AUTH_STORE_FILE, 'utf8');
+    const parsed = JSON.parse(raw) as Partial<CustomerAuthStore>;
+    const customers: CustomerUserRecord[] = Array.isArray(parsed.customers)
+      ? parsed.customers.map((c) => ({
+          id: String(c.id || ''),
+          fullName: String(c.fullName || ''),
+          email: normalizeGoogleEmail(c.email),
+          whatsappNumber: normalizePhoneDigits(c.whatsappNumber),
+          upiNumber: String(c.upiNumber || '').trim(),
+          useBothForCheckout: c.useBothForCheckout !== false,
+          passwordHash: String(c.passwordHash || ''),
+          salt: String(c.salt || ''),
+          googleSub: String(c.googleSub || '').trim(),
+          googleEmail: normalizeGoogleEmail(c.googleEmail),
+          avatarUrl: String(c.avatarUrl || '').trim(),
+          savedAddresses: sanitizeCustomerSavedAddresses(c.savedAddresses),
+          createdAt: String(c.createdAt || new Date().toISOString()),
+          updatedAt: String(c.updatedAt || new Date().toISOString()),
+        }))
+      : [];
+    return { customers, source: 'local' };
+  } catch {
+    return { customers: [], source: 'local' };
+  }
+}
+
+function writeLocalCustomerAuthStore(store: CustomerAuthStore): void {
+  ensureDataDir();
+  const tempFile = `${CUSTOMER_AUTH_STORE_FILE}.${process.pid}.tmp`;
+  fs.writeFileSync(tempFile, JSON.stringify({ customers: store.customers }, null, 2), {
+    encoding: 'utf8',
+    mode: 0o600,
+  });
+  fs.renameSync(tempFile, CUSTOMER_AUTH_STORE_FILE);
+  invalidateCustomerStoreCache();
+}
+
+async function readCustomerAuthStore(options?: { forceRefresh?: boolean }): Promise<CustomerAuthStore> {
+  if (!supabaseAdmin) {
+    return readLocalCustomerAuthStore();
+  }
+  const forceRefresh = Boolean(options?.forceRefresh);
+  const now = Date.now();
+  if (!forceRefresh && customerStoreCache && customerStoreCache.expiresAt > now) {
+    return customerStoreCache.store;
+  }
+  if (!forceRefresh && customerStoreFetchInFlight) {
+    return customerStoreFetchInFlight;
+  }
+  const run = (async (): Promise<CustomerAuthStore> => {
+    try {
+      const selectCols = customerAddressColSupported
+        ? 'id, full_name, email, whatsapp_number, upi_number, use_both_for_checkout, password_hash, salt, google_sub, google_email, avatar_url, saved_addresses, created_at, updated_at'
+        : 'id, full_name, email, whatsapp_number, upi_number, use_both_for_checkout, password_hash, salt, google_sub, google_email, avatar_url, created_at, updated_at';
+
+      let res = await supabaseAdmin
+        .from('customer_users')
+        .select(selectCols as '*')
+        .order('created_at', { ascending: true });
+
+      if (
+        res.error &&
+        customerAddressColSupported &&
+        isMissingColumnNamedError(res.error, 'saved_addresses')
+      ) {
+        customerAddressColSupported = false;
+        res = await supabaseAdmin
+          .from('customer_users')
+          .select(
+            'id, full_name, email, whatsapp_number, upi_number, use_both_for_checkout, password_hash, salt, google_sub, google_email, avatar_url, created_at, updated_at' as '*'
+          )
+          .order('created_at', { ascending: true });
+      }
+
+      if (res.error) throw res.error;
+      const localFallback = !customerAddressColSupported ? readLocalCustomerAuthStore() : null;
+      const localById = new Map((localFallback?.customers || []).map((c) => [c.id, c]));
+
+      const customers: CustomerUserRecord[] = ((res.data || []) as Array<Record<string, unknown>>).map(
+        (row) => {
+          const id = String(row.id);
+          const localMatch = localById.get(id);
+          return {
+            id,
+            fullName: String(row.full_name || ''),
+            email: normalizeGoogleEmail(row.email),
+            whatsappNumber: normalizePhoneDigits(row.whatsapp_number),
+            upiNumber: String(row.upi_number || '').trim(),
+            useBothForCheckout: row.use_both_for_checkout !== false,
+            passwordHash: String(row.password_hash || ''),
+            salt: String(row.salt || ''),
+            googleSub: String(row.google_sub || '').trim(),
+            googleEmail: normalizeGoogleEmail(row.google_email),
+            avatarUrl: String(row.avatar_url || '').trim(),
+            savedAddresses: customerAddressColSupported
+              ? sanitizeCustomerSavedAddresses(row.saved_addresses)
+              : sanitizeCustomerSavedAddresses(localMatch?.savedAddresses),
+            createdAt: String(row.created_at || new Date().toISOString()),
+            updatedAt: String(row.updated_at || new Date().toISOString()),
+          };
+        }
+      );
+      const store: CustomerAuthStore = { customers, source: 'supabase' };
+      customerStoreCache = { expiresAt: Date.now() + AUTH_STORE_CACHE_TTL_MS, store };
+      return store;
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.warn(`[Customer Auth] Supabase fallback to local store: ${diag.friendlyMessage}`);
+      const local = readLocalCustomerAuthStore();
+      local.supabaseSchemaMissing = diag.schemaMissing;
+      local.supabaseWarning = diag.friendlyMessage;
+      return local;
+    } finally {
+      customerStoreFetchInFlight = null;
+    }
+  })();
+  if (!forceRefresh) {
+    customerStoreFetchInFlight = run;
   }
   return run;
 }
@@ -1118,10 +1769,10 @@ function getConfiguredEnvPasscode(): string {
   return raw;
 }
 
-function signSessionToken(username: string): string {
+function signPayloadToken(payloadObj: Record<string, unknown>, ttlSeconds: number): string {
   const payload = {
-    username,
-    exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
+    ...payloadObj,
+    exp: Math.floor(Date.now() / 1000) + ttlSeconds,
   };
   const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const sig = crypto
@@ -1131,7 +1782,7 @@ function signSessionToken(username: string): string {
   return `${payloadB64}.${sig}`;
 }
 
-function verifySessionToken(token: string | undefined): { username: string } | null {
+function verifyPayloadToken<T extends Record<string, unknown>>(token: string | undefined): T | null {
   if (!token || typeof token !== 'string') return null;
   const parts = token.split('.');
   if (parts.length !== 2) return null;
@@ -1147,17 +1798,27 @@ function verifySessionToken(token: string | undefined): { username: string } | n
     if (actualBuf.length !== expectedBuf.length) return null;
     if (!crypto.timingSafeEqual(actualBuf, expectedBuf)) return null;
 
-    const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8')) as {
-      username?: string;
+    const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8')) as T & {
       exp?: number;
     };
-    if (!payload.username || !payload.exp || payload.exp < Math.floor(Date.now() / 1000)) {
+    if (!payload.exp || payload.exp < Math.floor(Date.now() / 1000)) {
       return null;
     }
-    return { username: payload.username };
+    return payload;
   } catch {
     return null;
   }
+}
+
+function signSessionToken(username: string): string {
+  return signPayloadToken({ username, role: 'admin' }, SESSION_TTL_SECONDS);
+}
+
+function verifySessionToken(token: string | undefined): { username: string } | null {
+  const payload = verifyPayloadToken<{ username?: string; role?: string }>(token);
+  if (!payload || !payload.username) return null;
+  if (payload.role && payload.role !== 'admin') return null;
+  return { username: payload.username };
 }
 
 function parseCookies(cookieHeader: string | undefined): Record<string, string> {
@@ -1195,46 +1856,318 @@ async function getAuthenticatedAdmin(req: express.Request): Promise<AdminUserRec
   return match || null;
 }
 
+async function getAuthenticatedStaff(req: express.Request): Promise<StaffUserRecord | null> {
+  const cookies = parseCookies(req.headers.cookie);
+  const token = cookies[STAFF_SESSION_COOKIE_NAME];
+  const verified = verifyPayloadToken<{ role?: string; staffId?: string; username?: string }>(token);
+  if (!verified || verified.role !== 'staff' || !verified.username) return null;
+
+  const store = await readStaffAuthStore();
+  const match = store.staffs.find(
+    (s) =>
+      s.isActive &&
+      ((verified.staffId && s.id === verified.staffId) ||
+        s.username.toLowerCase() === verified.username!.toLowerCase())
+  );
+  return match || null;
+}
+
+async function getAuthenticatedCustomer(req: express.Request): Promise<CustomerUserRecord | null> {
+  const cookies = parseCookies(req.headers.cookie);
+  const token = cookies[CUSTOMER_SESSION_COOKIE_NAME];
+  const verified = verifyPayloadToken<{ role?: string; customerId?: string }>(token);
+  if (!verified || verified.role !== 'customer' || !verified.customerId) return null;
+
+  const store = await readCustomerAuthStore();
+  const match = store.customers.find((c) => c.id === verified.customerId);
+  return match || null;
+}
+
+interface PendingGoogleCustomerProfile {
+  sub: string;
+  email: string;
+  name: string;
+  picture: string;
+}
+
+function getPendingGoogleCustomerProfile(req: express.Request): PendingGoogleCustomerProfile | null {
+  const cookies = parseCookies(req.headers.cookie);
+  const token = cookies[CUSTOMER_GOOGLE_PENDING_COOKIE];
+  const verified = verifyPayloadToken<{
+    purpose?: string;
+    sub?: string;
+    email?: string;
+    name?: string;
+    picture?: string;
+  }>(token);
+  if (!verified || verified.purpose !== 'customer_google_register' || !verified.sub || !verified.email) {
+    return null;
+  }
+  return {
+    sub: String(verified.sub),
+    email: normalizeGoogleEmail(verified.email),
+    name: String(verified.name || ''),
+    picture: String(verified.picture || ''),
+  };
+}
+
 function isHttpsRequest(req: express.Request): boolean {
   const proto = req.get('x-forwarded-proto');
   if (proto) {
     return proto.split(',')[0].trim().toLowerCase() === 'https';
   }
+  const appUrl = String(process.env['APP_URL'] || '').trim();
+  if (appUrl.toLowerCase().startsWith('https://')) {
+    return true;
+  }
   return req.secure;
+}
+
+function buildCookieAttributes(req: express.Request, cookiePath = '/', maxAgeSeconds?: number): string {
+  const parts = [`Path=${cookiePath}`];
+  if (typeof maxAgeSeconds === 'number') {
+    parts.push(`Max-Age=${maxAgeSeconds}`);
+  }
+  // Unpartitioned SameSite=None; Secure so cookies set inside top-level OAuth popups
+  // remain readable from the cross-site AI Studio preview iframe.
+  if (isHttpsRequest(req)) {
+    parts.push('HttpOnly', 'Secure', 'SameSite=None');
+  } else {
+    parts.push('HttpOnly', 'SameSite=Lax');
+  }
+  return parts.join('; ');
+}
+
+function setSignedCookie(
+  req: express.Request,
+  res: express.Response,
+  cookieName: string,
+  value: string,
+  maxAgeSeconds: number,
+  cookiePath = '/'
+): void {
+  const attrs = buildCookieAttributes(req, cookiePath, maxAgeSeconds);
+  res.append('Set-Cookie', `${cookieName}=${encodeURIComponent(value)}; ${attrs}`);
+}
+
+function clearNamedCookie(
+  req: express.Request,
+  res: express.Response,
+  cookieName: string,
+  cookiePath = '/'
+): void {
+  const attrs = buildCookieAttributes(req, cookiePath, 0);
+  res.append('Set-Cookie', `${cookieName}=; ${attrs}`);
 }
 
 function setSessionCookie(req: express.Request, res: express.Response, username: string): void {
   const token = signSessionToken(username);
-  const attrs = isHttpsRequest(req)
-    ? 'HttpOnly; Secure; SameSite=None; Partitioned'
-    : 'HttpOnly; SameSite=Lax';
-  res.setHeader(
-    'Set-Cookie',
-    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; Max-Age=${SESSION_TTL_SECONDS}; ${attrs}`
-  );
+  setSignedCookie(req, res, SESSION_COOKIE_NAME, token, SESSION_TTL_SECONDS, '/');
 }
 
 function clearSessionCookie(req: express.Request, res: express.Response): void {
-  const attrs = isHttpsRequest(req)
-    ? 'HttpOnly; Secure; SameSite=None; Partitioned'
-    : 'HttpOnly; SameSite=Lax';
-  res.setHeader(
-    'Set-Cookie',
-    `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; ${attrs}`
+  clearNamedCookie(req, res, SESSION_COOKIE_NAME, '/');
+}
+
+function setStaffSessionCookie(req: express.Request, res: express.Response, staff: StaffUserRecord): void {
+  const token = signPayloadToken(
+    { role: 'staff', staffId: staff.id, username: staff.username },
+    SESSION_TTL_SECONDS
   );
+  setSignedCookie(req, res, STAFF_SESSION_COOKIE_NAME, token, SESSION_TTL_SECONDS, '/');
+}
+
+function setCustomerSessionCookie(
+  req: express.Request,
+  res: express.Response,
+  customer: CustomerUserRecord
+): void {
+  const token = signPayloadToken(
+    { role: 'customer', customerId: customer.id },
+    CUSTOMER_SESSION_TTL_SECONDS
+  );
+  setSignedCookie(req, res, CUSTOMER_SESSION_COOKIE_NAME, token, CUSTOMER_SESSION_TTL_SECONDS, '/');
+}
+
+type OAuthRole = 'customer' | 'staff' | 'admin';
+type OAuthIntent = 'login' | 'register';
+
+interface PendingOAuthStateEntry {
+  role: OAuthRole;
+  intent: OAuthIntent;
+  nonceHash: string;
+  expiresAt: number;
+}
+
+const globalOAuthStore = globalThis as typeof globalThis & {
+  __ncOAuthPendingStates?: Map<string, PendingOAuthStateEntry>;
+};
+const pendingOAuthStates = (globalOAuthStore.__ncOAuthPendingStates ??= new Map());
+
+function getOAuthAppUrl(req: express.Request): string {
+  const envAppUrl = stripWrappingQuotes(process.env['APP_URL'] || '').replace(/\/+$/, '');
+  if (envAppUrl && /^https?:\/\//i.test(envAppUrl)) {
+    return envAppUrl;
+  }
+  const origin = resolveOriginFromRequest(req);
+  if (origin) return origin.replace(/\/+$/, '');
+  return `http://localhost:${PORT}`;
+}
+
+function getGoogleRedirectUri(req: express.Request): string {
+  return `${getOAuthAppUrl(req)}/auth/callback`;
+}
+
+function createGoogleOAuthState(role: OAuthRole, intent: OAuthIntent = 'login'): {
+  state: string;
+  cookieToken: string;
+} {
+  const now = Date.now();
+  for (const [k, entry] of pendingOAuthStates.entries()) {
+    if (entry.expiresAt <= now) pendingOAuthStates.delete(k);
+  }
+  while (pendingOAuthStates.size >= MAX_PENDING_OAUTH_STATES) {
+    const oldest = pendingOAuthStates.keys().next().value;
+    if (!oldest) break;
+    pendingOAuthStates.delete(oldest);
+  }
+  const state = crypto.randomBytes(32).toString('hex');
+  const nonce = crypto.randomBytes(32).toString('hex');
+  const nonceHash = sha256Hex(nonce);
+  pendingOAuthStates.set(state, {
+    role,
+    intent,
+    nonceHash,
+    expiresAt: now + OAUTH_STATE_TTL_MS,
+  });
+  // Sign state verification payload into an HttpOnly cookie as well so multi-instance
+  // serverless deployments (e.g. Vercel) can verify state even across cold starts.
+  const cookieToken = signPayloadToken(
+    {
+      purpose: 'google_oauth_state',
+      stateHash: sha256Hex(state),
+      nonceHash,
+      role,
+      intent,
+    },
+    Math.floor(OAUTH_STATE_TTL_MS / 1000)
+  );
+  return { state, cookieToken };
+}
+
+function consumeGoogleOAuthState(
+  incomingState: string | undefined,
+  cookieToken: string | undefined
+): PendingOAuthStateEntry | null {
+  if (!incomingState || !cookieToken) return null;
+  const verified = verifyPayloadToken<{
+    purpose?: string;
+    stateHash?: string;
+    nonceHash?: string;
+    role?: OAuthRole;
+    intent?: OAuthIntent;
+  }>(cookieToken);
+  if (
+    !verified ||
+    verified.purpose !== 'google_oauth_state' ||
+    !verified.stateHash ||
+    !verified.nonceHash ||
+    (verified.role !== 'admin' && verified.role !== 'staff' && verified.role !== 'customer')
+  ) {
+    return null;
+  }
+
+  const expectedStateBuf = Buffer.from(verified.stateHash, 'utf8');
+  const actualStateBuf = Buffer.from(sha256Hex(incomingState), 'utf8');
+  if (
+    expectedStateBuf.length !== actualStateBuf.length ||
+    !crypto.timingSafeEqual(expectedStateBuf, actualStateBuf)
+  ) {
+    return null;
+  }
+
+  const entry = pendingOAuthStates.get(incomingState);
+  if (entry) {
+    pendingOAuthStates.delete(incomingState);
+    if (entry.expiresAt <= Date.now()) return null;
+    const expectedNonceBuf = Buffer.from(entry.nonceHash, 'utf8');
+    const actualNonceBuf = Buffer.from(verified.nonceHash, 'utf8');
+    if (
+      expectedNonceBuf.length !== actualNonceBuf.length ||
+      !crypto.timingSafeEqual(expectedNonceBuf, actualNonceBuf)
+    ) {
+      return null;
+    }
+    return entry;
+  }
+
+  return {
+    role: verified.role,
+    intent: verified.intent === 'register' ? 'register' : 'login',
+    nonceHash: verified.nonceHash,
+    expiresAt: Date.now() + OAUTH_STATE_TTL_MS,
+  };
+}
+
+function renderGoogleOAuthCallbackHtml(
+  payload: Record<string, unknown>,
+  fallbackRedirect = '/',
+  statusText = 'Authentication completed. This window will close automatically.'
+): string {
+  const safeJson = JSON.stringify(payload).replace(/</g, '\\u003c');
+  const safeRedirect = JSON.stringify(fallbackRedirect).replace(/</g, '\\u003c');
+  const safeText = statusText
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+  return `<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Google Sign-In</title></head>
+  <body style="font-family:Inter,system-ui,sans-serif;background:#FAF7FC;color:#1B1224;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;text-align:center;">
+    <div>
+      <p style="font-size:14px;font-weight:600;color:#431067;">${safeText}</p>
+    </div>
+    <script>
+      (function () {
+        var msg = ${safeJson};
+        if (window.opener) {
+          try {
+            window.opener.postMessage(msg, window.location.origin);
+          } catch (_) {}
+          window.close();
+        } else {
+          window.location.href = ${safeRedirect};
+        }
+      })();
+    </script>
+  </body>
+</html>`;
 }
 
 function isSameOriginStateChange(req: express.Request): boolean {
   const origin = req.get('origin');
   const rawHost = req.get('x-forwarded-host') || req.get('host') || '';
   const host = rawHost.split(',')[0].trim();
-  if (origin && host) {
+  const envAppUrl = stripWrappingQuotes(process.env['APP_URL'] || '');
+  let expectedOrigin = '';
+  if (envAppUrl) {
     try {
-      const originHost = new URL(origin).host;
-      if (originHost !== host) return false;
+      expectedOrigin = new URL(envAppUrl).origin;
+    } catch {
+      expectedOrigin = '';
+    }
+  }
+  if (origin) {
+    try {
+      const originUrl = new URL(origin);
+      const matchesAppUrl = Boolean(expectedOrigin && originUrl.origin === expectedOrigin);
+      const matchesHost = Boolean(host && originUrl.host === host);
+      if (!matchesAppUrl && !matchesHost) return false;
     } catch {
       return false;
     }
+  } else if (expectedOrigin) {
+    // Allow same-origin requests that include X-Requested-With when Origin header is omitted
   }
   return req.get('x-requested-with') === 'XMLHttpRequest';
 }
@@ -1480,7 +2413,12 @@ function parseRefundDetailsFromActivityLog(
     if (!entry || typeof entry !== 'object') return;
     const rec = entry as Record<string, unknown>;
     const action = String(rec.action || '');
-    if (action === 'Order Refunded' || action === 'Refund Details Edited') {
+    if (
+      action === 'Order Refunded' ||
+      action === 'Refund Details Edited' ||
+      action === 'Order Refunded (Razorpay)' ||
+      (action.startsWith('Razorpay ') && action.includes('Refund Initiated'))
+    ) {
       latestRefundIdx = idx;
       latestRefundEntry = rec;
     } else if (
@@ -1500,11 +2438,15 @@ function parseRefundDetailsFromActivityLog(
   const timestamp = String(entryRec.timestamp || new Date().toISOString());
   const amtMatch = detailsStr.match(/Amount:\s*₹\s*([\d,]+)/i);
   const modeMatch = detailsStr.match(/Mode:\s*([^·]+)/i);
-  const refMatch = detailsStr.match(/Ref(?:\s*No)?:\s*([^\n·]+)/i);
+  const refMatch = detailsStr.match(/(?:Refund\s*ID|Ref(?:\s*No)?):\s*([^\n·]+)/i);
   const parsedAmount = amtMatch
     ? Math.max(0, Math.round(Number(amtMatch[1].replace(/,/g, '')) || 0))
     : fallbackSubtotal;
-  const parsedMode = modeMatch ? modeMatch[1].trim() : '';
+  const parsedMode = modeMatch
+    ? modeMatch[1].trim()
+    : String(entryRec.action || '').includes('Razorpay')
+      ? 'Razorpay Refund'
+      : '';
   const rawRef = refMatch ? refMatch[1].trim() : '';
   const parsedRef = /^not provided$/i.test(rawRef) || rawRef === '-' ? '' : rawRef;
 
@@ -1540,6 +2482,14 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
 
   const rawOrderStatus = String(row.order_status || 'New');
   const rawPaymentStatus = String(row.payment_status || 'Pending');
+  const hasPaidPaymentId =
+    Boolean(String(row.razorpay_payment_id || '').trim()) ||
+    String(row.payment_utr || '').trim().startsWith('pay_');
+  const isPaid =
+    rawPaymentStatus === 'Paid' ||
+    Boolean(paidAt) ||
+    rawOrderStatus === 'Paid' ||
+    hasPaidPaymentId;
   const rawRefundedAt = row.refunded_at
     ? String(row.refunded_at)
     : rawRefundDetails?.refundedAt
@@ -1552,8 +2502,18 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
     Boolean(rawRefundedAt) ||
     Boolean(logRefundFallback);
 
-  const orderStatus = isRefunded ? 'Refunded' : rawOrderStatus;
-  const paymentStatus = isRefunded ? 'Refunded' : rawPaymentStatus;
+  const orderStatus = isRefunded
+    ? 'Refunded'
+    : rawOrderStatus === 'Cancelled' || rawOrderStatus === 'Dispatched'
+      ? rawOrderStatus
+      : isPaid
+        ? 'Confirmed'
+        : rawOrderStatus;
+  const paymentStatus = isRefunded
+    ? 'Refunded'
+    : isPaid
+      ? 'Paid'
+      : rawPaymentStatus;
   const refundStatus = isRefunded
     ? 'Refunded'
     : orderStatus === 'Cancelled'
@@ -1609,17 +2569,31 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
     cancelledAt: row.cancelled_at ? String(row.cancelled_at) : null,
     refundDetails,
     refundedAt,
+    assignedStaffId:
+      typeof row.assigned_staff_id === 'string' && row.assigned_staff_id.trim()
+        ? row.assigned_staff_id.trim()
+        : cachedOrderAssignmentsFallback[String(row.id)]?.assignedStaffId || '',
+    assignedStaffUsername:
+      typeof row.assigned_staff_username === 'string' && row.assigned_staff_username.trim()
+        ? row.assigned_staff_username.trim()
+        : cachedOrderAssignmentsFallback[String(row.id)]?.assignedStaffUsername || '',
+    assignedAt: row.assigned_at
+      ? String(row.assigned_at)
+      : cachedOrderAssignmentsFallback[String(row.id)]?.assignedAt || null,
     activityLog,
   };
 }
 
 function mapCourierRowToClient(row: Record<string, unknown>) {
   const link = String(row.tracking_url_template || '');
+  const name = String(row.name || '');
+  const rawSlug = typeof row.courier_slug === 'string' ? row.courier_slug : '';
   return {
     id: String(row.id),
-    name: String(row.name || ''),
+    name,
     trackingLink: link,
     trackingUrlTemplate: link,
+    courierSlug: sanitizeTrackCourierSlug(rawSlug) || guessTrackCourierSlug(name, link),
     address: String(row.address || ''),
     customerCarePhone: String(row.customer_care_phone || ''),
     createdAt: String(row.created_at || ''),
@@ -2235,6 +3209,243 @@ function extractInternalStatePriceMeta(raw: unknown): Record<string, unknown> {
     }
   });
   return meta;
+}
+
+const STAFF_FEATURE_KEYS = [
+  'staff_buckets',
+  'inventory',
+  'offers',
+  'analytics',
+  'notifications',
+  'settings_banners',
+  'settings_delivery',
+  'ledger_staffs',
+] as const;
+
+type StaffFeatureKey = (typeof STAFF_FEATURE_KEYS)[number];
+
+interface StaffFeaturePermission {
+  view: boolean;
+  write: boolean;
+}
+
+type StaffFeaturePermissionMap = Record<StaffFeatureKey, StaffFeaturePermission>;
+
+interface StaffPermissionsConfig {
+  defaultPermissions: StaffFeaturePermissionMap;
+  staffOverrides: Record<string, StaffFeaturePermissionMap>;
+}
+
+interface OrderAssignmentRecord {
+  assignedStaffId: string;
+  assignedStaffUsername: string;
+  assignedAt: string | null;
+}
+
+const STAFF_PERMISSIONS_FILE = path.resolve(DATA_DIR, 'staff-permissions.json');
+const ORDER_ASSIGNMENTS_FILE = path.resolve(DATA_DIR, 'order-assignments.json');
+
+const DEFAULT_STAFF_FEATURE_PERMISSIONS: StaffFeaturePermissionMap = {
+  staff_buckets: { view: true, write: true },
+  inventory: { view: true, write: false },
+  offers: { view: true, write: false },
+  analytics: { view: true, write: false },
+  notifications: { view: true, write: false },
+  settings_banners: { view: false, write: false },
+  settings_delivery: { view: false, write: false },
+  ledger_staffs: { view: false, write: false },
+};
+
+const FULL_ADMIN_FEATURE_PERMISSIONS: StaffFeaturePermissionMap = {
+  staff_buckets: { view: true, write: true },
+  inventory: { view: true, write: true },
+  offers: { view: true, write: true },
+  analytics: { view: true, write: true },
+  notifications: { view: true, write: true },
+  settings_banners: { view: true, write: true },
+  settings_delivery: { view: true, write: true },
+  ledger_staffs: { view: true, write: true },
+};
+
+let cachedStaffPermissionsConfig: StaffPermissionsConfig | null = null;
+let cachedOrderAssignmentsFallback: Record<string, OrderAssignmentRecord> = {};
+
+function cloneFeaturePermissionMap(
+  src?: Partial<Record<StaffFeatureKey, Partial<StaffFeaturePermission>>>
+): StaffFeaturePermissionMap {
+  const out = {} as StaffFeaturePermissionMap;
+  STAFF_FEATURE_KEYS.forEach((key) => {
+    const base = DEFAULT_STAFF_FEATURE_PERMISSIONS[key];
+    const entry = src && src[key] && typeof src[key] === 'object' ? src[key] : undefined;
+    const write = entry && typeof entry.write === 'boolean' ? entry.write : base.write;
+    const rawView = entry && typeof entry.view === 'boolean' ? entry.view : base.view;
+    out[key] = {
+      view: write ? true : rawView,
+      write: rawView === false && entry?.write !== true ? false : write,
+    };
+  });
+  return out;
+}
+
+function sanitizeStaffPermissionsConfig(raw: unknown): StaffPermissionsConfig {
+  const rec = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const defaultPermissions = cloneFeaturePermissionMap(
+    rec.defaultPermissions && typeof rec.defaultPermissions === 'object'
+      ? (rec.defaultPermissions as Partial<Record<StaffFeatureKey, Partial<StaffFeaturePermission>>>)
+      : undefined
+  );
+  const staffOverrides: Record<string, StaffFeaturePermissionMap> = {};
+  if (rec.staffOverrides && typeof rec.staffOverrides === 'object') {
+    Object.entries(rec.staffOverrides as Record<string, unknown>).forEach(([staffId, val]) => {
+      const cleanId = String(staffId || '').trim();
+      if (!cleanId || !val || typeof val !== 'object') return;
+      staffOverrides[cleanId] = cloneFeaturePermissionMap(
+        val as Partial<Record<StaffFeatureKey, Partial<StaffFeaturePermission>>>
+      );
+    });
+  }
+  return { defaultPermissions, staffOverrides };
+}
+
+function readStaffPermissionsFallbackFile(): StaffPermissionsConfig {
+  try {
+    if (!fs.existsSync(STAFF_PERMISSIONS_FILE)) {
+      return cachedStaffPermissionsConfig || sanitizeStaffPermissionsConfig(null);
+    }
+    const parsed = JSON.parse(fs.readFileSync(STAFF_PERMISSIONS_FILE, 'utf8'));
+    const clean = sanitizeStaffPermissionsConfig(parsed);
+    cachedStaffPermissionsConfig = clean;
+    return clean;
+  } catch {
+    return cachedStaffPermissionsConfig || sanitizeStaffPermissionsConfig(null);
+  }
+}
+
+function writeStaffPermissionsFallbackFile(config: StaffPermissionsConfig): void {
+  const clean = sanitizeStaffPermissionsConfig(config);
+  cachedStaffPermissionsConfig = clean;
+  try {
+    ensureDataDir();
+    const tmp = `${STAFF_PERMISSIONS_FILE}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(clean, null, 2), 'utf8');
+    fs.renameSync(tmp, STAFF_PERMISSIONS_FILE);
+  } catch {
+    // ignore read-only fs errors
+  }
+}
+
+function extractStaffPermissionsFromSettingsRow(
+  row: Record<string, unknown> | null | undefined
+): StaffPermissionsConfig {
+  const colVal =
+    row && row.staff_permissions && typeof row.staff_permissions === 'object'
+      ? (row.staff_permissions as Record<string, unknown>)
+      : null;
+  if (colVal && Object.keys(colVal).length > 0) {
+    const clean = sanitizeStaffPermissionsConfig(colVal);
+    cachedStaffPermissionsConfig = clean;
+    return clean;
+  }
+  const stateMap =
+    row && row.delivery_state_prices && typeof row.delivery_state_prices === 'object'
+      ? (row.delivery_state_prices as Record<string, unknown>)
+      : {};
+  const embedded =
+    stateMap.__staffPermissions && typeof stateMap.__staffPermissions === 'object'
+      ? (stateMap.__staffPermissions as Record<string, unknown>)
+      : null;
+  if (embedded && Object.keys(embedded).length > 0) {
+    const clean = sanitizeStaffPermissionsConfig(embedded);
+    cachedStaffPermissionsConfig = clean;
+    return clean;
+  }
+  return readStaffPermissionsFallbackFile();
+}
+
+function sanitizeOrderAssignmentsMap(raw: unknown): Record<string, OrderAssignmentRecord> {
+  const out: Record<string, OrderAssignmentRecord> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  Object.entries(raw as Record<string, unknown>).forEach(([orderId, val]) => {
+    const cleanOrderId = String(orderId || '').trim();
+    if (!cleanOrderId || !val || typeof val !== 'object') return;
+    const rec = val as Record<string, unknown>;
+    const assignedStaffId = String(rec.assignedStaffId || '').trim();
+    const assignedStaffUsername = String(rec.assignedStaffUsername || '').trim();
+    const assignedAt = rec.assignedAt ? String(rec.assignedAt) : null;
+    if (assignedStaffId) {
+      out[cleanOrderId] = { assignedStaffId, assignedStaffUsername, assignedAt };
+    }
+  });
+  return out;
+}
+
+function readOrderAssignmentsFallbackFile(): Record<string, OrderAssignmentRecord> {
+  try {
+    if (!fs.existsSync(ORDER_ASSIGNMENTS_FILE)) {
+      return cachedOrderAssignmentsFallback;
+    }
+    const parsed = JSON.parse(fs.readFileSync(ORDER_ASSIGNMENTS_FILE, 'utf8'));
+    const clean = sanitizeOrderAssignmentsMap(parsed);
+    cachedOrderAssignmentsFallback = clean;
+    return clean;
+  } catch {
+    return cachedOrderAssignmentsFallback;
+  }
+}
+
+function writeOrderAssignmentsFallbackFile(map: Record<string, OrderAssignmentRecord>): void {
+  const clean = sanitizeOrderAssignmentsMap(map);
+  cachedOrderAssignmentsFallback = clean;
+  try {
+    ensureDataDir();
+    const tmp = `${ORDER_ASSIGNMENTS_FILE}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(clean, null, 2), 'utf8');
+    fs.renameSync(tmp, ORDER_ASSIGNMENTS_FILE);
+  } catch {
+    // ignore read-only fs errors
+  }
+}
+
+function syncOrderAssignmentsCacheFromSettingsRow(
+  row: Record<string, unknown> | null | undefined
+): Record<string, OrderAssignmentRecord> {
+  const stateMap =
+    row && row.delivery_state_prices && typeof row.delivery_state_prices === 'object'
+      ? (row.delivery_state_prices as Record<string, unknown>)
+      : {};
+  const embedded =
+    stateMap.__orderAssignments && typeof stateMap.__orderAssignments === 'object'
+      ? sanitizeOrderAssignmentsMap(stateMap.__orderAssignments)
+      : {};
+  const fileMap = readOrderAssignmentsFallbackFile();
+  const merged = { ...fileMap, ...embedded };
+  cachedOrderAssignmentsFallback = merged;
+  return merged;
+}
+
+readOrderAssignmentsFallbackFile();
+
+function resolveEffectiveStaffPermissions(
+  staffId: string,
+  config: StaffPermissionsConfig
+): StaffFeaturePermissionMap {
+  if (staffId && config.staffOverrides && config.staffOverrides[staffId]) {
+    return cloneFeaturePermissionMap(config.staffOverrides[staffId]);
+  }
+  return cloneFeaturePermissionMap(config.defaultPermissions);
+}
+
+function hasFeatureAccess(
+  perms: StaffFeaturePermissionMap,
+  features: StaffFeatureKey | StaffFeatureKey[],
+  mode: 'view' | 'write'
+): boolean {
+  const list = Array.isArray(features) ? features : [features];
+  return list.some((key) => {
+    const p = perms[key];
+    if (!p) return false;
+    return mode === 'write' ? Boolean(p.write) : Boolean(p.view || p.write);
+  });
 }
 
 interface WebPushVapidConfig {
@@ -3898,11 +5109,15 @@ const STORE_SETTINGS_ADMIN_COLUMNS_BASE =
   'id, whatsapp_number, delivery_default_price, delivery_state_prices, social_links, order_deletion_locked, updated_at';
 let storeSettingsYoutubeShortsColumnSupported = true;
 let storeSettingsHomeBannersColumnSupported = true;
+let storeSettingsStaffPermissionsColumnSupported = true;
 function isMissingYoutubeShortsColumnError(err: unknown): boolean {
   return isMissingColumnNamedError(err, 'youtube_shorts');
 }
 function isMissingHomeBannersColumnError(err: unknown): boolean {
   return isMissingColumnNamedError(err, 'home_banners');
+}
+function isMissingStaffPermissionsColumnError(err: unknown): boolean {
+  return isMissingColumnNamedError(err, 'staff_permissions');
 }
 function getStoreSettingsColumns(scope: 'public' | 'admin'): string {
   const cols = [
@@ -3910,6 +5125,9 @@ function getStoreSettingsColumns(scope: 'public' | 'admin'): string {
   ];
   if (storeSettingsYoutubeShortsColumnSupported) cols.push('youtube_shorts');
   if (storeSettingsHomeBannersColumnSupported) cols.push('home_banners');
+  if (scope === 'admin' && storeSettingsStaffPermissionsColumnSupported) {
+    cols.push('staff_permissions');
+  }
   return cols.join(', ');
 }
 function detectAndDisableUnsupportedSettingsColumn(err: unknown): boolean {
@@ -3922,29 +5140,53 @@ function detectAndDisableUnsupportedSettingsColumn(err: unknown): boolean {
     storeSettingsHomeBannersColumnSupported = false;
     changed = true;
   }
+  if (storeSettingsStaffPermissionsColumnSupported && isMissingStaffPermissionsColumnError(err)) {
+    storeSettingsStaffPermissionsColumnSupported = false;
+    changed = true;
+  }
   return changed;
 }
 const ORDER_ADMIN_COLUMNS_BASE =
   'id, order_number, created_at, updated_at, customer_name, customer_phone, customer_phone_wa, door_number, street_name, town_village, city_name, delivery_state, pincode, delivery_notes, delivery_address, items, total_units, items_subtotal, delivery_charge, subtotal, total_savings, order_status, payment_status, payment_mode, payment_utr, payment_send_count, last_payment_requested_at, paid_at, dispatch_details, dispatched_at, cancellation_reason, cancelled_at, refund_details, refunded_at, activity_log';
 let ordersRazorpayColumnsSupported = true;
+let ordersAssignmentColumnsSupported = true;
 function getOrderAdminColumns(): string {
-  return ordersRazorpayColumnsSupported
-    ? `${ORDER_ADMIN_COLUMNS_BASE}, razorpay_order_id, razorpay_payment_id`
-    : ORDER_ADMIN_COLUMNS_BASE;
+  const cols = [ORDER_ADMIN_COLUMNS_BASE];
+  if (ordersRazorpayColumnsSupported) {
+    cols.push('razorpay_order_id, razorpay_payment_id');
+  }
+  if (ordersAssignmentColumnsSupported) {
+    cols.push('assigned_staff_id, assigned_staff_username, assigned_at');
+  }
+  return cols.join(', ');
 }
 function detectAndDisableUnsupportedOrderColumn(err: unknown): boolean {
+  let changed = false;
   if (
     ordersRazorpayColumnsSupported &&
     (isMissingColumnNamedError(err, 'razorpay_order_id') ||
       isMissingColumnNamedError(err, 'razorpay_payment_id'))
   ) {
     ordersRazorpayColumnsSupported = false;
-    return true;
+    changed = true;
   }
-  return false;
+  if (
+    ordersAssignmentColumnsSupported &&
+    (isMissingColumnNamedError(err, 'assigned_staff_id') ||
+      isMissingColumnNamedError(err, 'assigned_staff_username') ||
+      isMissingColumnNamedError(err, 'assigned_at'))
+  ) {
+    ordersAssignmentColumnsSupported = false;
+    changed = true;
+  }
+  return changed;
 }
-const COURIER_COLUMNS =
-  'id, name, tracking_url_template, address, customer_care_phone, created_at, updated_at';
+let couriersSlugColumnSupported = true;
+function getCourierColumns(): string {
+  return couriersSlugColumnSupported
+    ? 'id, name, tracking_url_template, courier_slug, address, customer_care_phone, created_at, updated_at'
+    : 'id, name, tracking_url_template, address, customer_care_phone, created_at, updated_at';
+}
 const ADMIN_NOTIFICATION_COLUMNS =
   'id, order_id, category, severity, badge, title, message, is_read, created_at';
 
@@ -4050,7 +5292,7 @@ export function createApiApp(): express.Express {
   );
 
   // CSRF / Origin check for state-changing API requests
-  app.use('/api/admin', (req, res, next) => {
+  app.use(['/api/admin', '/api/staff', '/api/customer'], (req, res, next) => {
     if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
       if (!isSameOriginStateChange(req)) {
         res.status(403).json({ error: 'Invalid request origin or missing request header.' });
@@ -5331,11 +6573,22 @@ export function createApiApp(): express.Express {
             .order('sort_order', { ascending: true })
             .limit(25),
           fetchAdminOrdersInitial(),
-          supabaseAdmin
-            .from('couriers')
-            .select(COURIER_COLUMNS)
-            .order('name', { ascending: true })
-            .limit(50),
+          (async () => {
+            let res = await supabaseAdmin!
+              .from('couriers')
+              .select(getCourierColumns())
+              .order('name', { ascending: true })
+              .limit(50);
+            if (res.error && isMissingColumnNamedError(res.error, 'courier_slug')) {
+              couriersSlugColumnSupported = false;
+              res = await supabaseAdmin!
+                .from('couriers')
+                .select(getCourierColumns())
+                .order('name', { ascending: true })
+                .limit(50);
+            }
+            return res;
+          })(),
           supabaseAdmin
             .from('admin_notifications')
             .select(ADMIN_NOTIFICATION_COLUMNS)
@@ -5351,6 +6604,8 @@ export function createApiApp(): express.Express {
       if (notifsRes.error) throw notifsRes.error;
 
       rawSettingsCache = { row: settingsRow as Record<string, unknown>, cachedAt: Date.now() };
+      extractStaffPermissionsFromSettingsRow(settingsRow as Record<string, unknown>);
+      syncOrderAssignmentsCacheFromSettingsRow(settingsRow as Record<string, unknown>);
       const visibility = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
       const hiddenProdSet = new Set(visibility.hiddenProducts);
       const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
@@ -5406,8 +6661,8 @@ export function createApiApp(): express.Express {
           .map((n) => String(n.message || '').trim())
           .filter(Boolean),
         orders: orderRows.map(mapOrderRowToClient),
-        couriers: (couriersRes.data || []).map((c) =>
-          mapCourierRowToClient(c as Record<string, unknown>)
+        couriers: ((couriersRes.data || []) as unknown as Array<Record<string, unknown>>).map((c) =>
+          mapCourierRowToClient(c)
         ),
         notifications: (notifsRes.data || []).map((n) => {
           const orderIdVal = n.order_id ? String(n.order_id) : null;
@@ -6341,6 +7596,20 @@ export function createApiApp(): express.Express {
       (!opts.razorpayPaymentId || existingMapped.razorpayPaymentId === opts.razorpayPaymentId);
 
     if (alreadyPaid || existingMapped.orderStatus === 'Refunded' || existingMapped.paymentStatus === 'Refunded') {
+      const rawDbStatus = String(orderRow.order_status || '');
+      if (
+        alreadyPaid &&
+        supabaseAdmin &&
+        rawDbStatus !== 'Confirmed' &&
+        rawDbStatus !== 'Dispatched' &&
+        rawDbStatus !== 'Refunded' &&
+        rawDbStatus !== 'Cancelled'
+      ) {
+        await supabaseAdmin
+          .from('orders')
+          .update({ order_status: 'Confirmed', payment_status: 'Paid' })
+          .eq('id', existingMapped.id);
+      }
       return { clientOrder: existingMapped, alreadyPaid: true };
     }
 
@@ -6362,9 +7631,11 @@ export function createApiApp(): express.Express {
     }
 
     const nextOrderStatus =
-      existingMapped.orderStatus === 'Dispatched' || existingMapped.orderStatus === 'Refunded'
+      existingMapped.orderStatus === 'Dispatched' ||
+      existingMapped.orderStatus === 'Refunded' ||
+      existingMapped.orderStatus === 'Cancelled'
         ? existingMapped.orderStatus
-        : 'Paid';
+        : 'Confirmed';
 
     const updatePayload: Record<string, unknown> = {
       order_status: nextOrderStatus,
@@ -7120,6 +8391,18 @@ export function createApiApp(): express.Express {
       }
 
       if (mapped.paymentStatus === 'Paid' && mapped.paidAt) {
+        const rawDbStatus = String(orderRow.order_status || '');
+        if (
+          rawDbStatus !== 'Confirmed' &&
+          rawDbStatus !== 'Dispatched' &&
+          rawDbStatus !== 'Refunded' &&
+          rawDbStatus !== 'Cancelled'
+        ) {
+          await supabaseAdmin
+            .from('orders')
+            .update({ order_status: 'Confirmed', payment_status: 'Paid' })
+            .eq('id', mapped.id);
+        }
         res.json({
           ok: true,
           alreadyPaid: true,
@@ -7420,11 +8703,28 @@ export function createApiApp(): express.Express {
         }
         if (orderRow) {
           const mapped = mapOrderRowToClient(orderRow);
+          const refundPaise = Number(refundEntity.amount || 0);
+          const refundAmtInr =
+            Number.isFinite(refundPaise) && refundPaise > 0
+              ? Math.round(refundPaise / 100)
+              : mapped.subtotal;
+          const speedProcessed = String(refundEntity.speed_processed || refundEntity.speed_requested || '').trim();
+          const speedRequested = String(refundEntity.speed_requested || '').trim();
           if (mapped.orderStatus !== 'Refunded') {
             const refundedAt = new Date().toISOString();
             const refundDetails = {
-              refundMode: 'Razorpay',
-              referenceNumber: refundId || paymentId,
+              amount: refundAmtInr,
+              mode:
+                speedProcessed === 'instant' || speedRequested === 'optimum'
+                  ? 'Razorpay Instant Refund'
+                  : 'Razorpay Normal Refund',
+              speed: speedProcessed === 'instant' || speedRequested === 'optimum' ? 'instant' : 'normal',
+              speedRequested: speedRequested || 'normal',
+              speedProcessed: speedProcessed || 'normal',
+              refNumber: refundId || paymentId,
+              razorpayRefundId: refundId,
+              razorpayPaymentId: paymentId,
+              razorpayStatus: String(refundEntity.status || 'processed'),
               refundedAt,
               notes: 'Refund processed via Razorpay webhook.',
             };
@@ -7433,7 +8733,7 @@ export function createApiApp(): express.Express {
               id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
               timestamp: refundedAt,
               action: 'Order Refunded (Razorpay)',
-              details: `Refund Mode: Razorpay · Refund Ref: ${refundDetails.referenceNumber} · Amount: ₹${mapped.subtotal.toLocaleString('en-IN')}`,
+              details: `Mode: ${refundDetails.mode} · Ref No: ${refundDetails.refNumber} · Amount: ₹${refundAmtInr.toLocaleString('en-IN')}`,
             });
             await supabaseAdmin
               .from('orders')
@@ -7446,6 +8746,32 @@ export function createApiApp(): express.Express {
               })
               .eq('id', mapped.id);
             notifyAdminDataChanged('orders-updated');
+          } else if (
+            mapped.refundDetails &&
+            mapped.refundDetails.razorpayRefundId === refundId &&
+            mapped.refundDetails.razorpayStatus !== 'processed'
+          ) {
+            const settledAt = new Date().toISOString();
+            const nextRefundDetails = {
+              ...mapped.refundDetails,
+              razorpayStatus: 'processed',
+              ...(speedProcessed ? { speedProcessed } : {}),
+            };
+            const existingLog = Array.isArray(orderRow.activity_log) ? [...orderRow.activity_log] : [];
+            existingLog.push({
+              id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+              timestamp: settledAt,
+              action: 'Razorpay Refund Settled',
+              details: `Refund ID: ${refundId} · Speed Processed: ${speedProcessed || 'normal'} · Amount: ₹${refundAmtInr.toLocaleString('en-IN')}`,
+            });
+            await supabaseAdmin
+              .from('orders')
+              .update({
+                refund_details: nextRefundDetails,
+                activity_log: existingLog,
+              })
+              .eq('id', mapped.id);
+            notifyAdminDataChanged('orders-updated');
           }
         }
       }
@@ -7454,6 +8780,118 @@ export function createApiApp(): express.Express {
     } catch (err) {
       console.error('Razorpay webhook error:', err);
       res.status(500).json({ error: 'Webhook processing failed.' });
+    }
+  });
+
+  app.post('/api/webhooks/trackcourier', async (req, res) => {
+    const tcStatus = getTrackCourierConfigStatus();
+    if (!tcStatus.webhookConfigured) {
+      res.status(503).json({ error: 'TrackCourier webhook secret not configured.' });
+      return;
+    }
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+
+    try {
+      const signature = String(req.headers['x-trackcourier-signature'] || '').trim();
+      const rawBody = (req as express.Request & { rawBody?: Buffer }).rawBody;
+      const payloadToVerify = rawBody && rawBody.length > 0 ? rawBody : JSON.stringify(req.body || {});
+      if (!verifyTrackCourierWebhookSignature(payloadToVerify, signature)) {
+        res.status(401).json({ error: 'Invalid TrackCourier webhook signature.' });
+        return;
+      }
+
+      const modeHeader = String(req.headers['x-webhook-mode'] || '').trim().toLowerCase();
+      const eventName = String(
+        req.headers['x-webhook-event'] || (req.body as Record<string, unknown>)?.event || ''
+      ).trim();
+      const bodyObj = (req.body || {}) as Record<string, unknown>;
+      const dataObj =
+        bodyObj.data && typeof bodyObj.data === 'object'
+          ? (bodyObj.data as Record<string, unknown>)
+          : {};
+      const awbNumber = String(dataObj.tracking_number || '').trim();
+      const courierSlug = sanitizeTrackCourierSlug(dataObj.courier || '');
+
+      if (modeHeader === 'test' || courierSlug.startsWith('synthetic-test-')) {
+        res.status(200).json({ ok: true, received: true, testMode: true, event: eventName });
+        return;
+      }
+
+      if (!awbNumber) {
+        res.status(200).json({ ok: true, received: true, updatedOrders: 0 });
+        return;
+      }
+
+      const snapshot = normalizeTrackCourierSnapshot(bodyObj, courierSlug, 'webhook');
+      const { data: candidateRows, error: queryErr } = await supabaseAdmin
+        .from('orders')
+        .select(getOrderAdminColumns() as '*')
+        .eq('order_status', 'Dispatched')
+        .order('created_at', { ascending: false })
+        .limit(120);
+
+      if (queryErr) throw queryErr;
+
+      let updatedOrders = 0;
+      const nowIso = new Date().toISOString();
+      for (const row of (candidateRows || []) as Array<Record<string, unknown>>) {
+        const mapped = mapOrderRowToClient(row);
+        const dispatch =
+          mapped.dispatchDetails && typeof mapped.dispatchDetails === 'object'
+            ? (mapped.dispatchDetails as Record<string, unknown>)
+            : null;
+        const orderAwb = String(dispatch?.awbNumber || '').trim();
+        if (!orderAwb || orderAwb.toLowerCase() !== awbNumber.toLowerCase()) continue;
+
+        const prevLive =
+          dispatch?.liveTracking && typeof dispatch.liveTracking === 'object'
+            ? (dispatch.liveTracking as Record<string, unknown>)
+            : null;
+        const statusChanged =
+          !prevLive ||
+          String(prevLive.status || '') !== snapshot.status ||
+          String(prevLive.mostRecentStatus || '') !== snapshot.mostRecentStatus;
+
+        const nextDispatch = {
+          ...(dispatch || {}),
+          courierSlug: snapshot.courierSlug || String(dispatch?.courierSlug || ''),
+          liveTracking: snapshot,
+        };
+
+        const existingLog = Array.isArray(row.activity_log) ? [...row.activity_log] : [];
+        if (statusChanged && snapshot.mostRecentStatus) {
+          existingLog.push({
+            id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+            timestamp: nowIso,
+            action: `Shipment ${snapshot.statusLabel}`,
+            details: `${snapshot.mostRecentStatus}${snapshot.checkpoints[0]?.location ? ` (${snapshot.checkpoints[0].location})` : ''} · AWB: ${orderAwb}`,
+          });
+        }
+
+        const { error: updateErr } = await supabaseAdmin
+          .from('orders')
+          .update({
+            dispatch_details: nextDispatch,
+            activity_log: existingLog,
+          })
+          .eq('id', mapped.id);
+
+        if (!updateErr) {
+          updatedOrders += 1;
+        }
+      }
+
+      if (updatedOrders > 0) {
+        notifyAdminDataChanged('orders-updated');
+      }
+
+      res.status(200).json({ ok: true, received: true, updatedOrders });
+    } catch (err) {
+      console.error('TrackCourier webhook error:', err);
+      res.status(500).json({ error: 'TrackCourier webhook processing failed.' });
     }
   });
 
@@ -7584,6 +9022,247 @@ export function createApiApp(): express.Express {
     }
   });
 
+  app.post('/api/store/orders/track', async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured on server.' });
+      return;
+    }
+
+    try {
+      const normalizeLast10 = (raw: unknown): string => {
+        const digits = String(raw || '').replace(/\D/g, '');
+        return digits.length >= 10 ? digits.slice(-10) : '';
+      };
+
+      const body = (req.body || {}) as Record<string, unknown>;
+      const orderNumber = String(body.orderNumber || '').trim().toUpperCase();
+      const suppliedPhone = normalizeLast10(body.phone || body.customerPhone || body.customerPhoneWa);
+      const forceRefresh = body.forceRefresh === true;
+
+      if (!orderNumber) {
+        res.status(400).json({ error: 'Order ID is required.' });
+        return;
+      }
+
+      let orderRes = await supabaseAdmin
+        .from('orders')
+        .select(getOrderAdminColumns() as '*')
+        .eq('order_number', orderNumber)
+        .maybeSingle();
+
+      if (orderRes.error && detectAndDisableUnsupportedOrderColumn(orderRes.error)) {
+        orderRes = await supabaseAdmin
+          .from('orders')
+          .select(getOrderAdminColumns() as '*')
+          .eq('order_number', orderNumber)
+          .maybeSingle();
+      }
+      if (orderRes.error) throw orderRes.error;
+      if (!orderRes.data) {
+        res.status(404).json({ error: 'Order not found.' });
+        return;
+      }
+
+      const row = orderRes.data as unknown as Record<string, unknown>;
+      const mapped = mapOrderRowToClient(row);
+      const phoneA = normalizeLast10(mapped.customerPhone);
+      const phoneB = normalizeLast10(mapped.customerPhoneWa);
+
+      let authorized = Boolean(suppliedPhone && (suppliedPhone === phoneA || suppliedPhone === phoneB));
+      if (!authorized) {
+        const customer = await getAuthenticatedCustomer(req);
+        if (customer) {
+          const custWa = normalizeLast10(customer.whatsappNumber);
+          if (custWa && (custWa === phoneA || custWa === phoneB)) {
+            authorized = true;
+          }
+        }
+      }
+      if (!authorized) {
+        const actor = await getAuthenticatedConsoleActor(req);
+        if (actor) authorized = true;
+      }
+
+      if (!authorized) {
+        res.status(403).json({ error: 'Please verify your 10-digit mobile number to track this order.' });
+        return;
+      }
+
+      const dispatch =
+        mapped.dispatchDetails && typeof mapped.dispatchDetails === 'object'
+          ? ({ ...(mapped.dispatchDetails as Record<string, unknown>) })
+          : null;
+      const awbNumber = String(dispatch?.awbNumber || '').trim();
+      if (!awbNumber) {
+        res.status(400).json({ error: 'AWB tracking number is not available for this order yet.' });
+        return;
+      }
+
+      const existingLive =
+        dispatch?.liveTracking && typeof dispatch.liveTracking === 'object'
+          ? (dispatch.liveTracking as Record<string, unknown>)
+          : null;
+      const cachedAtMs = existingLive?.updatedAt ? Date.parse(String(existingLive.updatedAt)) : NaN;
+      const CACHE_TTL_MS = 5 * 60 * 1000;
+
+      if (!forceRefresh && existingLive && Number.isFinite(cachedAtMs) && Date.now() - cachedAtMs < CACHE_TTL_MS) {
+        res.set('Cache-Control', 'no-store');
+        res.json({
+          ok: true,
+          cached: true,
+          liveTracking: existingLive,
+          dispatchDetails: dispatch,
+        });
+        return;
+      }
+
+      if (!getTrackCourierConfigStatus().configured) {
+        if (existingLive) {
+          res.set('Cache-Control', 'no-store');
+          res.json({ ok: true, cached: true, liveTracking: existingLive, dispatchDetails: dispatch });
+          return;
+        }
+        res.status(503).json({
+          error: 'Live courier tracking is not configured on the server yet. Use the courier tracking link.',
+        });
+        return;
+      }
+
+      let courierSlug = sanitizeTrackCourierSlug(dispatch?.courierSlug || '');
+      if (!courierSlug && dispatch?.courierId && couriersSlugColumnSupported) {
+        const courRes = await supabaseAdmin
+          .from('couriers')
+          .select('courier_slug, name, tracking_url_template')
+          .eq('id', String(dispatch.courierId))
+          .maybeSingle();
+        if (!courRes.error && courRes.data) {
+          const courRow = courRes.data as Record<string, unknown>;
+          courierSlug =
+            sanitizeTrackCourierSlug(courRow.courier_slug) ||
+            guessTrackCourierSlug(String(courRow.name || ''), String(courRow.tracking_url_template || ''));
+        }
+      }
+      if (!courierSlug) {
+        courierSlug = guessTrackCourierSlug(
+          String(dispatch?.courierName || ''),
+          String(dispatch?.trackingLink || '')
+        );
+      }
+
+      if (!courierSlug || !/^[A-Za-z0-9-]{4,64}$/.test(awbNumber)) {
+        res.status(400).json({
+          error: 'Courier slug or AWB number is invalid for automated live tracking. Please use the courier portal link.',
+        });
+        return;
+      }
+
+      const tcResp = await trackCourierApiRequest<Record<string, unknown>>(
+        `/track?courier=${encodeURIComponent(courierSlug)}&tracking_number=${encodeURIComponent(awbNumber)}`
+      );
+      const liveTracking = normalizeTrackCourierSnapshot(tcResp, courierSlug, 'api');
+      const nextDispatch = {
+        ...(dispatch || {}),
+        courierSlug,
+        liveTracking,
+      };
+
+      await supabaseAdmin
+        .from('orders')
+        .update({ dispatch_details: nextDispatch })
+        .eq('id', mapped.id);
+
+      notifyAdminDataChanged('orders-updated');
+
+      res.set('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        cached: false,
+        liveTracking,
+        dispatchDetails: nextDispatch,
+      });
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Could not fetch live courier tracking right now.';
+      console.error('Storefront TrackCourier live track error:', err);
+      res.status(400).json({ error: msg });
+    }
+  });
+
+  function sanitizeAdminForClient(a: AdminUserRecord) {
+    return {
+      id: a.id,
+      username: a.username,
+      googleEmail: a.googleEmail || '',
+      googleSub: a.googleSub || '',
+      isPermanent: Boolean(a.isPermanent),
+      createdAt: a.createdAt,
+      updatedAt: a.updatedAt,
+    };
+  }
+
+  function sanitizeStaffForClient(s: StaffUserRecord) {
+    return {
+      id: s.id,
+      username: s.username,
+      fullName: s.fullName || '',
+      googleEmail: s.googleEmail || '',
+      googleSub: s.googleSub || '',
+      isActive: s.isActive !== false,
+      createdAt: s.createdAt,
+      updatedAt: s.updatedAt,
+    };
+  }
+
+  function sanitizeCustomerForClient(c: CustomerUserRecord) {
+    return {
+      id: c.id,
+      fullName: c.fullName || '',
+      email: c.email || '',
+      whatsappNumber: c.whatsappNumber || '',
+      upiNumber: c.upiNumber || '',
+      useBothForCheckout: c.useBothForCheckout !== false,
+      googleLinked: Boolean(c.googleSub || c.googleEmail),
+      googleEmail: c.googleEmail || '',
+      avatarUrl: c.avatarUrl || '',
+      savedAddresses: sanitizeCustomerSavedAddresses(c.savedAddresses),
+      createdAt: c.createdAt,
+      updatedAt: c.updatedAt,
+    };
+  }
+
+  function buildGoogleAuthUrlResponse(
+    req: express.Request,
+    res: express.Response,
+    role: OAuthRole,
+    intent: OAuthIntent = 'login'
+  ): void {
+    if (!isGoogleOAuthConfigured()) {
+      res.status(500).json({
+        error:
+          'Google Sign-In is not configured yet. Please add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Settings > Secrets.',
+      });
+      return;
+    }
+    const { state, cookieToken } = createGoogleOAuthState(role, intent);
+    const cookieAttrs = buildCookieAttributes(req, '/auth/callback', 600);
+    res.append('Set-Cookie', `${OAUTH_STATE_COOKIE_NAME}=${encodeURIComponent(cookieToken)}; ${cookieAttrs}`);
+    const params = new URLSearchParams({
+      client_id: GOOGLE_CLIENT_ID,
+      redirect_uri: getGoogleRedirectUri(req),
+      response_type: 'code',
+      scope: 'openid email profile',
+      state,
+      prompt: 'select_account',
+    });
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      url: `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`,
+    });
+  }
+
   // =========================================================================
   // ADMIN AUTH ROUTES
   // =========================================================================
@@ -7592,10 +9271,14 @@ export function createApiApp(): express.Express {
       const store = await readAuthStore();
       const envPasscode = getConfiguredEnvPasscode();
       const admin = await getAuthenticatedAdmin(req);
+      res.setHeader('Cache-Control', 'no-store');
       res.json({
         needsSetup: store.admins.length === 0,
         authenticated: Boolean(admin),
         username: admin ? admin.username : null,
+        isPermanent: admin ? Boolean(admin.isPermanent) : false,
+        googleEmail: admin ? admin.googleEmail || '' : '',
+        googleOAuthConfigured: isGoogleOAuthConfigured(),
         hasResetPasscode: Boolean(envPasscode || store.resetPasscode),
         envPasscodeActive: Boolean(envPasscode),
         supabaseConfigured: isSupabaseEnabled() && store.source === 'supabase',
@@ -7607,6 +9290,17 @@ export function createApiApp(): express.Express {
       console.error(`Auth status check failed: ${diag.rawMessage}`);
       res.status(500).json({ error: 'Could not verify admin session status.' });
     }
+  });
+
+  app.get('/api/admin/auth/google/url', async (req, res) => {
+    const store = await readAuthStore();
+    if (store.admins.length === 0) {
+      res.status(400).json({
+        error: 'Complete first-time permanent admin setup with a Google account before using Google Sign-In.',
+      });
+      return;
+    }
+    buildGoogleAuthUrlResponse(req, res, 'admin', 'login');
   });
 
   app.post('/api/admin/auth/setup', async (req, res) => {
@@ -7621,6 +9315,12 @@ export function createApiApp(): express.Express {
       const password = typeof req.body?.password === 'string' ? req.body.password : '';
       const resetPasscode =
         typeof req.body?.resetPasscode === 'string' ? req.body.resetPasscode.trim() : '';
+      const rawGoogle =
+        typeof req.body?.googleEmail === 'string'
+          ? req.body.googleEmail.trim()
+          : typeof req.body?.googleAccount === 'string'
+            ? req.body.googleAccount.trim()
+            : '';
 
       if (username.length < 3 || username.length > 40 || !/^[a-zA-Z0-9._-]+$/.test(username)) {
         res.status(400).json({
@@ -7636,24 +9336,67 @@ export function createApiApp(): express.Express {
         res.status(400).json({ error: 'Password reset passcode must be 4–64 characters.' });
         return;
       }
+      if (rawGoogle && !isValidGoogleAccountInput(rawGoogle)) {
+        res.status(400).json({ error: 'Please enter a valid Google email address or Google account ID.' });
+        return;
+      }
+      const googleIdent = normalizeGoogleAccountIdentifier(rawGoogle);
 
       const now = new Date().toISOString();
       const pwHashed = hashSecret(password);
       const passcodeHashed = hashSecret(resetPasscode);
       const newId = `adm-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
 
+      const createdRecord: AdminUserRecord = {
+        id: newId,
+        username,
+        passwordHash: pwHashed.hash,
+        salt: pwHashed.salt,
+        googleEmail: googleIdent.email,
+        googleSub: googleIdent.sub,
+        isPermanent: true,
+        createdAt: now,
+        updatedAt: now,
+      };
+
       if (supabaseAdmin && store.source === 'supabase') {
-        const { error: userErr } = await supabaseAdmin.from('admin_users').insert([
-          {
-            id: newId,
-            username,
-            password_hash: pwHashed.hash,
-            salt: pwHashed.salt,
-            created_at: now,
-            updated_at: now,
-          },
+        const basePayload = {
+          id: newId,
+          username,
+          password_hash: pwHashed.hash,
+          salt: pwHashed.salt,
+          created_at: now,
+          updated_at: now,
+        };
+        let insertRes = await supabaseAdmin.from('admin_users').insert([
+          adminExtendedColsSupported
+            ? {
+                ...basePayload,
+                google_email: googleIdent.email,
+                google_sub: googleIdent.sub,
+                is_permanent: true,
+              }
+            : basePayload,
         ]);
-        if (userErr) throw userErr;
+        if (
+          insertRes.error &&
+          adminExtendedColsSupported &&
+          (isMissingColumnNamedError(insertRes.error, 'google_email') ||
+            isMissingColumnNamedError(insertRes.error, 'google_sub') ||
+            isMissingColumnNamedError(insertRes.error, 'is_permanent'))
+        ) {
+          adminExtendedColsSupported = false;
+          insertRes = await supabaseAdmin.from('admin_users').insert([basePayload]);
+        }
+        if (insertRes.error) throw insertRes.error;
+
+        if (!adminExtendedColsSupported) {
+          const localMirror = readLocalAuthStore();
+          writeLocalAuthStore({
+            admins: [createdRecord, ...localMirror.admins.filter((a) => a.id !== newId)],
+            resetPasscode: localMirror.resetPasscode,
+          });
+        }
 
         await fetchStoreSettingsRow(supabaseAdmin);
         const { error: setErr } = await supabaseAdmin
@@ -7668,16 +9411,7 @@ export function createApiApp(): express.Express {
         invalidateAuthStoreCache();
       } else {
         const nextStore: AdminAuthStore = {
-          admins: [
-            {
-              id: newId,
-              username,
-              passwordHash: pwHashed.hash,
-              salt: pwHashed.salt,
-              createdAt: now,
-              updatedAt: now,
-            },
-          ],
+          admins: [createdRecord],
           resetPasscode: {
             hash: passcodeHashed.hash,
             salt: passcodeHashed.salt,
@@ -7688,7 +9422,7 @@ export function createApiApp(): express.Express {
       }
 
       setSessionCookie(req, res, username);
-      res.status(201).json({ ok: true, username });
+      res.status(201).json({ ok: true, username, isPermanent: true, googleEmail: googleIdent.email });
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
       console.error(`Admin setup failed: ${diag.rawMessage}`);
@@ -7720,7 +9454,7 @@ export function createApiApp(): express.Express {
       }
 
       setSessionCookie(req, res, admin.username);
-      res.json({ ok: true, username: admin.username });
+      res.json({ ok: true, username: admin.username, isPermanent: Boolean(admin.isPermanent) });
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
       console.error(`Admin login failed: ${diag.rawMessage}`);
@@ -7812,7 +9546,152 @@ export function createApiApp(): express.Express {
     }
   });
 
-  // Require valid admin session for all remaining /api/admin endpoints
+  interface ConsoleActor {
+    role: 'admin' | 'staff';
+    actorId: string;
+    username: string;
+    displayName: string;
+    isPermanent: boolean;
+    permissions: StaffFeaturePermissionMap;
+    staffPermissionsConfig: StaffPermissionsConfig;
+    adminUser?: AdminUserRecord;
+    staffUser?: StaffUserRecord;
+  }
+
+  async function loadCurrentStaffPermissionsConfig(): Promise<StaffPermissionsConfig> {
+    if (supabaseAdmin) {
+      try {
+        const settingsRow = await getCachedAdminSettingsRow();
+        return extractStaffPermissionsFromSettingsRow(settingsRow);
+      } catch {
+        // fall back to local cache/file
+      }
+    }
+    return readStaffPermissionsFallbackFile();
+  }
+
+  async function persistStaffPermissionsConfig(nextConfig: StaffPermissionsConfig): Promise<StaffPermissionsConfig> {
+    const clean = sanitizeStaffPermissionsConfig(nextConfig);
+    writeStaffPermissionsFallbackFile(clean);
+    if (!supabaseAdmin) return clean;
+
+    const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin, 'admin')) as Record<string, unknown>;
+    const existingMap =
+      currentSettings.delivery_state_prices && typeof currentSettings.delivery_state_prices === 'object'
+        ? (currentSettings.delivery_state_prices as Record<string, unknown>)
+        : {};
+    const cleanStatePrices = extractCleanStatePrices(existingMap);
+    const preservedMeta = extractInternalStatePriceMeta(existingMap);
+    const nextStateMap: Record<string, unknown> = {
+      ...preservedMeta,
+      ...cleanStatePrices,
+      __staffPermissions: clean,
+    };
+    const dbUpdate: Record<string, unknown> = {
+      delivery_state_prices: nextStateMap,
+      ...(storeSettingsStaffPermissionsColumnSupported ? { staff_permissions: clean } : {}),
+    };
+
+    let { error } = await supabaseAdmin.from('store_settings').update(dbUpdate).eq('id', 'default');
+    if (error && storeSettingsStaffPermissionsColumnSupported && isMissingStaffPermissionsColumnError(error)) {
+      storeSettingsStaffPermissionsColumnSupported = false;
+      delete dbUpdate.staff_permissions;
+      const retry = await supabaseAdmin.from('store_settings').update(dbUpdate).eq('id', 'default');
+      error = retry.error;
+    }
+    if (error) throw error;
+
+    rawSettingsCache = {
+      row: {
+        ...currentSettings,
+        delivery_state_prices: nextStateMap,
+        ...(storeSettingsStaffPermissionsColumnSupported ? { staff_permissions: clean } : {}),
+      },
+      cachedAt: Date.now(),
+    };
+    adminVersion += 1;
+    adminBootstrapCache = null;
+    adminFpNeedsReseed = true;
+    broadcastSse(adminSseClients, {
+      type: 'staff-permissions-updated',
+      storeVersion,
+      adminVersion,
+    });
+    return clean;
+  }
+
+  async function persistFallbackOrderAssignment(
+    orderId: string,
+    record: OrderAssignmentRecord | null
+  ): Promise<void> {
+    const current = { ...readOrderAssignmentsFallbackFile() };
+    if (record && record.assignedStaffId) {
+      current[orderId] = record;
+    } else {
+      delete current[orderId];
+    }
+    writeOrderAssignmentsFallbackFile(current);
+
+    if (!supabaseAdmin) return;
+    try {
+      const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin, 'admin')) as Record<string, unknown>;
+      const existingMap =
+        currentSettings.delivery_state_prices && typeof currentSettings.delivery_state_prices === 'object'
+          ? (currentSettings.delivery_state_prices as Record<string, unknown>)
+          : {};
+      const cleanStatePrices = extractCleanStatePrices(existingMap);
+      const preservedMeta = extractInternalStatePriceMeta(existingMap);
+      const nextStateMap: Record<string, unknown> = {
+        ...preservedMeta,
+        ...cleanStatePrices,
+        __orderAssignments: current,
+      };
+      await supabaseAdmin
+        .from('store_settings')
+        .update({ delivery_state_prices: nextStateMap })
+        .eq('id', 'default');
+      rawSettingsCache = {
+        row: { ...currentSettings, delivery_state_prices: nextStateMap },
+        cachedAt: Date.now(),
+      };
+    } catch {
+      // local file fallback already persisted
+    }
+  }
+
+  async function getAuthenticatedConsoleActor(req: express.Request): Promise<ConsoleActor | null> {
+    const config = await loadCurrentStaffPermissionsConfig();
+    const admin = await getAuthenticatedAdmin(req);
+    if (admin) {
+      return {
+        role: 'admin',
+        actorId: admin.id,
+        username: admin.username,
+        displayName: admin.username,
+        isPermanent: Boolean(admin.isPermanent),
+        permissions: FULL_ADMIN_FEATURE_PERMISSIONS,
+        staffPermissionsConfig: config,
+        adminUser: admin,
+      };
+    }
+    const staff = await getAuthenticatedStaff(req);
+    if (staff) {
+      const effective = resolveEffectiveStaffPermissions(staff.id, config);
+      return {
+        role: 'staff',
+        actorId: staff.id,
+        username: staff.username,
+        displayName: staff.fullName || staff.username,
+        isPermanent: false,
+        permissions: effective,
+        staffPermissionsConfig: config,
+        staffUser: staff,
+      };
+    }
+    return null;
+  }
+
+  // Require valid admin session for strict Admin-only routes
   async function requireAdmin(
     req: express.Request,
     res: express.Response,
@@ -7821,6 +9700,11 @@ export function createApiApp(): express.Express {
     try {
       const admin = await getAuthenticatedAdmin(req);
       if (!admin) {
+        const staff = await getAuthenticatedStaff(req);
+        if (staff) {
+          res.status(403).json({ error: 'Administrator permission required for this action.' });
+          return;
+        }
         res.status(401).json({ error: 'Admin sign-in required.' });
         return;
       }
@@ -7833,19 +9717,126 @@ export function createApiApp(): express.Express {
     }
   }
 
+  async function requireConsoleActor(
+    req: express.Request,
+    res: express.Response,
+    next: express.NextFunction
+  ): Promise<void> {
+    try {
+      const actor = await getAuthenticatedConsoleActor(req);
+      if (!actor) {
+        res.status(401).json({ error: 'Console sign-in required.' });
+        return;
+      }
+      (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor = actor;
+      next();
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Console auth middleware error: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Authentication verification failed.' });
+    }
+  }
+
+  function requireConsoleAccess(
+    features: StaffFeatureKey | StaffFeatureKey[],
+    mode: 'view' | 'write'
+  ): express.RequestHandler {
+    return async (req, res, next) => {
+      try {
+        const actor = await getAuthenticatedConsoleActor(req);
+        if (!actor) {
+          res.status(401).json({ error: 'Console sign-in required.' });
+          return;
+        }
+        if (actor.role !== 'admin' && !hasFeatureAccess(actor.permissions, features, mode)) {
+          res.status(403).json({
+            error: `Your staff account does not have ${mode === 'write' ? 'edit' : 'view'} permission for this section.`,
+          });
+          return;
+        }
+        (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor = actor;
+        next();
+      } catch (err) {
+        const diag = getSupabaseDiagnostic(err);
+        console.error(`Console RBAC middleware error: ${diag.rawMessage}`);
+        res.status(500).json({ error: 'Permission check failed.' });
+      }
+    };
+  }
+
+  app.get('/api/admin/console-session', async (req, res) => {
+    try {
+      const actor = await getAuthenticatedConsoleActor(req);
+      res.setHeader('Cache-Control', 'no-store');
+      if (!actor) {
+        res.json({ authenticated: false });
+        return;
+      }
+      res.json({
+        authenticated: true,
+        role: actor.role,
+        actorId: actor.actorId,
+        username: actor.username,
+        displayName: actor.displayName,
+        isPermanent: actor.isPermanent,
+        permissions: actor.permissions,
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Console session check failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not verify console session.' });
+    }
+  });
+
+  app.get('/api/admin/staff-permissions', requireAdmin, async (_req, res) => {
+    try {
+      const [config, staffStore] = await Promise.all([
+        loadCurrentStaffPermissionsConfig(),
+        readStaffAuthStore(),
+      ]);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        permissionsConfig: config,
+        staffs: staffStore.staffs.map((s) => ({
+          id: s.id,
+          username: s.username,
+          fullName: s.fullName,
+          isActive: s.isActive,
+        })),
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Fetch staff permissions failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not load staff permissions.' });
+    }
+  });
+
+  app.put('/api/admin/staff-permissions', requireAdmin, async (req, res) => {
+    try {
+      const incoming = req.body?.permissionsConfig ?? req.body;
+      const saved = await persistStaffPermissionsConfig(incoming);
+      res.json({ ok: true, permissionsConfig: saved, adminVersion });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Save staff permissions failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not save staff permissions.' });
+    }
+  });
+
   app.get('/api/admin/accounts', requireAdmin, async (req, res) => {
     try {
       const adminUser = (req as express.Request & { adminUser?: AdminUserRecord }).adminUser!;
-      const store = await readAuthStore();
+      const store = await readAuthStore({ forceRefresh: req.query.fresh === '1' });
       const envPasscode = getConfiguredEnvPasscode();
+      const permanentAdmin = store.admins.find((a) => Boolean(a.isPermanent)) || store.admins[0] || null;
+      res.setHeader('Cache-Control', 'no-store');
       res.json({
         currentUsername: adminUser.username,
-        admins: store.admins.map((a) => ({
-          id: a.id,
-          username: a.username,
-          createdAt: a.createdAt,
-          updatedAt: a.updatedAt,
-        })),
+        currentAdminId: adminUser.id,
+        permanentAdminId: permanentAdmin ? permanentAdmin.id : null,
+        googleOAuthConfigured: isGoogleOAuthConfigured(),
+        admins: store.admins.map(sanitizeAdminForClient),
         hasResetPasscode: Boolean(envPasscode || store.resetPasscode),
         resetPasscodeUpdatedAt: store.resetPasscode ? store.resetPasscode.updatedAt : null,
         envPasscodeActive: Boolean(envPasscode),
@@ -7861,6 +9852,12 @@ export function createApiApp(): express.Express {
     try {
       const username = normalizeUsername(req.body?.username);
       const password = typeof req.body?.password === 'string' ? req.body.password : '';
+      const rawGoogle =
+        typeof req.body?.googleEmail === 'string'
+          ? req.body.googleEmail.trim()
+          : typeof req.body?.googleAccount === 'string'
+            ? req.body.googleAccount.trim()
+            : '';
 
       if (username.length < 3 || username.length > 40 || !/^[a-zA-Z0-9._-]+$/.test(username)) {
         res.status(400).json({
@@ -7872,10 +9869,26 @@ export function createApiApp(): express.Express {
         res.status(400).json({ error: 'Password must be at least 6 characters.' });
         return;
       }
+      if (rawGoogle && !isValidGoogleAccountInput(rawGoogle)) {
+        res.status(400).json({ error: 'Please enter a valid Google email address or Google account ID.' });
+        return;
+      }
+      const googleIdent = normalizeGoogleAccountIdentifier(rawGoogle);
 
-      const store = await readAuthStore();
+      const store = await readAuthStore({ forceRefresh: true });
       if (store.admins.some((a) => a.username.toLowerCase() === username.toLowerCase())) {
         res.status(409).json({ error: `Admin username "${username}" already exists.` });
+        return;
+      }
+      if (
+        googleIdent.email &&
+        store.admins.some((a) => normalizeGoogleEmail(a.googleEmail) === googleIdent.email)
+      ) {
+        res.status(409).json({ error: `Google account "${googleIdent.email}" is already assigned to an admin.` });
+        return;
+      }
+      if (googleIdent.sub && store.admins.some((a) => a.googleSub === googleIdent.sub)) {
+        res.status(409).json({ error: 'That Google account ID is already assigned to an admin.' });
         return;
       }
 
@@ -7886,22 +9899,48 @@ export function createApiApp(): express.Express {
         username,
         passwordHash: pwHashed.hash,
         salt: pwHashed.salt,
+        googleEmail: googleIdent.email,
+        googleSub: googleIdent.sub,
+        isPermanent: store.admins.length === 0,
         createdAt: now,
         updatedAt: now,
       };
 
       if (supabaseAdmin && store.source === 'supabase') {
-        const { error } = await supabaseAdmin.from('admin_users').insert([
-          {
-            id: created.id,
-            username: created.username,
-            password_hash: created.passwordHash,
-            salt: created.salt,
-            created_at: created.createdAt,
-            updated_at: created.updatedAt,
-          },
+        const basePayload = {
+          id: created.id,
+          username: created.username,
+          password_hash: created.passwordHash,
+          salt: created.salt,
+          created_at: created.createdAt,
+          updated_at: created.updatedAt,
+        };
+        let insertRes = await supabaseAdmin.from('admin_users').insert([
+          adminExtendedColsSupported
+            ? {
+                ...basePayload,
+                google_email: created.googleEmail || '',
+                google_sub: created.googleSub || '',
+                is_permanent: Boolean(created.isPermanent),
+              }
+            : basePayload,
         ]);
-        if (error) throw error;
+        if (
+          insertRes.error &&
+          adminExtendedColsSupported &&
+          (isMissingColumnNamedError(insertRes.error, 'google_email') ||
+            isMissingColumnNamedError(insertRes.error, 'google_sub') ||
+            isMissingColumnNamedError(insertRes.error, 'is_permanent'))
+        ) {
+          adminExtendedColsSupported = false;
+          insertRes = await supabaseAdmin.from('admin_users').insert([basePayload]);
+        }
+        if (insertRes.error) throw insertRes.error;
+        if (!adminExtendedColsSupported) {
+          const localMirror = readLocalAuthStore();
+          localMirror.admins = [...localMirror.admins.filter((a) => a.id !== created.id), created];
+          writeLocalAuthStore(localMirror);
+        }
         invalidateAuthStoreCache();
       } else {
         store.admins.push(created);
@@ -7910,17 +9949,149 @@ export function createApiApp(): express.Express {
 
       res.status(201).json({
         ok: true,
-        admin: {
-          id: created.id,
-          username: created.username,
-          createdAt: created.createdAt,
-          updatedAt: created.updatedAt,
-        },
+        admin: sanitizeAdminForClient(created),
       });
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
       console.error(`Create admin account failed: ${diag.rawMessage}`);
       res.status(500).json({ error: 'Could not create admin account.' });
+    }
+  });
+
+  app.patch('/api/admin/accounts/:id', requireAdmin, async (req, res) => {
+    try {
+      const targetId = String(req.params.id || '').trim();
+      const store = await readAuthStore({ forceRefresh: true });
+      const idx = store.admins.findIndex((a) => a.id === targetId);
+      if (idx === -1) {
+        res.status(404).json({ error: 'Admin account not found.' });
+        return;
+      }
+
+      const existing = store.admins[idx];
+      const hasGoogleInput = req.body?.googleEmail !== undefined || req.body?.googleAccount !== undefined;
+      const rawGoogle =
+        typeof req.body?.googleEmail === 'string'
+          ? req.body.googleEmail.trim()
+          : typeof req.body?.googleAccount === 'string'
+            ? req.body.googleAccount.trim()
+            : '';
+
+      if (hasGoogleInput && rawGoogle && !isValidGoogleAccountInput(rawGoogle)) {
+        res.status(400).json({ error: 'Please enter a valid Google email address or Google account ID.' });
+        return;
+      }
+
+      const newPassword = typeof req.body?.password === 'string' ? req.body.password : '';
+      if (newPassword && (newPassword.length < 6 || newPassword.length > 128)) {
+        res.status(400).json({ error: 'New password must be 6–128 characters.' });
+        return;
+      }
+
+      const makePermanent = req.body?.isPermanent === true;
+
+      let nextGoogleEmail = existing.googleEmail || '';
+      let nextGoogleSub = existing.googleSub || '';
+      if (hasGoogleInput) {
+        if (!rawGoogle) {
+          nextGoogleEmail = '';
+          nextGoogleSub = '';
+        } else {
+          const ident = normalizeGoogleAccountIdentifier(rawGoogle);
+          if (ident.email) {
+            if (ident.email !== normalizeGoogleEmail(existing.googleEmail)) {
+              nextGoogleSub = '';
+            }
+            nextGoogleEmail = ident.email;
+          } else {
+            nextGoogleSub = ident.sub;
+          }
+        }
+      }
+
+      if (
+        nextGoogleEmail &&
+        store.admins.some((a) => a.id !== targetId && normalizeGoogleEmail(a.googleEmail) === nextGoogleEmail)
+      ) {
+        res.status(409).json({ error: `Google account "${nextGoogleEmail}" is already assigned to another admin.` });
+        return;
+      }
+      if (nextGoogleSub && store.admins.some((a) => a.id !== targetId && a.googleSub === nextGoogleSub)) {
+        res.status(409).json({ error: 'That Google account ID is already assigned to another admin.' });
+        return;
+      }
+
+      const now = new Date().toISOString();
+      const nextPw = newPassword ? hashSecret(newPassword) : null;
+      const updatedRecord: AdminUserRecord = {
+        ...existing,
+        passwordHash: nextPw ? nextPw.hash : existing.passwordHash,
+        salt: nextPw ? nextPw.salt : existing.salt,
+        googleEmail: nextGoogleEmail,
+        googleSub: nextGoogleSub,
+        isPermanent: makePermanent ? true : Boolean(existing.isPermanent),
+        updatedAt: now,
+      };
+
+      if (supabaseAdmin && store.source === 'supabase') {
+        if (makePermanent && adminExtendedColsSupported) {
+          await supabaseAdmin.from('admin_users').update({ is_permanent: false }).neq('id', targetId);
+        }
+        const updatePayload: Record<string, unknown> = {
+          updated_at: now,
+          ...(nextPw ? { password_hash: nextPw.hash, salt: nextPw.salt } : {}),
+          ...(adminExtendedColsSupported
+            ? {
+                google_email: nextGoogleEmail,
+                google_sub: nextGoogleSub,
+                is_permanent: Boolean(updatedRecord.isPermanent),
+              }
+            : {}),
+        };
+        let updRes = await supabaseAdmin.from('admin_users').update(updatePayload).eq('id', targetId);
+        if (
+          updRes.error &&
+          adminExtendedColsSupported &&
+          (isMissingColumnNamedError(updRes.error, 'google_email') ||
+            isMissingColumnNamedError(updRes.error, 'google_sub') ||
+            isMissingColumnNamedError(updRes.error, 'is_permanent'))
+        ) {
+          adminExtendedColsSupported = false;
+          const fallbackPayload: Record<string, unknown> = {
+            updated_at: now,
+            ...(nextPw ? { password_hash: nextPw.hash, salt: nextPw.salt } : {}),
+          };
+          updRes = await supabaseAdmin.from('admin_users').update(fallbackPayload).eq('id', targetId);
+        }
+        if (updRes.error) throw updRes.error;
+        if (!adminExtendedColsSupported) {
+          const nextAdmins = store.admins.map((a) =>
+            a.id === targetId
+              ? updatedRecord
+              : makePermanent
+                ? { ...a, isPermanent: false }
+                : a
+          );
+          const localMirror = readLocalAuthStore();
+          writeLocalAuthStore({ admins: nextAdmins, resetPasscode: localMirror.resetPasscode });
+        }
+        invalidateAuthStoreCache();
+      } else {
+        store.admins = store.admins.map((a) =>
+          a.id === targetId
+            ? updatedRecord
+            : makePermanent
+              ? { ...a, isPermanent: false }
+              : a
+        );
+        writeLocalAuthStore(store);
+      }
+
+      res.json({ ok: true, admin: sanitizeAdminForClient(updatedRecord) });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Update admin account failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not update admin account.' });
     }
   });
 
@@ -7936,6 +10107,10 @@ export function createApiApp(): express.Express {
       const target = store.admins.find((a) => a.id === targetId);
       if (!target) {
         res.status(404).json({ error: 'Admin account not found.' });
+        return;
+      }
+      if (target.isPermanent) {
+        res.status(400).json({ error: 'The permanent admin account cannot be deleted.' });
         return;
       }
       if (target.id === adminUser.id) {
@@ -7957,6 +10132,1455 @@ export function createApiApp(): express.Express {
       const diag = getSupabaseDiagnostic(err);
       console.error(`Delete admin account failed: ${diag.rawMessage}`);
       res.status(500).json({ error: 'Could not remove admin account.' });
+    }
+  });
+
+  // =========================================================================
+  // ADMIN LEDGER — STAFF MANAGEMENT ROUTES
+  // =========================================================================
+  app.get('/api/admin/staffs', requireConsoleAccess(['ledger_staffs', 'staff_buckets'], 'view'), async (req, res) => {
+    try {
+      const actor = (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor!;
+      const store = await readStaffAuthStore({ forceRefresh: req.query.fresh === '1' });
+      const canSeeLedgerDetails =
+        actor.role === 'admin' || hasFeatureAccess(actor.permissions, 'ledger_staffs', 'view');
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        googleOAuthConfigured: isGoogleOAuthConfigured(),
+        staffs: store.staffs.map((s) =>
+          canSeeLedgerDetails
+            ? sanitizeStaffForClient(s)
+            : {
+                id: s.id,
+                username: s.username,
+                fullName: s.fullName,
+                isActive: s.isActive,
+              }
+        ),
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Fetch staff ledger failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not load staff ledger.' });
+    }
+  });
+
+  app.post('/api/admin/staffs', requireConsoleAccess('ledger_staffs', 'write'), async (req, res) => {
+    try {
+      const username = normalizeUsername(req.body?.username);
+      const fullName = typeof req.body?.fullName === 'string' ? req.body.fullName.trim().slice(0, 80) : '';
+      const password = typeof req.body?.password === 'string' ? req.body.password : '';
+      const rawGoogle =
+        typeof req.body?.googleEmail === 'string'
+          ? req.body.googleEmail.trim()
+          : typeof req.body?.googleAccount === 'string'
+            ? req.body.googleAccount.trim()
+            : '';
+
+      if (username.length < 3 || username.length > 40 || !/^[a-zA-Z0-9._-]+$/.test(username)) {
+        res.status(400).json({
+          error: 'Staff username must be 3–40 characters using letters, numbers, dots, underscores, or hyphens.',
+        });
+        return;
+      }
+      if (password.length < 6 || password.length > 128) {
+        res.status(400).json({ error: 'Password must be at least 6 characters.' });
+        return;
+      }
+      if (!rawGoogle || !isValidGoogleAccountInput(rawGoogle)) {
+        res.status(400).json({
+          error: 'Please specify a valid Google email address or Google account ID for staff sign-in.',
+        });
+        return;
+      }
+
+      const googleIdent = normalizeGoogleAccountIdentifier(rawGoogle);
+      const store = await readStaffAuthStore({ forceRefresh: true });
+
+      if (store.staffs.some((s) => s.username.toLowerCase() === username.toLowerCase())) {
+        res.status(409).json({ error: `Staff username "${username}" already exists.` });
+        return;
+      }
+      if (
+        googleIdent.email &&
+        store.staffs.some((s) => normalizeGoogleEmail(s.googleEmail) === googleIdent.email)
+      ) {
+        res.status(409).json({ error: `Google account "${googleIdent.email}" is already assigned to another staff member.` });
+        return;
+      }
+      if (googleIdent.sub && store.staffs.some((s) => s.googleSub === googleIdent.sub)) {
+        res.status(409).json({ error: 'That Google account ID is already assigned to another staff member.' });
+        return;
+      }
+
+      const now = new Date().toISOString();
+      const pwHashed = hashSecret(password);
+      const created: StaffUserRecord = {
+        id: `stf-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+        username,
+        fullName,
+        passwordHash: pwHashed.hash,
+        salt: pwHashed.salt,
+        googleEmail: googleIdent.email,
+        googleSub: googleIdent.sub,
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      if (supabaseAdmin && store.source === 'supabase') {
+        const { error } = await supabaseAdmin.from('staff_users').insert([
+          {
+            id: created.id,
+            username: created.username,
+            full_name: created.fullName,
+            password_hash: created.passwordHash,
+            salt: created.salt,
+            google_email: created.googleEmail,
+            google_sub: created.googleSub,
+            is_active: true,
+            created_at: created.createdAt,
+            updated_at: created.updatedAt,
+          },
+        ]);
+        if (error) throw error;
+        invalidateStaffStoreCache();
+      } else {
+        store.staffs.push(created);
+        writeLocalStaffAuthStore(store);
+      }
+
+      res.status(201).json({ ok: true, staff: sanitizeStaffForClient(created) });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Create staff failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not add staff account.' });
+    }
+  });
+
+  app.patch('/api/admin/staffs/:id', requireConsoleAccess('ledger_staffs', 'write'), async (req, res) => {
+    try {
+      const targetId = String(req.params.id || '').trim();
+      const store = await readStaffAuthStore({ forceRefresh: true });
+      const idx = store.staffs.findIndex((s) => s.id === targetId);
+      if (idx === -1) {
+        res.status(404).json({ error: 'Staff account not found.' });
+        return;
+      }
+
+      const existing = store.staffs[idx];
+      const hasGoogleInput = req.body?.googleEmail !== undefined || req.body?.googleAccount !== undefined;
+      const rawGoogle =
+        typeof req.body?.googleEmail === 'string'
+          ? req.body.googleEmail.trim()
+          : typeof req.body?.googleAccount === 'string'
+            ? req.body.googleAccount.trim()
+            : '';
+
+      if (hasGoogleInput && rawGoogle && !isValidGoogleAccountInput(rawGoogle)) {
+        res.status(400).json({ error: 'Please enter a valid Google email address or Google account ID.' });
+        return;
+      }
+
+      const newPassword = typeof req.body?.password === 'string' ? req.body.password : '';
+      if (newPassword && (newPassword.length < 6 || newPassword.length > 128)) {
+        res.status(400).json({ error: 'Password must be 6–128 characters.' });
+        return;
+      }
+
+      let nextGoogleEmail = existing.googleEmail;
+      let nextGoogleSub = existing.googleSub;
+      if (hasGoogleInput) {
+        if (!rawGoogle) {
+          nextGoogleEmail = '';
+          nextGoogleSub = '';
+        } else {
+          const ident = normalizeGoogleAccountIdentifier(rawGoogle);
+          if (ident.email) {
+            if (ident.email !== normalizeGoogleEmail(existing.googleEmail)) {
+              nextGoogleSub = '';
+            }
+            nextGoogleEmail = ident.email;
+          } else {
+            nextGoogleSub = ident.sub;
+          }
+        }
+      }
+
+      if (
+        nextGoogleEmail &&
+        store.staffs.some((s) => s.id !== targetId && normalizeGoogleEmail(s.googleEmail) === nextGoogleEmail)
+      ) {
+        res.status(409).json({ error: `Google account "${nextGoogleEmail}" is already assigned to another staff member.` });
+        return;
+      }
+      if (nextGoogleSub && store.staffs.some((s) => s.id !== targetId && s.googleSub === nextGoogleSub)) {
+        res.status(409).json({ error: 'That Google account ID is already assigned to another staff member.' });
+        return;
+      }
+
+      const nextFullName =
+        typeof req.body?.fullName === 'string' ? req.body.fullName.trim().slice(0, 80) : existing.fullName;
+      const nextIsActive =
+        typeof req.body?.isActive === 'boolean' ? req.body.isActive : existing.isActive;
+      const nextPw = newPassword ? hashSecret(newPassword) : null;
+      const now = new Date().toISOString();
+
+      const updated: StaffUserRecord = {
+        ...existing,
+        fullName: nextFullName,
+        passwordHash: nextPw ? nextPw.hash : existing.passwordHash,
+        salt: nextPw ? nextPw.salt : existing.salt,
+        googleEmail: nextGoogleEmail,
+        googleSub: nextGoogleSub,
+        isActive: nextIsActive,
+        updatedAt: now,
+      };
+
+      if (supabaseAdmin && store.source === 'supabase') {
+        const { error } = await supabaseAdmin
+          .from('staff_users')
+          .update({
+            full_name: updated.fullName,
+            password_hash: updated.passwordHash,
+            salt: updated.salt,
+            google_email: updated.googleEmail,
+            google_sub: updated.googleSub,
+            is_active: updated.isActive,
+            updated_at: now,
+          })
+          .eq('id', targetId);
+        if (error) throw error;
+        invalidateStaffStoreCache();
+      } else {
+        store.staffs[idx] = updated;
+        writeLocalStaffAuthStore(store);
+      }
+
+      res.json({ ok: true, staff: sanitizeStaffForClient(updated) });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Update staff failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not update staff account.' });
+    }
+  });
+
+  app.delete('/api/admin/staffs/:id', requireConsoleAccess('ledger_staffs', 'write'), async (req, res) => {
+    try {
+      const targetId = String(req.params.id || '').trim();
+      const store = await readStaffAuthStore({ forceRefresh: true });
+      const target = store.staffs.find((s) => s.id === targetId);
+      if (!target) {
+        res.status(404).json({ error: 'Staff account not found.' });
+        return;
+      }
+
+      if (supabaseAdmin && store.source === 'supabase') {
+        const { error } = await supabaseAdmin.from('staff_users').delete().eq('id', targetId);
+        if (error) throw error;
+        invalidateStaffStoreCache();
+      } else {
+        store.staffs = store.staffs.filter((s) => s.id !== targetId);
+        writeLocalStaffAuthStore(store);
+      }
+
+      res.json({ ok: true, removedUsername: target.username });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Delete staff failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not remove staff account.' });
+    }
+  });
+
+  // =========================================================================
+  // STAFF AUTH & WORKSPACE ROUTES
+  // =========================================================================
+  app.get('/api/staff/auth/status', async (req, res) => {
+    try {
+      const staff = await getAuthenticatedStaff(req);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        authenticated: Boolean(staff),
+        staff: staff ? sanitizeStaffForClient(staff) : null,
+        googleOAuthConfigured: isGoogleOAuthConfigured(),
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Staff status check failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not verify staff session status.' });
+    }
+  });
+
+  app.get('/api/staff/auth/google/url', (req, res) => {
+    buildGoogleAuthUrlResponse(req, res, 'staff', 'login');
+  });
+
+  app.post('/api/staff/auth/login', async (req, res) => {
+    try {
+      const clientIp = req.ip || 'unknown';
+      if (!checkRateLimit(`staff-login:${clientIp}`)) {
+        res.status(429).json({ error: 'Too many login attempts. Please wait a few minutes and try again.' });
+        return;
+      }
+
+      const username = normalizeUsername(req.body?.username);
+      const password = typeof req.body?.password === 'string' ? req.body.password : '';
+      const store = await readStaffAuthStore();
+      const staff = store.staffs.find((s) => s.username.toLowerCase() === username.toLowerCase());
+
+      if (!staff || !verifySecret(password, staff.passwordHash, staff.salt)) {
+        res.status(401).json({ error: 'Invalid staff username or password.' });
+        return;
+      }
+      if (!staff.isActive) {
+        res.status(403).json({ error: 'This staff account is currently disabled.' });
+        return;
+      }
+
+      setStaffSessionCookie(req, res, staff);
+      res.json({ ok: true, staff: sanitizeStaffForClient(staff) });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Staff login failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Staff sign-in failed. Please try again.' });
+    }
+  });
+
+  app.post('/api/staff/auth/logout', (req, res) => {
+    clearNamedCookie(req, res, STAFF_SESSION_COOKIE_NAME, '/');
+    res.json({ ok: true });
+  });
+
+  async function requireStaff(
+    req: express.Request,
+    res: express.Response,
+    next: express.NextFunction
+  ): Promise<void> {
+    try {
+      const staff = await getAuthenticatedStaff(req);
+      if (!staff) {
+        res.status(401).json({ error: 'Staff sign-in required.' });
+        return;
+      }
+      (req as express.Request & { staffUser?: StaffUserRecord }).staffUser = staff;
+      next();
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Staff auth middleware error: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Authentication verification failed.' });
+    }
+  }
+
+  app.get('/api/staff/workspace', requireStaff, async (req, res) => {
+    const staffUser = (req as express.Request & { staffUser?: StaffUserRecord }).staffUser!;
+    if (!supabaseAdmin) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        staff: sanitizeStaffForClient(staffUser),
+        supabaseConfigured: false,
+        orders: [],
+        products: [],
+      });
+      return;
+    }
+    try {
+      const runOrdersQuery = () =>
+        supabaseAdmin!
+          .from('orders')
+          .select(getOrderAdminColumns() as '*')
+          .order('created_at', { ascending: false })
+          .limit(60);
+      const runProductsQuery = () =>
+        supabaseAdmin!
+          .from('products')
+          .select(getProductColumns('list'))
+          .order('created_at', { ascending: false })
+          .limit(100);
+
+      let [ordersRes, productsRes] = await Promise.all([runOrdersQuery(), runProductsQuery()]);
+      if (ordersRes.error && detectAndDisableUnsupportedOrderColumn(ordersRes.error)) {
+        ordersRes = await runOrdersQuery();
+      }
+      for (
+        let attempt = 0;
+        attempt < 3 && productsRes.error && detectAndDisableUnsupportedProductColumn(productsRes.error);
+        attempt++
+      ) {
+        productsRes = await runProductsQuery();
+      }
+      if (ordersRes.error) throw ordersRes.error;
+      if (productsRes.error) throw productsRes.error;
+
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        staff: sanitizeStaffForClient(staffUser),
+        supabaseConfigured: true,
+        orders: ((ordersRes.data || []) as Array<Record<string, unknown>>).map(mapOrderRowToClient),
+        products: ((productsRes.data || []) as Array<Record<string, unknown>>).map((row) =>
+          toStoreListProduct(row)
+        ),
+      });
+    } catch (err) {
+      console.error('Staff workspace load failed:', err);
+      res.status(500).json({ error: 'Could not load staff workspace data.' });
+    }
+  });
+
+  app.patch('/api/staff/orders/:id', requireStaff, async (req, res) => {
+    const staffUser = (req as express.Request & { staffUser?: StaffUserRecord }).staffUser!;
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Database is not configured on server.' });
+      return;
+    }
+    try {
+      const orderId = String(req.params.id || '').trim();
+      const allowedStatuses = new Set(['Pending', 'Paid', 'Shipped', 'Delivered', 'Cancelled']);
+      const nextStatus = typeof req.body?.orderStatus === 'string' ? req.body.orderStatus.trim() : '';
+      if (!allowedStatuses.has(nextStatus)) {
+        res.status(400).json({ error: 'Invalid order status.' });
+        return;
+      }
+
+      const { data: existing, error: fetchErr } = await supabaseAdmin
+        .from('orders')
+        .select(getOrderAdminColumns() as '*')
+        .eq('id', orderId)
+        .maybeSingle();
+      if (fetchErr) throw fetchErr;
+      if (!existing) {
+        res.status(404).json({ error: 'Order not found.' });
+        return;
+      }
+
+      const existingRow = existing as Record<string, unknown>;
+      const prevLog = Array.isArray(existingRow.activity_log) ? existingRow.activity_log : [];
+      const now = new Date().toISOString();
+      const nextLog = [
+        ...prevLog,
+        {
+          id: `act-${Date.now()}`,
+          action: `Order ${nextStatus}`,
+          detail: `Updated by staff (${staffUser.username})`,
+          timestamp: now,
+        },
+      ];
+
+      const updateFields: Record<string, unknown> = {
+        order_status: nextStatus,
+        activity_log: nextLog,
+      };
+      if (nextStatus === 'Paid' && !existingRow.paid_at) {
+        updateFields.payment_status = 'Paid';
+        updateFields.paid_at = now;
+      }
+      if (nextStatus === 'Shipped' && !existingRow.dispatched_at) {
+        updateFields.dispatched_at = now;
+      }
+
+      const { data: updated, error: updErr } = await supabaseAdmin
+        .from('orders')
+        .update(updateFields)
+        .eq('id', orderId)
+        .select(getOrderAdminColumns() as '*')
+        .maybeSingle();
+      if (updErr) throw updErr;
+      if (!updated) {
+        res.status(404).json({ error: 'Order not found.' });
+        return;
+      }
+
+      const clientOrder = mapOrderRowToClient(updated as Record<string, unknown>);
+      adminVersion += 1;
+      if (adminBootstrapCache) {
+        const nextOrders = adminBootstrapCache.data.orders.map((o) =>
+          o.id === clientOrder.id ? clientOrder : o
+        );
+        rebuildAdminCacheFromData({ ...adminBootstrapCache.data, orders: nextOrders });
+      }
+      adminFpNeedsReseed = true;
+      broadcastSse(adminSseClients, {
+        type: 'orders-updated',
+        storeVersion,
+        adminVersion,
+        order: clientOrder,
+      });
+
+      res.json({ ok: true, order: clientOrder });
+    } catch (err) {
+      console.error('Staff order update failed:', err);
+      res.status(500).json({ error: 'Could not update order status.' });
+    }
+  });
+
+  app.patch('/api/staff/products/:id/stock', requireStaff, async (req, res) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Database is not configured on server.' });
+      return;
+    }
+    try {
+      const productId = String(req.params.id || '').trim();
+      const { data: existing, error: fetchErr } = await supabaseAdmin
+        .from('products')
+        .select(getProductColumns('detail'))
+        .eq('id', productId)
+        .maybeSingle();
+      if (fetchErr) throw fetchErr;
+      if (!existing) {
+        res.status(404).json({ error: 'Product not found.' });
+        return;
+      }
+
+      const body = (req.body || {}) as Record<string, unknown>;
+      const rec = existing as Record<string, unknown>;
+      const merged = normalizeServerProduct({
+        ...rec,
+        ...(body.size_stock !== undefined ? { size_stock: body.size_stock } : {}),
+        ...(body.stock_quantity !== undefined ? { stock_quantity: body.stock_quantity } : {}),
+        ...(body.out_of_stock !== undefined ? { out_of_stock: Boolean(body.out_of_stock) } : {}),
+      });
+
+      const { data: updated, error: updErr } = await supabaseAdmin
+        .from('products')
+        .update({
+          stock_quantity: merged.stock_quantity,
+          size_stock: merged.size_stock,
+          out_of_stock: merged.out_of_stock,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', productId)
+        .select(getProductColumns('list'))
+        .maybeSingle();
+      if (updErr) throw updErr;
+
+      applyProductWriteThrough('upsert', merged, Date.now(), { isNewProduct: false });
+
+      res.json({
+        ok: true,
+        product: toStoreListProduct((updated || merged) as Record<string, unknown>),
+      });
+    } catch (err) {
+      console.error('Staff stock update failed:', err);
+      res.status(500).json({ error: 'Could not update stock.' });
+    }
+  });
+
+  // =========================================================================
+  // CUSTOMER AUTH & ACCOUNT PROFILE ROUTES
+  // =========================================================================
+  app.get('/api/customer/auth/status', async (req, res) => {
+    try {
+      const customer = await getAuthenticatedCustomer(req);
+      const pendingGoogle = customer ? null : getPendingGoogleCustomerProfile(req);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        authenticated: Boolean(customer),
+        customer: customer ? sanitizeCustomerForClient(customer) : null,
+        pendingGoogle,
+        googleOAuthConfigured: isGoogleOAuthConfigured(),
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Customer auth status failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not verify customer account status.' });
+    }
+  });
+
+  app.get('/api/customer/auth/google/url', (req, res) => {
+    const rawIntent = String(req.query.intent || '').trim().toLowerCase();
+    const intent: OAuthIntent = rawIntent === 'register' ? 'register' : 'login';
+    buildGoogleAuthUrlResponse(req, res, 'customer', intent);
+  });
+
+  app.post('/api/customer/auth/login', async (req, res) => {
+    try {
+      const clientIp = req.ip || 'unknown';
+      if (!checkRateLimit(`cust-login:${clientIp}`)) {
+        res.status(429).json({ error: 'Too many sign-in attempts. Please wait a few minutes and try again.' });
+        return;
+      }
+
+      const rawIdentifier =
+        typeof req.body?.identifier === 'string' ? req.body.identifier.trim() : '';
+      const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
+      if (!rawIdentifier) {
+        res.status(400).json({ error: 'Please enter your WhatsApp number or email address.' });
+        return;
+      }
+
+      const identEmail = rawIdentifier.includes('@') ? rawIdentifier.toLowerCase() : '';
+      const identPhone = normalizePhoneDigits(rawIdentifier);
+      const store = await readCustomerAuthStore();
+
+      const customer = store.customers.find((c) => {
+        if (identEmail) {
+          return (
+            (c.email && c.email.toLowerCase() === identEmail) ||
+            (c.googleEmail && c.googleEmail.toLowerCase() === identEmail)
+          );
+        }
+        return Boolean(identPhone && identPhone.length >= 10 && c.whatsappNumber === identPhone);
+      });
+
+      if (!customer) {
+        res.status(404).json({
+          error: 'No registered customer account found. Please register to continue.',
+          code: 'NOT_REGISTERED',
+          identifier: rawIdentifier,
+        });
+        return;
+      }
+
+      if (!customer.passwordHash || !customer.salt) {
+        res.status(400).json({
+          error: 'This account was registered with Google. Please use "Sign in with Google".',
+          code: 'USE_GOOGLE',
+        });
+        return;
+      }
+
+      if (!verifySecret(password, customer.passwordHash, customer.salt)) {
+        res.status(401).json({ error: 'Incorrect password. Please try again.' });
+        return;
+      }
+
+      setCustomerSessionCookie(req, res, customer);
+      clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
+      res.json({ ok: true, customer: sanitizeCustomerForClient(customer) });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Customer login failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Customer sign-in failed. Please try again.' });
+    }
+  });
+
+  app.post('/api/customer/auth/register', async (req, res) => {
+    try {
+      const clientIp = req.ip || 'unknown';
+      if (!checkRateLimit(`cust-reg:${clientIp}`)) {
+        res.status(429).json({ error: 'Too many registration attempts. Please wait a few minutes and try again.' });
+        return;
+      }
+
+      const usePendingGoogle = Boolean(req.body?.usePendingGoogle);
+      const pendingGoogle = usePendingGoogle ? getPendingGoogleCustomerProfile(req) : null;
+      if (usePendingGoogle && !pendingGoogle) {
+        res.status(400).json({
+          error: 'Your Google verification expired. Please click "Sign up with Google" again.',
+        });
+        return;
+      }
+
+      const fullNameRaw = typeof req.body?.fullName === 'string' ? req.body.fullName.trim() : '';
+      const fullName = (fullNameRaw || pendingGoogle?.name || '').slice(0, 100);
+      const whatsappNumber = normalizePhoneDigits(req.body?.whatsappNumber);
+      const upiNumberRaw = typeof req.body?.upiNumber === 'string' ? req.body.upiNumber.trim() : '';
+      const upiNumber = upiNumberRaw.slice(0, 100);
+      const useBothForCheckout = req.body?.useBothForCheckout !== false;
+      const emailRaw = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+      const email = emailRaw || pendingGoogle?.email || '';
+      const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
+      if (fullName.length < 2) {
+        res.status(400).json({ error: 'Please enter your full name.' });
+        return;
+      }
+      if (whatsappNumber.length < 10 || whatsappNumber.length > 15) {
+        res.status(400).json({ error: 'Please enter a valid 10-digit WhatsApp number.' });
+        return;
+      }
+      if (!upiNumber || upiNumber.length < 5) {
+        res.status(400).json({ error: 'Please enter a valid UPI number or UPI ID.' });
+        return;
+      }
+      if (email && !isValidEmailAddress(email)) {
+        res.status(400).json({ error: 'Please enter a valid email address.' });
+        return;
+      }
+      if (!pendingGoogle && (password.length < 6 || password.length > 128)) {
+        res.status(400).json({ error: 'Please create a password (at least 6 characters) or sign up with Google.' });
+        return;
+      }
+      if (pendingGoogle && password && (password.length < 6 || password.length > 128)) {
+        res.status(400).json({ error: 'Password must be at least 6 characters if provided.' });
+        return;
+      }
+
+      const store = await readCustomerAuthStore({ forceRefresh: true });
+      if (store.customers.some((c) => c.whatsappNumber === whatsappNumber)) {
+        res.status(409).json({
+          error: 'This WhatsApp number is already registered. Please sign in instead.',
+        });
+        return;
+      }
+      if (
+        email &&
+        store.customers.some(
+          (c) =>
+            (c.email && c.email.toLowerCase() === email) ||
+            (c.googleEmail && c.googleEmail.toLowerCase() === email)
+        )
+      ) {
+        res.status(409).json({
+          error: 'This email address is already registered. Please sign in instead.',
+        });
+        return;
+      }
+      if (pendingGoogle && store.customers.some((c) => c.googleSub === pendingGoogle.sub)) {
+        res.status(409).json({
+          error: 'This Google account is already registered. Please sign in instead.',
+        });
+        return;
+      }
+
+      const now = new Date().toISOString();
+      const pwHashed = password ? hashSecret(password) : { hash: '', salt: '' };
+      const created: CustomerUserRecord = {
+        id: `cus-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+        fullName,
+        email,
+        whatsappNumber,
+        upiNumber,
+        useBothForCheckout,
+        passwordHash: pwHashed.hash,
+        salt: pwHashed.salt,
+        googleSub: pendingGoogle?.sub || '',
+        googleEmail: pendingGoogle?.email || '',
+        avatarUrl: pendingGoogle?.picture || '',
+        savedAddresses: [],
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      if (supabaseAdmin && store.source === 'supabase') {
+        const insertRow: Record<string, unknown> = {
+          id: created.id,
+          full_name: created.fullName,
+          email: created.email,
+          whatsapp_number: created.whatsappNumber,
+          upi_number: created.upiNumber,
+          use_both_for_checkout: created.useBothForCheckout,
+          password_hash: created.passwordHash,
+          salt: created.salt,
+          google_sub: created.googleSub,
+          google_email: created.googleEmail,
+          avatar_url: created.avatarUrl,
+          ...(customerAddressColSupported ? { saved_addresses: [] } : {}),
+          created_at: created.createdAt,
+          updated_at: created.updatedAt,
+        };
+        let insRes = await supabaseAdmin.from('customer_users').insert([insertRow]);
+        if (
+          insRes.error &&
+          customerAddressColSupported &&
+          isMissingColumnNamedError(insRes.error, 'saved_addresses')
+        ) {
+          customerAddressColSupported = false;
+          delete insertRow.saved_addresses;
+          insRes = await supabaseAdmin.from('customer_users').insert([insertRow]);
+        }
+        if (insRes.error) throw insRes.error;
+        invalidateCustomerStoreCache();
+      } else {
+        store.customers.push(created);
+        writeLocalCustomerAuthStore(store);
+      }
+
+      clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
+      setCustomerSessionCookie(req, res, created);
+      res.status(201).json({ ok: true, customer: sanitizeCustomerForClient(created) });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Customer registration failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not complete registration. Please try again.' });
+    }
+  });
+
+  app.post('/api/customer/auth/logout', (req, res) => {
+    clearNamedCookie(req, res, CUSTOMER_SESSION_COOKIE_NAME, '/');
+    clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
+    res.json({ ok: true });
+  });
+
+  app.delete('/api/customer/auth/google-pending', (req, res) => {
+    clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
+    res.json({ ok: true });
+  });
+
+  async function requireCustomer(
+    req: express.Request,
+    res: express.Response,
+    next: express.NextFunction
+  ): Promise<void> {
+    try {
+      const customer = await getAuthenticatedCustomer(req);
+      if (!customer) {
+        res.status(401).json({ error: 'Customer sign-in required.' });
+        return;
+      }
+      (req as express.Request & { customerUser?: CustomerUserRecord }).customerUser = customer;
+      next();
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Customer auth middleware error: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Authentication verification failed.' });
+    }
+  }
+
+  app.patch('/api/customer/profile', requireCustomer, async (req, res) => {
+    try {
+      const current = (req as express.Request & { customerUser?: CustomerUserRecord }).customerUser!;
+      const store = await readCustomerAuthStore({ forceRefresh: true });
+      const idx = store.customers.findIndex((c) => c.id === current.id);
+      if (idx === -1) {
+        res.status(404).json({ error: 'Customer account not found.' });
+        return;
+      }
+
+      const fullName =
+        typeof req.body?.fullName === 'string' ? req.body.fullName.trim().slice(0, 100) : current.fullName;
+      const whatsappNumber =
+        req.body?.whatsappNumber !== undefined
+          ? normalizePhoneDigits(req.body.whatsappNumber)
+          : current.whatsappNumber;
+      const upiNumber =
+        typeof req.body?.upiNumber === 'string' ? req.body.upiNumber.trim().slice(0, 100) : current.upiNumber;
+      const useBothForCheckout =
+        typeof req.body?.useBothForCheckout === 'boolean'
+          ? req.body.useBothForCheckout
+          : current.useBothForCheckout;
+      const email =
+        typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : current.email;
+
+      if (fullName.length < 2) {
+        res.status(400).json({ error: 'Please enter your full name.' });
+        return;
+      }
+      if (whatsappNumber.length < 10 || whatsappNumber.length > 15) {
+        res.status(400).json({ error: 'Please enter a valid 10-digit WhatsApp number.' });
+        return;
+      }
+      if (!upiNumber || upiNumber.length < 5) {
+        res.status(400).json({ error: 'Please enter a valid UPI number or UPI ID.' });
+        return;
+      }
+      if (email && !isValidEmailAddress(email)) {
+        res.status(400).json({ error: 'Please enter a valid email address.' });
+        return;
+      }
+
+      if (store.customers.some((c) => c.id !== current.id && c.whatsappNumber === whatsappNumber)) {
+        res.status(409).json({ error: 'That WhatsApp number is already used by another account.' });
+        return;
+      }
+      if (
+        email &&
+        store.customers.some(
+          (c) =>
+            c.id !== current.id &&
+            ((c.email && c.email.toLowerCase() === email) ||
+              (c.googleEmail && c.googleEmail.toLowerCase() === email))
+        )
+      ) {
+        res.status(409).json({ error: 'That email address is already used by another account.' });
+        return;
+      }
+
+      const now = new Date().toISOString();
+      const updated: CustomerUserRecord = {
+        ...store.customers[idx],
+        fullName,
+        email,
+        whatsappNumber,
+        upiNumber,
+        useBothForCheckout,
+        updatedAt: now,
+      };
+
+      if (supabaseAdmin && store.source === 'supabase') {
+        const { error } = await supabaseAdmin
+          .from('customer_users')
+          .update({
+            full_name: updated.fullName,
+            email: updated.email,
+            whatsapp_number: updated.whatsappNumber,
+            upi_number: updated.upiNumber,
+            use_both_for_checkout: updated.useBothForCheckout,
+            updated_at: now,
+          })
+          .eq('id', current.id);
+        if (error) throw error;
+        invalidateCustomerStoreCache();
+      } else {
+        store.customers[idx] = updated;
+        writeLocalCustomerAuthStore(store);
+      }
+
+      res.json({ ok: true, customer: sanitizeCustomerForClient(updated) });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Update customer profile failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not update profile.' });
+    }
+  });
+
+  async function persistCustomerAddresses(
+    customerId: string,
+    nextAddresses: CustomerSavedAddress[]
+  ): Promise<CustomerUserRecord> {
+    const store = await readCustomerAuthStore({ forceRefresh: true });
+    const idx = store.customers.findIndex((c) => c.id === customerId);
+    if (idx === -1) {
+      throw new Error('Customer account not found.');
+    }
+    const sanitized = sanitizeCustomerSavedAddresses(nextAddresses);
+    const now = new Date().toISOString();
+    const updated: CustomerUserRecord = {
+      ...store.customers[idx],
+      savedAddresses: sanitized,
+      updatedAt: now,
+    };
+
+    if (supabaseAdmin && store.source === 'supabase') {
+      if (customerAddressColSupported) {
+        const updRes = await supabaseAdmin
+          .from('customer_users')
+          .update({ saved_addresses: sanitized, updated_at: now })
+          .eq('id', customerId);
+        if (updRes.error && isMissingColumnNamedError(updRes.error, 'saved_addresses')) {
+          customerAddressColSupported = false;
+        } else if (updRes.error) {
+          throw updRes.error;
+        }
+      }
+      if (!customerAddressColSupported) {
+        const localMirror = readLocalCustomerAuthStore();
+        const localIdx = localMirror.customers.findIndex((c) => c.id === customerId);
+        if (localIdx >= 0) {
+          localMirror.customers[localIdx] = {
+            ...localMirror.customers[localIdx],
+            savedAddresses: sanitized,
+            updatedAt: now,
+          };
+        } else {
+          localMirror.customers.push(updated);
+        }
+        writeLocalCustomerAuthStore(localMirror);
+      }
+      invalidateCustomerStoreCache();
+    } else {
+      store.customers[idx] = updated;
+      writeLocalCustomerAuthStore(store);
+    }
+
+    return updated;
+  }
+
+  function validateCustomerAddressBody(body: Record<string, unknown> | undefined) {
+    const label = typeof body?.label === 'string' ? body.label.trim().slice(0, 40) : '';
+    const recipientName =
+      typeof body?.recipientName === 'string' ? body.recipientName.trim().slice(0, 100) : '';
+    const phone = body?.phone !== undefined ? normalizePhoneDigits(body.phone).slice(0, 15) : '';
+    const doorNumber =
+      typeof body?.doorNumber === 'string' ? body.doorNumber.trim().slice(0, 120) : '';
+    const streetName =
+      typeof body?.streetName === 'string' ? body.streetName.trim().slice(0, 160) : '';
+    const townVillage =
+      typeof body?.townVillage === 'string' ? body.townVillage.trim().slice(0, 120) : '';
+    const cityName = typeof body?.cityName === 'string' ? body.cityName.trim().slice(0, 120) : '';
+    const deliveryState =
+      typeof body?.deliveryState === 'string' ? body.deliveryState.trim().slice(0, 80) : '';
+    const pincode =
+      typeof body?.pincode === 'string'
+        ? body.pincode.replace(/\D+/g, '').slice(0, 6)
+        : String(body?.pincode || '')
+            .replace(/\D+/g, '')
+            .slice(0, 6);
+    const isDefault = Boolean(body?.isDefault);
+
+    if (!doorNumber) return { error: 'Please enter door / flat / house number.' };
+    if (!streetName) return { error: 'Please enter street / colony name.' };
+    if (!townVillage) return { error: 'Please enter town / village name.' };
+    if (!cityName) return { error: 'Please enter city name.' };
+    if (!deliveryState) return { error: 'Please select a delivery state / union territory.' };
+    if (pincode.length !== 6) return { error: 'Please enter a valid 6-digit pincode.' };
+    if (phone && phone.length < 10) return { error: 'Please enter a valid 10-digit mobile number.' };
+
+    return {
+      address: {
+        label,
+        recipientName,
+        phone,
+        doorNumber,
+        streetName,
+        townVillage,
+        cityName,
+        deliveryState,
+        pincode,
+        isDefault,
+      },
+    };
+  }
+
+  app.post('/api/customer/addresses', requireCustomer, async (req, res) => {
+    try {
+      const current = (req as express.Request & { customerUser?: CustomerUserRecord }).customerUser!;
+      const store = await readCustomerAuthStore({ forceRefresh: true });
+      const liveCustomer = store.customers.find((c) => c.id === current.id);
+      if (!liveCustomer) {
+        res.status(404).json({ error: 'Customer account not found.' });
+        return;
+      }
+
+      const existing = sanitizeCustomerSavedAddresses(liveCustomer.savedAddresses);
+      if (existing.length >= 5) {
+        res.status(400).json({ error: 'You can save up to 5 delivery addresses. Edit or remove an existing one.' });
+        return;
+      }
+
+      const parsed = validateCustomerAddressBody(req.body);
+      if ('error' in parsed) {
+        res.status(400).json({ error: parsed.error });
+        return;
+      }
+
+      const makeDefault = parsed.address.isDefault || existing.length === 0;
+      const now = new Date().toISOString();
+      const createdAddr: CustomerSavedAddress = {
+        id: `addr-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+        ...parsed.address,
+        isDefault: makeDefault,
+        updatedAt: now,
+      };
+      const nextList = makeDefault
+        ? existing.map((a) => ({ ...a, isDefault: false })).concat(createdAddr)
+        : existing.concat(createdAddr);
+
+      const updated = await persistCustomerAddresses(current.id, nextList);
+      res.status(201).json({ ok: true, customer: sanitizeCustomerForClient(updated) });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Add customer address failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not save address.' });
+    }
+  });
+
+  app.patch('/api/customer/addresses/:id', requireCustomer, async (req, res) => {
+    try {
+      const current = (req as express.Request & { customerUser?: CustomerUserRecord }).customerUser!;
+      const addrId = String(req.params.id || '').trim();
+      const store = await readCustomerAuthStore({ forceRefresh: true });
+      const liveCustomer = store.customers.find((c) => c.id === current.id);
+      if (!liveCustomer) {
+        res.status(404).json({ error: 'Customer account not found.' });
+        return;
+      }
+
+      const existing = sanitizeCustomerSavedAddresses(liveCustomer.savedAddresses);
+      const targetIdx = existing.findIndex((a) => a.id === addrId);
+      if (targetIdx === -1) {
+        res.status(404).json({ error: 'Saved address not found.' });
+        return;
+      }
+
+      const isOnlyDefaultToggle =
+        req.body?.isDefault === true &&
+        req.body?.doorNumber === undefined &&
+        req.body?.streetName === undefined;
+
+      const now = new Date().toISOString();
+      let nextList: CustomerSavedAddress[];
+      if (isOnlyDefaultToggle) {
+        nextList = existing.map((a) => ({
+          ...a,
+          isDefault: a.id === addrId,
+          updatedAt: a.id === addrId ? now : a.updatedAt,
+        }));
+      } else {
+        const parsed = validateCustomerAddressBody(req.body);
+        if ('error' in parsed) {
+          res.status(400).json({ error: parsed.error });
+          return;
+        }
+        const makeDefault = parsed.address.isDefault || existing[targetIdx].isDefault;
+        nextList = existing.map((a) => {
+          if (a.id !== addrId) {
+            return makeDefault ? { ...a, isDefault: false } : a;
+          }
+          return {
+            ...a,
+            ...parsed.address,
+            isDefault: makeDefault,
+            updatedAt: now,
+          };
+        });
+      }
+
+      const updated = await persistCustomerAddresses(current.id, nextList);
+      res.json({ ok: true, customer: sanitizeCustomerForClient(updated) });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Update customer address failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not update saved address.' });
+    }
+  });
+
+  app.delete('/api/customer/addresses/:id', requireCustomer, async (req, res) => {
+    try {
+      const current = (req as express.Request & { customerUser?: CustomerUserRecord }).customerUser!;
+      const addrId = String(req.params.id || '').trim();
+      const store = await readCustomerAuthStore({ forceRefresh: true });
+      const liveCustomer = store.customers.find((c) => c.id === current.id);
+      if (!liveCustomer) {
+        res.status(404).json({ error: 'Customer account not found.' });
+        return;
+      }
+
+      const existing = sanitizeCustomerSavedAddresses(liveCustomer.savedAddresses);
+      const nextList = existing.filter((a) => a.id !== addrId);
+      if (nextList.length === existing.length) {
+        res.status(404).json({ error: 'Saved address not found.' });
+        return;
+      }
+
+      const updated = await persistCustomerAddresses(current.id, nextList);
+      res.json({ ok: true, customer: sanitizeCustomerForClient(updated) });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Delete customer address failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not remove saved address.' });
+    }
+  });
+
+  // =========================================================================
+  // SHARED GOOGLE OAUTH 2.0 CALLBACK ROUTE (/auth/callback)
+  // =========================================================================
+  app.get(
+    ['/auth/callback', '/auth/callback/', '/api/auth/callback', '/api/auth/callback/'],
+    async (req, res) => {
+    const cookies = parseCookies(req.headers.cookie);
+    const cookieNonce = cookies[OAUTH_STATE_COOKIE_NAME];
+    clearNamedCookie(req, res, OAUTH_STATE_COOKIE_NAME, '/auth/callback');
+    res.setHeader('Cache-Control', 'no-store');
+
+    const oauthErr = typeof req.query.error === 'string' ? req.query.error : '';
+    if (oauthErr) {
+      const desc =
+        typeof req.query.error_description === 'string' && req.query.error_description
+          ? req.query.error_description
+          : oauthErr === 'access_denied'
+            ? 'Google sign-in was cancelled.'
+            : 'Google sign-in failed.';
+      res.status(200).type('text/html; charset=utf-8').send(
+        renderGoogleOAuthCallbackHtml({ type: 'OAUTH_AUTH_ERROR', error: desc }, '/', desc)
+      );
+      return;
+    }
+
+    const code = typeof req.query.code === 'string' ? req.query.code.trim() : '';
+    const incomingState = typeof req.query.state === 'string' ? req.query.state.trim() : '';
+    const stateEntry = consumeGoogleOAuthState(incomingState, cookieNonce);
+
+    if (!code || !stateEntry) {
+      const msg = 'Sign-in verification expired or was invalid. Please try again.';
+      res.status(200).type('text/html; charset=utf-8').send(
+        renderGoogleOAuthCallbackHtml({ type: 'OAUTH_AUTH_ERROR', error: msg }, '/', msg)
+      );
+      return;
+    }
+
+    if (!isGoogleOAuthConfigured()) {
+      const msg = 'Google OAuth credentials are not configured on the server.';
+      res.status(200).type('text/html; charset=utf-8').send(
+        renderGoogleOAuthCallbackHtml({ type: 'OAUTH_AUTH_ERROR', error: msg }, '/', msg)
+      );
+      return;
+    }
+
+    try {
+      const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          code,
+          client_id: GOOGLE_CLIENT_ID,
+          client_secret: GOOGLE_CLIENT_SECRET,
+          redirect_uri: getGoogleRedirectUri(req),
+          grant_type: 'authorization_code',
+        }).toString(),
+      });
+
+      const tokenJson = (await tokenRes.json().catch(() => ({}))) as {
+        access_token?: string;
+        id_token?: string;
+        error_description?: string;
+        error?: string;
+      };
+      if (!tokenRes.ok || !tokenJson.access_token) {
+        const msg = tokenJson.error_description || tokenJson.error || 'Could not complete Google token exchange.';
+        res.status(200).type('text/html; charset=utf-8').send(
+          renderGoogleOAuthCallbackHtml(
+            { type: 'OAUTH_AUTH_ERROR', role: stateEntry.role, error: msg },
+            '/',
+            msg
+          )
+        );
+        return;
+      }
+
+      type GoogleUserInfoPayload = {
+        sub?: string;
+        email?: string;
+        email_verified?: boolean | string;
+        name?: string;
+        picture?: string;
+        aud?: string;
+        iss?: string;
+      };
+
+      const fetchGoogleUserInfo = async (url: string): Promise<GoogleUserInfoPayload | null> => {
+        try {
+          const response = await fetch(url, {
+            headers: { Authorization: `Bearer ${tokenJson.access_token}` },
+          });
+          if (!response.ok) {
+            console.warn(`[Google OAuth] UserInfo request failed (${response.status}) for ${url}`);
+            return null;
+          }
+          const parsed = (await response.json().catch(() => null)) as GoogleUserInfoPayload | null;
+          return parsed && typeof parsed === 'object' ? parsed : null;
+        } catch (err) {
+          console.warn(`[Google OAuth] UserInfo fetch error for ${url}:`, err instanceof Error ? err.message : err);
+          return null;
+        }
+      };
+
+      let userJson: GoogleUserInfoPayload | null = await fetchGoogleUserInfo(
+        'https://openidconnect.googleapis.com/v1/userinfo'
+      );
+
+      if (!userJson?.sub || !userJson?.email) {
+        userJson = await fetchGoogleUserInfo('https://www.googleapis.com/oauth2/v3/userinfo');
+      }
+
+      if ((!userJson?.sub || !userJson?.email) && typeof tokenJson.id_token === 'string') {
+        const parts = tokenJson.id_token.split('.');
+        if (parts.length === 3) {
+          try {
+            const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as GoogleUserInfoPayload;
+            const validIssuer =
+              payload.iss === 'https://accounts.google.com' || payload.iss === 'accounts.google.com';
+            const validAudience = payload.aud === GOOGLE_CLIENT_ID;
+            if (validIssuer && validAudience && payload.sub && payload.email) {
+              userJson = payload;
+            }
+          } catch {
+            // ignore malformed id_token payload
+          }
+        }
+      }
+
+      const googleSub = String(userJson?.sub || '').trim();
+      const googleEmail = normalizeGoogleEmail(userJson?.email);
+      const googleName = String(userJson?.name || '').trim().slice(0, 100);
+      const googlePicture = String(userJson?.picture || '').trim();
+      const isEmailVerified =
+        userJson?.email_verified === true || userJson?.email_verified === 'true';
+
+      if (!googleSub || !googleEmail || !isEmailVerified) {
+        const msg = 'Could not verify your Google account email.';
+        res.status(200).type('text/html; charset=utf-8').send(
+          renderGoogleOAuthCallbackHtml(
+            { type: 'OAUTH_AUTH_ERROR', role: stateEntry.role, error: msg },
+            '/',
+            msg
+          )
+        );
+        return;
+      }
+
+      if (stateEntry.role === 'admin') {
+        const store = await readAuthStore({ forceRefresh: true });
+        const match = store.admins.find(
+          (a) =>
+            (a.googleSub && a.googleSub === googleSub) ||
+            (a.googleEmail && normalizeGoogleEmail(a.googleEmail) === googleEmail)
+        );
+        if (!match) {
+          const msg = `Google account "${googleEmail}" is not authorized in the Admins Ledger.`;
+          res.status(200).type('text/html; charset=utf-8').send(
+            renderGoogleOAuthCallbackHtml(
+              { type: 'OAUTH_AUTH_ERROR', role: 'admin', error: msg },
+              '/admin-login.html',
+              msg
+            )
+          );
+          return;
+        }
+        if (!match.googleSub || !match.googleEmail) {
+          const now = new Date().toISOString();
+          const nextEmail = match.googleEmail || googleEmail;
+          if (supabaseAdmin && store.source === 'supabase' && adminExtendedColsSupported) {
+            await supabaseAdmin
+              .from('admin_users')
+              .update({ google_sub: googleSub, google_email: nextEmail, updated_at: now })
+              .eq('id', match.id);
+            invalidateAuthStoreCache();
+          } else {
+            const localStore = readLocalAuthStore();
+            localStore.admins = (localStore.admins.length > 0 ? localStore.admins : store.admins).map((a) =>
+              a.id === match.id ? { ...a, googleSub, googleEmail: nextEmail, updatedAt: now } : a
+            );
+            writeLocalAuthStore(localStore);
+          }
+        }
+        setSessionCookie(req, res, match.username);
+        res.status(200).type('text/html; charset=utf-8').send(
+          renderGoogleOAuthCallbackHtml(
+            { type: 'OAUTH_AUTH_SUCCESS', role: 'admin', username: match.username },
+            '/admin.html',
+            'Signed in. Returning to console...'
+          )
+        );
+        return;
+      }
+
+      if (stateEntry.role === 'staff') {
+        const store = await readStaffAuthStore({ forceRefresh: true });
+        const match = store.staffs.find(
+          (s) =>
+            (s.googleSub && s.googleSub === googleSub) ||
+            (s.googleEmail && normalizeGoogleEmail(s.googleEmail) === googleEmail)
+        );
+        if (!match) {
+          const msg = `Google account "${googleEmail}" is not authorized in the Staff Ledger.`;
+          res.status(200).type('text/html; charset=utf-8').send(
+            renderGoogleOAuthCallbackHtml(
+              { type: 'OAUTH_AUTH_ERROR', role: 'staff', error: msg },
+              '/staff-login.html',
+              msg
+            )
+          );
+          return;
+        }
+        if (!match.isActive) {
+          const msg = 'This staff account is currently disabled.';
+          res.status(200).type('text/html; charset=utf-8').send(
+            renderGoogleOAuthCallbackHtml(
+              { type: 'OAUTH_AUTH_ERROR', role: 'staff', error: msg },
+              '/staff-login.html',
+              msg
+            )
+          );
+          return;
+        }
+        if (!match.googleSub || !match.googleEmail) {
+          const now = new Date().toISOString();
+          const nextEmail = match.googleEmail || googleEmail;
+          if (supabaseAdmin && store.source === 'supabase') {
+            await supabaseAdmin
+              .from('staff_users')
+              .update({ google_sub: googleSub, google_email: nextEmail, updated_at: now })
+              .eq('id', match.id);
+            invalidateStaffStoreCache();
+          } else {
+            store.staffs = store.staffs.map((s) =>
+              s.id === match.id ? { ...s, googleSub, googleEmail: nextEmail, updatedAt: now } : s
+            );
+            writeLocalStaffAuthStore(store);
+          }
+        }
+        setStaffSessionCookie(req, res, match);
+        res.status(200).type('text/html; charset=utf-8').send(
+          renderGoogleOAuthCallbackHtml(
+            { type: 'OAUTH_AUTH_SUCCESS', role: 'staff', username: match.username },
+            '/admin.html?portal=staff',
+            'Signed in. Opening staff portal...'
+          )
+        );
+        return;
+      }
+
+      // Customer Google Sign-In / Sign-Up
+      const custStore = await readCustomerAuthStore({ forceRefresh: true });
+      const custMatch = custStore.customers.find(
+        (c) =>
+          (c.googleSub && c.googleSub === googleSub) ||
+          (c.googleEmail && normalizeGoogleEmail(c.googleEmail) === googleEmail) ||
+          (c.email && normalizeGoogleEmail(c.email) === googleEmail)
+      );
+
+      if (custMatch) {
+        if (!custMatch.googleSub || !custMatch.googleEmail || (!custMatch.avatarUrl && googlePicture)) {
+          const now = new Date().toISOString();
+          const nextEmail = custMatch.googleEmail || googleEmail;
+          const nextPic = custMatch.avatarUrl || googlePicture;
+          if (supabaseAdmin && custStore.source === 'supabase') {
+            await supabaseAdmin
+              .from('customer_users')
+              .update({
+                google_sub: googleSub,
+                google_email: nextEmail,
+                avatar_url: nextPic,
+                updated_at: now,
+              })
+              .eq('id', custMatch.id);
+            invalidateCustomerStoreCache();
+          } else {
+            custStore.customers = custStore.customers.map((c) =>
+              c.id === custMatch.id
+                ? { ...c, googleSub, googleEmail: nextEmail, avatarUrl: nextPic, updatedAt: now }
+                : c
+            );
+            writeLocalCustomerAuthStore(custStore);
+          }
+        }
+        clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
+        setCustomerSessionCookie(req, res, custMatch);
+        res.status(200).type('text/html; charset=utf-8').send(
+          renderGoogleOAuthCallbackHtml(
+            { type: 'OAUTH_AUTH_SUCCESS', role: 'customer', customerId: custMatch.id },
+            '/my-account.html',
+            'Signed in. Opening My Account...'
+          )
+        );
+        return;
+      }
+
+      // Unregistered customer -> save short-lived signed Google profile and route to Register tab
+      const pendingToken = signPayloadToken(
+        {
+          purpose: 'customer_google_register',
+          sub: googleSub,
+          email: googleEmail,
+          name: googleName,
+          picture: googlePicture,
+        },
+        900
+      );
+      setSignedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, pendingToken, 900, '/');
+      const msgType =
+        stateEntry.intent === 'register' ? 'OAUTH_GOOGLE_PROFILE_READY' : 'OAUTH_AUTH_NEEDS_REGISTER';
+      res.status(200).type('text/html; charset=utf-8').send(
+        renderGoogleOAuthCallbackHtml(
+          {
+            type: msgType,
+            role: 'customer',
+            profile: { email: googleEmail, name: googleName, picture: googlePicture },
+          },
+          '/customer-login.html?tab=register',
+          'Google account verified. Please complete your registration.'
+        )
+      );
+    } catch (err) {
+      console.error('Google OAuth callback error:', err);
+      const msg = 'Google authentication encountered an error. Please try again.';
+      res.status(200).type('text/html; charset=utf-8').send(
+        renderGoogleOAuthCallbackHtml({ type: 'OAUTH_AUTH_ERROR', role: stateEntry.role, error: msg }, '/', msg)
+      );
     }
   });
 
@@ -8014,7 +11638,7 @@ export function createApiApp(): express.Express {
     res.send(fs.readFileSync(resolvedSchema, 'utf8'));
   });
 
-  app.get('/api/admin/version', requireAdmin, async (req, res) => {
+  app.get('/api/admin/version', requireConsoleActor, async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     if (req.query.probe === '1' && supabaseAdmin) {
       await probeAdminDbForChanges();
@@ -8027,7 +11651,7 @@ export function createApiApp(): express.Express {
     });
   });
 
-  app.get('/api/admin/events', requireAdmin, (req, res) => {
+  app.get('/api/admin/events', requireConsoleActor, (req, res) => {
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
@@ -8056,11 +11680,29 @@ export function createApiApp(): express.Express {
     });
   });
 
-  app.get('/api/admin/bootstrap', requireAdmin, async (req, res) => {
+  app.get('/api/admin/bootstrap', requireConsoleActor, async (req, res) => {
+    const actor = (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor!;
+    const staffStore = await readStaffAuthStore().catch(() => ({ staffs: [] as StaffUserRecord[] }));
+    const staffBucketMembers = (staffStore.staffs || []).map((s) => ({
+      id: s.id,
+      username: s.username,
+      fullName: s.fullName || s.username,
+      isActive: Boolean(s.isActive),
+    }));
+
     if (!supabaseAdmin) {
+      res.setHeader('Cache-Control', 'no-store');
       res.json({
         supabaseConfigured: false,
         version: adminVersion,
+        actorRole: actor.role,
+        actorId: actor.actorId,
+        actorUsername: actor.username,
+        actorDisplayName: actor.displayName,
+        actorPermissions: actor.permissions,
+        staffBucketMembers:
+          actor.role === 'admin' || actor.permissions.staff_buckets.view ? staffBucketMembers : [],
+        ...(actor.role === 'admin' ? { staffPermissions: actor.staffPermissionsConfig } : {}),
         ...(supabaseInitIssue ? { supabaseWarning: supabaseInitIssue } : {}),
       });
       return;
@@ -8069,14 +11711,65 @@ export function createApiApp(): express.Express {
     try {
       const forceFresh = req.query.fresh === '1';
       const entry = await fetchAndBuildAdminBootstrap(forceFresh);
-      sendCachedJsonWithEtag(
-        req,
-        res,
-        entry.etag,
-        entry.payloadJson,
-        forceFresh ? 'no-store, no-cache, must-revalidate' : PRIVATE_ADMIN_CACHE_CONTROL,
-        forceFresh
-      );
+      const baseData = entry.data;
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+
+      if (actor.role === 'admin') {
+        res.json({
+          ...baseData,
+          staffBucketMembers,
+          staffPermissions: actor.staffPermissionsConfig,
+          actorRole: 'admin',
+          actorId: actor.actorId,
+          actorUsername: actor.username,
+          actorDisplayName: actor.displayName,
+          actorPermissions: actor.permissions,
+        });
+        return;
+      }
+
+      const perms = actor.permissions;
+      const canViewOrders = perms.staff_buckets.view || perms.analytics.view;
+      const canViewCatalog =
+        perms.inventory.view || perms.offers.view || perms.staff_buckets.view;
+      const canViewNotifs = perms.notifications.view;
+      const canViewCouriers = perms.settings_delivery.view || perms.staff_buckets.view;
+      const canViewBanners = perms.settings_banners.view;
+      const canViewDelivery = perms.settings_delivery.view;
+
+      res.json({
+        ...baseData,
+        products: canViewCatalog ? baseData.products : [],
+        categories: canViewCatalog ? baseData.categories : { saree: [], blouse: [] },
+        categoryImages: canViewCatalog ? baseData.categoryImages : {},
+        hiddenCategories: canViewCatalog ? baseData.hiddenCategories : [],
+        notices: canViewBanners ? baseData.notices : [],
+        orders: canViewOrders ? baseData.orders : [],
+        couriers: canViewCouriers ? baseData.couriers : [],
+        notifications: canViewNotifs ? baseData.notifications : [],
+        settings: {
+          whatsappNumber:
+            canViewBanners || canViewDelivery || perms.staff_buckets.view
+              ? baseData.settings.whatsappNumber
+              : '',
+          socialLinks: canViewBanners
+            ? baseData.settings.socialLinks
+            : { instagram: '', facebook: '', youtube: '', whatsapp: '' },
+          youtubeShorts: canViewBanners ? baseData.settings.youtubeShorts : [],
+          homeBanners: canViewBanners ? baseData.settings.homeBanners : [],
+          hiddenCategories: canViewCatalog ? baseData.settings.hiddenCategories : [],
+          orderDeletionLocked: true,
+          deliveryCharges: canViewDelivery
+            ? baseData.settings.deliveryCharges
+            : { defaultPrice: 0, statePrices: {} },
+        },
+        staffBucketMembers: perms.staff_buckets.view ? staffBucketMembers : [],
+        actorRole: 'staff',
+        actorId: actor.actorId,
+        actorUsername: actor.username,
+        actorDisplayName: actor.displayName,
+        actorPermissions: perms,
+      });
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
       console.warn(`[Admin Bootstrap] Falling back to local store: ${diag.friendlyMessage}`);
@@ -8084,11 +11777,19 @@ export function createApiApp(): express.Express {
         supabaseConfigured: false,
         supabaseSchemaMissing: diag.schemaMissing,
         supabaseWarning: diag.friendlyMessage,
+        actorRole: actor.role,
+        actorId: actor.actorId,
+        actorUsername: actor.username,
+        actorDisplayName: actor.displayName,
+        actorPermissions: actor.permissions,
       });
     }
   });
 
-  app.get('/api/admin/products', requireAdmin, async (req, res) => {
+  app.get(
+    '/api/admin/products',
+    requireConsoleAccess(['inventory', 'offers', 'staff_buckets'], 'view'),
+    async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -8152,7 +11853,10 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.get('/api/admin/products/:id', requireAdmin, async (req, res) => {
+  app.get(
+    '/api/admin/products/:id',
+    requireConsoleAccess(['inventory', 'offers', 'staff_buckets'], 'view'),
+    async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -8199,7 +11903,10 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.get('/api/admin/orders', requireAdmin, async (req, res) => {
+  app.get(
+    '/api/admin/orders',
+    requireConsoleAccess(['staff_buckets', 'analytics'], 'view'),
+    async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -8243,7 +11950,7 @@ export function createApiApp(): express.Express {
   });
 
   // Products CRUD
-  app.post('/api/admin/products', requireAdmin, async (req, res) => {
+  app.post('/api/admin/products', requireConsoleAccess('inventory', 'write'), async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -8430,14 +12137,35 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.patch('/api/admin/products/:id', requireAdmin, async (req, res) => {
+  app.patch(
+    '/api/admin/products/:id',
+    requireConsoleAccess(['inventory', 'offers'], 'write'),
+    async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
     }
     try {
+      const actor = (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor!;
       const productId = String(req.params.id || '').trim();
       const body = (req.body || {}) as Record<string, unknown>;
+      if (actor.role === 'staff' && !actor.permissions.inventory.write) {
+        const offerAllowedFields = new Set([
+          'offer_zone',
+          'offerZone',
+          'discount_price',
+          'discountPrice',
+          'discount_percent',
+          'discountPercent',
+        ]);
+        const disallowedKeys = Object.keys(body).filter((k) => !offerAllowedFields.has(k));
+        if (disallowedKeys.length > 0) {
+          res.status(403).json({
+            error: 'Your staff account only has Offers edit permission and cannot edit general inventory fields.',
+          });
+          return;
+        }
+      }
 
       const cachedExisting =
         adminBootstrapCache?.data.products.find((p) => p.id === productId) ||
@@ -8845,7 +12573,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.delete('/api/admin/products/:id', requireAdmin, async (req, res) => {
+  app.delete('/api/admin/products/:id', requireConsoleAccess('inventory', 'write'), async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -8961,7 +12689,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.post('/api/admin/products/restore-defaults', requireAdmin, async (req, res) => {
+  app.post('/api/admin/products/restore-defaults', requireConsoleAccess('inventory', 'write'), async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -9018,7 +12746,7 @@ export function createApiApp(): express.Express {
   });
 
   // Categories CRUD
-  app.post('/api/admin/categories', requireAdmin, async (req, res) => {
+  app.post('/api/admin/categories', requireConsoleAccess('inventory', 'write'), async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -9054,7 +12782,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.patch('/api/admin/categories', requireAdmin, async (req, res) => {
+  app.patch('/api/admin/categories', requireConsoleAccess('inventory', 'write'), async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -9116,7 +12844,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.delete('/api/admin/categories', requireAdmin, async (req, res) => {
+  app.delete('/api/admin/categories', requireConsoleAccess('inventory', 'write'), async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -9264,7 +12992,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.put('/api/admin/categories/visibility', requireAdmin, async (req, res) => {
+  app.put('/api/admin/categories/visibility', requireConsoleAccess('inventory', 'write'), async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -9302,7 +13030,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.put('/api/admin/categories/image', requireAdmin, async (req, res) => {
+  app.put('/api/admin/categories/image', requireConsoleAccess('inventory', 'write'), async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -9355,7 +13083,7 @@ export function createApiApp(): express.Express {
   });
 
   // Notices
-  app.put('/api/admin/notices', requireAdmin, async (req, res) => {
+  app.put('/api/admin/notices', requireConsoleAccess('settings_banners', 'write'), async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -9424,35 +13152,151 @@ export function createApiApp(): express.Express {
     }
   });
 
+  const executeOrderUpdateWithSchemaFallback = async (
+    targetOrderId: string,
+    initialPayload: Record<string, unknown>
+  ): Promise<{ data: Record<string, unknown> | null }> => {
+    const candidate: Record<string, unknown> = { ...initialPayload };
+    let lastErr: unknown = null;
+
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const { data, error } = await supabaseAdmin!
+        .from('orders')
+        .update(candidate)
+        .eq('id', targetOrderId)
+        .select(getOrderAdminColumns() as '*')
+        .maybeSingle();
+
+      if (!error) {
+        return { data: (data as Record<string, unknown> | null) || null };
+      }
+      if (detectAndDisableUnsupportedOrderColumn(error)) {
+        continue;
+      }
+
+      lastErr = error;
+      const diag = getSupabaseDiagnostic(error);
+      const msgLower = diag.rawMessage.toLowerCase();
+      let adjusted = false;
+
+      if (
+        diag.code === '23514' ||
+        msgLower.includes('check constraint') ||
+        msgLower.includes('orders_order_status_check') ||
+        msgLower.includes('orders_payment_status_check')
+      ) {
+        if (
+          candidate.order_status === 'Refunded' &&
+          (msgLower.includes('order_status') || !msgLower.includes('payment_status'))
+        ) {
+          candidate.order_status = 'Cancelled';
+          adjusted = true;
+        }
+        if (
+          candidate.payment_status === 'Refunded' &&
+          (msgLower.includes('payment_status') || !adjusted)
+        ) {
+          candidate.payment_status = 'Paid';
+          adjusted = true;
+        }
+      }
+
+      if (
+        diag.code === 'PGRST204' ||
+        diag.code === '42703' ||
+        (msgLower.includes('column') && (msgLower.includes('does not exist') || msgLower.includes('schema cache')))
+      ) {
+        for (const col of ['refund_details', 'refunded_at', 'cancelled_at', 'cancellation_reason']) {
+          if (col in candidate && msgLower.includes(col)) {
+            delete candidate[col];
+            adjusted = true;
+          }
+        }
+      }
+
+      if (!adjusted || Object.keys(candidate).length === 0) {
+        throw error;
+      }
+    }
+
+    throw lastErr;
+  };
+
   // Orders Management
-  app.patch('/api/admin/orders/:id', requireAdmin, async (req, res) => {
+  app.patch('/api/admin/orders/:id', requireConsoleAccess('staff_buckets', 'write'), async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
     }
     try {
+      const actor = (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor!;
       const orderId = String(req.params.id || '').trim();
       const cachedOrder = adminBootstrapCache?.data.orders.find((o) => o.id === orderId) || null;
       const patch = req.body || {};
 
       let existingPaidAt: unknown = cachedOrder?.paidAt ?? null;
-      if (patch.paidAt !== undefined && !cachedOrder) {
-        const { data: existing, error: fetchErr } = await supabaseAdmin
+      let existingAssignedStaffId = String(
+        cachedOrder?.assignedStaffId || cachedOrderAssignmentsFallback[orderId]?.assignedStaffId || ''
+      ).trim();
+      if ((patch.paidAt !== undefined || actor.role === 'staff') && !cachedOrder) {
+        let fetchRes = await supabaseAdmin
           .from('orders')
-          .select('id, paid_at')
+          .select(
+            (ordersAssignmentColumnsSupported
+              ? 'id, paid_at, assigned_staff_id'
+              : 'id, paid_at') as '*'
+          )
           .eq('id', orderId)
           .maybeSingle();
-        if (fetchErr) throw fetchErr;
-        if (!existing) {
+        if (fetchRes.error && detectAndDisableUnsupportedOrderColumn(fetchRes.error)) {
+          fetchRes = await supabaseAdmin
+            .from('orders')
+            .select('id, paid_at' as '*')
+            .eq('id', orderId)
+            .maybeSingle();
+        }
+        if (fetchRes.error) throw fetchRes.error;
+        if (!fetchRes.data) {
           res.status(404).json({ error: 'Order not found.' });
           return;
         }
-        existingPaidAt = (existing as Record<string, unknown>).paid_at;
+        const existingRow = fetchRes.data as unknown as Record<string, unknown>;
+        existingPaidAt = existingRow.paid_at;
+        existingAssignedStaffId = String(
+          existingRow.assigned_staff_id || cachedOrderAssignmentsFallback[orderId]?.assignedStaffId || ''
+        ).trim();
+      }
+      if (
+        actor.role === 'staff' &&
+        existingAssignedStaffId &&
+        existingAssignedStaffId !== actor.actorId
+      ) {
+        res.status(403).json({
+          error: 'This order is currently assigned to another staff member.',
+        });
+        return;
       }
 
       const dbUpdate: Record<string, unknown> = {};
-      if (patch.orderStatus !== undefined) dbUpdate.order_status = String(patch.orderStatus);
-      if (patch.paymentStatus !== undefined) dbUpdate.payment_status = String(patch.paymentStatus);
+      if (patch.orderStatus !== undefined) {
+        const rawSt = String(patch.orderStatus);
+        dbUpdate.order_status = rawSt === 'Paid' ? 'Confirmed' : rawSt;
+        if (rawSt === 'Paid' && patch.paymentStatus === undefined) {
+          dbUpdate.payment_status = 'Paid';
+        }
+      }
+      if (patch.paymentStatus !== undefined) {
+        dbUpdate.payment_status = String(patch.paymentStatus);
+        if (
+          String(patch.paymentStatus) === 'Paid' &&
+          dbUpdate.order_status === undefined
+        ) {
+          const curSt = String(cachedOrder?.orderStatus || '');
+          if (curSt !== 'Dispatched' && curSt !== 'Cancelled' && curSt !== 'Refunded') {
+            dbUpdate.order_status = 'Confirmed';
+          }
+        }
+      }
       if (patch.paymentMode !== undefined) dbUpdate.payment_mode = String(patch.paymentMode || '');
       if (patch.paymentUtr !== undefined) dbUpdate.payment_utr = String(patch.paymentUtr || '');
       if (patch.paymentRequestCount !== undefined || patch.paymentSendCount !== undefined) {
@@ -9501,76 +13345,7 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      const executeOrderUpdateWithSchemaFallback = async (
-        initialPayload: Record<string, unknown>
-      ): Promise<{ data: Record<string, unknown> | null }> => {
-        const candidate: Record<string, unknown> = { ...initialPayload };
-        let lastErr: unknown = null;
-
-        for (let attempt = 0; attempt < 4; attempt += 1) {
-          const { data, error } = await supabaseAdmin!
-            .from('orders')
-            .update(candidate)
-            .eq('id', orderId)
-            .select(getOrderAdminColumns() as '*')
-            .maybeSingle();
-
-          if (!error) {
-            return { data: (data as Record<string, unknown> | null) || null };
-          }
-          if (detectAndDisableUnsupportedOrderColumn(error)) {
-            continue;
-          }
-
-          lastErr = error;
-          const diag = getSupabaseDiagnostic(error);
-          const msgLower = diag.rawMessage.toLowerCase();
-          let adjusted = false;
-
-          if (
-            diag.code === '23514' ||
-            msgLower.includes('check constraint') ||
-            msgLower.includes('orders_order_status_check') ||
-            msgLower.includes('orders_payment_status_check')
-          ) {
-            if (
-              candidate.order_status === 'Refunded' &&
-              (msgLower.includes('order_status') || !msgLower.includes('payment_status'))
-            ) {
-              candidate.order_status = 'Cancelled';
-              adjusted = true;
-            }
-            if (
-              candidate.payment_status === 'Refunded' &&
-              (msgLower.includes('payment_status') || !adjusted)
-            ) {
-              candidate.payment_status = 'Paid';
-              adjusted = true;
-            }
-          }
-
-          if (
-            diag.code === 'PGRST204' ||
-            diag.code === '42703' ||
-            (msgLower.includes('column') && (msgLower.includes('does not exist') || msgLower.includes('schema cache')))
-          ) {
-            for (const col of ['refund_details', 'refunded_at', 'cancelled_at', 'cancellation_reason']) {
-              if (col in candidate && msgLower.includes(col)) {
-                delete candidate[col];
-                adjusted = true;
-              }
-            }
-          }
-
-          if (!adjusted || Object.keys(candidate).length === 0) {
-            throw error;
-          }
-        }
-
-        throw lastErr;
-      };
-
-      const { data: updated } = await executeOrderUpdateWithSchemaFallback(dbUpdate);
+      const { data: updated } = await executeOrderUpdateWithSchemaFallback(orderId, dbUpdate);
       if (!updated) {
         res.status(404).json({ error: 'Order not found.' });
         return;
@@ -9621,6 +13396,526 @@ export function createApiApp(): express.Express {
     }
   });
 
+  app.post(
+    '/api/admin/orders/:id/razorpay-refund',
+    requireConsoleAccess('staff_buckets', 'write'),
+    async (req, res) => {
+      if (!supabaseAdmin) {
+        res.status(503).json({ error: 'Supabase not configured on server.' });
+        return;
+      }
+      const rzpStatus = getRazorpayConfigStatus();
+      if (!rzpStatus.configured) {
+        res.status(503).json({
+          error: 'Razorpay API credentials (RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET) are not configured on the server.',
+        });
+        return;
+      }
+
+      try {
+        const actor = (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor!;
+        const orderId = String(req.params.id || '').trim();
+        if (!orderId) {
+          res.status(400).json({ error: 'Order ID is required.' });
+          return;
+        }
+
+        const existingRow = await findOrderRowById(orderId);
+        if (!existingRow) {
+          res.status(404).json({ error: 'Order not found.' });
+          return;
+        }
+
+        const existingAssignedStaffId = String(
+          existingRow.assigned_staff_id || cachedOrderAssignmentsFallback[orderId]?.assignedStaffId || ''
+        ).trim();
+        if (
+          actor.role === 'staff' &&
+          existingAssignedStaffId &&
+          existingAssignedStaffId !== actor.actorId
+        ) {
+          res.status(403).json({
+            error: 'This order is currently assigned to another staff member.',
+          });
+          return;
+        }
+
+        const mapped = mapOrderRowToClient(existingRow);
+        if (
+          mapped.orderStatus === 'Refunded' ||
+          mapped.paymentStatus === 'Refunded' ||
+          Boolean(mapped.refundedAt) ||
+          Boolean(mapped.refundDetails && (mapped.refundDetails as Record<string, unknown>).razorpayRefundId)
+        ) {
+          res.status(409).json({
+            error: 'A refund has already been initiated/completed for this order.',
+          });
+          return;
+        }
+
+        if (mapped.paymentStatus !== 'Paid' && !mapped.paidAt && !mapped.razorpayPaymentId) {
+          res.status(400).json({
+            error: 'Refund can only be triggered for orders that have been paid.',
+          });
+          return;
+        }
+
+        let paymentId = String(mapped.razorpayPaymentId || '').trim();
+        if (!/^pay_[A-Za-z0-9]+$/.test(paymentId)) {
+          const utrCandidate = String(mapped.paymentUtr || '').trim();
+          if (/^pay_[A-Za-z0-9]+$/.test(utrCandidate)) {
+            paymentId = utrCandidate;
+          }
+        }
+        if (!/^pay_[A-Za-z0-9]+$/.test(paymentId) && /^order_[A-Za-z0-9]+$/.test(mapped.razorpayOrderId)) {
+          try {
+            const orderPayments = await razorpayApiRequest<{
+              items?: Array<{ id?: string; status?: string }>;
+            }>('GET', `/orders/${encodeURIComponent(mapped.razorpayOrderId)}/payments`);
+            const items = Array.isArray(orderPayments.items) ? orderPayments.items : [];
+            const captured =
+              items.find((it) => String(it?.status || '').toLowerCase() === 'captured' && it?.id) ||
+              items.find((it) => String(it?.status || '').toLowerCase() === 'authorized' && it?.id) ||
+              null;
+            if (captured?.id) {
+              paymentId = String(captured.id).trim();
+            }
+          } catch {
+            // Fall through to missing payment ID error below
+          }
+        }
+
+        if (!/^pay_[A-Za-z0-9]+$/.test(paymentId)) {
+          res.status(400).json({
+            error:
+              'No Razorpay Payment ID was found on this order. Use Manual Refund recording for offline/cash orders.',
+          });
+          return;
+        }
+
+        const paymentEntity = await razorpayApiRequest<{
+          id: string;
+          status?: string;
+          amount?: number;
+          amount_refunded?: number;
+          currency?: string;
+        }>('GET', `/payments/${encodeURIComponent(paymentId)}`);
+
+        const paymentStatusLower = String(paymentEntity.status || '').toLowerCase();
+        if (paymentStatusLower === 'refunded') {
+          res.status(409).json({
+            error: 'This payment is already marked as fully refunded on Razorpay.',
+          });
+          return;
+        }
+        if (paymentStatusLower !== 'captured') {
+          res.status(400).json({
+            error: `Razorpay payment ${paymentId} is currently "${paymentEntity.status || 'unknown'}" and cannot be refunded yet.`,
+          });
+          return;
+        }
+
+        const paidPaise = Number(paymentEntity.amount || 0);
+        const alreadyRefundedPaise = Number(paymentEntity.amount_refunded || 0);
+        const remainingPaise = Math.max(0, paidPaise - alreadyRefundedPaise);
+        if (remainingPaise < 100) {
+          res.status(409).json({
+            error: 'No remaining refundable balance is available on this Razorpay payment.',
+          });
+          return;
+        }
+
+        const body = (req.body || {}) as Record<string, unknown>;
+        const rawSpeed = String(body.speed || 'normal').trim().toLowerCase();
+        if (rawSpeed !== 'normal' && rawSpeed !== 'instant' && rawSpeed !== 'optimum') {
+          res.status(400).json({ error: 'Refund speed must be either "normal" or "instant".' });
+          return;
+        }
+        const speedChoice: 'normal' | 'instant' =
+          rawSpeed === 'instant' || rawSpeed === 'optimum' ? 'instant' : 'normal';
+        const rzpSpeed: 'normal' | 'optimum' = speedChoice === 'instant' ? 'optimum' : 'normal';
+        const includeDeliveryCharge = body.includeDeliveryCharge !== false;
+
+        const deliveryCharge = Math.max(0, Math.round(Number(mapped.deliveryCharge) || 0));
+        const totalPaidInr = Math.max(0, Math.round(Number(mapped.subtotal) || Math.round(paidPaise / 100)));
+        const itemsAmount =
+          mapped.itemsSubtotal > 0
+            ? Math.round(Number(mapped.itemsSubtotal))
+            : Math.max(0, totalPaidInr - deliveryCharge);
+        const maxRefundableInr = Math.floor(remainingPaise / 100);
+
+        const defaultInr = Math.min(
+          maxRefundableInr,
+          includeDeliveryCharge ? itemsAmount + deliveryCharge : itemsAmount
+        );
+        const rawRequestedAmount = body.refundAmount;
+        let refundAmountInr = defaultInr;
+        if (rawRequestedAmount !== undefined && rawRequestedAmount !== null && String(rawRequestedAmount).trim() !== '') {
+          const parsed = Number(rawRequestedAmount);
+          if (!Number.isFinite(parsed) || parsed < 1) {
+            res.status(400).json({ error: 'Refund amount must be at least ₹1.' });
+            return;
+          }
+          if (parsed > maxRefundableInr) {
+            res.status(400).json({
+              error: `Refund amount (₹${parsed}) exceeds Razorpay refundable balance (₹${maxRefundableInr}).`,
+            });
+            return;
+          }
+          refundAmountInr = Math.round(parsed * 100) / 100;
+        }
+
+        const amountPaise = Math.round(refundAmountInr * 100);
+        if (amountPaise < 100 || amountPaise > remainingPaise) {
+          res.status(400).json({
+            error: `Refund amount must be between ₹1 and ₹${maxRefundableInr}.`,
+          });
+          return;
+        }
+
+        const deliveryChargeRefunded = includeDeliveryCharge
+          ? Math.min(
+              deliveryCharge,
+              refundAmountInr >= itemsAmount + deliveryCharge
+                ? deliveryCharge
+                : Math.max(0, Math.round((refundAmountInr - itemsAmount) * 100) / 100)
+            )
+          : 0;
+        const itemsRefunded = Math.max(
+          0,
+          Math.round((refundAmountInr - deliveryChargeRefunded) * 100) / 100
+        );
+
+        const rzpRefund = await razorpayApiRequest<{
+          id: string;
+          entity?: string;
+          amount?: number;
+          currency?: string;
+          payment_id?: string;
+          status?: string;
+          speed_requested?: string;
+          speed_processed?: string;
+          receipt?: string;
+        }>('POST', `/payments/${encodeURIComponent(paymentId)}/refund`, {
+          amount: amountPaise,
+          speed: rzpSpeed,
+          receipt: `${mapped.orderNumber || mapped.id}-RFND-${Date.now().toString(36).toUpperCase()}`.slice(0, 40),
+          notes: {
+            order_id: mapped.id,
+            order_number: mapped.orderNumber,
+            refund_speed: speedChoice,
+            include_delivery_charge: includeDeliveryCharge ? 'yes' : 'no',
+            delivery_charge_refunded: String(deliveryChargeRefunded),
+            initiated_by: actor.username || actor.role,
+          },
+        });
+
+        const refundedAtIso = new Date().toISOString();
+        const speedProcessed = String(rzpRefund.speed_processed || (speedChoice === 'instant' ? 'instant' : 'normal'));
+        const speedRequested = String(rzpRefund.speed_requested || rzpSpeed);
+        const modeLabel =
+          speedChoice === 'instant' ? 'Razorpay Instant Refund' : 'Razorpay Normal Refund';
+        const refundDetails = {
+          amount: refundAmountInr,
+          itemsAmount: itemsRefunded,
+          deliveryChargeRefunded,
+          includeDeliveryCharge,
+          speed: speedChoice,
+          speedRequested,
+          speedProcessed,
+          mode: modeLabel,
+          refNumber: String(rzpRefund.id || paymentId),
+          razorpayRefundId: String(rzpRefund.id || ''),
+          razorpayPaymentId: paymentId,
+          razorpayStatus: String(rzpRefund.status || 'processed'),
+          refundedAt: refundedAtIso,
+        };
+
+        const existingLog = Array.isArray(existingRow.activity_log) ? [...existingRow.activity_log] : [];
+        existingLog.push({
+          id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+          timestamp: refundedAtIso,
+          action:
+            speedChoice === 'instant'
+              ? 'Razorpay Instant Refund Initiated'
+              : 'Razorpay Normal Refund Initiated',
+          details: `Amount: ₹${refundAmountInr.toLocaleString('en-IN')} (Items ₹${itemsRefunded.toLocaleString('en-IN')} + Delivery ₹${deliveryChargeRefunded.toLocaleString('en-IN')}) · Mode: ${modeLabel} · Speed: ${speedProcessed} · Ref No: ${refundDetails.refNumber} · Status: ${refundDetails.razorpayStatus} · By: ${actor.username}`,
+        });
+
+        const dbUpdate: Record<string, unknown> = {
+          order_status: 'Refunded',
+          payment_status: 'Refunded',
+          refund_details: refundDetails,
+          refunded_at: refundedAtIso,
+          activity_log: existingLog,
+        };
+        if (ordersRazorpayColumnsSupported && !existingRow.razorpay_payment_id) {
+          dbUpdate.razorpay_payment_id = paymentId;
+        }
+
+        const { data: updated } = await executeOrderUpdateWithSchemaFallback(orderId, dbUpdate);
+        const rawUpdated = (updated || existingRow) as Record<string, unknown>;
+        const mergedRow: Record<string, unknown> = {
+          ...rawUpdated,
+          order_status: 'Refunded',
+          payment_status: 'Refunded',
+          refund_details: refundDetails,
+          refunded_at: refundedAtIso,
+          activity_log: existingLog,
+        };
+
+        const clientOrder = mapOrderRowToClient(mergedRow);
+        adminVersion += 1;
+        if (adminBootstrapCache) {
+          const nextOrders = adminBootstrapCache.data.orders.map((o) =>
+            o.id === clientOrder.id ? clientOrder : o
+          );
+          rebuildAdminCacheFromData({ ...adminBootstrapCache.data, orders: nextOrders });
+        }
+        const updatedMs = toTsMs(rawUpdated.updated_at);
+        if (lastAdminDbFp && updatedMs) {
+          lastAdminDbFp = {
+            ...lastAdminDbFp,
+            oMs: Math.max(lastAdminDbFp.oMs, updatedMs),
+          };
+        } else {
+          adminFpNeedsReseed = true;
+        }
+
+        broadcastSse(adminSseClients, {
+          type: 'orders-updated',
+          storeVersion,
+          adminVersion,
+          order: clientOrder,
+        });
+
+        res.json({
+          ok: true,
+          order: clientOrder,
+          razorpayRefund: {
+            id: refundDetails.razorpayRefundId,
+            paymentId,
+            status: refundDetails.razorpayStatus,
+            speedRequested,
+            speedProcessed,
+            amount: refundAmountInr,
+            amountPaise,
+            itemsAmount: itemsRefunded,
+            deliveryChargeRefunded,
+          },
+          adminVersion,
+        });
+      } catch (err) {
+        const msg = err instanceof Error && err.message ? err.message : 'Could not initiate Razorpay refund.';
+        console.error('Razorpay refund initiation error:', err);
+        res.status(400).json({ error: msg });
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/orders/:id/assign',
+    requireConsoleAccess('staff_buckets', 'write'),
+    async (req, res) => {
+      if (!supabaseAdmin) {
+        res.status(503).json({ error: 'Supabase not configured on server.' });
+        return;
+      }
+      try {
+        const actor = (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor!;
+        const orderId = String(req.params.id || '').trim();
+        const action = String(req.body?.action || '').trim().toLowerCase();
+        const requestedStaffId = String(req.body?.staffId || '').trim();
+
+        if (!orderId) {
+          res.status(400).json({ error: 'Order ID is required.' });
+          return;
+        }
+        if (action !== 'assign_to_me' && action !== 'unassign' && action !== 'assign_to_staff') {
+          res.status(400).json({ error: 'Unsupported assignment action.' });
+          return;
+        }
+
+        let existingRes = await supabaseAdmin
+          .from('orders')
+          .select(getOrderAdminColumns() as '*')
+          .eq('id', orderId)
+          .maybeSingle();
+        if (existingRes.error && detectAndDisableUnsupportedOrderColumn(existingRes.error)) {
+          existingRes = await supabaseAdmin
+            .from('orders')
+            .select(getOrderAdminColumns() as '*')
+            .eq('id', orderId)
+            .maybeSingle();
+        }
+        if (existingRes.error) throw existingRes.error;
+        if (!existingRes.data) {
+          res.status(404).json({ error: 'Order not found.' });
+          return;
+        }
+
+        const existingRow = existingRes.data as Record<string, unknown>;
+        const existingAssignedId = String(
+          existingRow.assigned_staff_id || cachedOrderAssignmentsFallback[orderId]?.assignedStaffId || ''
+        ).trim();
+
+        let nextStaffId = '';
+        let nextStaffUsername = '';
+        let nextAssignedAt: string | null = null;
+        let logAction = 'Order Assigned';
+        let logNote = '';
+
+        if (action === 'assign_to_me') {
+          if (actor.role === 'staff' && existingAssignedId && existingAssignedId !== actor.actorId) {
+            res.status(409).json({
+              error: 'This order is already assigned to another staff member.',
+            });
+            return;
+          }
+          nextStaffId = actor.actorId;
+          nextStaffUsername = actor.username;
+          nextAssignedAt = new Date().toISOString();
+          logNote = `Assigned to @${actor.username} (${actor.role === 'admin' ? 'Admin' : 'Staff'}) via Assign to Me`;
+        } else if (action === 'unassign') {
+          if (actor.role === 'staff' && existingAssignedId && existingAssignedId !== actor.actorId) {
+            res.status(403).json({
+              error: 'Only an admin or the assigned staff member can unassign this order.',
+            });
+            return;
+          }
+          nextStaffId = '';
+          nextStaffUsername = '';
+          nextAssignedAt = null;
+          logAction = 'Order Unassigned';
+          logNote = `Returned to Unassigned bucket by @${actor.username}`;
+        } else {
+          if (actor.role !== 'admin') {
+            res.status(403).json({
+              error: 'Only an administrator can assign an order to another staff member.',
+            });
+            return;
+          }
+          if (!requestedStaffId) {
+            nextStaffId = '';
+            nextStaffUsername = '';
+            nextAssignedAt = null;
+            logAction = 'Order Unassigned';
+            logNote = `Returned to Unassigned bucket by @${actor.username}`;
+          } else {
+            const staffStore = await readStaffAuthStore();
+            const targetStaff = staffStore.staffs.find((s) => s.id === requestedStaffId);
+            if (!targetStaff) {
+              res.status(404).json({ error: 'Selected staff account was not found.' });
+              return;
+            }
+            nextStaffId = targetStaff.id;
+            nextStaffUsername = targetStaff.username;
+            nextAssignedAt = new Date().toISOString();
+            logNote = `Assigned to @${targetStaff.username} by @${actor.username}`;
+          }
+        }
+
+        const existingLog = Array.isArray(existingRow.activity_log) ? existingRow.activity_log : [];
+        const nextLog = [
+          ...existingLog,
+          {
+            id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+            timestamp: new Date().toISOString(),
+            action: logAction,
+            details: logNote,
+          },
+        ].slice(-60);
+
+        const updatePayload: Record<string, unknown> = {
+          activity_log: nextLog,
+          ...(ordersAssignmentColumnsSupported
+            ? {
+                assigned_staff_id: nextStaffId,
+                assigned_staff_username: nextStaffUsername,
+                assigned_at: nextAssignedAt,
+              }
+            : {}),
+        };
+
+        let updateRes = await supabaseAdmin
+          .from('orders')
+          .update(updatePayload)
+          .eq('id', orderId)
+          .select(getOrderAdminColumns() as '*')
+          .maybeSingle();
+        if (updateRes.error && detectAndDisableUnsupportedOrderColumn(updateRes.error)) {
+          delete updatePayload.assigned_staff_id;
+          delete updatePayload.assigned_staff_username;
+          delete updatePayload.assigned_at;
+          updateRes = await supabaseAdmin
+            .from('orders')
+            .update(updatePayload)
+            .eq('id', orderId)
+            .select(getOrderAdminColumns() as '*')
+            .maybeSingle();
+        }
+        if (updateRes.error) throw updateRes.error;
+        if (!updateRes.data) {
+          res.status(404).json({ error: 'Order not found.' });
+          return;
+        }
+
+        if (!ordersAssignmentColumnsSupported) {
+          await persistFallbackOrderAssignment(
+            orderId,
+            nextStaffId
+              ? {
+                  assignedStaffId: nextStaffId,
+                  assignedStaffUsername: nextStaffUsername,
+                  assignedAt: nextAssignedAt,
+                }
+              : null
+          );
+        } else if (!nextStaffId && cachedOrderAssignmentsFallback[orderId]) {
+          await persistFallbackOrderAssignment(orderId, null);
+        }
+
+        const rawUpdated = updateRes.data as Record<string, unknown>;
+        const clientOrder = mapOrderRowToClient({
+          ...rawUpdated,
+          assigned_staff_id: ordersAssignmentColumnsSupported ? rawUpdated.assigned_staff_id ?? nextStaffId : nextStaffId,
+          assigned_staff_username: ordersAssignmentColumnsSupported
+            ? rawUpdated.assigned_staff_username ?? nextStaffUsername
+            : nextStaffUsername,
+          assigned_at: ordersAssignmentColumnsSupported ? rawUpdated.assigned_at ?? nextAssignedAt : nextAssignedAt,
+        });
+
+        adminVersion += 1;
+        if (adminBootstrapCache) {
+          const nextOrders = adminBootstrapCache.data.orders.map((o) =>
+            o.id === clientOrder.id ? clientOrder : o
+          );
+          rebuildAdminCacheFromData({ ...adminBootstrapCache.data, orders: nextOrders });
+        }
+        const updatedMs = toTsMs(rawUpdated.updated_at);
+        if (lastAdminDbFp && updatedMs) {
+          lastAdminDbFp = {
+            ...lastAdminDbFp,
+            oMs: Math.max(lastAdminDbFp.oMs, updatedMs),
+          };
+        } else {
+          adminFpNeedsReseed = true;
+        }
+
+        broadcastSse(adminSseClients, {
+          type: 'orders-updated',
+          storeVersion,
+          adminVersion,
+          order: clientOrder,
+        });
+        res.json({ ok: true, order: clientOrder, adminVersion });
+      } catch (err) {
+        console.error('Assign order failed:', err);
+        res.status(500).json({ error: 'Could not update order assignment.' });
+      }
+    }
+  );
+
   app.delete('/api/admin/orders/:id', requireAdmin, async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
@@ -9646,8 +13941,185 @@ export function createApiApp(): express.Express {
     }
   });
 
+  app.post(
+    '/api/admin/orders/:id/track',
+    requireConsoleAccess('staff_buckets', 'write'),
+    async (req, res) => {
+      if (!supabaseAdmin) {
+        res.status(503).json({ error: 'Supabase not configured on server.' });
+        return;
+      }
+      if (!getTrackCourierConfigStatus().configured) {
+        res.status(503).json({
+          error: 'TrackCourier.io API key (TRACKCOURIER_API_KEY) is not configured on the server.',
+        });
+        return;
+      }
+      try {
+        const actor = (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor!;
+        const orderId = String(req.params.id || '').trim();
+        const existingRow = await findOrderRowById(orderId);
+        if (!existingRow) {
+          res.status(404).json({ error: 'Order not found.' });
+          return;
+        }
+        const existingAssignedStaffId = String(
+          existingRow.assigned_staff_id || cachedOrderAssignmentsFallback[orderId]?.assignedStaffId || ''
+        ).trim();
+        if (
+          actor.role === 'staff' &&
+          existingAssignedStaffId &&
+          existingAssignedStaffId !== actor.actorId
+        ) {
+          res.status(403).json({
+            error: 'This order is currently assigned to another staff member.',
+          });
+          return;
+        }
+
+        const mapped = mapOrderRowToClient(existingRow);
+        const dispatch =
+          mapped.dispatchDetails && typeof mapped.dispatchDetails === 'object'
+            ? ({ ...(mapped.dispatchDetails as Record<string, unknown>) })
+            : null;
+        const awbNumber = String(dispatch?.awbNumber || '').trim();
+        if (!awbNumber) {
+          res.status(400).json({ error: 'No AWB number is set on this order yet.' });
+          return;
+        }
+
+        const overrideSlug = sanitizeTrackCourierSlug(req.body?.courierSlug || '');
+        const courierSlug =
+          overrideSlug ||
+          sanitizeTrackCourierSlug(dispatch?.courierSlug || '') ||
+          guessTrackCourierSlug(
+            String(dispatch?.courierName || ''),
+            String(dispatch?.trackingLink || '')
+          );
+        if (!courierSlug) {
+          res.status(400).json({
+            error: 'Could not determine TrackCourier courier slug. Set it in Courier Settings.',
+          });
+          return;
+        }
+
+        const tcResp = await trackCourierApiRequest<Record<string, unknown>>(
+          `/track?courier=${encodeURIComponent(courierSlug)}&tracking_number=${encodeURIComponent(awbNumber)}`
+        );
+        const liveTracking = normalizeTrackCourierSnapshot(tcResp, courierSlug, 'api');
+        const nextDispatch = {
+          ...(dispatch || {}),
+          courierSlug,
+          liveTracking,
+        };
+
+        const prevLive =
+          dispatch?.liveTracking && typeof dispatch.liveTracking === 'object'
+            ? (dispatch.liveTracking as Record<string, unknown>)
+            : null;
+        const existingLog = Array.isArray(existingRow.activity_log) ? [...existingRow.activity_log] : [];
+        if (
+          liveTracking.mostRecentStatus &&
+          (!prevLive ||
+            String(prevLive.status || '') !== liveTracking.status ||
+            String(prevLive.mostRecentStatus || '') !== liveTracking.mostRecentStatus)
+        ) {
+          existingLog.push({
+            id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+            timestamp: new Date().toISOString(),
+            action: `Live Tracking: ${liveTracking.statusLabel}`,
+            details: `${liveTracking.mostRecentStatus} · AWB: ${awbNumber} · Refreshed by: ${actor.username}`,
+          });
+        }
+
+        const { data: updated } = await executeOrderUpdateWithSchemaFallback(orderId, {
+          dispatch_details: nextDispatch,
+          activity_log: existingLog,
+        });
+        const clientOrder = mapOrderRowToClient(
+          (updated || { ...existingRow, dispatch_details: nextDispatch, activity_log: existingLog }) as Record<
+            string,
+            unknown
+          >
+        );
+        adminVersion += 1;
+        if (adminBootstrapCache) {
+          const nextOrders = adminBootstrapCache.data.orders.map((o) =>
+            o.id === clientOrder.id ? clientOrder : o
+          );
+          rebuildAdminCacheFromData({ ...adminBootstrapCache.data, orders: nextOrders });
+        }
+        broadcastSse(adminSseClients, {
+          type: 'orders-updated',
+          storeVersion,
+          adminVersion,
+          order: clientOrder,
+        });
+        res.json({ ok: true, order: clientOrder, liveTracking, adminVersion });
+      } catch (err) {
+        const msg = err instanceof Error && err.message ? err.message : 'Live tracking lookup failed.';
+        res.status(400).json({ error: msg });
+      }
+    }
+  );
+
+  app.get(
+    '/api/admin/trackcourier/status',
+    requireConsoleAccess(['settings_delivery', 'staff_buckets'], 'view'),
+    (_req, res) => {
+      const status = getTrackCourierConfigStatus();
+      res.set('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        configured: status.configured,
+        webhookConfigured: status.webhookConfigured,
+        maskedApiKey: status.maskedApiKey,
+      });
+    }
+  );
+
+  app.get(
+    '/api/admin/trackcourier/couriers',
+    requireConsoleAccess(['settings_delivery', 'staff_buckets'], 'view'),
+    async (_req, res) => {
+      const status = getTrackCourierConfigStatus();
+      if (!status.configured) {
+        res.json({ ok: true, configured: false, couriers: [] });
+        return;
+      }
+      const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+      if (trackCourierCouriersCache && Date.now() - trackCourierCouriersCache.cachedAt < CACHE_TTL_MS) {
+        res.json({ ok: true, configured: true, couriers: trackCourierCouriersCache.items });
+        return;
+      }
+      try {
+        const payload = await trackCourierApiRequest<{
+          data?: Array<{ slug?: string; name?: string }>;
+          couriers?: Array<{ slug?: string; name?: string }>;
+        }>('/couriers');
+        const rawList = Array.isArray(payload.data)
+          ? payload.data
+          : Array.isArray(payload.couriers)
+            ? payload.couriers
+            : [];
+        const items = rawList
+          .map((c) => ({
+            slug: sanitizeTrackCourierSlug(c?.slug || ''),
+            name: String(c?.name || c?.slug || '').trim(),
+          }))
+          .filter((c) => c.slug && c.name)
+          .sort((a, b) => a.name.localeCompare(b.name));
+        trackCourierCouriersCache = { items, cachedAt: Date.now() };
+        res.json({ ok: true, configured: true, couriers: items });
+      } catch (err) {
+        const msg = err instanceof Error && err.message ? err.message : 'Could not fetch TrackCourier couriers.';
+        res.status(400).json({ error: msg });
+      }
+    }
+  );
+
   // Couriers CRUD
-  app.post('/api/admin/couriers', requireAdmin, async (req, res) => {
+  app.post('/api/admin/couriers', requireConsoleAccess('settings_delivery', 'write'), async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -9661,23 +14133,38 @@ export function createApiApp(): express.Express {
         res.status(400).json({ error: 'Courier partner name is required.' });
         return;
       }
-      const row = {
+      const trackingUrlTemplate = String(req.body?.trackingLink || req.body?.trackingUrlTemplate || '').trim();
+      const courierSlug =
+        sanitizeTrackCourierSlug(req.body?.courierSlug || req.body?.courier_slug || '') ||
+        guessTrackCourierSlug(name, trackingUrlTemplate);
+      const baseRow: Record<string, unknown> = {
         id,
         name,
-        tracking_url_template: String(req.body?.trackingLink || req.body?.trackingUrlTemplate || '').trim(),
+        tracking_url_template: trackingUrlTemplate,
         address: String(req.body?.address || '').trim(),
         customer_care_phone: String(req.body?.customerCarePhone || '').trim(),
+        ...(couriersSlugColumnSupported ? { courier_slug: courierSlug } : {}),
       };
-      const { data, error } = await supabaseAdmin
+      let saveRes = await supabaseAdmin
         .from('couriers')
-        .upsert(row, { onConflict: 'id' })
-        .select(COURIER_COLUMNS)
+        .upsert(baseRow, { onConflict: 'id' })
+        .select(getCourierColumns())
         .single();
-      if (error) throw error;
+      if (saveRes.error && isMissingColumnNamedError(saveRes.error, 'courier_slug')) {
+        couriersSlugColumnSupported = false;
+        delete baseRow.courier_slug;
+        saveRes = await supabaseAdmin
+          .from('couriers')
+          .upsert(baseRow, { onConflict: 'id' })
+          .select(getCourierColumns())
+          .single();
+      }
+      if (saveRes.error) throw saveRes.error;
       notifyAdminDataChanged('orders-updated');
+      const mapped = mapCourierRowToClient((saveRes.data || baseRow) as unknown as Record<string, unknown>);
       res.status(201).json({
         ok: true,
-        courier: mapCourierRowToClient(data as Record<string, unknown>),
+        courier: { ...mapped, courierSlug: courierSlug || mapped.courierSlug },
         adminVersion,
       });
     } catch (err) {
@@ -9686,7 +14173,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.delete('/api/admin/couriers/:id', requireAdmin, async (req, res) => {
+  app.delete('/api/admin/couriers/:id', requireConsoleAccess('settings_delivery', 'write'), async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -9704,13 +14191,40 @@ export function createApiApp(): express.Express {
   });
 
   // Store Settings
-  app.put('/api/admin/settings', requireAdmin, async (req, res) => {
+  app.put(
+    '/api/admin/settings',
+    requireConsoleAccess(['settings_banners', 'settings_delivery'], 'write'),
+    async (req, res) => {
+    const actor = (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor!;
+    const body = req.body || {};
+    if (actor.role !== 'admin') {
+      if (body.orderDeletionLocked !== undefined) {
+        res.status(403).json({ error: 'Only an administrator can change order deletion lock settings.' });
+        return;
+      }
+      const hasBannerKeys =
+        body.homeBanners !== undefined ||
+        body.youtubeShorts !== undefined ||
+        body.socialLinks !== undefined ||
+        body.whatsappNumber !== undefined;
+      if (hasBannerKeys && !hasFeatureAccess(actor.permissions, 'settings_banners', 'write')) {
+        res.status(403).json({
+          error: 'Your staff account does not have edit permission for Banners, Shorts & Social settings.',
+        });
+        return;
+      }
+      if (body.deliveryCharges !== undefined && !hasFeatureAccess(actor.permissions, 'settings_delivery', 'write')) {
+        res.status(403).json({
+          error: 'Your staff account does not have edit permission for Delivery & Payment settings.',
+        });
+        return;
+      }
+    }
     if (!supabaseAdmin) {
       res.json({ ok: true, localOnly: true });
       return;
     }
     try {
-      const body = req.body || {};
       const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
       const dbUpdate: Record<string, unknown> = {};
       let nextSocialLinks: StoreSocialLinks | null = null;
@@ -9883,7 +14397,7 @@ export function createApiApp(): express.Express {
   });
 
   // Notifications
-  app.patch('/api/admin/notifications/read-all', requireAdmin, async (_req, res) => {
+  app.patch('/api/admin/notifications/read-all', requireConsoleAccess('notifications', 'write'), async (_req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -9902,7 +14416,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.delete('/api/admin/notifications', requireAdmin, async (_req, res) => {
+  app.delete('/api/admin/notifications', requireConsoleAccess('notifications', 'write'), async (_req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -9919,7 +14433,7 @@ export function createApiApp(): express.Express {
   });
 
   // Web Push Notifications (Background / Closed-Browser Alerts)
-  app.get('/api/admin/push/config', requireAdmin, async (req, res) => {
+  app.get('/api/admin/push/config', requireConsoleAccess('notifications', 'view'), async (req, res) => {
     try {
       const [vapid, subs] = await Promise.all([
         getOrInitVapidConfig(),
@@ -9945,16 +14459,16 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.post('/api/admin/push/subscribe', requireAdmin, async (req, res) => {
+  app.post('/api/admin/push/subscribe', requireConsoleAccess('notifications', 'write'), async (req, res) => {
     try {
-      const adminUser = (req as express.Request & { adminUser?: AdminUserRecord }).adminUser!;
+      const actor = (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor!;
       const validSub = validateIncomingPushSubscription(req.body?.subscription);
       if (!validSub) {
         res.status(400).json({ error: 'Invalid browser push subscription payload.' });
         return;
       }
       const userAgent = String(req.get('user-agent') || '');
-      const subscriptionCount = await upsertPushSubscription(validSub, adminUser.username, userAgent);
+      const subscriptionCount = await upsertPushSubscription(validSub, actor.username, userAgent);
       res.json({ ok: true, subscriptionCount });
     } catch (err) {
       console.error('Web Push subscribe failed:', err);
@@ -9962,7 +14476,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.post('/api/admin/push/unsubscribe', requireAdmin, async (req, res) => {
+  app.post('/api/admin/push/unsubscribe', requireConsoleAccess('notifications', 'write'), async (req, res) => {
     try {
       const endpoint = typeof req.body?.endpoint === 'string' ? req.body.endpoint.trim() : '';
       if (!endpoint) {
@@ -9977,7 +14491,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.post('/api/admin/push/test', requireAdmin, async (req, res) => {
+  app.post('/api/admin/push/test', requireConsoleAccess('notifications', 'write'), async (req, res) => {
     try {
       const rawDelay = Number(req.body?.delayMs || 0);
       const delayMs = Number.isFinite(rawDelay) ? Math.max(0, Math.min(8000, Math.round(rawDelay))) : 0;
@@ -10335,7 +14849,10 @@ export function createApiApp(): express.Express {
   });
 
   // Cloudflare R2 Media Offload & Catalog Snapshot Routes
-  app.get('/api/admin/r2/status', requireAdmin, async (req, res) => {
+  app.get(
+    '/api/admin/r2/status',
+    requireConsoleAccess(['inventory', 'settings_banners', 'settings_delivery'], 'view'),
+    async (req, res) => {
     const configured = isR2Configured();
     let stats: { base64Products: number; base64Categories: number; base64Orders: number } | undefined;
     if (req.query.scan === '1' && supabaseAdmin) {
@@ -10385,7 +14902,10 @@ export function createApiApp(): express.Express {
     });
   });
 
-  app.get('/api/admin/razorpay/status', requireAdmin, (_req, res) => {
+  app.get(
+    '/api/admin/razorpay/status',
+    requireConsoleAccess(['settings_delivery', 'staff_buckets'], 'view'),
+    (_req, res) => {
     const status = getRazorpayConfigStatus();
     res.set('Cache-Control', 'no-store');
     res.json({
@@ -10397,7 +14917,10 @@ export function createApiApp(): express.Express {
     });
   });
 
-  app.post('/api/admin/r2/presign', requireAdmin, async (req, res) => {
+  app.post(
+    '/api/admin/r2/presign',
+    requireConsoleAccess(['inventory', 'offers', 'settings_banners'], 'write'),
+    async (req, res) => {
     if (!isR2Configured()) {
       res.status(503).json({
         error: 'Cloudflare R2 environment variables are not configured on the server.',
@@ -10443,7 +14966,7 @@ export function createApiApp(): express.Express {
 
   app.post(
     '/api/admin/r2/upload-binary',
-    requireAdmin,
+    requireConsoleAccess(['inventory', 'offers', 'settings_banners'], 'write'),
     express.raw({ type: ['image/*', 'application/octet-stream'], limit: '5500kb' }),
     async (req, res) => {
       if (!isR2Configured()) {
@@ -10484,7 +15007,10 @@ export function createApiApp(): express.Express {
     }
   );
 
-  app.post('/api/admin/r2/upload', requireAdmin, async (req, res) => {
+  app.post(
+    '/api/admin/r2/upload',
+    requireConsoleAccess(['inventory', 'offers', 'settings_banners'], 'write'),
+    async (req, res) => {
     if (!isR2Configured()) {
       res.status(503).json({
         error: 'Cloudflare R2 environment variables are not configured on the server.',
@@ -10510,7 +15036,10 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.post('/api/admin/r2/delete-unused', requireAdmin, async (req, res) => {
+  app.post(
+    '/api/admin/r2/delete-unused',
+    requireConsoleAccess(['inventory', 'offers', 'settings_banners'], 'write'),
+    async (req, res) => {
     if (!isR2Configured()) {
       res.json({ ok: true, deleted: 0 });
       return;
@@ -10668,6 +15197,11 @@ export function createApiApp(): express.Express {
           'User-agent: *',
           'Allow: /',
           'Disallow: /admin.html',
+          'Disallow: /admin-login.html',
+          'Disallow: /staff.html',
+          'Disallow: /staff-login.html',
+          'Disallow: /my-account.html',
+          'Disallow: /customer-login.html',
           'Disallow: /api/',
           sitemapLine.trimEnd(),
         ].join('\n') + '\n'
@@ -10781,6 +15315,11 @@ const HTML_PAGE_FILE_BY_PATH: Record<string, string> = {
   '/place-order.html': 'place-order.html',
   '/wishlist.html': 'wishlist.html',
   '/my-orders.html': 'my-orders.html',
+  '/my-account.html': 'my-account.html',
+  '/customer-login.html': 'customer-login.html',
+  '/staff-login.html': 'staff-login.html',
+  '/staff.html': 'staff.html',
+  '/admin-login.html': 'admin-login.html',
   '/admin.html': 'admin.html',
 };
 
