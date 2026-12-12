@@ -105,12 +105,15 @@ create table if not exists public.orders (
 
 create index if not exists idx_orders_created_at on public.orders (created_at desc);
 create index if not exists idx_orders_status on public.orders (order_status);
-create index if not exists idx_orders_razorpay_order_id on public.orders (razorpay_order_id) where razorpay_order_id <> '';
 
 alter table public.orders add column if not exists refund_details jsonb null;
 alter table public.orders add column if not exists refunded_at timestamptz null;
 alter table public.orders add column if not exists razorpay_order_id text not null default '';
 alter table public.orders add column if not exists razorpay_payment_id text not null default '';
+
+create index if not exists idx_orders_razorpay_order_id
+  on public.orders (razorpay_order_id) where razorpay_order_id <> '';
+
 alter table public.orders drop constraint if exists orders_order_status_check;
 alter table public.orders add constraint orders_order_status_check
   check (order_status in ('New', 'Confirmed', 'Payment Sent', 'Paid', 'Dispatched', 'Cancelled', 'Refunded'));

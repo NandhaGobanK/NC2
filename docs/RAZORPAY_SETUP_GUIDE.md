@@ -95,12 +95,13 @@ RAZORPAY_WEBHOOK_SECRET=your_webhook_secret_here
 Run the updated schema migration in **Supabase Dashboard → SQL Editor** so `orders` includes dedicated indexed columns for Razorpay IDs:
 
 ```sql
+alter table public.orders add column if not exists refund_details jsonb null;
+alter table public.orders add column if not exists refunded_at timestamptz null;
 alter table public.orders add column if not exists razorpay_order_id text not null default '';
 alter table public.orders add column if not exists razorpay_payment_id text not null default '';
 
 create index if not exists idx_orders_razorpay_order_id
-  on public.orders (razorpay_order_id)
-  where razorpay_order_id <> '';
+  on public.orders (razorpay_order_id) where razorpay_order_id <> '';
 ```
 
 *(Note: This is already included in `supabase/schema.sql` and inside **Admin Console → Settings → Supabase → Copy SQL Schema**.)*
