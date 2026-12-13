@@ -2849,15 +2849,6 @@
             </button>
             <button
               type="button"
-              data-settings-filter="trackcourier-settings"
-              data-permission-key="settings_delivery"
-              class="settings-section-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors"
-            >
-              <i class="fa-solid fa-satellite-dish text-[11px]" aria-hidden="true"></i>
-              <span>TrackCourier Live Tracking</span>
-            </button>
-            <button
-              type="button"
               data-settings-filter="courier-settings"
               data-permission-key="settings_delivery"
               class="settings-section-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors"
@@ -3447,91 +3438,6 @@
             </div>
           </div>
 
-          <!-- TrackCourier.io Live Tracking Status Card -->
-          <div id="trackcourier-settings" data-settings-card="trackcourier-settings" data-permission-key="settings_delivery" class="scroll-mt-20 lg:col-span-2 bg-white border border-stonewarm rounded-xl p-5 sm:p-6 shadow-sm space-y-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-stonewarm">
-              <div>
-                <h2 class="font-display text-xl font-semibold text-stone-900 flex items-center gap-2">
-                  <i class="fa-solid fa-satellite-dish text-[#431067] text-base" aria-hidden="true"></i>
-                  <span>TrackCourier.io Live Order Tracking</span>
-                </h2>
-                <p class="text-xs text-stone-500 mt-0.5">
-                  Powers real-time shipment checkpoints inside customer My Orders and Admin Dispatched cards with signed webhooks and server-side API key protection.
-                </p>
-              </div>
-              <span id="trackcourier-admin-badge" class="px-2.5 py-1 rounded-full bg-sand border border-stonewarm text-[11px] font-semibold text-[#431067] self-start sm:self-auto">
-                Checking Status...
-              </span>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div class="lg:col-span-2 space-y-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div class="rounded-xl border border-stonewarm bg-ivory/80 p-3.5">
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500">API Key Status</p>
-                    <p id="trackcourier-admin-api-status" class="mt-1 text-sm font-bold text-[#431067] truncate">Checking...</p>
-                  </div>
-                  <div class="rounded-xl border border-stonewarm bg-ivory/80 p-3.5">
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500">Webhook Secret</p>
-                    <p id="trackcourier-admin-webhook-status" class="mt-1 text-sm font-semibold text-stone-800">Checking...</p>
-                  </div>
-                </div>
-
-                <div class="rounded-xl border border-stonewarm bg-ivory/70 p-4 space-y-2.5">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-stone-900">Webhook Endpoint URL (Paste in TrackCourier.io → Webhooks)</span>
-                    <button
-                      id="copy-trackcourier-webhook-btn"
-                      type="button"
-                      class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-md transition-colors"
-                    >
-                      <i class="fa-regular fa-copy" aria-hidden="true"></i>
-                      <span>Copy URL</span>
-                    </button>
-                  </div>
-                  <code id="trackcourier-webhook-url-text" class="block w-full text-xs font-mono text-[#431067] bg-white border border-stonewarm rounded-lg px-3 py-2 break-all">/api/webhooks/trackcourier</code>
-                  <p class="text-[11px] text-stone-600 leading-relaxed">
-                    Select Payload <strong>v2</strong> and verify requests using header <span class="font-mono text-stone-800">X-Trackcourier-Signature</span> with <span class="font-mono text-stone-800">TRACKCOURIER_WEBHOOK_SECRET</span>.
-                  </p>
-                </div>
-
-                <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <button
-                    id="refresh-trackcourier-status-btn"
-                    type="button"
-                    class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors"
-                  >
-                    <i class="fa-solid fa-rotate text-xs text-gold-soft" aria-hidden="true"></i>
-                    <span>Refresh Tracking Status</span>
-                  </button>
-                  <p class="text-[11px] text-stone-500">
-                    Configure <span class="font-mono text-stone-700">TRACKCOURIER_API_KEY</span> &amp; <span class="font-mono text-stone-700">TRACKCOURIER_WEBHOOK_SECRET</span> in server env. See <span class="font-mono text-stone-700">docs/TRACKCOURIER_SETUP_GUIDE.md</span>.
-                  </p>
-                </div>
-              </div>
-
-              <div class="bg-ivory/90 border border-stonewarm rounded-xl p-4 flex flex-col justify-center space-y-3">
-                <span class="block text-xs font-semibold uppercase tracking-wider text-[#431067]">
-                  Tracking Integration Safeguards
-                </span>
-                <ul class="space-y-2 text-xs text-stone-700 leading-relaxed">
-                  <li class="flex items-start gap-2">
-                    <i class="fa-solid fa-shield-halved text-emerald-700 mt-0.5 shrink-0" aria-hidden="true"></i>
-                    <span>API keys stay strictly server-side; storefront tracking validates order ownership.</span>
-                  </li>
-                  <li class="flex items-start gap-2">
-                    <i class="fa-solid fa-clock text-emerald-700 mt-0.5 shrink-0" aria-hidden="true"></i>
-                    <span>Customer polling uses 5-minute snapshot caching in Supabase to protect API quota.</span>
-                  </li>
-                  <li class="flex items-start gap-2">
-                    <i class="fa-solid fa-bolt text-emerald-700 mt-0.5 shrink-0" aria-hidden="true"></i>
-                    <span>Signed webhooks automatically update dispatched orders whenever courier scans change.</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-
           <!-- Delivery Partners & Couriers Management Card -->
           <div id="courier-settings" data-settings-card="courier-settings" data-permission-key="settings_delivery" class="scroll-mt-20 lg:col-span-2 bg-white border border-stonewarm rounded-xl p-5 sm:p-6 shadow-sm space-y-5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stonewarm">
@@ -3611,20 +3517,6 @@
                     placeholder="https://www.dtdc.in/tracking.asp"
                     class="w-full px-3.5 py-2 text-sm bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
                   />
-                </div>
-
-                <div class="sm:col-span-2">
-                  <label for="courier-slug-input" class="block text-xs font-semibold text-stone-800 mb-1">
-                    TrackCourier.io Courier Slug <span class="font-normal text-stone-500">(Optional — auto-detected from name if blank)</span>
-                  </label>
-                  <input
-                    id="courier-slug-input"
-                    type="text"
-                    list="trackcourier-slug-datalist"
-                    placeholder="e.g. bluedart, dtdc, india-post, delhivery, st-courier, xpressbees"
-                    class="w-full px-3.5 py-2 text-sm font-mono bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                  />
-                  <datalist id="trackcourier-slug-datalist"></datalist>
                 </div>
 
                 <div class="sm:col-span-2">
@@ -3980,14 +3872,14 @@
 
                   <div class="bg-white border border-stonewarm rounded-xl p-3.5 space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                      <span class="text-xs font-semibold text-stone-800">Banner Image (16:9 / Wide recommended) *</span>
+                      <span class="text-xs font-semibold text-stone-800">Desktop Banner Image (16:5 to 2.8:1 Wide) *</span>
                       <div class="flex items-center gap-2">
                         <label
                           for="banner-image-file"
                           class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg cursor-pointer transition-colors"
                         >
                           <i class="fa-solid fa-cloud-arrow-up text-[11px] text-gold-soft" aria-hidden="true"></i>
-                          <span>Upload Banner Image</span>
+                          <span>Upload Desktop Image</span>
                         </label>
                         <input id="banner-image-file" type="file" accept="image/*" class="hidden" />
                         <button
@@ -4002,29 +3894,72 @@
                     <input
                       id="banner-image-url"
                       type="text"
-                      placeholder="Upload an image above or paste an image URL"
+                      placeholder="Upload a wide image (e.g. 1920x650) or paste an image URL"
                       class="w-full px-3 py-1.5 text-xs bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
                     />
                     <p id="banner-upload-status" class="text-[11px] text-stone-500">
                       Uploads automatically to Cloudflare R2 (when connected) for crisp storefront banner delivery.
                     </p>
                   </div>
+
+                  <div class="bg-white border border-stonewarm rounded-xl p-3.5 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="text-xs font-semibold text-stone-800">Mobile Portrait Image (4:5 or 1:1 — Optional)</span>
+                      <div class="flex items-center gap-2">
+                        <label
+                          for="banner-mobile-image-file"
+                          class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/60 border border-[#431067]/25 rounded-lg cursor-pointer transition-colors"
+                        >
+                          <i class="fa-solid fa-mobile-screen-button text-[11px]" aria-hidden="true"></i>
+                          <span>Upload Mobile Image</span>
+                        </label>
+                        <input id="banner-mobile-image-file" type="file" accept="image/*" class="hidden" />
+                        <button
+                          id="banner-clear-mobile-image-btn"
+                          type="button"
+                          class="hidden px-2.5 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    </div>
+                    <input
+                      id="banner-mobile-image-url"
+                      type="text"
+                      placeholder="Optional portrait image (e.g. 750x900) for mobile — falls back to desktop image"
+                      class="w-full px-3 py-1.5 text-xs bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    />
+                    <p id="banner-mobile-upload-status" class="text-[11px] text-stone-500">
+                      Art-directed mobile source prevents awkward side cropping on narrow screens.
+                    </p>
+                  </div>
                 </div>
 
-                <!-- Live 16:9 Banner Preview -->
-                <div class="lg:col-span-5 bg-white border border-stonewarm rounded-xl p-3.5 space-y-2">
+                <!-- Live Desktop (16:5) & Mobile (4:5) Banner Preview -->
+                <div class="lg:col-span-5 bg-white border border-stonewarm rounded-xl p-3.5 space-y-2.5">
                   <div class="flex items-center justify-between">
                     <span class="text-[11px] font-semibold uppercase tracking-wider text-[#431067]">Live Home Carousel Preview</span>
                     <span id="banner-preview-item-pill" class="text-[10px] font-semibold text-stone-500 tabular-nums">0 items linked</span>
                   </div>
                   <div
                     id="banner-image-preview"
-                    class="relative w-full aspect-[16/9] rounded-xl bg-[#2F094B] border border-stonewarm overflow-hidden flex items-center justify-center text-white/75 text-xs"
+                    class="relative w-full aspect-[16/5] rounded-xl bg-[#FAF4E8] border border-stonewarm overflow-hidden flex items-center justify-center text-stone-500 text-xs"
                   >
                     <div class="text-center px-4">
-                      <i class="fa-solid fa-panorama text-2xl text-gold-soft mb-1.5 block" aria-hidden="true"></i>
-                      <span>Upload a banner image to preview</span>
+                      <i class="fa-solid fa-panorama text-2xl text-[#431067]/40 mb-1.5 block" aria-hidden="true"></i>
+                      <span>Upload a desktop banner image (16:5) to preview</span>
                     </div>
+                  </div>
+                  <div class="flex items-center gap-3 pt-1">
+                    <div
+                      id="banner-mobile-image-preview"
+                      class="relative w-24 aspect-[4/5] shrink-0 rounded-lg bg-[#FAF4E8] border border-stonewarm overflow-hidden flex items-center justify-center text-stone-500 text-[10px]"
+                    >
+                      <span class="text-center px-1.5">Mobile 4:5</span>
+                    </div>
+                    <p class="text-[11px] text-stone-500 leading-relaxed">
+                      Desktop displays wide <strong class="text-stone-700">16:5 / 2.8:1</strong>; mobile displays <strong class="text-stone-700">4:5 / 1:1</strong> using your mobile image when provided.
+                    </p>
                   </div>
                 </div>
               </div>
@@ -5043,31 +4978,15 @@
             </div>
 
             <div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label for="dispatch-awb-input" class="block text-xs font-semibold text-stone-800 mb-1">
-                    AWB Number (Tracking Number) *
-                  </label>
-                  <input
-                    id="dispatch-awb-input"
-                    type="text"
-                    placeholder="Enter AWB / consignment tracking number"
-                    class="w-full px-3.5 py-2 text-sm font-mono bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                  />
-                </div>
-                <div>
-                  <label for="dispatch-courier-slug" class="block text-xs font-semibold text-stone-800 mb-1">
-                    TrackCourier Slug <span class="font-normal text-stone-500">(Optional)</span>
-                  </label>
-                  <input
-                    id="dispatch-courier-slug"
-                    type="text"
-                    list="trackcourier-slug-datalist"
-                    placeholder="Auto-filled or e.g. bluedart, dtdc"
-                    class="w-full px-3.5 py-2 text-sm font-mono bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                  />
-                </div>
-              </div>
+              <label for="dispatch-awb-input" class="block text-xs font-semibold text-stone-800 mb-1">
+                AWB Number (Tracking Number) *
+              </label>
+              <input
+                id="dispatch-awb-input"
+                type="text"
+                placeholder="Enter AWB / consignment tracking number"
+                class="w-full px-3.5 py-2 text-sm font-mono bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+              />
             </div>
 
             <div class="flex items-center justify-end gap-2.5 pt-2">
@@ -5112,10 +5031,6 @@
                 <div class="flex items-start justify-between gap-2">
                   <span class="text-stone-500 shrink-0">Tracking Link</span>
                   <span id="dispatch-confirm-tracking" class="text-[#431067] text-right break-all"></span>
-                </div>
-                <div class="flex items-start justify-between gap-2">
-                  <span class="text-stone-500 shrink-0">TrackCourier Slug</span>
-                  <span id="dispatch-confirm-slug" class="font-mono text-stone-800 text-right"></span>
                 </div>
                 <div class="flex items-start justify-between gap-2">
                   <span class="text-stone-500 shrink-0">Courier Address</span>
@@ -6523,14 +6438,6 @@
             maskedKeyId: '',
           },
           razorpayStatusLoading: false,
-          trackCourierStatus: {
-            configured: false,
-            webhookConfigured: false,
-            maskedApiKey: '',
-          },
-          trackCourierStatusLoading: false,
-          trackCourierCouriers: [],
-          liveTrackingOrderIds: new Set(),
           couriers: [],
           deliveryCharges: { defaultPrice: DEFAULT_DELIVERY_CHARGE, statePrices: {} },
           deliveryStateFilter: 'ALL',
@@ -6617,6 +6524,7 @@
             newBlouseCat: null,
             offerAddProduct: null,
             bannerImage: null,
+            bannerMobileImage: null,
           },
         };
 
@@ -6784,7 +6692,12 @@
           bannerClearImageBtn: document.getElementById('banner-clear-image-btn'),
           bannerImageUrlInput: document.getElementById('banner-image-url'),
           bannerUploadStatus: document.getElementById('banner-upload-status'),
+          bannerMobileImageFile: document.getElementById('banner-mobile-image-file'),
+          bannerClearMobileImageBtn: document.getElementById('banner-clear-mobile-image-btn'),
+          bannerMobileImageUrlInput: document.getElementById('banner-mobile-image-url'),
+          bannerMobileUploadStatus: document.getElementById('banner-mobile-upload-status'),
           bannerImagePreview: document.getElementById('banner-image-preview'),
+          bannerMobileImagePreview: document.getElementById('banner-mobile-image-preview'),
           bannerPreviewItemPill: document.getElementById('banner-preview-item-pill'),
           bannerSelectedCount: document.getElementById('banner-selected-count'),
           bannerPullOffersBtn: document.getElementById('banner-pull-offers-btn'),
@@ -6881,13 +6794,6 @@
           razorpayWebhookUrlText: document.getElementById('razorpay-webhook-url-text'),
           copyRazorpayWebhookBtn: document.getElementById('copy-razorpay-webhook-btn'),
           refreshRazorpayStatusBtn: document.getElementById('refresh-razorpay-status-btn'),
-          trackCourierAdminBadge: document.getElementById('trackcourier-admin-badge'),
-          trackCourierAdminApiStatus: document.getElementById('trackcourier-admin-api-status'),
-          trackCourierAdminWebhookStatus: document.getElementById('trackcourier-admin-webhook-status'),
-          trackCourierWebhookUrlText: document.getElementById('trackcourier-webhook-url-text'),
-          copyTrackCourierWebhookBtn: document.getElementById('copy-trackcourier-webhook-btn'),
-          refreshTrackCourierStatusBtn: document.getElementById('refresh-trackcourier-status-btn'),
-          trackCourierSlugDatalist: document.getElementById('trackcourier-slug-datalist'),
           toggleAddCourierBtn: document.getElementById('toggle-add-courier-btn'),
           courierListContainer: document.getElementById('courier-list-container'),
           courierForm: document.getElementById('courier-form'),
@@ -6897,7 +6803,6 @@
           courierNameInput: document.getElementById('courier-name-input'),
           courierPhoneInput: document.getElementById('courier-phone-input'),
           courierTrackingUrlInput: document.getElementById('courier-tracking-url-input'),
-          courierSlugInput: document.getElementById('courier-slug-input'),
           courierAddressInput: document.getElementById('courier-address-input'),
           courierFormSubmitBtn: document.getElementById('courier-form-submit-btn'),
           courierFormSubmitLabel: document.getElementById('courier-form-submit-label'),
@@ -6953,7 +6858,6 @@
           dispatchNoCouriersAlert: document.getElementById('dispatch-no-couriers-alert'),
           dispatchCourierPhone: document.getElementById('dispatch-courier-phone'),
           dispatchCourierTracking: document.getElementById('dispatch-courier-tracking'),
-          dispatchCourierSlug: document.getElementById('dispatch-courier-slug'),
           dispatchCourierAddress: document.getElementById('dispatch-courier-address'),
           dispatchAwbInput: document.getElementById('dispatch-awb-input'),
           dispatchFormCancelBtn: document.getElementById('dispatch-form-cancel-btn'),
@@ -6963,7 +6867,6 @@
           dispatchConfirmAwb: document.getElementById('dispatch-confirm-awb'),
           dispatchConfirmPhone: document.getElementById('dispatch-confirm-phone'),
           dispatchConfirmTracking: document.getElementById('dispatch-confirm-tracking'),
-          dispatchConfirmSlug: document.getElementById('dispatch-confirm-slug'),
           dispatchConfirmAddress: document.getElementById('dispatch-confirm-address'),
           dispatchConfirmEditBtn: document.getElementById('dispatch-confirm-edit-btn'),
           dispatchConfirmSubmitBtn: document.getElementById('dispatch-confirm-submit-btn'),
@@ -11653,130 +11556,6 @@
           }
         }
 
-        function getTrackCourierWebhookUrl() {
-          const origin = (window.location && window.location.origin ? window.location.origin : '').replace(/\/+$/, '');
-          return `${origin}/api/webhooks/trackcourier`;
-        }
-
-        function renderTrackCourierAdminStatusUI() {
-          const st = state.trackCourierStatus || {};
-          const configured = Boolean(st.configured);
-          const webhookConfigured = Boolean(st.webhookConfigured);
-
-          if (els.trackCourierWebhookUrlText) {
-            els.trackCourierWebhookUrlText.textContent = getTrackCourierWebhookUrl();
-          }
-
-          if (els.trackCourierAdminBadge) {
-            if (state.trackCourierStatusLoading) {
-              els.trackCourierAdminBadge.textContent = 'Checking...';
-              els.trackCourierAdminBadge.className = 'px-2.5 py-1 rounded-full bg-sand border border-stonewarm text-[11px] font-semibold text-[#431067] self-start sm:self-auto';
-            } else if (configured && webhookConfigured) {
-              els.trackCourierAdminBadge.textContent = 'Live Tracking + Webhook Ready';
-              els.trackCourierAdminBadge.className = 'px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800 self-start sm:self-auto';
-            } else if (configured) {
-              els.trackCourierAdminBadge.textContent = 'API Ready (Webhook Secret Pending)';
-              els.trackCourierAdminBadge.className = 'px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-900 self-start sm:self-auto';
-            } else {
-              els.trackCourierAdminBadge.textContent = 'Not Configured';
-              els.trackCourierAdminBadge.className = 'px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-[11px] font-semibold text-rose-700 self-start sm:self-auto';
-            }
-          }
-
-          if (els.trackCourierAdminApiStatus) {
-            els.trackCourierAdminApiStatus.textContent = configured
-              ? `Connected (${st.maskedApiKey || 'Key Set'})`
-              : 'Not Configured';
-          }
-
-          if (els.trackCourierAdminWebhookStatus) {
-            if (webhookConfigured) {
-              els.trackCourierAdminWebhookStatus.textContent = 'Configured';
-              els.trackCourierAdminWebhookStatus.className = 'mt-1 text-sm font-semibold text-emerald-700';
-            } else {
-              els.trackCourierAdminWebhookStatus.textContent = 'Not set';
-              els.trackCourierAdminWebhookStatus.className = 'mt-1 text-sm font-semibold text-amber-800';
-            }
-          }
-        }
-
-        function populateTrackCourierSlugDatalist() {
-          if (!els.trackCourierSlugDatalist) return;
-          const items = Array.isArray(state.trackCourierCouriers) && state.trackCourierCouriers.length > 0
-            ? state.trackCourierCouriers
-            : [
-                { slug: 'bluedart', name: 'Blue Dart' },
-                { slug: 'dtdc', name: 'DTDC' },
-                { slug: 'delhivery', name: 'Delhivery' },
-                { slug: 'india-post', name: 'India Post' },
-                { slug: 'xpressbees', name: 'Xpressbees' },
-                { slug: 'ecom-express', name: 'Ecom Express' },
-                { slug: 'ekart', name: 'Ekart Logistics' },
-                { slug: 'shadowfax', name: 'Shadowfax' },
-                { slug: 'trackon', name: 'Trackon' },
-                { slug: 'the-professional-couriers', name: 'The Professional Couriers' },
-                { slug: 'st-courier', name: 'ST Courier' },
-                { slug: 'shree-tirupati-courier', name: 'Shree Tirupati Courier' },
-              ];
-          els.trackCourierSlugDatalist.innerHTML = '';
-          items.forEach((item) => {
-            const opt = document.createElement('option');
-            opt.value = String(item.slug || '');
-            opt.label = item.name ? `${item.name} (${item.slug})` : String(item.slug || '');
-            els.trackCourierSlugDatalist.appendChild(opt);
-          });
-        }
-
-        async function fetchAdminTrackCourierCouriers() {
-          if (!state.isAuthenticated) return;
-          populateTrackCourierSlugDatalist();
-          try {
-            const res = await adminApiRequest('/api/admin/trackcourier/couriers');
-            if (res && Array.isArray(res.couriers) && res.couriers.length > 0) {
-              state.trackCourierCouriers = res.couriers;
-              populateTrackCourierSlugDatalist();
-            }
-          } catch (_) {}
-        }
-
-        async function fetchAdminTrackCourierStatus(showFeedback = false) {
-          if (!state.isAuthenticated) {
-            renderTrackCourierAdminStatusUI();
-            return null;
-          }
-          state.trackCourierStatusLoading = true;
-          renderTrackCourierAdminStatusUI();
-          try {
-            const res = await adminApiRequest('/api/admin/trackcourier/status', { fresh: true });
-            state.trackCourierStatus = {
-              configured: Boolean(res && res.configured),
-              webhookConfigured: Boolean(res && res.webhookConfigured),
-              maskedApiKey: String((res && res.maskedApiKey) || ''),
-            };
-            if (state.trackCourierStatus.configured) {
-              fetchAdminTrackCourierCouriers();
-            } else {
-              populateTrackCourierSlugDatalist();
-            }
-            if (showFeedback) {
-              showToast(
-                state.trackCourierStatus.configured
-                  ? 'TrackCourier.io live tracking is connected'
-                  : 'TrackCourier.io API key is not configured yet'
-              );
-            }
-            return state.trackCourierStatus;
-          } catch (err) {
-            if (showFeedback) {
-              showToast(err.message || 'Could not check TrackCourier.io status');
-            }
-            return null;
-          } finally {
-            state.trackCourierStatusLoading = false;
-            renderTrackCourierAdminStatusUI();
-          }
-        }
-
         function formatOrderLogTimestamp(iso) {
           if (!iso) return 'Just now';
           const d = new Date(iso);
@@ -12144,7 +11923,6 @@
           if (els.courierNameInput) els.courierNameInput.value = courier.name || '';
           if (els.courierPhoneInput) els.courierPhoneInput.value = courier.customerCarePhone || '';
           if (els.courierTrackingUrlInput) els.courierTrackingUrlInput.value = courier.trackingLink || '';
-          if (els.courierSlugInput) els.courierSlugInput.value = courier.courierSlug || '';
           if (els.courierAddressInput) els.courierAddressInput.value = courier.address || '';
           if (els.courierFormTitle) els.courierFormTitle.textContent = `Edit Delivery Partner: ${courier.name || ''}`;
           if (els.courierFormSubmitLabel) els.courierFormSubmitLabel.textContent = 'Update Courier';
@@ -12174,7 +11952,7 @@
               <div class="space-y-1.5 text-xs">
                 <div class="flex items-start justify-between gap-2">
                   <h4 class="font-semibold text-sm text-[#431067]">${escapeHtml(courier.name)}</h4>
-                  <span class="px-2 py-0.5 text-[10px] font-semibold bg-white border border-stonewarm rounded text-stone-600 shrink-0">${courier.courierSlug ? `Slug: ${escapeHtml(courier.courierSlug)}` : 'Delivery Partner'}</span>
+                  <span class="px-2 py-0.5 text-[10px] font-semibold bg-white border border-stonewarm rounded text-stone-600 shrink-0">Delivery Partner</span>
                 </div>
                 <p class="text-stone-700"><span class="font-medium text-stone-500">Address:</span> ${escapeHtml(courier.address)}</p>
                 <p class="text-stone-700"><span class="font-medium text-stone-500">Customer Care:</span> <span class="font-mono">${escapeHtml(courier.customerCarePhone)}</span></p>
@@ -12672,6 +12450,7 @@
           rawList.slice(0, 24).forEach((raw, idx) => {
             if (!raw || typeof raw !== 'object') return;
             const imageUrl = sanitizeAdminBannerImageUrl(raw.imageUrl || raw.image_url);
+            const mobileImageUrl = sanitizeAdminBannerImageUrl(raw.mobileImageUrl || raw.mobile_image_url);
             const title = String(raw.title || '').trim().slice(0, 120);
             if (!imageUrl && !title) return;
             const baseId = String(raw.id || `banner-${idx + 1}`).trim().replace(/[^a-zA-Z0-9_-]/g, '') || `banner-${idx + 1}`;
@@ -12691,6 +12470,7 @@
               subtitle: String(raw.subtitle || '').trim().slice(0, 200),
               ctaLabel: String(raw.ctaLabel || raw.cta_label || '').trim().slice(0, 40) || 'View Items',
               imageUrl,
+              mobileImageUrl,
               productIds,
             });
           });
@@ -12738,51 +12518,70 @@
         function renderBannerPreviewUI() {
           updateBannerSelectedCountUI();
           const imgUrl = sanitizeAdminBannerImageUrl(els.bannerImageUrlInput ? els.bannerImageUrlInput.value : '');
+          const mobileImgUrl = sanitizeAdminBannerImageUrl(
+            els.bannerMobileImageUrlInput ? els.bannerMobileImageUrlInput.value : ''
+          );
           if (els.bannerClearImageBtn) {
             els.bannerClearImageBtn.classList.toggle('hidden', !imgUrl);
           }
-          if (!els.bannerImagePreview) return;
+          if (els.bannerClearMobileImageBtn) {
+            els.bannerClearMobileImageBtn.classList.toggle('hidden', !mobileImgUrl);
+          }
           const title = (els.bannerTitleInput ? els.bannerTitleInput.value.trim() : '') || 'Banner Headline Preview';
           const eyebrow = els.bannerEyebrowInput ? els.bannerEyebrowInput.value.trim() : '';
           const cta = (els.bannerCtaInput ? els.bannerCtaInput.value.trim() : '') || 'View Items';
 
-          if (!imgUrl) {
-            els.bannerImagePreview.innerHTML = `
-              <div class="text-center px-4">
-                <i class="fa-solid fa-panorama text-2xl text-gold-soft mb-1.5 block" aria-hidden="true"></i>
-                <span>Upload a banner image to preview</span>
-              </div>
-            `;
-            return;
+          if (els.bannerImagePreview) {
+            if (!imgUrl) {
+              els.bannerImagePreview.innerHTML = `
+                <div class="text-center px-4">
+                  <i class="fa-solid fa-panorama text-2xl text-[#431067]/40 mb-1.5 block" aria-hidden="true"></i>
+                  <span>Upload a desktop banner image (16:5) to preview</span>
+                </div>
+              `;
+            } else {
+              els.bannerImagePreview.innerHTML = '';
+              const img = document.createElement('img');
+              img.src = imgUrl;
+              img.alt = title;
+              img.className = 'w-full h-full object-cover object-center';
+              img.onerror = () => {
+                img.remove();
+              };
+              els.bannerImagePreview.appendChild(img);
+
+              const overlay = document.createElement('div');
+              overlay.className = 'pointer-events-none absolute left-2.5 bottom-2.5 right-2.5 flex items-end justify-start';
+              overlay.innerHTML = `
+                <div class="max-w-xs rounded-lg bg-white/92 backdrop-blur-sm border border-[#E6D3B3] px-2.5 py-2 shadow-sm">
+                  ${eyebrow ? `<p class="text-[8px] font-semibold uppercase tracking-[0.14em] text-[#8F621E] truncate">${escapeHtml(eyebrow)}</p>` : ''}
+                  <p class="font-display text-xs font-semibold text-[#2F094B] leading-tight truncate">${escapeHtml(title)}</p>
+                  <span class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 text-[9px] font-semibold text-white bg-[#431067] rounded whitespace-nowrap">
+                    <span>${escapeHtml(cta)}</span>
+                    <i class="fa-solid fa-arrow-right text-[7px] text-gold-soft" aria-hidden="true"></i>
+                  </span>
+                </div>
+              `;
+              els.bannerImagePreview.appendChild(overlay);
+            }
           }
 
-          els.bannerImagePreview.innerHTML = '';
-          const img = document.createElement('img');
-          img.src = imgUrl;
-          img.alt = title;
-          img.className = 'w-full h-full object-cover object-center';
-          img.onerror = () => {
-            img.remove();
-          };
-          els.bannerImagePreview.appendChild(img);
-
-          const scrim = document.createElement('div');
-          scrim.className = 'pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#1A0529]/90 via-[#1A0529]/45 to-transparent';
-          els.bannerImagePreview.appendChild(scrim);
-
-          const overlay = document.createElement('div');
-          overlay.className = 'pointer-events-none absolute inset-x-0 bottom-2.5 px-3 flex items-end justify-between gap-2';
-          overlay.innerHTML = `
-            <div class="min-w-0">
-              ${eyebrow ? `<p class="text-[9px] font-semibold uppercase tracking-[0.14em] text-gold-soft truncate">${escapeHtml(eyebrow)}</p>` : ''}
-              <p class="font-display text-sm font-semibold text-white leading-tight truncate">${escapeHtml(title)}</p>
-            </div>
-            <span class="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-semibold text-[#2F094B] bg-gold-soft rounded-md shadow-sm whitespace-nowrap shrink-0">
-              <span>${escapeHtml(cta)}</span>
-              <i class="fa-solid fa-arrow-right text-[8px]" aria-hidden="true"></i>
-            </span>
-          `;
-          els.bannerImagePreview.appendChild(overlay);
+          if (els.bannerMobileImagePreview) {
+            const effectiveMobileUrl = mobileImgUrl || imgUrl;
+            if (!effectiveMobileUrl) {
+              els.bannerMobileImagePreview.innerHTML = '<span class="text-center px-1.5">Mobile 4:5</span>';
+            } else {
+              els.bannerMobileImagePreview.innerHTML = '';
+              const mImg = document.createElement('img');
+              mImg.src = effectiveMobileUrl;
+              mImg.alt = `${title} mobile preview`;
+              mImg.className = 'w-full h-full object-cover object-center';
+              mImg.onerror = () => {
+                mImg.remove();
+              };
+              els.bannerMobileImagePreview.appendChild(mImg);
+            }
+          }
         }
 
         function renderBannerProductsPickerUI() {
@@ -12900,11 +12699,16 @@
           if (els.bannerCtaInput) els.bannerCtaInput.value = '';
           if (els.bannerImageUrlInput) els.bannerImageUrlInput.value = '';
           if (els.bannerImageFile) els.bannerImageFile.value = '';
+          if (els.bannerMobileImageUrlInput) els.bannerMobileImageUrlInput.value = '';
+          if (els.bannerMobileImageFile) els.bannerMobileImageFile.value = '';
           if (els.homeBannerFormTitle) els.homeBannerFormTitle.textContent = 'Add Home Top Banner & Attach Items';
           if (els.bannerSubmitLabel) els.bannerSubmitLabel.textContent = 'Save Home Banner';
           if (els.bannerCancelEditBtn) els.bannerCancelEditBtn.classList.add('hidden');
           if (els.bannerUploadStatus) {
             els.bannerUploadStatus.textContent = 'Uploads automatically to Cloudflare R2 (when connected) for crisp storefront banner delivery.';
+          }
+          if (els.bannerMobileUploadStatus) {
+            els.bannerMobileUploadStatus.textContent = 'Art-directed mobile source prevents awkward side cropping on narrow screens.';
           }
           renderBannerPreviewUI();
           renderBannerProductsPickerUI();
@@ -12921,6 +12725,7 @@
           if (els.bannerSubtitleInput) els.bannerSubtitleInput.value = found.subtitle || '';
           if (els.bannerCtaInput) els.bannerCtaInput.value = found.ctaLabel || '';
           if (els.bannerImageUrlInput) els.bannerImageUrlInput.value = found.imageUrl || '';
+          if (els.bannerMobileImageUrlInput) els.bannerMobileImageUrlInput.value = found.mobileImageUrl || '';
           if (els.homeBannerFormTitle) els.homeBannerFormTitle.textContent = 'Edit Home Top Banner & Attached Items';
           if (els.bannerSubmitLabel) els.bannerSubmitLabel.textContent = 'Update Home Banner';
           if (els.bannerCancelEditBtn) els.bannerCancelEditBtn.classList.remove('hidden');
@@ -13854,13 +13659,11 @@
           if (!courier) {
             if (els.dispatchCourierPhone) els.dispatchCourierPhone.value = '';
             if (els.dispatchCourierTracking) els.dispatchCourierTracking.value = '';
-            if (els.dispatchCourierSlug) els.dispatchCourierSlug.value = '';
             if (els.dispatchCourierAddress) els.dispatchCourierAddress.value = '';
             return;
           }
           if (els.dispatchCourierPhone) els.dispatchCourierPhone.value = courier.customerCarePhone || '';
           if (els.dispatchCourierTracking) els.dispatchCourierTracking.value = courier.trackingLink || '';
-          if (els.dispatchCourierSlug) els.dispatchCourierSlug.value = courier.courierSlug || '';
           if (els.dispatchCourierAddress) els.dispatchCourierAddress.value = courier.address || '';
         }
 
@@ -13903,12 +13706,10 @@
             syncDispatchCourierDetails(existing.courierId);
             if (existing.customerCarePhone && els.dispatchCourierPhone) els.dispatchCourierPhone.value = existing.customerCarePhone;
             if (existing.trackingLink && els.dispatchCourierTracking) els.dispatchCourierTracking.value = existing.trackingLink;
-            if (existing.courierSlug && els.dispatchCourierSlug) els.dispatchCourierSlug.value = existing.courierSlug;
             if (existing.courierAddress && els.dispatchCourierAddress) els.dispatchCourierAddress.value = existing.courierAddress;
           } else {
             if (els.dispatchCourierPhone) els.dispatchCourierPhone.value = existing.customerCarePhone || '';
             if (els.dispatchCourierTracking) els.dispatchCourierTracking.value = existing.trackingLink || '';
-            if (els.dispatchCourierSlug) els.dispatchCourierSlug.value = existing.courierSlug || '';
             if (els.dispatchCourierAddress) els.dispatchCourierAddress.value = existing.courierAddress || '';
           }
           if (els.dispatchAwbInput) els.dispatchAwbInput.value = existing.awbNumber || '';
@@ -15049,32 +14850,6 @@
 
             if (order.orderStatus === 'Dispatched' && order.dispatchDetails) {
               const d = order.dispatchDetails;
-              const live = d.liveTracking && typeof d.liveTracking === 'object' ? d.liveTracking : null;
-              const isTrackingLoading = state.liveTrackingOrderIds.has(order.id);
-              const liveCheckpoints = live && Array.isArray(live.checkpoints) ? live.checkpoints.slice(0, 3) : [];
-              const liveSummaryHtml = live
-                ? `
-                  <div class="mt-2 pt-2 border-t border-[#431067]/15 space-y-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-[#431067]/25 text-[#431067]">
-                        <i class="fa-solid fa-satellite-dish mr-1" aria-hidden="true"></i>${escapeHtml(live.statusLabel || 'In Transit')}
-                      </span>
-                      ${live.mostRecentStatus ? `<span class="text-[11px] font-medium text-stone-800">${escapeHtml(live.mostRecentStatus)}</span>` : ''}
-                      ${live.updatedAt ? `<span class="text-[10px] text-stone-500">(${escapeHtml(formatOrderLogTimestamp(live.updatedAt))})</span>` : ''}
-                    </div>
-                    ${
-                      liveCheckpoints.length > 0
-                        ? `<ul class="space-y-0.5 text-[11px] text-stone-600 pl-3 border-l border-[#431067]/30">
-                             ${liveCheckpoints
-                               .map((cp) => `<li><strong>${escapeHtml(cp.activity || 'Update')}</strong>${cp.location ? ` · ${escapeHtml(cp.location)}` : ''}${cp.date || cp.time ? ` <span class="text-stone-400">(${escapeHtml([cp.date, cp.time].filter(Boolean).join(' '))})</span>` : ''}</li>`)
-                               .join('')}
-                           </ul>`
-                        : ''
-                    }
-                  </div>
-                `
-                : '';
-
               const dispatchBanner = document.createElement('div');
               dispatchBanner.className = 'bg-sand/70 border border-[#431067]/25 rounded-lg px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-start justify-between gap-2 text-xs';
               dispatchBanner.innerHTML = `
@@ -15082,48 +14857,17 @@
                   <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
                     <span class="font-semibold text-[#431067] inline-flex items-center gap-1.5"><i class="fa-solid fa-truck-fast" aria-hidden="true"></i>Dispatched via ${escapeHtml(d.courierName || 'Courier')}</span>
                     <span>AWB: <strong class="font-mono text-[#431067]">${escapeHtml(d.awbNumber || '-')}</strong></span>
-                    ${d.courierSlug ? `<span>Slug: <code class="font-mono text-[11px]">${escapeHtml(d.courierSlug)}</code></span>` : ''}
                     ${d.customerCarePhone ? `<span>Care: <strong class="font-mono">${escapeHtml(d.customerCarePhone)}</strong></span>` : ''}
                   </div>
                   ${d.trackingLink ? `<p class="break-all">Tracking: <a href="${escapeHtml(d.trackingLink)}" target="_blank" rel="noopener noreferrer" class="text-[#431067] underline">${escapeHtml(d.trackingLink)}</a></p>` : ''}
                   ${d.courierAddress ? `<p class="text-stone-600">Courier Address: ${escapeHtml(d.courierAddress)}</p>` : ''}
-                  ${liveSummaryHtml}
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5 self-start shrink-0">
-                  ${
-                    d.awbNumber
-                      ? `<button type="button" class="order-live-track-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-white bg-[#431067] hover:bg-[#2F094B] disabled:opacity-60 rounded-md transition-colors" ${isTrackingLoading ? 'disabled' : ''}>
-                           <i class="fa-solid ${isTrackingLoading ? 'fa-spinner animate-spin' : 'fa-satellite-dish'} text-[10px]" aria-hidden="true"></i>
-                           <span>${isTrackingLoading ? 'Tracking...' : live ? 'Refresh Track' : 'Live Track'}</span>
-                         </button>`
-                      : ''
-                  }
                   <button type="button" class="order-edit-dispatch-btn px-2.5 py-1 text-[11px] font-semibold text-[#431067] bg-white hover:bg-sand border border-[#431067]/30 rounded-md transition-colors">
                     Edit Dispatch
                   </button>
                 </div>
               `;
-              dispatchBanner.querySelector('.order-live-track-btn')?.addEventListener('click', async () => {
-                if (state.liveTrackingOrderIds.has(order.id)) return;
-                state.liveTrackingOrderIds.add(order.id);
-                renderOrdersUI();
-                try {
-                  const res = await adminApiRequest(`/api/admin/orders/${encodeURIComponent(order.id)}/track`, {
-                    method: 'POST',
-                    body: { courierSlug: d.courierSlug || '' },
-                  });
-                  if (res && res.order) {
-                    state.orders = (state.orders || []).map((o) => (o.id === res.order.id ? res.order : o));
-                    saveLocalOrders(state.orders);
-                    showToast(`Live status: ${(res.liveTracking && res.liveTracking.statusLabel) || 'Updated'}`);
-                  }
-                } catch (err) {
-                  showToast((err && err.message) || 'Could not fetch live courier status');
-                } finally {
-                  state.liveTrackingOrderIds.delete(order.id);
-                  renderOrdersUI();
-                }
-              });
               dispatchBanner.querySelector('.order-edit-dispatch-btn')?.addEventListener('click', () => openDispatchModal(order));
               metaDetailsWrap.appendChild(dispatchBanner);
             }
@@ -19145,7 +18889,14 @@
           }
 
           // Home Page Top Banners Events
-          [els.bannerTitleInput, els.bannerEyebrowInput, els.bannerSubtitleInput, els.bannerCtaInput, els.bannerImageUrlInput].forEach((el) => {
+          [
+            els.bannerTitleInput,
+            els.bannerEyebrowInput,
+            els.bannerSubtitleInput,
+            els.bannerCtaInput,
+            els.bannerImageUrlInput,
+            els.bannerMobileImageUrlInput,
+          ].forEach((el) => {
             el?.addEventListener('input', renderBannerPreviewUI);
           });
           if (els.bannerImageFile) {
@@ -19155,7 +18906,7 @@
               const uploadJob = (async () => {
                 try {
                   if (els.bannerUploadStatus) {
-                    els.bannerUploadStatus.textContent = `Preparing & uploading ${formatImageSizeLabel(file.size)} banner image…`;
+                    els.bannerUploadStatus.textContent = `Preparing & uploading ${formatImageSizeLabel(file.size)} desktop banner image…`;
                   }
                   const prepared = await prepareImageForUpload(file);
                   const entityHint = (els.bannerTitleInput?.value.trim() || `banner-${Date.now()}`).slice(0, 60);
@@ -19167,7 +18918,7 @@
                       : 'Image prepared for banner. Click Save Home Banner to publish.';
                   }
                   renderBannerPreviewUI();
-                  showToast(uploaded.uploadedToR2 ? 'Banner image uploaded to R2' : 'Banner image ready');
+                  showToast(uploaded.uploadedToR2 ? 'Desktop banner image uploaded to R2' : 'Desktop banner image ready');
                 } catch (err) {
                   if (els.bannerUploadStatus) {
                     els.bannerUploadStatus.textContent = (err && err.message) || 'Could not process banner image.';
@@ -19191,6 +18942,52 @@
             els.bannerClearImageBtn.addEventListener('click', () => {
               if (els.bannerImageUrlInput) els.bannerImageUrlInput.value = '';
               if (els.bannerImageFile) els.bannerImageFile.value = '';
+              renderBannerPreviewUI();
+            });
+          }
+          if (els.bannerMobileImageFile) {
+            els.bannerMobileImageFile.addEventListener('change', async (e) => {
+              const file = e.target.files && e.target.files[0];
+              if (!file) return;
+              const uploadJob = (async () => {
+                try {
+                  if (els.bannerMobileUploadStatus) {
+                    els.bannerMobileUploadStatus.textContent = `Preparing & uploading ${formatImageSizeLabel(file.size)} mobile portrait image…`;
+                  }
+                  const prepared = await prepareImageForUpload(file);
+                  const entityHint = `${(els.bannerTitleInput?.value.trim() || `banner-${Date.now()}`).slice(0, 50)}-mobile`;
+                  const uploaded = await uploadPreparedImageToR2(prepared, 'banner', entityHint);
+                  if (els.bannerMobileImageUrlInput) els.bannerMobileImageUrlInput.value = uploaded.url;
+                  if (els.bannerMobileUploadStatus) {
+                    els.bannerMobileUploadStatus.textContent = uploaded.uploadedToR2
+                      ? 'Mobile portrait image uploaded to R2 and ready to save.'
+                      : 'Mobile portrait image prepared. Click Save Home Banner to publish.';
+                  }
+                  renderBannerPreviewUI();
+                  showToast(uploaded.uploadedToR2 ? 'Mobile banner image uploaded to R2' : 'Mobile banner image ready');
+                } catch (err) {
+                  if (els.bannerMobileUploadStatus) {
+                    els.bannerMobileUploadStatus.textContent = (err && err.message) || 'Could not process mobile banner image.';
+                  }
+                  showToast((err && err.message) || 'Could not upload mobile banner image');
+                } finally {
+                  if (els.bannerMobileImageFile) els.bannerMobileImageFile.value = '';
+                }
+              })();
+              state.activeUploads.bannerMobileImage = uploadJob;
+              try {
+                await uploadJob;
+              } finally {
+                if (state.activeUploads.bannerMobileImage === uploadJob) {
+                  state.activeUploads.bannerMobileImage = null;
+                }
+              }
+            });
+          }
+          if (els.bannerClearMobileImageBtn) {
+            els.bannerClearMobileImageBtn.addEventListener('click', () => {
+              if (els.bannerMobileImageUrlInput) els.bannerMobileImageUrlInput.value = '';
+              if (els.bannerMobileImageFile) els.bannerMobileImageFile.value = '';
               renderBannerPreviewUI();
             });
           }
@@ -19236,11 +19033,17 @@
               if (state.activeUploads.bannerImage) {
                 await state.activeUploads.bannerImage;
               }
+              if (state.activeUploads.bannerMobileImage) {
+                await state.activeUploads.bannerMobileImage;
+              }
               const title = els.bannerTitleInput ? els.bannerTitleInput.value.trim().slice(0, 120) : '';
               const eyebrow = els.bannerEyebrowInput ? els.bannerEyebrowInput.value.trim().slice(0, 60) : '';
               const subtitle = els.bannerSubtitleInput ? els.bannerSubtitleInput.value.trim().slice(0, 200) : '';
               const ctaLabel = (els.bannerCtaInput ? els.bannerCtaInput.value.trim().slice(0, 40) : '') || 'View Items';
               const imageUrl = sanitizeAdminBannerImageUrl(els.bannerImageUrlInput ? els.bannerImageUrlInput.value : '');
+              const mobileImageUrl = sanitizeAdminBannerImageUrl(
+                els.bannerMobileImageUrlInput ? els.bannerMobileImageUrlInput.value : ''
+              );
               const editId = els.bannerEditId ? els.bannerEditId.value.trim() : '';
               const productIds = Array.isArray(state.bannerSelectedProductIds) ? [...new Set(state.bannerSelectedProductIds)] : [];
 
@@ -19250,14 +19053,14 @@
                 return;
               }
               if (!imageUrl) {
-                showToast('Please upload a banner image or provide a valid image URL');
+                showToast('Please upload a desktop banner image or provide a valid image URL');
                 els.bannerImageUrlInput?.focus();
                 return;
               }
 
               if (editId) {
                 const updated = (state.homeBanners || []).map((b) =>
-                  b.id === editId ? { ...b, title, eyebrow, subtitle, ctaLabel, imageUrl, productIds } : b
+                  b.id === editId ? { ...b, title, eyebrow, subtitle, ctaLabel, imageUrl, mobileImageUrl, productIds } : b
                 );
                 saveHomeBannersList(updated);
                 resetHomeBannerForm();
@@ -19270,6 +19073,7 @@
                   subtitle,
                   ctaLabel,
                   imageUrl,
+                  mobileImageUrl,
                   productIds,
                 };
                 saveHomeBannersList([...(state.homeBanners || []), newEntry]);
@@ -19293,26 +19097,6 @@
                   await navigator.clipboard.writeText(url);
                 }
                 showToast('Copied Razorpay Webhook URL');
-              } catch (_) {
-                showToast(`Webhook URL: ${url}`);
-              }
-            });
-          }
-
-          if (els.refreshTrackCourierStatusBtn) {
-            els.refreshTrackCourierStatusBtn.addEventListener('click', () => {
-              fetchAdminTrackCourierStatus(true);
-            });
-          }
-
-          if (els.copyTrackCourierWebhookBtn) {
-            els.copyTrackCourierWebhookBtn.addEventListener('click', async () => {
-              const url = getTrackCourierWebhookUrl();
-              try {
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                  await navigator.clipboard.writeText(url);
-                }
-                showToast('Copied TrackCourier Webhook URL');
               } catch (_) {
                 showToast(`Webhook URL: ${url}`);
               }
@@ -19405,7 +19189,6 @@
               const name = els.courierNameInput ? els.courierNameInput.value.trim() : '';
               const customerCarePhone = els.courierPhoneInput ? els.courierPhoneInput.value.trim() : '';
               const trackingLink = els.courierTrackingUrlInput ? els.courierTrackingUrlInput.value.trim() : '';
-              const courierSlug = els.courierSlugInput ? els.courierSlugInput.value.trim().toLowerCase() : '';
               const address = els.courierAddressInput ? els.courierAddressInput.value.trim() : '';
 
               if (!name || !customerCarePhone || !trackingLink || !address) {
@@ -19418,7 +19201,6 @@
                 name,
                 customerCarePhone,
                 trackingLink,
-                courierSlug,
                 address,
               };
 
@@ -19721,7 +19503,6 @@
               const courierName = selectedCourier ? selectedCourier.name : '';
               const customerCarePhone = els.dispatchCourierPhone ? els.dispatchCourierPhone.value.trim() : '';
               const trackingLink = els.dispatchCourierTracking ? els.dispatchCourierTracking.value.trim() : '';
-              const courierSlug = els.dispatchCourierSlug ? els.dispatchCourierSlug.value.trim().toLowerCase() : '';
               const courierAddress = els.dispatchCourierAddress ? els.dispatchCourierAddress.value.trim() : '';
               const awbNumber = els.dispatchAwbInput ? els.dispatchAwbInput.value.trim() : '';
 
@@ -19744,7 +19525,6 @@
               if (els.dispatchConfirmAwb) els.dispatchConfirmAwb.textContent = awbNumber;
               if (els.dispatchConfirmPhone) els.dispatchConfirmPhone.textContent = customerCarePhone || '-';
               if (els.dispatchConfirmTracking) els.dispatchConfirmTracking.textContent = trackingLink || '-';
-              if (els.dispatchConfirmSlug) els.dispatchConfirmSlug.textContent = courierSlug || 'Auto-detect';
               if (els.dispatchConfirmAddress) els.dispatchConfirmAddress.textContent = courierAddress || '-';
 
               if (els.dispatchModalFormStep) els.dispatchModalFormStep.classList.add('hidden');
@@ -19767,7 +19547,6 @@
               const courierName = selectedCourier ? selectedCourier.name : '';
               const customerCarePhone = els.dispatchCourierPhone ? els.dispatchCourierPhone.value.trim() : '';
               const trackingLink = els.dispatchCourierTracking ? els.dispatchCourierTracking.value.trim() : '';
-              const courierSlug = els.dispatchCourierSlug ? els.dispatchCourierSlug.value.trim().toLowerCase() : '';
               const courierAddress = els.dispatchCourierAddress ? els.dispatchCourierAddress.value.trim() : '';
               const awbNumber = els.dispatchAwbInput ? els.dispatchAwbInput.value.trim() : '';
               const isEdit = order.orderStatus === 'Dispatched';
@@ -19779,7 +19558,6 @@
                   dispatchDetails: {
                     courierId,
                     courierName,
-                    courierSlug,
                     customerCarePhone,
                     trackingLink,
                     courierAddress,
@@ -22473,7 +22251,6 @@
             }
             if (state.consoleRole === 'admin' || hasPerm('settings_delivery', 'view')) {
               fetchAdminRazorpayStatus(false);
-              fetchAdminTrackCourierStatus(false);
             }
             if ('Notification' in window && Notification.permission === 'granted' && hasPerm('notifications', 'view')) {
               syncWebPushSubscription({ silent: true });
@@ -22821,7 +22598,6 @@
             window.location.hash === '#home-banners-settings' ||
             window.location.hash === '#supabase-settings' ||
             window.location.hash === '#payment-settings' ||
-            window.location.hash === '#trackcourier-settings' ||
             window.location.hash === '#courier-settings' ||
             window.location.hash === '#delivery-charges-settings' ||
             window.location.hash === '#order-delete-control-settings' ||
@@ -22875,7 +22651,6 @@
           });
           if (state.consoleRole === 'admin' || hasPerm('settings_delivery', 'view')) {
             fetchAdminRazorpayStatus(false);
-            fetchAdminTrackCourierStatus(false);
           }
           if (state.consoleRole === 'admin') {
             loadAdminAccounts();

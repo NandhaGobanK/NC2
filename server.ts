@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import * as webpush from 'web-push';
+import { trackStCourierAwb, type StCourierTrackingResult } from './lib/tracking/stcourier.ts';
 
 dotenv.config();
 
@@ -32,6 +33,10 @@ const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
 const CUSTOMER_SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_PENDING_OAUTH_STATES = 1000;
+const ST_TRACKING_STORE_FILE = path.resolve(DATA_DIR, 'st-tracking-cache.json');
+const ST_TRACKING_CACHE_TTL_MS = 45 * 60 * 1000; // 45 minutes
+const ST_COURIER_FALLBACK_URL = 'https://stcourier.com/track/shipment';
+const ST_AWB_REGEX = /^\d{8,15}$/;
 
 function resolveSessionSigningSecret(): string {
   const envSecret = process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim();
@@ -185,9 +190,6 @@ const RAZORPAY_KEY_ID = stripWrappingQuotes(process.env.RAZORPAY_KEY_ID || '');
 const RAZORPAY_KEY_SECRET = stripWrappingQuotes(process.env.RAZORPAY_KEY_SECRET || '');
 const RAZORPAY_WEBHOOK_SECRET = stripWrappingQuotes(process.env.RAZORPAY_WEBHOOK_SECRET || '');
 
-const TRACKCOURIER_API_KEY = stripWrappingQuotes(process.env.TRACKCOURIER_API_KEY || '');
-const TRACKCOURIER_WEBHOOK_SECRET = stripWrappingQuotes(process.env.TRACKCOURIER_WEBHOOK_SECRET || '');
-
 const GOOGLE_CLIENT_ID = stripWrappingQuotes(process.env['GOOGLE_CLIENT_ID'] || '');
 const GOOGLE_CLIENT_SECRET = stripWrappingQuotes(process.env['GOOGLE_CLIENT_SECRET'] || '');
 
@@ -311,190 +313,6 @@ function extractRazorpayOrderIdFromLog(activityLog: unknown[]): string {
     if (m && m[1]) return m[1];
   }
   return '';
-}
-
-function getTrackCourierConfigStatus() {
-  const configured = Boolean(TRACKCOURIER_API_KEY);
-  const webhookConfigured = Boolean(TRACKCOURIER_WEBHOOK_SECRET);
-  const maskedApiKey = TRACKCOURIER_API_KEY
-    ? TRACKCOURIER_API_KEY.length > 10
-      ? `${TRACKCOURIER_API_KEY.slice(0, 6)}••••${TRACKCOURIER_API_KEY.slice(-4)}`
-      : '••••'
-    : '';
-  return {
-    configured,
-    webhookConfigured,
-    maskedApiKey,
-  };
-}
-
-function verifyTrackCourierWebhookSignature(
-  rawBody: Buffer | string,
-  signatureHeader: string
-): boolean {
-  if (!TRACKCOURIER_WEBHOOK_SECRET || !signatureHeader) return false;
-  const payloadBuf = Buffer.isBuffer(rawBody) ? rawBody : Buffer.from(String(rawBody || ''), 'utf8');
-  if (payloadBuf.length === 0) return false;
-  const normalizedHeader = String(signatureHeader || '').trim().replace(/^sha256=/i, '');
-  const expected = crypto
-    .createHmac('sha256', TRACKCOURIER_WEBHOOK_SECRET)
-    .update(payloadBuf)
-    .digest('hex');
-  return timingSafeHexEqual(expected, normalizedHeader);
-}
-
-function sanitizeTrackCourierSlug(raw: unknown): string {
-  return String(raw || '')
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 64);
-}
-
-function guessTrackCourierSlug(courierName: string, trackingLink = ''): string {
-  const hay = `${String(courierName || '')} ${String(trackingLink || '')}`.toLowerCase();
-  if (hay.includes('bluedart') || hay.includes('blue dart')) return 'bluedart';
-  if (hay.includes('dtdc')) return 'dtdc';
-  if (hay.includes('delhivery')) return 'delhivery';
-  if (hay.includes('india post') || hay.includes('indiapost') || hay.includes('speed post')) return 'india-post';
-  if (hay.includes('xpressbees')) return 'xpressbees';
-  if (hay.includes('ecom express') || hay.includes('ecomexpress')) return 'ecom-express';
-  if (hay.includes('ekart')) return 'ekart';
-  if (hay.includes('shadowfax')) return 'shadowfax';
-  if (hay.includes('trackon')) return 'trackon';
-  if (hay.includes('professional courier') || hay.includes('tpcindia')) return 'the-professional-couriers';
-  if (hay.includes('st courier') || hay.includes('stcourier')) return 'st-courier';
-  if (hay.includes('tirupati')) return 'shree-tirupati-courier';
-  if (hay.includes('maruti')) return 'shree-maruti-courier';
-  if (hay.includes('anjani')) return 'shree-anjani-courier';
-  if (hay.includes('fedex')) return 'fedex';
-  if (hay.includes('aramex')) return 'aramex';
-  if (hay.includes('dhl')) return 'dhl';
-  if (hay.includes('amazon')) return 'amazon-shipping';
-  return sanitizeTrackCourierSlug(courierName);
-}
-
-function formatTrackCourierStateLabel(state: unknown): string {
-  const s = String(state || '').trim().toLowerCase();
-  switch (s) {
-    case 'delivered':
-      return 'Delivered';
-    case 'out_for_delivery':
-      return 'Out for Delivery';
-    case 'in_transit':
-      return 'In Transit';
-    case 'picked_up':
-    case 'pickup':
-      return 'Picked Up';
-    case 'info_received':
-    case 'pending':
-      return 'Shipment Info Received';
-    case 'exception':
-    case 'failed_attempt':
-    case 'undelivered':
-      return 'Delivery Exception';
-    case 'return_to_sender':
-    case 'rto':
-      return 'Returning to Sender';
-    case 'expired':
-      return 'Tracking Expired';
-    default:
-      return s
-        ? s
-            .split(/[_-]+/)
-            .filter(Boolean)
-            .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-            .join(' ')
-        : 'In Transit';
-  }
-}
-
-function normalizeTrackCourierSnapshot(
-  rawData: Record<string, unknown>,
-  fallbackSlug = '',
-  source: 'api' | 'webhook' = 'api'
-) {
-  const payload =
-    rawData.data && typeof rawData.data === 'object'
-      ? (rawData.data as Record<string, unknown>)
-      : rawData;
-  const rawCheckpoints = Array.isArray(payload.checkpoints) ? payload.checkpoints : [];
-  const checkpoints = rawCheckpoints
-    .filter((cp): cp is Record<string, unknown> => Boolean(cp && typeof cp === 'object'))
-    .slice(0, 50)
-    .map((cp) => ({
-      date: String(cp.date || '').trim(),
-      time: String(cp.time || '').trim(),
-      location: String(cp.location || '').trim(),
-      activity: String(cp.activity || cp.status || '').trim(),
-      courierName: String(cp.courier_name || '').trim(),
-      state: String(cp.checkpoint_state || '').trim().toLowerCase(),
-    }));
-
-  const rawStatus = String(payload.status || (checkpoints[0] && checkpoints[0].state) || 'unknown')
-    .trim()
-    .toLowerCase();
-  const mostRecentStatus = String(
-    payload.most_recent_status || (checkpoints[0] && checkpoints[0].activity) || ''
-  ).trim();
-
-  return {
-    provider: 'trackcourier.io',
-    courierSlug: sanitizeTrackCourierSlug(payload.courier || fallbackSlug),
-    trackingNumber: String(payload.tracking_number || '').trim(),
-    status: rawStatus || 'unknown',
-    statusLabel: formatTrackCourierStateLabel(rawStatus),
-    mostRecentStatus,
-    originCity: payload.origin_city ? String(payload.origin_city).trim() : null,
-    destinationCity: payload.destination_city ? String(payload.destination_city).trim() : null,
-    deliveredDate: payload.delivered_date ? String(payload.delivered_date).trim() : null,
-    checkpoints,
-    updatedAt: new Date().toISOString(),
-    source,
-  };
-}
-
-let trackCourierCouriersCache: {
-  items: Array<{ slug: string; name: string }>;
-  cachedAt: number;
-} | null = null;
-
-async function trackCourierApiRequest<T = Record<string, unknown>>(apiPath: string): Promise<T> {
-  if (!TRACKCOURIER_API_KEY) {
-    throw new Error('TrackCourier.io API key (TRACKCOURIER_API_KEY) is not configured on the server.');
-  }
-  const resp = await fetch(`https://api.trackcourier.io/v1${apiPath}`, {
-    method: 'GET',
-    headers: {
-      'X-API-Key': TRACKCOURIER_API_KEY,
-      Accept: 'application/json',
-    },
-    signal: AbortSignal.timeout(15000),
-  });
-  const text = await resp.text().catch(() => '');
-  let parsed: Record<string, unknown> = {};
-  if (text) {
-    try {
-      parsed = JSON.parse(text) as Record<string, unknown>;
-    } catch {
-      parsed = {};
-    }
-  }
-  if (!resp.ok) {
-    const errObj =
-      parsed.error && typeof parsed.error === 'object'
-        ? (parsed.error as Record<string, unknown>)
-        : null;
-    const msg = String(
-      errObj?.message ||
-        parsed.message ||
-        parsed.error ||
-        `TrackCourier.io API error (${resp.status})`
-    );
-    throw new Error(msg);
-  }
-  return parsed as T;
 }
 
 function isValidR2PublicBaseUrl(rawUrl: string): boolean {
@@ -2587,13 +2405,11 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
 function mapCourierRowToClient(row: Record<string, unknown>) {
   const link = String(row.tracking_url_template || '');
   const name = String(row.name || '');
-  const rawSlug = typeof row.courier_slug === 'string' ? row.courier_slug : '';
   return {
     id: String(row.id),
     name,
     trackingLink: link,
     trackingUrlTemplate: link,
-    courierSlug: sanitizeTrackCourierSlug(rawSlug) || guessTrackCourierSlug(name, link),
     address: String(row.address || ''),
     customerCarePhone: String(row.customer_care_phone || ''),
     createdAt: String(row.created_at || ''),
@@ -2716,6 +2532,7 @@ interface StoreHomeBanner {
   subtitle: string;
   ctaLabel: string;
   imageUrl: string;
+  mobileImageUrl?: string;
   productIds: string[];
   createdAt: string;
 }
@@ -3034,6 +2851,7 @@ function sanitizeHomeBanners(raw: unknown): StoreHomeBanner[] {
     if (!entry || typeof entry !== 'object') return;
     const rec = entry as Record<string, unknown>;
     const imageUrl = sanitizeBannerImageUrl(rec.imageUrl ?? rec.image_url);
+    const mobileImageUrl = sanitizeBannerImageUrl(rec.mobileImageUrl ?? rec.mobile_image_url);
     if (!imageUrl) return;
     let id = String(rec.id || `banner-${idx + 1}`).trim().replace(/[^a-zA-Z0-9_-]/g, '');
     if (!id) id = `banner-${idx + 1}`;
@@ -3061,6 +2879,7 @@ function sanitizeHomeBanners(raw: unknown): StoreHomeBanner[] {
       subtitle,
       ctaLabel,
       imageUrl,
+      ...(mobileImageUrl ? { mobileImageUrl } : {}),
       productIds: productIds.slice(0, 80),
       createdAt,
     });
@@ -3109,6 +2928,7 @@ async function offloadHomeBannersToR2(banners: StoreHomeBanner[]): Promise<Store
   const out: StoreHomeBanner[] = [];
   for (const banner of banners) {
     let imageUrl = banner.imageUrl;
+    let mobileImageUrl = banner.mobileImageUrl || '';
     if (imageUrl.startsWith('data:image/')) {
       try {
         imageUrl = await offloadImageDataUriToR2(imageUrl, 'banners', banner.id, false);
@@ -3116,7 +2936,18 @@ async function offloadHomeBannersToR2(banners: StoreHomeBanner[]): Promise<Store
         console.warn(`[R2] Banner image offload failed for ${banner.id}:`, err instanceof Error ? err.message : err);
       }
     }
-    out.push({ ...banner, imageUrl });
+    if (mobileImageUrl.startsWith('data:image/')) {
+      try {
+        mobileImageUrl = await offloadImageDataUriToR2(mobileImageUrl, 'banners', `${banner.id}-mobile`, false);
+      } catch (err) {
+        console.warn(`[R2] Mobile banner image offload failed for ${banner.id}:`, err instanceof Error ? err.message : err);
+      }
+    }
+    out.push({
+      ...banner,
+      imageUrl,
+      ...(mobileImageUrl ? { mobileImageUrl } : {}),
+    });
   }
   return out;
 }
@@ -5181,11 +5012,8 @@ function detectAndDisableUnsupportedOrderColumn(err: unknown): boolean {
   }
   return changed;
 }
-let couriersSlugColumnSupported = true;
 function getCourierColumns(): string {
-  return couriersSlugColumnSupported
-    ? 'id, name, tracking_url_template, courier_slug, address, customer_care_phone, created_at, updated_at'
-    : 'id, name, tracking_url_template, address, customer_care_phone, created_at, updated_at';
+  return 'id, name, tracking_url_template, address, customer_care_phone, created_at, updated_at';
 }
 const ADMIN_NOTIFICATION_COLUMNS =
   'id, order_id, category, severity, badge, title, message, is_read, created_at';
@@ -5277,6 +5105,381 @@ async function fetchCategoriesAndImages(client: SupabaseClient) {
   if (categories.blouse.length === 0) categories.blouse = [...DEFAULT_CATEGORIES.blouse];
 
   return { categories, categoryImages };
+}
+
+const stTrackingMemoryCache = new Map<string, StCourierTrackingResult>();
+const stTrackingInFlight = new Map<string, Promise<StCourierTrackingResult>>();
+let stTrackingTableSupported = true;
+let stPeriodicRefreshRunning = false;
+
+function normalizeStAwb(raw: unknown): string {
+  return String(raw || '').trim();
+}
+
+function isStCourierOrderDispatch(dispatchDetails: unknown): boolean {
+  if (!dispatchDetails || typeof dispatchDetails !== 'object') return false;
+  const d = dispatchDetails as Record<string, unknown>;
+  const courierName = String(d.courierName || '').trim();
+  const trackingLink = String(d.trackingLink || '').trim();
+  if (/st[\s_-]*courier/i.test(courierName) || /stcourier\.com/i.test(trackingLink)) {
+    return true;
+  }
+  return false;
+}
+
+function readLocalStTrackingMap(): Record<string, StCourierTrackingResult> {
+  if (isVercel) return {};
+  try {
+    if (!fs.existsSync(ST_TRACKING_STORE_FILE)) return {};
+    const parsed = JSON.parse(fs.readFileSync(ST_TRACKING_STORE_FILE, 'utf8'));
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, StCourierTrackingResult>;
+    }
+  } catch {
+    // ignore corrupt local cache file
+  }
+  return {};
+}
+
+function writeLocalStTrackingRecord(record: StCourierTrackingResult): void {
+  stTrackingMemoryCache.set(record.awb, record);
+  if (isVercel) return;
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    const store = readLocalStTrackingMap();
+    store[record.awb] = record;
+    const tmp = `${ST_TRACKING_STORE_FILE}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(store, null, 2), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmp, ST_TRACKING_STORE_FILE);
+  } catch {
+    // non-fatal local disk write failure
+  }
+}
+
+function mapTrackingRowToResult(row: Record<string, unknown>): StCourierTrackingResult {
+  const rawTimeline = Array.isArray(row.timeline) ? row.timeline : [];
+  const timeline = rawTimeline
+    .filter((ev): ev is Record<string, unknown> => Boolean(ev && typeof ev === 'object'))
+    .map((ev) => ({
+      date: String(ev.date || ''),
+      time: String(ev.time || ''),
+      status: String(ev.status || ''),
+      location: String(ev.location || ''),
+      notes: String(ev.notes || ''),
+    }));
+
+  return {
+    awb: String(row.awb || ''),
+    headingText: String(row.heading_text ?? row.headingText ?? ''),
+    currentStatus: String(row.current_status ?? row.currentStatus ?? 'Unknown'),
+    currentLocation: String(row.current_location ?? row.currentLocation ?? ''),
+    isDelivered: Boolean(row.is_delivered ?? row.isDelivered),
+    timeline,
+    checkedAt: String(row.checked_at ?? row.checkedAt ?? ''),
+  };
+}
+
+function isStTrackingCacheFresh(record: StCourierTrackingResult | null): boolean {
+  if (!record) return false;
+  if (record.isDelivered) return true;
+  const checkedMs = Date.parse(record.checkedAt || '');
+  if (!Number.isFinite(checkedMs)) return false;
+  return Date.now() - checkedMs < ST_TRACKING_CACHE_TTL_MS;
+}
+
+async function getStoredStTracking(awb: string): Promise<StCourierTrackingResult | null> {
+  const cleanAwb = normalizeStAwb(awb);
+  if (!ST_AWB_REGEX.test(cleanAwb)) return null;
+
+  if (supabaseAdmin && stTrackingTableSupported) {
+    try {
+      const { data, error } = await supabaseAdmin
+        .from('shipment_tracking')
+        .select(
+          'awb, courier, heading_text, current_status, current_location, is_delivered, timeline, checked_at'
+        )
+        .eq('awb', cleanAwb)
+        .maybeSingle();
+
+      if (error) {
+        const diag = getSupabaseDiagnostic(error);
+        if (diag.schemaMissing) {
+          stTrackingTableSupported = false;
+        } else {
+          console.warn(`[ST Courier DB] Read failed for ${cleanAwb}: ${diag.friendlyMessage}`);
+        }
+      } else if (data) {
+        const mapped = mapTrackingRowToResult(data as Record<string, unknown>);
+        stTrackingMemoryCache.set(cleanAwb, mapped);
+        return mapped;
+      }
+    } catch (err) {
+      console.warn('[ST Courier DB] Unexpected read error:', err);
+    }
+  }
+
+  // Fallback check inside orders.dispatch_details if shipment_tracking table is not created yet
+  if (supabaseAdmin) {
+    try {
+      const { data } = await supabaseAdmin
+        .from('orders')
+        .select('id, dispatch_details')
+        .eq('dispatch_details->>awbNumber', cleanAwb)
+        .limit(1)
+        .maybeSingle();
+
+      const rawDispatch = (data as Record<string, unknown> | null)?.dispatch_details;
+      if (rawDispatch && typeof rawDispatch === 'object') {
+        const stTracking = (rawDispatch as Record<string, unknown>).stTracking;
+        if (stTracking && typeof stTracking === 'object') {
+          const mapped = mapTrackingRowToResult({
+            awb: cleanAwb,
+            ...(stTracking as Record<string, unknown>),
+          });
+          if (mapped.checkedAt) {
+            stTrackingMemoryCache.set(cleanAwb, mapped);
+            return mapped;
+          }
+        }
+      }
+    } catch {
+      // ignore fallback query failure
+    }
+  }
+
+  const memHit = stTrackingMemoryCache.get(cleanAwb);
+  if (memHit) return memHit;
+
+  const diskMap = readLocalStTrackingMap();
+  const diskHit = diskMap[cleanAwb] || null;
+  if (diskHit) {
+    stTrackingMemoryCache.set(cleanAwb, diskHit);
+  }
+  return diskHit;
+}
+
+async function syncOrderDispatchWithStTracking(result: StCourierTrackingResult): Promise<void> {
+  if (!supabaseAdmin) return;
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('orders')
+      .select('id, dispatch_details')
+      .eq('dispatch_details->>awbNumber', result.awb)
+      .limit(20);
+
+    if (error || !Array.isArray(data) || data.length === 0) return;
+
+    for (const row of data) {
+      const rec = row as Record<string, unknown>;
+      const orderId = String(rec.id || '').trim();
+      const dispatch =
+        rec.dispatch_details && typeof rec.dispatch_details === 'object'
+          ? (rec.dispatch_details as Record<string, unknown>)
+          : null;
+      if (!orderId || !dispatch) continue;
+
+      const updatedDispatch = {
+        ...dispatch,
+        stTracking: {
+          awb: result.awb,
+          headingText: result.headingText,
+          currentStatus: result.currentStatus,
+          currentLocation: result.currentLocation,
+          isDelivered: result.isDelivered,
+          timeline: result.timeline,
+          checkedAt: result.checkedAt,
+        },
+      };
+
+      await supabaseAdmin.from('orders').update({ dispatch_details: updatedDispatch }).eq('id', orderId);
+    }
+  } catch {
+    // non-fatal sync
+  }
+}
+
+async function saveStoredStTracking(result: StCourierTrackingResult): Promise<void> {
+  writeLocalStTrackingRecord(result);
+
+  if (supabaseAdmin && stTrackingTableSupported) {
+    try {
+      const { error } = await supabaseAdmin.from('shipment_tracking').upsert(
+        {
+          awb: result.awb,
+          courier: 'stcourier',
+          heading_text: result.headingText,
+          current_status: result.currentStatus,
+          current_location: result.currentLocation,
+          is_delivered: result.isDelivered,
+          timeline: result.timeline,
+          checked_at: result.checkedAt,
+        },
+        { onConflict: 'awb' }
+      );
+
+      if (error) {
+        const diag = getSupabaseDiagnostic(error);
+        if (diag.schemaMissing) {
+          stTrackingTableSupported = false;
+        } else {
+          console.warn(`[ST Courier DB] Upsert failed for ${result.awb}: ${diag.friendlyMessage}`);
+        }
+      }
+    } catch (err) {
+      console.warn('[ST Courier DB] Unexpected upsert error:', err);
+    }
+  }
+
+  await syncOrderDispatchWithStTracking(result);
+}
+
+async function fetchAndPersistStTracking(awb: string): Promise<StCourierTrackingResult> {
+  const cleanAwb = normalizeStAwb(awb);
+  const existingPromise = stTrackingInFlight.get(cleanAwb);
+  if (existingPromise) {
+    return existingPromise;
+  }
+
+  const job = (async () => {
+    const result = await trackStCourierAwb(cleanAwb);
+    await saveStoredStTracking(result);
+    return result;
+  })();
+
+  stTrackingInFlight.set(cleanAwb, job);
+  try {
+    return await job;
+  } finally {
+    stTrackingInFlight.delete(cleanAwb);
+  }
+}
+
+async function refreshActiveStCourierShipments(): Promise<{
+  refreshedCount: number;
+  updatedAwbs: string[];
+}> {
+  const awbSet = new Set<string>();
+  const deliveredSet = new Set<string>();
+
+  if (supabaseAdmin && stTrackingTableSupported) {
+    try {
+      const { data: activeRows, error: activeErr } = await supabaseAdmin
+        .from('shipment_tracking')
+        .select('awb, is_delivered')
+        .eq('is_delivered', false)
+        .order('checked_at', { ascending: true })
+        .limit(100);
+
+      if (activeErr) {
+        const diag = getSupabaseDiagnostic(activeErr);
+        if (diag.schemaMissing) stTrackingTableSupported = false;
+      } else {
+        (activeRows || []).forEach((row) => {
+          const awb = normalizeStAwb((row as Record<string, unknown>).awb);
+          if (ST_AWB_REGEX.test(awb)) awbSet.add(awb);
+        });
+      }
+
+      const { data: deliveredRows, error: deliveredErr } = await supabaseAdmin
+        .from('shipment_tracking')
+        .select('awb')
+        .eq('is_delivered', true)
+        .limit(500);
+
+      if (!deliveredErr && Array.isArray(deliveredRows)) {
+        deliveredRows.forEach((row) => {
+          const awb = normalizeStAwb((row as Record<string, unknown>).awb);
+          if (ST_AWB_REGEX.test(awb)) deliveredSet.add(awb);
+        });
+      }
+    } catch (err) {
+      console.warn('[ST Courier Refresh] Error listing shipment_tracking:', err);
+    }
+  }
+
+  if (supabaseAdmin) {
+    try {
+      const { data: orderRows } = await supabaseAdmin
+        .from('orders')
+        .select('dispatch_details')
+        .eq('order_status', 'Dispatched')
+        .limit(250);
+
+      (orderRows || []).forEach((row) => {
+        const dispatch = (row as Record<string, unknown>).dispatch_details as
+          | Record<string, unknown>
+          | null
+          | undefined;
+        if (!dispatch || typeof dispatch !== 'object') return;
+        const awb = normalizeStAwb(dispatch.awbNumber);
+        if (!ST_AWB_REGEX.test(awb)) return;
+        const stMeta =
+          dispatch.stTracking && typeof dispatch.stTracking === 'object'
+            ? (dispatch.stTracking as Record<string, unknown>)
+            : null;
+        if (stMeta?.isDelivered === true) {
+          deliveredSet.add(awb);
+          return;
+        }
+        if (isStCourierOrderDispatch(dispatch) || stMeta) {
+          awbSet.add(awb);
+        }
+      });
+    } catch (err) {
+      console.warn('[ST Courier Refresh] Error listing dispatched orders:', err);
+    }
+  }
+
+  // Include non-delivered local cache entries if any
+  const localMap = readLocalStTrackingMap();
+  Object.values(localMap).forEach((entry) => {
+    const awb = normalizeStAwb(entry?.awb);
+    if (!ST_AWB_REGEX.test(awb)) return;
+    if (entry.isDelivered) {
+      deliveredSet.add(awb);
+    } else {
+      awbSet.add(awb);
+    }
+  });
+
+  const activeAwbs = Array.from(awbSet).filter((awb) => !deliveredSet.has(awb));
+  const updatedAwbs: string[] = [];
+
+  for (let i = 0; i < activeAwbs.length; i += 1) {
+    if (i > 0) {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+    }
+    const awb = activeAwbs[i];
+    try {
+      await fetchAndPersistStTracking(awb);
+      updatedAwbs.push(awb);
+    } catch (err) {
+      console.warn(
+        `[ST Courier Refresh] Failed refreshing AWB ${awb}:`,
+        err instanceof Error ? err.message : err
+      );
+    }
+  }
+
+  return {
+    refreshedCount: updatedAwbs.length,
+    updatedAwbs,
+  };
+}
+
+function isValidCronBearerToken(authHeader: unknown): boolean {
+  const expectedSecret = stripWrappingQuotes(process.env.CRON_SECRET || '');
+  if (!expectedSecret) return false;
+  const raw = String(authHeader || '').trim();
+  if (!raw.startsWith('Bearer ')) return false;
+  const providedSecret = raw.slice('Bearer '.length).trim();
+  if (!providedSecret) return false;
+  const expectedBuf = Buffer.from(expectedSecret, 'utf8');
+  const providedBuf = Buffer.from(providedSecret, 'utf8');
+  if (expectedBuf.length !== providedBuf.length) return false;
+  return crypto.timingSafeEqual(expectedBuf, providedBuf);
 }
 
 export function createApiApp(): express.Express {
@@ -6573,22 +6776,11 @@ export function createApiApp(): express.Express {
             .order('sort_order', { ascending: true })
             .limit(25),
           fetchAdminOrdersInitial(),
-          (async () => {
-            let res = await supabaseAdmin!
-              .from('couriers')
-              .select(getCourierColumns())
-              .order('name', { ascending: true })
-              .limit(50);
-            if (res.error && isMissingColumnNamedError(res.error, 'courier_slug')) {
-              couriersSlugColumnSupported = false;
-              res = await supabaseAdmin!
-                .from('couriers')
-                .select(getCourierColumns())
-                .order('name', { ascending: true })
-                .limit(50);
-            }
-            return res;
-          })(),
+          supabaseAdmin
+            .from('couriers')
+            .select(getCourierColumns())
+            .order('name', { ascending: true })
+            .limit(50),
           supabaseAdmin
             .from('admin_notifications')
             .select(ADMIN_NOTIFICATION_COLUMNS)
@@ -8783,118 +8975,6 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.post('/api/webhooks/trackcourier', async (req, res) => {
-    const tcStatus = getTrackCourierConfigStatus();
-    if (!tcStatus.webhookConfigured) {
-      res.status(503).json({ error: 'TrackCourier webhook secret not configured.' });
-      return;
-    }
-    if (!supabaseAdmin) {
-      res.status(503).json({ error: 'Supabase not configured on server.' });
-      return;
-    }
-
-    try {
-      const signature = String(req.headers['x-trackcourier-signature'] || '').trim();
-      const rawBody = (req as express.Request & { rawBody?: Buffer }).rawBody;
-      const payloadToVerify = rawBody && rawBody.length > 0 ? rawBody : JSON.stringify(req.body || {});
-      if (!verifyTrackCourierWebhookSignature(payloadToVerify, signature)) {
-        res.status(401).json({ error: 'Invalid TrackCourier webhook signature.' });
-        return;
-      }
-
-      const modeHeader = String(req.headers['x-webhook-mode'] || '').trim().toLowerCase();
-      const eventName = String(
-        req.headers['x-webhook-event'] || (req.body as Record<string, unknown>)?.event || ''
-      ).trim();
-      const bodyObj = (req.body || {}) as Record<string, unknown>;
-      const dataObj =
-        bodyObj.data && typeof bodyObj.data === 'object'
-          ? (bodyObj.data as Record<string, unknown>)
-          : {};
-      const awbNumber = String(dataObj.tracking_number || '').trim();
-      const courierSlug = sanitizeTrackCourierSlug(dataObj.courier || '');
-
-      if (modeHeader === 'test' || courierSlug.startsWith('synthetic-test-')) {
-        res.status(200).json({ ok: true, received: true, testMode: true, event: eventName });
-        return;
-      }
-
-      if (!awbNumber) {
-        res.status(200).json({ ok: true, received: true, updatedOrders: 0 });
-        return;
-      }
-
-      const snapshot = normalizeTrackCourierSnapshot(bodyObj, courierSlug, 'webhook');
-      const { data: candidateRows, error: queryErr } = await supabaseAdmin
-        .from('orders')
-        .select(getOrderAdminColumns() as '*')
-        .eq('order_status', 'Dispatched')
-        .order('created_at', { ascending: false })
-        .limit(120);
-
-      if (queryErr) throw queryErr;
-
-      let updatedOrders = 0;
-      const nowIso = new Date().toISOString();
-      for (const row of (candidateRows || []) as Array<Record<string, unknown>>) {
-        const mapped = mapOrderRowToClient(row);
-        const dispatch =
-          mapped.dispatchDetails && typeof mapped.dispatchDetails === 'object'
-            ? (mapped.dispatchDetails as Record<string, unknown>)
-            : null;
-        const orderAwb = String(dispatch?.awbNumber || '').trim();
-        if (!orderAwb || orderAwb.toLowerCase() !== awbNumber.toLowerCase()) continue;
-
-        const prevLive =
-          dispatch?.liveTracking && typeof dispatch.liveTracking === 'object'
-            ? (dispatch.liveTracking as Record<string, unknown>)
-            : null;
-        const statusChanged =
-          !prevLive ||
-          String(prevLive.status || '') !== snapshot.status ||
-          String(prevLive.mostRecentStatus || '') !== snapshot.mostRecentStatus;
-
-        const nextDispatch = {
-          ...(dispatch || {}),
-          courierSlug: snapshot.courierSlug || String(dispatch?.courierSlug || ''),
-          liveTracking: snapshot,
-        };
-
-        const existingLog = Array.isArray(row.activity_log) ? [...row.activity_log] : [];
-        if (statusChanged && snapshot.mostRecentStatus) {
-          existingLog.push({
-            id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
-            timestamp: nowIso,
-            action: `Shipment ${snapshot.statusLabel}`,
-            details: `${snapshot.mostRecentStatus}${snapshot.checkpoints[0]?.location ? ` (${snapshot.checkpoints[0].location})` : ''} · AWB: ${orderAwb}`,
-          });
-        }
-
-        const { error: updateErr } = await supabaseAdmin
-          .from('orders')
-          .update({
-            dispatch_details: nextDispatch,
-            activity_log: existingLog,
-          })
-          .eq('id', mapped.id);
-
-        if (!updateErr) {
-          updatedOrders += 1;
-        }
-      }
-
-      if (updatedOrders > 0) {
-        notifyAdminDataChanged('orders-updated');
-      }
-
-      res.status(200).json({ ok: true, received: true, updatedOrders });
-    } catch (err) {
-      console.error('TrackCourier webhook error:', err);
-      res.status(500).json({ error: 'TrackCourier webhook processing failed.' });
-    }
-  });
-
   app.post('/api/store/orders', (_req, res) => {
     res.status(410).json({
       error: 'Direct order creation is disabled. Complete payment via Razorpay checkout.',
@@ -9019,174 +9099,6 @@ export function createApiApp(): express.Express {
       const diag = getSupabaseDiagnostic(err);
       console.warn(`[Storefront Order Lookup] Query error: ${diag.friendlyMessage}`);
       res.status(500).json({ error: 'Could not look up orders right now.' });
-    }
-  });
-
-  app.post('/api/store/orders/track', async (req, res) => {
-    if (!supabaseAdmin) {
-      res.status(503).json({ error: 'Supabase not configured on server.' });
-      return;
-    }
-
-    try {
-      const normalizeLast10 = (raw: unknown): string => {
-        const digits = String(raw || '').replace(/\D/g, '');
-        return digits.length >= 10 ? digits.slice(-10) : '';
-      };
-
-      const body = (req.body || {}) as Record<string, unknown>;
-      const orderNumber = String(body.orderNumber || '').trim().toUpperCase();
-      const suppliedPhone = normalizeLast10(body.phone || body.customerPhone || body.customerPhoneWa);
-      const forceRefresh = body.forceRefresh === true;
-
-      if (!orderNumber) {
-        res.status(400).json({ error: 'Order ID is required.' });
-        return;
-      }
-
-      let orderRes = await supabaseAdmin
-        .from('orders')
-        .select(getOrderAdminColumns() as '*')
-        .eq('order_number', orderNumber)
-        .maybeSingle();
-
-      if (orderRes.error && detectAndDisableUnsupportedOrderColumn(orderRes.error)) {
-        orderRes = await supabaseAdmin
-          .from('orders')
-          .select(getOrderAdminColumns() as '*')
-          .eq('order_number', orderNumber)
-          .maybeSingle();
-      }
-      if (orderRes.error) throw orderRes.error;
-      if (!orderRes.data) {
-        res.status(404).json({ error: 'Order not found.' });
-        return;
-      }
-
-      const row = orderRes.data as unknown as Record<string, unknown>;
-      const mapped = mapOrderRowToClient(row);
-      const phoneA = normalizeLast10(mapped.customerPhone);
-      const phoneB = normalizeLast10(mapped.customerPhoneWa);
-
-      let authorized = Boolean(suppliedPhone && (suppliedPhone === phoneA || suppliedPhone === phoneB));
-      if (!authorized) {
-        const customer = await getAuthenticatedCustomer(req);
-        if (customer) {
-          const custWa = normalizeLast10(customer.whatsappNumber);
-          if (custWa && (custWa === phoneA || custWa === phoneB)) {
-            authorized = true;
-          }
-        }
-      }
-      if (!authorized) {
-        const actor = await getAuthenticatedConsoleActor(req);
-        if (actor) authorized = true;
-      }
-
-      if (!authorized) {
-        res.status(403).json({ error: 'Please verify your 10-digit mobile number to track this order.' });
-        return;
-      }
-
-      const dispatch =
-        mapped.dispatchDetails && typeof mapped.dispatchDetails === 'object'
-          ? ({ ...(mapped.dispatchDetails as Record<string, unknown>) })
-          : null;
-      const awbNumber = String(dispatch?.awbNumber || '').trim();
-      if (!awbNumber) {
-        res.status(400).json({ error: 'AWB tracking number is not available for this order yet.' });
-        return;
-      }
-
-      const existingLive =
-        dispatch?.liveTracking && typeof dispatch.liveTracking === 'object'
-          ? (dispatch.liveTracking as Record<string, unknown>)
-          : null;
-      const cachedAtMs = existingLive?.updatedAt ? Date.parse(String(existingLive.updatedAt)) : NaN;
-      const CACHE_TTL_MS = 5 * 60 * 1000;
-
-      if (!forceRefresh && existingLive && Number.isFinite(cachedAtMs) && Date.now() - cachedAtMs < CACHE_TTL_MS) {
-        res.set('Cache-Control', 'no-store');
-        res.json({
-          ok: true,
-          cached: true,
-          liveTracking: existingLive,
-          dispatchDetails: dispatch,
-        });
-        return;
-      }
-
-      if (!getTrackCourierConfigStatus().configured) {
-        if (existingLive) {
-          res.set('Cache-Control', 'no-store');
-          res.json({ ok: true, cached: true, liveTracking: existingLive, dispatchDetails: dispatch });
-          return;
-        }
-        res.status(503).json({
-          error: 'Live courier tracking is not configured on the server yet. Use the courier tracking link.',
-        });
-        return;
-      }
-
-      let courierSlug = sanitizeTrackCourierSlug(dispatch?.courierSlug || '');
-      if (!courierSlug && dispatch?.courierId && couriersSlugColumnSupported) {
-        const courRes = await supabaseAdmin
-          .from('couriers')
-          .select('courier_slug, name, tracking_url_template')
-          .eq('id', String(dispatch.courierId))
-          .maybeSingle();
-        if (!courRes.error && courRes.data) {
-          const courRow = courRes.data as Record<string, unknown>;
-          courierSlug =
-            sanitizeTrackCourierSlug(courRow.courier_slug) ||
-            guessTrackCourierSlug(String(courRow.name || ''), String(courRow.tracking_url_template || ''));
-        }
-      }
-      if (!courierSlug) {
-        courierSlug = guessTrackCourierSlug(
-          String(dispatch?.courierName || ''),
-          String(dispatch?.trackingLink || '')
-        );
-      }
-
-      if (!courierSlug || !/^[A-Za-z0-9-]{4,64}$/.test(awbNumber)) {
-        res.status(400).json({
-          error: 'Courier slug or AWB number is invalid for automated live tracking. Please use the courier portal link.',
-        });
-        return;
-      }
-
-      const tcResp = await trackCourierApiRequest<Record<string, unknown>>(
-        `/track?courier=${encodeURIComponent(courierSlug)}&tracking_number=${encodeURIComponent(awbNumber)}`
-      );
-      const liveTracking = normalizeTrackCourierSnapshot(tcResp, courierSlug, 'api');
-      const nextDispatch = {
-        ...(dispatch || {}),
-        courierSlug,
-        liveTracking,
-      };
-
-      await supabaseAdmin
-        .from('orders')
-        .update({ dispatch_details: nextDispatch })
-        .eq('id', mapped.id);
-
-      notifyAdminDataChanged('orders-updated');
-
-      res.set('Cache-Control', 'no-store');
-      res.json({
-        ok: true,
-        cached: false,
-        liveTracking,
-        dispatchDetails: nextDispatch,
-      });
-    } catch (err) {
-      const msg =
-        err instanceof Error && err.message
-          ? err.message
-          : 'Could not fetch live courier tracking right now.';
-      console.error('Storefront TrackCourier live track error:', err);
-      res.status(400).json({ error: msg });
     }
   });
 
@@ -13941,183 +13853,6 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.post(
-    '/api/admin/orders/:id/track',
-    requireConsoleAccess('staff_buckets', 'write'),
-    async (req, res) => {
-      if (!supabaseAdmin) {
-        res.status(503).json({ error: 'Supabase not configured on server.' });
-        return;
-      }
-      if (!getTrackCourierConfigStatus().configured) {
-        res.status(503).json({
-          error: 'TrackCourier.io API key (TRACKCOURIER_API_KEY) is not configured on the server.',
-        });
-        return;
-      }
-      try {
-        const actor = (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor!;
-        const orderId = String(req.params.id || '').trim();
-        const existingRow = await findOrderRowById(orderId);
-        if (!existingRow) {
-          res.status(404).json({ error: 'Order not found.' });
-          return;
-        }
-        const existingAssignedStaffId = String(
-          existingRow.assigned_staff_id || cachedOrderAssignmentsFallback[orderId]?.assignedStaffId || ''
-        ).trim();
-        if (
-          actor.role === 'staff' &&
-          existingAssignedStaffId &&
-          existingAssignedStaffId !== actor.actorId
-        ) {
-          res.status(403).json({
-            error: 'This order is currently assigned to another staff member.',
-          });
-          return;
-        }
-
-        const mapped = mapOrderRowToClient(existingRow);
-        const dispatch =
-          mapped.dispatchDetails && typeof mapped.dispatchDetails === 'object'
-            ? ({ ...(mapped.dispatchDetails as Record<string, unknown>) })
-            : null;
-        const awbNumber = String(dispatch?.awbNumber || '').trim();
-        if (!awbNumber) {
-          res.status(400).json({ error: 'No AWB number is set on this order yet.' });
-          return;
-        }
-
-        const overrideSlug = sanitizeTrackCourierSlug(req.body?.courierSlug || '');
-        const courierSlug =
-          overrideSlug ||
-          sanitizeTrackCourierSlug(dispatch?.courierSlug || '') ||
-          guessTrackCourierSlug(
-            String(dispatch?.courierName || ''),
-            String(dispatch?.trackingLink || '')
-          );
-        if (!courierSlug) {
-          res.status(400).json({
-            error: 'Could not determine TrackCourier courier slug. Set it in Courier Settings.',
-          });
-          return;
-        }
-
-        const tcResp = await trackCourierApiRequest<Record<string, unknown>>(
-          `/track?courier=${encodeURIComponent(courierSlug)}&tracking_number=${encodeURIComponent(awbNumber)}`
-        );
-        const liveTracking = normalizeTrackCourierSnapshot(tcResp, courierSlug, 'api');
-        const nextDispatch = {
-          ...(dispatch || {}),
-          courierSlug,
-          liveTracking,
-        };
-
-        const prevLive =
-          dispatch?.liveTracking && typeof dispatch.liveTracking === 'object'
-            ? (dispatch.liveTracking as Record<string, unknown>)
-            : null;
-        const existingLog = Array.isArray(existingRow.activity_log) ? [...existingRow.activity_log] : [];
-        if (
-          liveTracking.mostRecentStatus &&
-          (!prevLive ||
-            String(prevLive.status || '') !== liveTracking.status ||
-            String(prevLive.mostRecentStatus || '') !== liveTracking.mostRecentStatus)
-        ) {
-          existingLog.push({
-            id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
-            timestamp: new Date().toISOString(),
-            action: `Live Tracking: ${liveTracking.statusLabel}`,
-            details: `${liveTracking.mostRecentStatus} · AWB: ${awbNumber} · Refreshed by: ${actor.username}`,
-          });
-        }
-
-        const { data: updated } = await executeOrderUpdateWithSchemaFallback(orderId, {
-          dispatch_details: nextDispatch,
-          activity_log: existingLog,
-        });
-        const clientOrder = mapOrderRowToClient(
-          (updated || { ...existingRow, dispatch_details: nextDispatch, activity_log: existingLog }) as Record<
-            string,
-            unknown
-          >
-        );
-        adminVersion += 1;
-        if (adminBootstrapCache) {
-          const nextOrders = adminBootstrapCache.data.orders.map((o) =>
-            o.id === clientOrder.id ? clientOrder : o
-          );
-          rebuildAdminCacheFromData({ ...adminBootstrapCache.data, orders: nextOrders });
-        }
-        broadcastSse(adminSseClients, {
-          type: 'orders-updated',
-          storeVersion,
-          adminVersion,
-          order: clientOrder,
-        });
-        res.json({ ok: true, order: clientOrder, liveTracking, adminVersion });
-      } catch (err) {
-        const msg = err instanceof Error && err.message ? err.message : 'Live tracking lookup failed.';
-        res.status(400).json({ error: msg });
-      }
-    }
-  );
-
-  app.get(
-    '/api/admin/trackcourier/status',
-    requireConsoleAccess(['settings_delivery', 'staff_buckets'], 'view'),
-    (_req, res) => {
-      const status = getTrackCourierConfigStatus();
-      res.set('Cache-Control', 'no-store');
-      res.json({
-        ok: true,
-        configured: status.configured,
-        webhookConfigured: status.webhookConfigured,
-        maskedApiKey: status.maskedApiKey,
-      });
-    }
-  );
-
-  app.get(
-    '/api/admin/trackcourier/couriers',
-    requireConsoleAccess(['settings_delivery', 'staff_buckets'], 'view'),
-    async (_req, res) => {
-      const status = getTrackCourierConfigStatus();
-      if (!status.configured) {
-        res.json({ ok: true, configured: false, couriers: [] });
-        return;
-      }
-      const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
-      if (trackCourierCouriersCache && Date.now() - trackCourierCouriersCache.cachedAt < CACHE_TTL_MS) {
-        res.json({ ok: true, configured: true, couriers: trackCourierCouriersCache.items });
-        return;
-      }
-      try {
-        const payload = await trackCourierApiRequest<{
-          data?: Array<{ slug?: string; name?: string }>;
-          couriers?: Array<{ slug?: string; name?: string }>;
-        }>('/couriers');
-        const rawList = Array.isArray(payload.data)
-          ? payload.data
-          : Array.isArray(payload.couriers)
-            ? payload.couriers
-            : [];
-        const items = rawList
-          .map((c) => ({
-            slug: sanitizeTrackCourierSlug(c?.slug || ''),
-            name: String(c?.name || c?.slug || '').trim(),
-          }))
-          .filter((c) => c.slug && c.name)
-          .sort((a, b) => a.name.localeCompare(b.name));
-        trackCourierCouriersCache = { items, cachedAt: Date.now() };
-        res.json({ ok: true, configured: true, couriers: items });
-      } catch (err) {
-        const msg = err instanceof Error && err.message ? err.message : 'Could not fetch TrackCourier couriers.';
-        res.status(400).json({ error: msg });
-      }
-    }
-  );
-
   // Couriers CRUD
   app.post('/api/admin/couriers', requireConsoleAccess('settings_delivery', 'write'), async (req, res) => {
     if (!supabaseAdmin) {
@@ -14134,37 +13869,24 @@ export function createApiApp(): express.Express {
         return;
       }
       const trackingUrlTemplate = String(req.body?.trackingLink || req.body?.trackingUrlTemplate || '').trim();
-      const courierSlug =
-        sanitizeTrackCourierSlug(req.body?.courierSlug || req.body?.courier_slug || '') ||
-        guessTrackCourierSlug(name, trackingUrlTemplate);
       const baseRow: Record<string, unknown> = {
         id,
         name,
         tracking_url_template: trackingUrlTemplate,
         address: String(req.body?.address || '').trim(),
         customer_care_phone: String(req.body?.customerCarePhone || '').trim(),
-        ...(couriersSlugColumnSupported ? { courier_slug: courierSlug } : {}),
       };
-      let saveRes = await supabaseAdmin
+      const saveRes = await supabaseAdmin
         .from('couriers')
         .upsert(baseRow, { onConflict: 'id' })
         .select(getCourierColumns())
         .single();
-      if (saveRes.error && isMissingColumnNamedError(saveRes.error, 'courier_slug')) {
-        couriersSlugColumnSupported = false;
-        delete baseRow.courier_slug;
-        saveRes = await supabaseAdmin
-          .from('couriers')
-          .upsert(baseRow, { onConflict: 'id' })
-          .select(getCourierColumns())
-          .single();
-      }
       if (saveRes.error) throw saveRes.error;
       notifyAdminDataChanged('orders-updated');
       const mapped = mapCourierRowToClient((saveRes.data || baseRow) as unknown as Record<string, unknown>);
       res.status(201).json({
         ok: true,
-        courier: { ...mapped, courierSlug: courierSlug || mapped.courierSlug },
+        courier: mapped,
         adminVersion,
       });
     } catch (err) {
@@ -15294,6 +15016,97 @@ export function createApiApp(): express.Express {
       .send(xml);
   });
 
+  // ST Courier Shipment Tracking API (server-side scraping + DB caching)
+  app.get('/api/tracking/:awb', async (req, res) => {
+    const cleanAwb = normalizeStAwb(req.params.awb);
+    if (!ST_AWB_REGEX.test(cleanAwb)) {
+      res.status(400).json({
+        error: 'Invalid AWB format. Expected an 8 to 15 digit ST Courier AWB number.',
+      });
+      return;
+    }
+
+    const forceRefresh = req.query.refresh === '1' || req.query.force === '1';
+    const stored = await getStoredStTracking(cleanAwb);
+
+    if (stored && (stored.isDelivered || (!forceRefresh && isStTrackingCacheFresh(stored)))) {
+      res.set('Cache-Control', 'no-store');
+      res.json({
+        ...stored,
+        cached: true,
+        fallbackUrl: ST_COURIER_FALLBACK_URL,
+      });
+      return;
+    }
+
+    try {
+      const live = await fetchAndPersistStTracking(cleanAwb);
+      res.set('Cache-Control', 'no-store');
+      res.json({
+        ...live,
+        cached: false,
+        fallbackUrl: ST_COURIER_FALLBACK_URL,
+        ...(live.timeline.length === 0
+          ? {
+              warning:
+                'No tracking checkpoints returned by ST Courier yet. You can check directly on ST Courier.',
+            }
+          : {}),
+      });
+    } catch (err) {
+      console.warn(
+        `[ST Courier Tracking] Live scrape failed for AWB ${cleanAwb}:`,
+        err instanceof Error ? err.message : err
+      );
+      res.set('Cache-Control', 'no-store');
+      if (stored) {
+        res.json({
+          ...stored,
+          cached: true,
+          stale: true,
+          warning: 'ST Courier is temporarily unreachable. Showing last saved tracking update.',
+          fallbackUrl: ST_COURIER_FALLBACK_URL,
+        });
+        return;
+      }
+
+      res.json({
+        awb: cleanAwb,
+        headingText: '',
+        currentStatus: 'Unavailable',
+        currentLocation: '',
+        isDelivered: false,
+        timeline: [],
+        checkedAt: new Date().toISOString(),
+        cached: false,
+        stale: true,
+        warning:
+          'Unable to fetch live checkpoints from ST Courier right now. Please try Track on ST Courier.',
+        fallbackUrl: ST_COURIER_FALLBACK_URL,
+      });
+    }
+  });
+
+  // Periodic background refresh endpoint (protected by CRON_SECRET)
+  app.get('/api/cron/refresh-tracking', async (req, res) => {
+    if (!isValidCronBearerToken(req.headers.authorization)) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+
+    try {
+      const summary = await refreshActiveStCourierShipments();
+      res.set('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        ...summary,
+      });
+    } catch (err) {
+      console.error('[ST Courier Cron] Refresh failed:', err);
+      res.status(500).json({ error: 'Failed to refresh active shipments.' });
+    }
+  });
+
   app.get('/collection.html', (req, res) => {
     const qsIndex = req.originalUrl.indexOf('?');
     const qs = qsIndex >= 0 ? req.originalUrl.slice(qsIndex) : '';
@@ -15445,6 +15258,20 @@ async function startServer(): Promise<void> {
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server listening on http://0.0.0.0:${PORT}`);
+
+    // Background periodic refresh for active ST Courier shipments in persistent server mode
+    const refreshTimer = setInterval(() => {
+      if (stPeriodicRefreshRunning) return;
+      stPeriodicRefreshRunning = true;
+      refreshActiveStCourierShipments()
+        .catch((err) => {
+          console.warn('[ST Courier Background Refresh] Error:', err);
+        })
+        .finally(() => {
+          stPeriodicRefreshRunning = false;
+        });
+    }, ST_TRACKING_CACHE_TTL_MS);
+    refreshTimer.unref();
   });
 }
 

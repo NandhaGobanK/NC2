@@ -64,8 +64,14 @@
           extend: {
             colors: {
               ivory: '#FAF7FC',
+              'ivory-warm': '#FDFBF7',
               sand: '#F3ECF8',
               stonewarm: '#E2D6EC',
+              champagne: {
+                DEFAULT: '#FAF4E8',
+                soft: '#F6EBD8',
+                border: '#E6D3B3',
+              },
               rosewood: {
                 DEFAULT: '#431067',
                 dark: '#2F094B',
@@ -74,7 +80,8 @@
               gold: {
                 DEFAULT: '#B8863B',
                 soft: '#E3C17D',
-                muted: '#F5EFFA',
+                deep: '#8F621E',
+                muted: '#FAF4E8',
               },
             },
             fontFamily: {
@@ -174,7 +181,7 @@
           <img
             src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
             alt="Neydhal Clothing logo"
-            class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white p-0.5 object-contain shrink-0 shadow-sm"
+            class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white p-0.5 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
           />
           <span class="truncate">Neydhal Clothing</span>
         </a>
@@ -391,7 +398,7 @@
               </h2>
             </div>
           </div>
-          <div id="color-variants-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6"></div>
+          <div id="color-variants-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4"></div>
         </section>
 
         <!-- Blouse Size Guide Section (Blouses Only) -->
@@ -479,7 +486,7 @@
               View Category →
             </a>
           </div>
-          <div id="related-products-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6"></div>
+          <div id="related-products-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4"></div>
         </section>
       </section>
     </main>
@@ -492,7 +499,7 @@
             <img
               src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
               alt="Neydhal Clothing logo"
-              class="w-7 h-7 rounded-full bg-white p-0.5 object-contain shrink-0"
+              class="w-7 h-7 rounded-full bg-white p-0.5 object-contain shrink-0 ring-1 ring-gold-soft/80"
             />
             <span class="font-display text-lg font-semibold text-white">Neydhal Clothing</span>
           </div>
@@ -596,14 +603,14 @@
     <nav
       id="mobile-bottom-nav"
       aria-label="Mobile Navigation"
-      class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E] backdrop-blur-md border-t border-[#9E6F24]/50 shadow-[0_-4px_20px_rgba(184,134,59,0.28)] pb-[env(safe-area-inset-bottom)]"
+      class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-ivory-warm/95 backdrop-blur-md border-t border-gold/35 shadow-[0_-4px_20px_rgba(47,9,75,0.06)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto px-1 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]">
+      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto px-1 h-16">
         <a
           href="index.html"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
         >
-          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
             <i class="fa-solid fa-house text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Home</span>
@@ -611,9 +618,9 @@
 
         <a
           href="category.html"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
         >
-          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
             <i class="fa-solid fa-table-cells-large text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Category</span>
@@ -621,13 +628,13 @@
 
         <a
           href="wishlist.html"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
         >
-          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
             <i class="fa-solid fa-heart text-sm" aria-hidden="true"></i>
             <span
               id="bottom-wishlist-count"
-              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-[#431067] text-[#F5E0A1] text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
+              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-rosewood text-white ring-1 ring-gold-soft/80 text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
             >0</span>
           </span>
           <span class="whitespace-nowrap leading-tight">Wishlist</span>
@@ -635,9 +642,9 @@
 
         <a
           href="my-orders.html"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
         >
-          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
             <i class="fa-solid fa-box-open text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">My Orders</span>
@@ -647,13 +654,13 @@
           id="bottom-nav-bag-btn"
           type="button"
           aria-label="Open Shopping Bag"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
         >
-          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
             <i class="fa-solid fa-bag-shopping text-sm" aria-hidden="true"></i>
             <span
               id="bottom-bag-count"
-              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-[#431067] text-[#F5E0A1] text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
+              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-rosewood text-white ring-1 ring-gold-soft/80 text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
             >0</span>
           </span>
           <span class="whitespace-nowrap leading-tight">Bag</span>
@@ -1796,14 +1803,16 @@
             ? 'Standard'
             : product.sizes.find((sz) => getSizeStock(product, sz) > 0) || product.sizes[0] || 'M';
           const pricing = getPricingInfo(product, defaultSize);
-          const isOut = Boolean(product.out_of_stock) || product.stock_quantity <= 0 || pricing.finalPrice <= 0;
+          const selectedSizeQty = getSizeStock(product, defaultSize);
+          const isProductOutOfStock = Boolean(product.out_of_stock) || product.stock_quantity <= 0 || pricing.finalPrice <= 0;
+          const isOut = isProductOutOfStock || selectedSizeQty <= 0;
 
           const card = document.createElement('article');
           card.setAttribute('tabindex', '0');
           card.setAttribute('aria-label', `View full details for ${product.title}`);
           card.className = [
-            'group cursor-pointer flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]',
-            isOut ? 'grayscale opacity-80 bg-stone-50' : 'hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067]/50',
+            'w-full aspect-[10/21] group cursor-pointer flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]',
+            isProductOutOfStock ? 'grayscale opacity-80 bg-stone-50' : 'hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067]/50',
           ].join(' ');
           card.addEventListener('click', (e) => {
             if (e.target.closest('button, a')) return;
@@ -1818,14 +1827,14 @@
           });
 
           const mediaBox = document.createElement('div');
-          mediaBox.className = 'relative aspect-[4/3] w-full bg-[#FAF7F2] overflow-hidden border-b border-stonewarm/70 flex items-center justify-center';
+          mediaBox.className = 'relative aspect-square w-full shrink-0 bg-[#FAF7F2] overflow-hidden border-b border-stonewarm/70 flex items-center justify-center';
           if (product.image_url) {
             const img = document.createElement('img');
             img.src = product.image_url;
             img.alt = `${product.title} — ${product.fabric}`;
             img.setAttribute('referrerpolicy', 'no-referrer');
             img.loading = 'lazy';
-            img.className = 'w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-300';
+            img.className = 'w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300';
             img.addEventListener('error', () => {
               img.remove();
               mediaBox.appendChild(createFallbackCardVisual(product.title, product.fabric, product.category));
@@ -1835,11 +1844,28 @@
             mediaBox.appendChild(createFallbackCardVisual(product.title, product.fabric, product.category));
           }
 
-          if (isOut) {
+          if (product.offer_zone && !isProductOutOfStock) {
+            const offerTag = document.createElement('span');
+            offerTag.className =
+              'absolute top-2 left-2 sm:top-2.5 sm:left-2.5 px-1.5 sm:px-2 py-0.5 bg-gold-soft text-[#2F094B] text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded shadow-sm border border-[#431067]/20';
+            offerTag.textContent = 'Offer Zone';
+            mediaBox.appendChild(offerTag);
+          }
+
+          if (pricing.hasDiscount && !isProductOutOfStock) {
+            const discountTag = document.createElement('span');
+            discountTag.className = product.offer_zone
+              ? 'absolute bottom-2 left-2 sm:bottom-2.5 sm:left-2.5 px-1.5 sm:px-2 py-0.5 bg-[#431067] text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded shadow-sm border border-gold-soft/45 tabular-nums'
+              : 'absolute top-2 left-2 sm:top-2.5 sm:left-2.5 px-1.5 sm:px-2 py-0.5 bg-[#431067] text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded shadow-sm border border-gold-soft/45 tabular-nums';
+            discountTag.textContent = `${pricing.discountPercent}% OFF`;
+            mediaBox.appendChild(discountTag);
+          }
+
+          if (isProductOutOfStock) {
             const overlay = document.createElement('div');
-            overlay.className = 'absolute inset-0 bg-stone-900/35 flex items-center justify-center p-3 pointer-events-none';
+            overlay.className = 'absolute inset-0 bg-stone-900/35 flex items-center justify-center p-2 pointer-events-none';
             overlay.innerHTML =
-              '<span class="px-3.5 py-1 bg-stone-950/90 text-white text-[11px] font-bold uppercase tracking-[0.16em] rounded border border-white/25">OUT OF STOCK</span>';
+              '<span class="px-2 sm:px-3 py-1 bg-stone-950/90 text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.14em] rounded border border-white/25">OUT OF STOCK</span>';
             mediaBox.appendChild(overlay);
           }
 
@@ -1847,28 +1873,84 @@
             mediaBox.appendChild(
               window.NeydhalWishlist.createHeartButton(product, {
                 preferredSize: defaultSize,
-                className:
-                  'absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-20 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/95 hover:bg-white border border-stonewarm/90 shadow-sm flex items-center justify-center transition-all duration-150 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] cursor-pointer',
               })
             );
           }
 
+          const priceHtml =
+            pricing.finalPrice <= 0
+              ? '<span class="text-xs sm:text-sm font-semibold text-stone-500">Price Unavailable</span>'
+              : pricing.hasDiscount
+                ? `<div class="flex items-baseline gap-1 sm:gap-1.5 flex-wrap"><span class="text-sm sm:text-lg font-bold text-[#431067] tabular-nums">₹${formatInr(pricing.finalPrice)}</span><span class="text-[10px] sm:text-[11px] text-stone-400 line-through tabular-nums">₹${formatInr(pricing.originalPrice)}</span></div>`
+                : `<span class="text-sm sm:text-lg font-bold text-stone-900 tabular-nums">₹${formatInr(pricing.finalPrice)}</span>`;
+
+          const sizeMetaText = isSaree
+            ? 'Standard Drape'
+            : `Size ${defaultSize}${product.sizes.length > 1 ? ` · ${product.sizes.length} Sizes` : ''}`;
+
           const body = document.createElement('div');
-          body.className = 'p-2.5 sm:p-4 flex flex-col flex-1 justify-between gap-2';
-          body.innerHTML = `
+          body.className = 'p-2.5 sm:p-3.5 md:p-4 flex flex-col flex-1 justify-between gap-2 sm:gap-2.5';
+
+          const infoDiv = document.createElement('div');
+          infoDiv.className = 'space-y-1.5 sm:space-y-2';
+          infoDiv.innerHTML = `
             <div>
-              <p class="text-[10px] sm:text-[11px] font-mono font-semibold text-[#431067] truncate">${escapeHtml(product.sku)} · ${escapeHtml(product.subcategory)}</p>
-              <h3 class="mt-1 font-display text-sm sm:text-base font-semibold text-stone-900 line-clamp-2 group-hover:text-[#431067] transition-colors">
+              <p class="text-[9px] sm:text-[11px] font-semibold uppercase tracking-[0.06em] sm:tracking-[0.1em] text-[#431067] truncate">
+                ${escapeHtml(product.sku)} · ${escapeHtml(product.subcategory)}
+              </p>
+              <h3 class="mt-0.5 sm:mt-1 font-display text-xs sm:text-sm md:text-base font-semibold text-stone-900 leading-snug line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem] group-hover:text-[#431067] transition-colors">
                 <a href="${escapeHtml(buildProductUrl(product.id, defaultSize))}">${escapeHtml(product.title)}</a>
               </h3>
-              <p class="mt-0.5 text-[11px] sm:text-xs text-stone-500 truncate">${escapeHtml(product.fabric)}</p>
             </div>
-            <div class="pt-2 border-t border-stonewarm/60 flex items-center justify-between gap-1.5 flex-wrap">
-              <span class="text-sm sm:text-base font-bold text-[#431067] tabular-nums">${pricing.finalPrice > 0 ? `₹${formatInr(pricing.finalPrice)}` : 'Price Unavailable'}</span>
-              <span class="text-[11px] sm:text-xs font-medium ${isOut ? 'text-rose-700' : 'text-emerald-700'}">${isOut ? 'Out of Stock' : `In Stock (${product.stock_quantity})`}</span>
-            </div>
+            <dl class="pt-1 sm:pt-1.5 border-t border-stonewarm/50 space-y-0.5 sm:space-y-1 text-[10px] sm:text-xs text-stone-600">
+              <div class="flex items-center justify-between gap-2">
+                <dt class="text-stone-400 shrink-0">Fabric</dt>
+                <dd class="font-medium text-stone-800 truncate text-right">${escapeHtml(product.fabric)}</dd>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <dt class="text-stone-400 shrink-0">Fit</dt>
+                <dd class="font-medium text-stone-800 truncate text-right">${escapeHtml(sizeMetaText)}</dd>
+              </div>
+            </dl>
           `;
+          body.appendChild(infoDiv);
 
+          const bottomStack = document.createElement('div');
+          bottomStack.className = 'pt-2 sm:pt-2.5 border-t border-stonewarm/60 space-y-2';
+
+          const priceStockRow = document.createElement('div');
+          priceStockRow.className = 'flex items-center justify-between gap-1 sm:gap-2 flex-wrap';
+          priceStockRow.innerHTML = `
+            ${priceHtml}
+            <span class="text-[10px] sm:text-[11px] font-medium ${!isOut ? 'text-emerald-700' : 'text-rose-700'} tabular-nums">
+              ${isOut ? 'Out of Stock' : `In Stock (${selectedSizeQty})`}
+            </span>
+          `;
+          bottomStack.appendChild(priceStockRow);
+
+          if (isOut) {
+            const disabledBtn = document.createElement('button');
+            disabledBtn.type = 'button';
+            disabledBtn.disabled = true;
+            disabledBtn.className =
+              'w-full inline-flex items-center justify-center py-1.5 sm:py-2 px-2.5 sm:px-3 text-[11px] sm:text-xs font-medium rounded-lg bg-stone-200 text-stone-500 border border-stone-300 cursor-not-allowed whitespace-nowrap';
+            disabledBtn.textContent = 'Sold Out';
+            bottomStack.appendChild(disabledBtn);
+          } else {
+            const inBagQty = getBagQtyFor(product.id, defaultSize);
+            const bagBtn = document.createElement('button');
+            bagBtn.type = 'button';
+            bagBtn.className =
+              'w-full inline-flex items-center justify-center gap-1.5 py-1.5 sm:py-2 px-2.5 sm:px-3 text-[11px] sm:text-xs font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white transition-colors whitespace-nowrap';
+            bagBtn.innerHTML = `<i class="fa-solid fa-bag-shopping text-[10px] text-gold-soft" aria-hidden="true"></i><span>${inBagQty > 0 ? `In Bag (${inBagQty})` : 'Add to Bag'}</span>`;
+            bagBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              addToBag(product.id, defaultSize);
+            });
+            bottomStack.appendChild(bagBtn);
+          }
+
+          body.appendChild(bottomStack);
           card.appendChild(mediaBox);
           card.appendChild(body);
           return card;

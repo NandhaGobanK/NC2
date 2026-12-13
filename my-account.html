@@ -30,10 +30,16 @@
           extend: {
             colors: {
               ivory: '#FAF7FC',
+              'ivory-warm': '#FDFBF7',
               sand: '#F3ECF8',
               stonewarm: '#E2D6EC',
+              champagne: {
+                DEFAULT: '#FAF4E8',
+                soft: '#F6EBD8',
+                border: '#E6D3B3',
+              },
               rosewood: { DEFAULT: '#431067', dark: '#2F094B', light: '#5D1B8C' },
-              gold: { DEFAULT: '#B8863B', soft: '#E3C17D', muted: '#F5EFFA' },
+              gold: { DEFAULT: '#B8863B', soft: '#E3C17D', deep: '#8F621E', muted: '#FAF4E8' },
             },
             fontFamily: {
               serif: ['"Playfair Display"', 'Georgia', 'serif'],
@@ -67,7 +73,7 @@
           <img
             src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
             alt="Neydhal Clothing logo"
-            class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white p-0.5 object-contain shrink-0 shadow-sm"
+            class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white p-0.5 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
           />
           <span class="truncate">Neydhal Clothing</span>
         </a>
@@ -119,9 +125,9 @@
             aria-current="page"
             aria-label="My Account"
             title="My Account"
-            class="inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-[#2F094B] bg-gold-soft rounded-lg border border-gold-soft shadow-sm transition-colors whitespace-nowrap shrink-0"
+            class="inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-rosewood-dark bg-white hover:bg-sand rounded-lg border border-gold-soft shadow-sm transition-colors whitespace-nowrap shrink-0"
           >
-            <i class="fa-solid fa-user text-xs" aria-hidden="true"></i>
+            <i class="fa-solid fa-user text-rosewood text-xs" aria-hidden="true"></i>
             <span class="hidden md:inline ml-1.5">My Account</span>
           </a>
         </div>
@@ -441,7 +447,7 @@
             <img
               src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
               alt="Neydhal Clothing logo"
-              class="w-7 h-7 rounded-full bg-white p-0.5 object-contain shrink-0"
+              class="w-7 h-7 rounded-full bg-white p-0.5 object-contain shrink-0 ring-1 ring-gold-soft/80"
             />
             <span class="font-display text-lg font-semibold text-white">Neydhal Clothing</span>
           </div>
@@ -475,14 +481,14 @@
     <nav
       id="mobile-bottom-nav"
       aria-label="Mobile Navigation"
-      class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E] backdrop-blur-md border-t border-[#9E6F24]/50 shadow-[0_-4px_20px_rgba(184,134,59,0.28)] pb-[env(safe-area-inset-bottom)]"
+      class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-ivory-warm/95 backdrop-blur-md border-t border-gold/35 shadow-[0_-4px_20px_rgba(47,9,75,0.06)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto px-1 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]">
+      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto px-1 h-16">
         <a
           href="index.html"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
         >
-          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
             <i class="fa-solid fa-house text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Home</span>
@@ -490,9 +496,9 @@
 
         <a
           href="category.html"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
         >
-          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
             <i class="fa-solid fa-table-cells-large text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Category</span>
@@ -500,13 +506,13 @@
 
         <a
           href="wishlist.html"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
         >
-          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
             <i class="fa-solid fa-heart text-sm" aria-hidden="true"></i>
             <span
               id="bottom-wishlist-count"
-              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-[#431067] text-[#F5E0A1] text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
+              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-rosewood text-white ring-1 ring-gold-soft/80 text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
             >0</span>
           </span>
           <span class="whitespace-nowrap leading-tight">Wishlist</span>
@@ -514,9 +520,9 @@
 
         <a
           href="my-orders.html"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
         >
-          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
             <i class="fa-solid fa-box-open text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">My Orders</span>
@@ -526,13 +532,13 @@
           href="search.html?openBag=1"
           id="bottom-nav-bag-btn"
           aria-label="Open Shopping Bag"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
         >
-          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
             <i class="fa-solid fa-bag-shopping text-sm" aria-hidden="true"></i>
             <span
               id="bottom-bag-count"
-              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-[#431067] text-[#F5E0A1] text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
+              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-rosewood text-white ring-1 ring-gold-soft/80 text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
             >0</span>
           </span>
           <span class="whitespace-nowrap leading-tight">Bag</span>

@@ -148,14 +148,11 @@ create table if not exists public.couriers (
   id text primary key,
   name text not null,
   tracking_url_template text not null default '',
-  courier_slug text not null default '',
   address text not null default '',
   customer_care_phone text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-
-alter table public.couriers add column if not exists courier_slug text not null default '';
 
 -- 6. STORE SETTINGS (Singleton Configuration Row)
 create table if not exists public.store_settings (
@@ -318,6 +315,23 @@ create table if not exists public.customer_push_subscriptions (
 
 create index if not exists idx_customer_push_subscriptions_updated on public.customer_push_subscriptions (updated_at desc);
 
+-- 12. SHIPMENT TRACKING CACHE (ST Courier Server-Side Tracking)
+create table if not exists public.shipment_tracking (
+  awb text primary key,
+  courier text not null default 'stcourier',
+  heading_text text not null default '',
+  current_status text not null default 'Unknown',
+  current_location text not null default '',
+  is_delivered boolean not null default false,
+  timeline jsonb not null default '[]'::jsonb,
+  checked_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_shipment_tracking_active
+  on public.shipment_tracking (is_delivered, checked_at)
+  where is_delivered = false;
+
 -- ============================================================================
 -- UPDATED_AT TRIGGER HELPER
 -- ============================================================================
@@ -381,6 +395,11 @@ create trigger trg_customer_push_subscriptions_updated_at
   before update on public.customer_push_subscriptions
   for each row execute function public.set_updated_at();
 
+drop trigger if exists trg_shipment_tracking_updated_at on public.shipment_tracking;
+create trigger trg_shipment_tracking_updated_at
+  before update on public.shipment_tracking
+  for each row execute function public.set_updated_at();
+
 -- ============================================================================
 -- ROW LEVEL SECURITY (RLS) POLICIES
 -- Note: Server API routes use SUPABASE_SERVICE_ROLE_KEY which safely bypasses
@@ -400,6 +419,7 @@ alter table public.admin_notifications enable row level security;
 alter table public.admin_push_subscriptions enable row level security;
 alter table public.customer_notifications enable row level security;
 alter table public.customer_push_subscriptions enable row level security;
+alter table public.shipment_tracking enable row level security;
 
 -- Public read-only access for catalog, notices & customer notifications (writes blocked for anon/authenticated)
 drop policy if exists "Public read categories" on public.categories;
@@ -453,7 +473,8 @@ grant all on table
   public.admin_notifications,
   public.admin_push_subscriptions,
   public.customer_notifications,
-  public.customer_push_subscriptions
+  public.customer_push_subscriptions,
+  public.shipment_tracking
   to service_role;
 grant select on public.categories, public.products, public.product_images, public.notices, public.customer_notifications to anon, authenticated;
 alter default privileges for role postgres in schema public grant all on tables to service_role;

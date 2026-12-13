@@ -7,6 +7,12 @@
       "includeFiles": "supabase/schema.sql"
     }
   },
+  "crons": [
+    {
+      "path": "/api/cron/refresh-tracking",
+      "schedule": "*/30 * * * *"
+    }
+  ],
   "redirects": [
     {
       "source": "/collection.html",
