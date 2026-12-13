@@ -150,13 +150,32 @@
           errEl.classList.add('hidden');
         }
 
+        const STAFF_BEARER_KEY = 'nc_staff_bearer_v1';
+
+        function readStaffToken() {
+          try {
+            return sessionStorage.getItem(STAFF_BEARER_KEY) || '';
+          } catch (_) {
+            return '';
+          }
+        }
+
+        function writeStaffToken(val) {
+          try {
+            if (val) sessionStorage.setItem(STAFF_BEARER_KEY, val);
+            else sessionStorage.removeItem(STAFF_BEARER_KEY);
+          } catch (_) {}
+        }
+
         async function apiJson(url, method, body) {
+          const bearer = readStaffToken();
           const res = await fetch(url, {
             method: method || 'GET',
             credentials: 'include',
             headers: {
               'Content-Type': 'application/json',
               'X-Requested-With': 'XMLHttpRequest',
+              ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
             },
             ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
           });
@@ -201,10 +220,11 @@
           clearError();
           submitBtn.disabled = true;
           try {
-            await apiJson('/api/staff/auth/login', 'POST', {
+            const data = await apiJson('/api/staff/auth/login', 'POST', {
               username: usernameEl.value.trim(),
               password: passwordEl.value,
             });
+            if (data && data.token) writeStaffToken(data.token);
             window.location.replace('/admin.html?portal=staff');
           } catch (err) {
             showError(err.message || 'Sign-in failed.');
@@ -261,6 +281,12 @@
             if (msg.type === 'OAUTH_AUTH_SUCCESS' && msg.role === 'staff') {
               done = true;
               cleanup();
+              if (msg.handoffCode) {
+                try {
+                  const exchanged = await apiJson('/api/auth/exchange-handoff', 'POST', { handoffCode: msg.handoffCode });
+                  if (exchanged && exchanged.token) writeStaffToken(exchanged.token);
+                } catch (_) {}
+              }
               try {
                 const status = await apiJson('/api/staff/auth/status', 'GET');
                 if (status.authenticated) {

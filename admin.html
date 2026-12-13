@@ -8173,9 +8173,10 @@
         }
 
         async function uploadBinaryBlobToR2Proxy(blob, mimeType, scope, entityId) {
+          const bearerToken = readConsoleBearerToken();
           const res = await fetch('/api/admin/r2/upload-binary', {
             method: 'POST',
-            credentials: 'same-origin',
+            credentials: 'include',
             cache: 'no-store',
             headers: {
               'Content-Type': mimeType || 'application/octet-stream',
@@ -8183,6 +8184,7 @@
               'X-R2-Content-Type': mimeType || 'image/webp',
               'X-R2-Scope': scope === 'category' ? 'category' : scope === 'banner' ? 'banner' : 'product',
               'X-R2-Entity-Id': String(entityId || `${scope}-${Date.now()}`).slice(0, 80),
+              ...(bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {}),
             },
             body: blob,
           });
@@ -20228,7 +20230,11 @@
           if (els.copySupabaseSqlBtn) {
             els.copySupabaseSqlBtn.addEventListener('click', async () => {
               try {
-                const resp = await fetch('/api/admin/supabase/schema.sql', { credentials: 'same-origin' });
+                const bearerToken = readConsoleBearerToken();
+                const resp = await fetch('/api/admin/supabase/schema.sql', {
+                  credentials: 'include',
+                  headers: bearerToken ? { Authorization: `Bearer ${bearerToken}` } : undefined,
+                });
                 if (resp.status === 401) {
                   lockConsoleToGate('login');
                   setGateMessages('Your admin session expired. Please sign in again.', '');
@@ -21391,10 +21397,41 @@
           updateFloatingTopBtn();
         }
 
+        function readConsoleBearerToken() {
+          try {
+            const adminTok = sessionStorage.getItem('nc_admin_bearer_v1') || '';
+            const staffTok = sessionStorage.getItem('nc_staff_bearer_v1') || '';
+            const preferStaff =
+              state.consoleRole === 'staff' || getPortalHintFromSession() === 'staff';
+            return preferStaff ? staffTok || adminTok : adminTok || staffTok;
+          } catch (_) {
+            return '';
+          }
+        }
+
+        function saveAdminBearerToken(token) {
+          try {
+            if (typeof token === 'string' && token) {
+              sessionStorage.setItem('nc_admin_bearer_v1', token);
+            }
+          } catch (_) {}
+        }
+
+        function clearConsoleBearerTokens() {
+          try {
+            sessionStorage.removeItem('nc_admin_bearer_v1');
+            sessionStorage.removeItem('nc_staff_bearer_v1');
+          } catch (_) {}
+        }
+
         async function adminApiRequest(url, options) {
           const opts = options || {};
           const method = opts.method || 'GET';
           const headers = { ...(opts.headers || {}) };
+          const bearerToken = readConsoleBearerToken();
+          if (bearerToken && !headers.Authorization && !headers.authorization) {
+            headers.Authorization = `Bearer ${bearerToken}`;
+          }
           if (method !== 'GET') {
             headers['Content-Type'] = 'application/json';
             headers['X-Requested-With'] = 'XMLHttpRequest';
@@ -21403,7 +21440,7 @@
           try {
             res = await fetch(url, {
               method,
-              credentials: 'same-origin',
+              credentials: 'include',
               cache:
                 method === 'GET'
                   ? opts.fresh || String(url).includes('fresh=1')
@@ -21447,6 +21484,7 @@
               String(url) !== '/api/admin/console-session'
             ) {
               err.isAuthError = true;
+              clearConsoleBearerTokens();
               lockConsoleToGate('login');
             }
             throw err;
@@ -21969,9 +22007,11 @@
           }
           state.lastAdminProbeClientAt = now;
           try {
+            const bearerToken = readConsoleBearerToken();
             const resp = await fetch('/api/admin/version?probe=1', {
-              credentials: 'same-origin',
+              credentials: 'include',
               cache: 'no-store',
+              headers: bearerToken ? { Authorization: `Bearer ${bearerToken}` } : undefined,
             });
             if (resp.ok) {
               const info = await resp.json();
@@ -22156,7 +22196,12 @@
                   return;
                 }
                 if (payload.type === 'staff-permissions-updated') {
-                  fetch('/api/admin/console-session', { credentials: 'same-origin', cache: 'no-store' })
+                  const bearerToken = readConsoleBearerToken();
+                  fetch('/api/admin/console-session', {
+                    credentials: 'include',
+                    cache: 'no-store',
+                    headers: bearerToken ? { Authorization: `Bearer ${bearerToken}` } : undefined,
+                  })
                     .then((r) => (r.ok ? r.json() : null))
                     .then((sess) => {
                       if (!sess || !sess.authenticated) {
@@ -22304,6 +22349,7 @@
                   method: 'POST',
                   body: { username, password, resetPasscode },
                 });
+                if (res && res.token) saveAdminBearerToken(res.token);
                 els.gateSetupForm.reset();
                 unlockConsole(res.username || username);
               } catch (err) {
@@ -22322,6 +22368,7 @@
                   method: 'POST',
                   body: { username, password },
                 });
+                if (res && res.token) saveAdminBearerToken(res.token);
                 els.gateLoginForm.reset();
                 unlockConsole(res.username || username);
               } catch (err) {
@@ -22359,6 +22406,7 @@
               try {
                 await adminApiRequest(logoutEndpoint, { method: 'POST', body: {} });
               } catch (_) {}
+              clearConsoleBearerTokens();
               try {
                 sessionStorage.removeItem('nc_console_portal');
               } catch (_) {}

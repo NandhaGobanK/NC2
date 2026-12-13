@@ -251,6 +251,7 @@ create table if not exists public.customer_users (
   google_email text not null default '',
   avatar_url text not null default '',
   saved_addresses jsonb not null default '[]'::jsonb,
+  session_version integer not null default 1,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -262,11 +263,27 @@ alter table public.customer_users add column if not exists google_sub text not n
 alter table public.customer_users add column if not exists google_email text not null default '';
 alter table public.customer_users add column if not exists avatar_url text not null default '';
 alter table public.customer_users add column if not exists saved_addresses jsonb not null default '[]'::jsonb;
+alter table public.customer_users add column if not exists session_version integer not null default 1;
 
 create unique index if not exists idx_customer_users_whatsapp on public.customer_users (whatsapp_number);
 create index if not exists idx_customer_users_lower_email on public.customer_users (lower(email)) where email <> '';
 create index if not exists idx_customer_users_lower_google_email on public.customer_users (lower(google_email)) where google_email <> '';
 create index if not exists idx_customer_users_google_sub on public.customer_users (google_sub) where google_sub <> '';
+create unique index if not exists idx_customer_users_unique_google_sub on public.customer_users (google_sub) where google_sub <> '';
+
+-- 7D. CUSTOMER SESSIONS (Active Sessions & Refresh Tokens)
+create table if not exists public.customer_sessions (
+  id text primary key,
+  customer_id text not null references public.customer_users(id) on delete cascade,
+  session_token_hash text not null unique,
+  refresh_token_hash text not null default '',
+  user_agent text not null default '',
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_customer_sessions_customer_id on public.customer_sessions (customer_id);
+create index if not exists idx_customer_sessions_expires_at on public.customer_sessions (expires_at);
 
 -- 8. ADMIN NOTIFICATIONS
 create table if not exists public.admin_notifications (
@@ -425,6 +442,7 @@ alter table public.store_settings enable row level security;
 alter table public.admin_users enable row level security;
 alter table public.staff_users enable row level security;
 alter table public.customer_users enable row level security;
+alter table public.customer_sessions enable row level security;
 alter table public.admin_notifications enable row level security;
 alter table public.admin_push_subscriptions enable row level security;
 alter table public.customer_notifications enable row level security;
@@ -463,7 +481,8 @@ create policy "Public read customer notifications"
   using (true);
 
 -- Explicitly no anon/authenticated policies on orders, couriers, store_settings,
--- admin_users, admin_notifications, or push subscriptions: all writes go through the server proxy.
+-- admin_users, customer_users, customer_sessions, admin_notifications, or push subscriptions:
+-- all writes go through the server proxy.
 
 -- Ensure schema and table privileges are granted cleanly
 grant usage on schema public to postgres, anon, authenticated, service_role;
@@ -480,6 +499,7 @@ grant all on table
   public.admin_users,
   public.staff_users,
   public.customer_users,
+  public.customer_sessions,
   public.admin_notifications,
   public.admin_push_subscriptions,
   public.customer_notifications,
@@ -489,6 +509,145 @@ grant all on table
 grant select on public.categories, public.products, public.product_images, public.notices, public.customer_notifications to anon, authenticated;
 alter default privileges for role postgres in schema public grant all on tables to service_role;
 alter default privileges for role postgres in schema public grant all on sequences to service_role;
+
+-- ============================================================================
+-- ATOMIC ACCOUNT REBINDING TRANSACTIONAL RPC
+-- Preserves existing user_id anchor, maps orders & rebinds profile to new
+-- Google account + mobile number, and permanently deletes old credentials,
+-- old saved profile data, conflicting secondary rows, and all active sessions.
+-- ============================================================================
+create or replace function public.rebind_customer_account(
+  p_google_sub text,
+  p_google_email text,
+  p_avatar_url text,
+  p_whatsapp_number text,
+  p_full_name text,
+  p_upi_number text,
+  p_use_both_for_checkout boolean default true,
+  p_preferred_anchor_id text default ''
+)
+returns setof public.customer_users
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_clean_sub text := trim(coalesce(p_google_sub, ''));
+  v_clean_email text := lower(trim(coalesce(p_google_email, '')));
+  v_clean_wa text := trim(coalesce(p_whatsapp_number, ''));
+  v_matched_ids text[] := '{}';
+  v_delete_ids text[] := '{}';
+  v_anchor_id text := null;
+  v_google_id text := null;
+  v_phone_id text := null;
+begin
+  if v_clean_sub = '' or v_clean_email = '' or v_clean_wa = '' then
+    raise exception 'INVALID_REBIND_INPUT';
+  end if;
+
+  -- Lock all conflicting customer rows in deterministic order to avoid deadlocks
+  select coalesce(array_agg(id order by created_at asc, id asc), '{}')
+    into v_matched_ids
+  from (
+    select id, created_at
+    from public.customer_users
+    where (google_sub <> '' and google_sub = v_clean_sub)
+       or whatsapp_number = v_clean_wa
+       or (v_clean_email <> '' and (lower(google_email) = v_clean_email or lower(email) = v_clean_email))
+    order by id asc
+    for update
+  ) locked;
+
+  if coalesce(array_length(v_matched_ids, 1), 0) = 0 then
+    raise exception 'NO_MATCHING_ACCOUNT_FOUND';
+  end if;
+
+  select id into v_google_id
+  from public.customer_users
+  where id = any(v_matched_ids)
+    and ((google_sub <> '' and google_sub = v_clean_sub)
+      or (v_clean_email <> '' and (lower(google_email) = v_clean_email or lower(email) = v_clean_email)))
+  order by created_at asc, id asc
+  limit 1;
+
+  select id into v_phone_id
+  from public.customer_users
+  where id = any(v_matched_ids)
+    and whatsapp_number = v_clean_wa
+  order by created_at asc, id asc
+  limit 1;
+
+  if trim(coalesce(p_preferred_anchor_id, '')) <> ''
+     and trim(p_preferred_anchor_id) = any(v_matched_ids) then
+    v_anchor_id := trim(p_preferred_anchor_id);
+  else
+    v_anchor_id := coalesce(v_phone_id, v_google_id, v_matched_ids[1]);
+  end if;
+
+  select coalesce(array_agg(mid), '{}')
+    into v_delete_ids
+  from unnest(v_matched_ids) as mid
+  where mid <> v_anchor_id;
+
+  -- 1. Permanently delete all active sessions & refresh tokens across matched accounts
+  if to_regclass('public.customer_sessions') is not null then
+    delete from public.customer_sessions
+    where customer_id = any(v_matched_ids);
+  end if;
+
+  -- 2. Re-point orders from any secondary merged account to the surviving user_id anchor
+  if coalesce(array_length(v_delete_ids, 1), 0) > 0 then
+    update public.orders
+    set
+      customer_id = v_anchor_id,
+      customer_email = v_clean_email,
+      customer_phone = v_clean_wa,
+      customer_phone_wa = case
+        when length(v_clean_wa) = 10 then '91' || v_clean_wa
+        else v_clean_wa
+      end
+    where customer_id = any(v_delete_ids);
+
+    -- 3. Delete secondary conflicting account rows BEFORE updating anchor so UNIQUE constraints never collide
+    delete from public.customer_users
+    where id = any(v_delete_ids);
+  end if;
+
+  -- Keep anchor account's orders mapped to the newly bound customer data
+  update public.orders
+  set
+    customer_email = v_clean_email,
+    customer_phone = v_clean_wa,
+    customer_phone_wa = case
+      when length(v_clean_wa) = 10 then '91' || v_clean_wa
+      else v_clean_wa
+    end
+  where customer_id = v_anchor_id;
+
+  -- 4. Update the existing user_id anchor & wipe old credentials, old saved addresses & old sessions
+  return query
+  update public.customer_users
+  set
+    full_name = trim(coalesce(p_full_name, '')),
+    email = v_clean_email,
+    whatsapp_number = v_clean_wa,
+    upi_number = trim(coalesce(p_upi_number, '')),
+    use_both_for_checkout = coalesce(p_use_both_for_checkout, true),
+    password_hash = '',
+    salt = '',
+    google_sub = v_clean_sub,
+    google_email = v_clean_email,
+    avatar_url = trim(coalesce(p_avatar_url, '')),
+    saved_addresses = '[]'::jsonb,
+    session_version = coalesce(session_version, 1) + 1,
+    updated_at = now()
+  where id = v_anchor_id
+  returning *;
+end;
+$$;
+
+revoke all on function public.rebind_customer_account(text, text, text, text, text, text, boolean, text) from public;
+grant execute on function public.rebind_customer_account(text, text, text, text, text, text, boolean, text) to service_role;
 
 -- Backfill products.images and product_images from existing product rows (safe & idempotent)
 update public.products

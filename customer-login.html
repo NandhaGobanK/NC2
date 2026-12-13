@@ -241,6 +241,85 @@
       </div>
     </main>
 
+    <!-- Account Rebinding Confirmation Modal -->
+    <div
+      id="rebind-confirm-modal"
+      class="hidden fixed inset-0 z-50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="rebind-modal-title"
+    >
+      <div id="rebind-confirm-backdrop" class="fixed inset-0 bg-stone-950/65 backdrop-blur-[2px]"></div>
+      <div class="relative z-10 w-full max-w-md bg-white border border-stonewarm rounded-2xl shadow-2xl overflow-hidden">
+        <div class="px-5 py-4 bg-[#431067] text-white flex items-center justify-between gap-3">
+          <div>
+            <p class="text-[11px] uppercase tracking-[0.16em] text-[#E6C77A] font-semibold">Neydhal Clothing · Account Match</p>
+            <h2 id="rebind-modal-title" class="font-display text-lg sm:text-xl font-semibold">Existing Account Found</h2>
+          </div>
+          <button
+            id="rebind-modal-close"
+            type="button"
+            aria-label="Close confirmation dialog"
+            class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="p-5 space-y-4">
+          <p id="rebind-conflict-summary" class="text-xs font-medium text-stone-700 bg-sand/70 border border-stonewarm rounded-lg px-3 py-2"></p>
+
+          <div class="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs sm:text-[13px] leading-relaxed font-semibold text-rose-800">
+            If you choose to go with the below data your old data will be mapped to the new data and your old data will be permanently deleted.
+          </div>
+
+          <div class="rounded-xl border border-stonewarm bg-ivory p-3.5 space-y-2.5">
+            <p class="text-[11px] uppercase tracking-[0.12em] font-semibold text-stone-500">New Registration Data Preview</p>
+            <div class="flex items-center gap-2.5 pb-2 border-b border-stonewarm/70">
+              <img id="rebind-preview-avatar" src="" alt="" class="hidden w-8 h-8 rounded-full object-cover border border-stonewarm shrink-0" />
+              <div class="min-w-0">
+                <p class="text-[11px] text-stone-500 font-medium">Google Account</p>
+                <p id="rebind-preview-email" class="text-xs sm:text-sm font-semibold text-stone-900 truncate"></p>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 gap-2 text-xs">
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-stone-500 font-medium">Full Name</span>
+                <span id="rebind-preview-name" class="font-semibold text-stone-900 text-right"></span>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-stone-500 font-medium">Mobile / WhatsApp</span>
+                <span id="rebind-preview-whatsapp" class="font-semibold text-stone-900 tabular-nums text-right"></span>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-stone-500 font-medium">UPI Number / ID</span>
+                <span id="rebind-preview-upi" class="font-semibold text-stone-900 text-right"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-1">
+            <button
+              id="rebind-cancel-btn"
+              type="button"
+              class="w-full sm:w-auto px-4 py-2.5 text-xs sm:text-sm font-semibold text-stone-700 bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              id="rebind-confirm-btn"
+              type="button"
+              class="w-full sm:w-auto px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Continue with New Data
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <script>
       (function () {
         'use strict';
@@ -248,8 +327,10 @@
         const state = {
           activeTab: 'signin',
           pendingGoogle: null,
+          pendingRebind: null,
           googleConfigured: true,
           isSubmitting: false,
+          isRebinding: false,
         };
 
         const els = {
@@ -274,6 +355,17 @@
           regWhatsapp: document.getElementById('reg-whatsapp-number'),
           regUpi: document.getElementById('reg-upi-number'),
           regSameUpi: document.getElementById('reg-same-upi'),
+          rebindModal: document.getElementById('rebind-confirm-modal'),
+          rebindBackdrop: document.getElementById('rebind-confirm-backdrop'),
+          rebindCloseBtn: document.getElementById('rebind-modal-close'),
+          rebindConflictSummary: document.getElementById('rebind-conflict-summary'),
+          rebindPreviewAvatar: document.getElementById('rebind-preview-avatar'),
+          rebindPreviewEmail: document.getElementById('rebind-preview-email'),
+          rebindPreviewName: document.getElementById('rebind-preview-name'),
+          rebindPreviewWhatsapp: document.getElementById('rebind-preview-whatsapp'),
+          rebindPreviewUpi: document.getElementById('rebind-preview-upi'),
+          rebindCancelBtn: document.getElementById('rebind-cancel-btn'),
+          rebindConfirmBtn: document.getElementById('rebind-confirm-btn'),
         };
 
         function clearBanners() {
@@ -412,13 +504,35 @@
           updateRegisterGoogleGate();
         }
 
+        const CUST_BEARER_KEY = 'nc_cust_bearer_v1';
+        const CUST_PENDING_KEY = 'nc_cust_pending_google_v1';
+
+        function readCustToken(key) {
+          try {
+            return sessionStorage.getItem(key) || '';
+          } catch (_) {
+            return '';
+          }
+        }
+
+        function writeCustToken(key, val) {
+          try {
+            if (val) sessionStorage.setItem(key, val);
+            else sessionStorage.removeItem(key);
+          } catch (_) {}
+        }
+
         async function apiRequest(url, method, body) {
+          const bearer = readCustToken(CUST_BEARER_KEY);
+          const pendingToken = readCustToken(CUST_PENDING_KEY);
           const res = await fetch(url, {
             method: method || 'GET',
             credentials: 'include',
             headers: {
               'Content-Type': 'application/json',
               'X-Requested-With': 'XMLHttpRequest',
+              ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
+              ...(pendingToken ? { 'X-Customer-Pending-Google': pendingToken } : {}),
             },
             ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
           });
@@ -428,9 +542,26 @@
             err.code = data.code || '';
             err.status = res.status;
             err.registeredEmail = data.registeredEmail || '';
+            err.data = data;
             throw err;
           }
           return data;
+        }
+
+        async function exchangePopupHandoff(handoffCode) {
+          if (!handoffCode) return null;
+          try {
+            const data = await apiRequest('/api/auth/exchange-handoff', 'POST', { handoffCode });
+            if (data && data.role === 'customer' && data.token) {
+              writeCustToken(CUST_BEARER_KEY, data.token);
+              writeCustToken(CUST_PENDING_KEY, '');
+            } else if (data && data.role === 'customer_pending' && data.pendingToken) {
+              writeCustToken(CUST_PENDING_KEY, data.pendingToken);
+            }
+            return data;
+          } catch (_) {
+            return null;
+          }
         }
 
         async function createOAuthClientChallenge() {
@@ -465,6 +596,80 @@
           els.errorMsg.classList.remove('hidden');
         }
 
+        function closeRebindConfirmModal(options) {
+          if (state.isRebinding) return;
+          state.pendingRebind = null;
+          if (els.rebindModal) {
+            els.rebindModal.classList.add('hidden');
+          }
+          if (options && options.cancelled) {
+            showInfo('Account update cancelled. No existing data was changed.');
+          }
+        }
+
+        function openRebindConfirmModal(conflictData) {
+          if (!conflictData || !conflictData.rebindToken) return;
+          state.pendingRebind = conflictData;
+
+          const preview = conflictData.preview || {};
+          const conflict = conflictData.conflict || {};
+
+          let summaryText = conflictData.error || 'An existing account matches your details.';
+          if (conflict.distinctAccountCount > 1) {
+            summaryText =
+              'Your Google account and WhatsApp number match two separate existing accounts. Continuing will merge and map them to your new data.';
+          } else if (conflict.matchedByGoogle && conflict.matchedByPhone) {
+            summaryText = 'Your Google account and WhatsApp number match an existing registered account.';
+          }
+          els.rebindConflictSummary.textContent = summaryText;
+
+          els.rebindPreviewEmail.textContent = String(preview.googleEmail || '');
+          els.rebindPreviewName.textContent = String(preview.fullName || '');
+          els.rebindPreviewWhatsapp.textContent = String(preview.whatsappNumber || '');
+          els.rebindPreviewUpi.textContent = String(preview.upiNumber || '');
+
+          const avatarUrl = typeof preview.avatarUrl === 'string' ? preview.avatarUrl.trim() : '';
+          if (/^https:\/\//i.test(avatarUrl)) {
+            els.rebindPreviewAvatar.src = avatarUrl;
+            els.rebindPreviewAvatar.classList.remove('hidden');
+          } else {
+            els.rebindPreviewAvatar.removeAttribute('src');
+            els.rebindPreviewAvatar.classList.add('hidden');
+          }
+
+          els.rebindConfirmBtn.disabled = false;
+          els.rebindConfirmBtn.textContent = 'Continue with New Data';
+          els.rebindCancelBtn.disabled = false;
+          els.rebindModal.classList.remove('hidden');
+          els.rebindCancelBtn.focus();
+        }
+
+        async function confirmRebindAccount() {
+          if (!state.pendingRebind || !state.pendingRebind.rebindToken || state.isRebinding) return;
+          const rebindToken = state.pendingRebind.rebindToken;
+          state.isRebinding = true;
+          els.rebindConfirmBtn.disabled = true;
+          els.rebindCancelBtn.disabled = true;
+          els.rebindConfirmBtn.textContent = 'Updating Account...';
+
+          try {
+            const res = await apiRequest('/api/customer/auth/rebind', 'POST', { rebindToken });
+            if (res && res.token) {
+              writeCustToken(CUST_BEARER_KEY, res.token);
+            }
+            writeCustToken(CUST_PENDING_KEY, '');
+            state.pendingRebind = null;
+            window.location.replace('/my-account.html');
+          } catch (err) {
+            state.isRebinding = false;
+            els.rebindConfirmBtn.disabled = false;
+            els.rebindCancelBtn.disabled = false;
+            els.rebindConfirmBtn.textContent = 'Continue with New Data';
+            closeRebindConfirmModal();
+            showError((err && err.message) || 'Could not rebind account. Please try again.');
+          }
+        }
+
         async function submitRegistrationForm() {
           clearBanners();
           const validationError = getRegistrationValidationError();
@@ -483,7 +688,7 @@
           state.isSubmitting = true;
           updateRegisterGoogleGate();
           try {
-            await apiRequest('/api/customer/auth/register', 'POST', {
+            const regRes = await apiRequest('/api/customer/auth/register', 'POST', {
               fullName,
               whatsappNumber,
               upiNumber,
@@ -492,8 +697,22 @@
               password: '',
               usePendingGoogle,
             });
+            if (regRes && regRes.token) {
+              writeCustToken(CUST_BEARER_KEY, regRes.token);
+            }
+            writeCustToken(CUST_PENDING_KEY, '');
             window.location.replace('/my-account.html');
           } catch (err) {
+            if (
+              err &&
+              err.status === 409 &&
+              err.data &&
+              err.data.requiresRebindConfirmation &&
+              err.data.rebindToken
+            ) {
+              openRebindConfirmModal(err.data);
+              return;
+            }
             showError(err.message || 'Could not register account.', {
               registeredEmail: err && err.registeredEmail ? err.registeredEmail : '',
               showSignInAction: Boolean(err && err.status === 409),
@@ -561,6 +780,9 @@
             if (msg.type === 'OAUTH_AUTH_SUCCESS' && msg.role === 'customer') {
               authHandled = true;
               cleanup();
+              if (msg.handoffCode) {
+                await exchangePopupHandoff(msg.handoffCode);
+              }
               try {
                 const status = await apiRequest('/api/customer/auth/status', 'GET');
                 if (status.authenticated) {
@@ -574,6 +796,9 @@
             if (msg.type === 'OAUTH_AUTH_NEEDS_REGISTER' && msg.role === 'customer') {
               authHandled = true;
               cleanup();
+              if (msg.handoffCode) {
+                await exchangePopupHandoff(msg.handoffCode);
+              }
               switchTab('register', { keepMessages: true });
               syncPendingGoogleUi(msg.profile || null);
               showInfo('No customer account was found for that Google email. Please enter your WhatsApp and UPI numbers below to register.');
@@ -583,6 +808,9 @@
             if (msg.type === 'OAUTH_GOOGLE_PROFILE_READY' && msg.role === 'customer') {
               authHandled = true;
               cleanup();
+              if (msg.handoffCode) {
+                await exchangePopupHandoff(msg.handoffCode);
+              }
               switchTab('register', { keepMessages: true });
               syncPendingGoogleUi(msg.profile || null);
               if (!getRegistrationValidationError()) {
@@ -595,7 +823,14 @@
             if (msg.type === 'OAUTH_AUTH_ERROR') {
               authHandled = true;
               cleanup();
-              showError(msg.error || 'Google authentication failed.');
+              if (msg.alreadyRegistered) {
+                writeCustToken(CUST_PENDING_KEY, '');
+                syncPendingGoogleUi(null);
+              }
+              showError(msg.error || 'Google authentication failed.', {
+                registeredEmail: msg.registeredEmail || '',
+                showSignInAction: Boolean(msg.alreadyRegistered),
+              });
             }
           };
 
@@ -672,6 +907,7 @@
         els.regUpi.addEventListener('input', updateRegisterGoogleGate);
 
         els.regGoogleClearBtn.addEventListener('click', async () => {
+          writeCustToken(CUST_PENDING_KEY, '');
           await apiRequest('/api/customer/auth/google-pending', 'DELETE').catch(() => {});
           syncPendingGoogleUi(null);
           clearBanners();
@@ -695,6 +931,15 @@
         });
 
         els.googleSigninBtn.addEventListener('click', () => launchGoogleOAuth('login'));
+        els.rebindConfirmBtn.addEventListener('click', confirmRebindAccount);
+        els.rebindCancelBtn.addEventListener('click', () => closeRebindConfirmModal({ cancelled: true }));
+        els.rebindCloseBtn.addEventListener('click', () => closeRebindConfirmModal({ cancelled: true }));
+        els.rebindBackdrop.addEventListener('click', () => closeRebindConfirmModal({ cancelled: true }));
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && els.rebindModal && !els.rebindModal.classList.contains('hidden')) {
+            closeRebindConfirmModal({ cancelled: true });
+          }
+        });
 
         async function init() {
           try {
@@ -703,12 +948,21 @@
             switchTab(initialTab);
             updateRegisterGoogleGate();
 
+            const oauthErrParam = params.get('oauthError');
+            const regEmailParam = params.get('registeredEmail') || '';
+            if (oauthErrParam) {
+              showError(oauthErrParam, {
+                registeredEmail: regEmailParam,
+                showSignInAction: Boolean(regEmailParam || oauthErrParam.includes('already registered')),
+              });
+            }
+
             const status = await apiRequest('/api/customer/auth/status', 'GET');
             if (status.authenticated) {
               window.location.replace('/my-account.html');
               return;
             }
-            if (status.pendingGoogle) {
+            if (status.pendingGoogle && !oauthErrParam) {
               switchTab('register', { keepMessages: true });
               syncPendingGoogleUi(status.pendingGoogle);
               showInfo('Google account verified. Please complete your registration details below.');

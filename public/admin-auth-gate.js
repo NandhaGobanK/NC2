@@ -7,6 +7,23 @@
     login: '/api/admin/auth/login',
     reset: '/api/admin/auth/reset-password',
   };
+  const ADMIN_BEARER_KEY = 'nc_admin_bearer_v1';
+
+  function getAdminBearer() {
+    try {
+      return sessionStorage.getItem(ADMIN_BEARER_KEY) || '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function saveAdminBearer(token) {
+    try {
+      if (typeof token === 'string' && token) {
+        sessionStorage.setItem(ADMIN_BEARER_KEY, token);
+      }
+    } catch (_) {}
+  }
 
   let modalRoot = null;
   let activeMode = 'login'; // 'setup' | 'login' | 'reset'
@@ -141,7 +158,8 @@
         const password = wrapper.querySelector('#sf-setup-password')?.value || '';
         const resetPasscode = (wrapper.querySelector('#sf-setup-passcode')?.value || '').trim();
         try {
-          await apiPost(AUTH_ENDPOINTS.setup, { username, password, resetPasscode });
+          const data = await apiPost(AUTH_ENDPOINTS.setup, { username, password, resetPasscode });
+          if (data && data.token) saveAdminBearer(data.token);
           window.location.href = 'admin.html';
         } catch (err) {
           showError(err.message || 'Could not complete setup.');
@@ -156,7 +174,8 @@
         const username = (wrapper.querySelector('#sf-login-username')?.value || '').trim();
         const password = wrapper.querySelector('#sf-login-password')?.value || '';
         try {
-          await apiPost(AUTH_ENDPOINTS.login, { username, password });
+          const data = await apiPost(AUTH_ENDPOINTS.login, { username, password });
+          if (data && data.token) saveAdminBearer(data.token);
           window.location.href = 'admin.html';
         } catch (err) {
           showError(err.message || 'Invalid credentials.');
@@ -255,12 +274,14 @@
   }
 
   async function apiPost(url, body) {
+    const bearer = getAdminBearer();
     const res = await fetch(url, {
       method: 'POST',
-      credentials: 'same-origin',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
+        ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
       },
       body: JSON.stringify(body),
     });
@@ -277,7 +298,12 @@
     if (gateOpening) return;
     gateOpening = true;
     try {
-      const res = await fetch(AUTH_ENDPOINTS.status, { credentials: 'same-origin' });
+      const bearer = getAdminBearer();
+      const res = await fetch(AUTH_ENDPOINTS.status, {
+        credentials: 'include',
+        cache: 'no-store',
+        headers: bearer ? { Authorization: `Bearer ${bearer}` } : undefined,
+      });
       const status = await res.json();
       if (status.authenticated) {
         window.location.href = 'admin.html';

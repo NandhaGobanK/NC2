@@ -632,6 +632,24 @@
 
         let currentCustomer = null;
         let editingAddressId = null;
+        const CUST_BEARER_KEY = 'nc_cust_bearer_v1';
+
+        function getCustomerAuthHeaders(extra) {
+          let bearer = '';
+          try {
+            bearer = sessionStorage.getItem(CUST_BEARER_KEY) || '';
+          } catch (_) {}
+          return {
+            ...(extra || {}),
+            ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
+          };
+        }
+
+        function clearCustomerBearer() {
+          try {
+            sessionStorage.removeItem(CUST_BEARER_KEY);
+          } catch (_) {}
+        }
 
         function populateAddressStateSelect() {
           addrState.replaceChildren();
@@ -798,11 +816,11 @@
           try {
             const res = await fetch(`/api/customer/addresses/${encodeURIComponent(addrId)}`, {
               method: 'PATCH',
-              credentials: 'same-origin',
-              headers: {
+              credentials: 'include',
+              headers: getCustomerAuthHeaders({
                 'Content-Type': 'application/json',
                 'X-Requested-With': 'XMLHttpRequest',
-              },
+              }),
               body: JSON.stringify({ isDefault: true }),
             });
             const data = await res.json().catch(() => ({}));
@@ -822,8 +840,8 @@
           try {
             const res = await fetch(`/api/customer/addresses/${encodeURIComponent(addrId)}`, {
               method: 'DELETE',
-              credentials: 'same-origin',
-              headers: { 'X-Requested-With': 'XMLHttpRequest' },
+              credentials: 'include',
+              headers: getCustomerAuthHeaders({ 'X-Requested-With': 'XMLHttpRequest' }),
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) throw new Error(data.error || 'Could not remove address.');
@@ -897,11 +915,11 @@
           try {
             const res = await fetch('/api/customer/profile', {
               method: 'PATCH',
-              credentials: 'same-origin',
-              headers: {
+              credentials: 'include',
+              headers: getCustomerAuthHeaders({
                 'Content-Type': 'application/json',
                 'X-Requested-With': 'XMLHttpRequest',
-              },
+              }),
               body: JSON.stringify({
                 fullName: profName.value.trim(),
                 email: profEmail.value.trim(),
@@ -964,11 +982,11 @@
             const method = editingAddressId ? 'PATCH' : 'POST';
             const res = await fetch(url, {
               method,
-              credentials: 'same-origin',
-              headers: {
+              credentials: 'include',
+              headers: getCustomerAuthHeaders({
                 'Content-Type': 'application/json',
                 'X-Requested-With': 'XMLHttpRequest',
-              },
+              }),
               body: JSON.stringify(payload),
             });
             const data = await res.json().catch(() => ({}));
@@ -989,9 +1007,10 @@
         signoutBtn.addEventListener('click', async () => {
           await fetch('/api/customer/auth/logout', {
             method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'include',
+            headers: getCustomerAuthHeaders({ 'X-Requested-With': 'XMLHttpRequest' }),
           }).catch(() => {});
+          clearCustomerBearer();
           window.location.replace('/customer-login.html');
         });
 
@@ -1163,9 +1182,14 @@
           syncBottomBagCount();
           syncFooterFromBootstrap();
           try {
-            const res = await fetch('/api/customer/auth/status', { credentials: 'same-origin' });
+            const res = await fetch('/api/customer/auth/status', {
+              credentials: 'include',
+              cache: 'no-store',
+              headers: getCustomerAuthHeaders(),
+            });
             const status = await res.json().catch(() => ({}));
             if (!status.authenticated || !status.customer) {
+              clearCustomerBearer();
               window.location.replace('/customer-login.html');
               return;
             }
@@ -1173,6 +1197,7 @@
             loadingEl.classList.add('hidden');
             contentEl.classList.remove('hidden');
           } catch (_) {
+            clearCustomerBearer();
             window.location.replace('/customer-login.html');
           }
         }

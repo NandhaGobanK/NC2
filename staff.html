@@ -13,7 +13,15 @@
     <script>
       (function () {
         'use strict';
-        fetch('/api/staff/auth/status', { credentials: 'same-origin' })
+        var bearer = '';
+        try {
+          bearer = sessionStorage.getItem('nc_staff_bearer_v1') || '';
+        } catch (_) {}
+        fetch('/api/staff/auth/status', {
+          credentials: 'include',
+          cache: 'no-store',
+          headers: bearer ? { Authorization: 'Bearer ' + bearer } : undefined,
+        })
           .then(function (r) {
             return r.json();
           })
@@ -21,6 +29,9 @@
             if (data && data.authenticated) {
               window.location.replace('/admin.html?portal=staff');
             } else {
+              try {
+                sessionStorage.removeItem('nc_staff_bearer_v1');
+              } catch (_) {}
               window.location.replace('/staff-login.html');
             }
           })

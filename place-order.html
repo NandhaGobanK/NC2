@@ -2140,10 +2140,11 @@
           try {
             await ensureRazorpaySdkLoaded();
 
+            const custAuthHeaders = getCustomerAuthHeaders();
             const resp = await fetch('/api/store/payments/razorpay/create-order', {
               method: 'POST',
               credentials: 'include',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 'Content-Type': 'application/json', ...custAuthHeaders },
               body: JSON.stringify({
                 customerName: name,
                 customerPhone: rawPhone,
@@ -2245,7 +2246,7 @@
                 const verifyResp = await fetch('/api/store/payments/razorpay/verify', {
                   method: 'POST',
                   credentials: 'include',
-                  headers: { 'Content-Type': 'application/json' },
+                  headers: { 'Content-Type': 'application/json', ...getCustomerAuthHeaders() },
                   body: JSON.stringify({
                     orderId: pendingOrder.id,
                     razorpay_order_id: rzpResponse.razorpay_order_id,
@@ -3110,11 +3111,21 @@
           }
         }
 
+        function getCustomerAuthHeaders() {
+          try {
+            const token = sessionStorage.getItem('nc_cust_bearer_v1');
+            return token ? { Authorization: `Bearer ${token}` } : {};
+          } catch (_) {
+            return {};
+          }
+        }
+
         async function prefillCustomerAccountDetails() {
           try {
             const resp = await fetch('/api/customer/auth/status', {
               credentials: 'include',
-              cache: 'no-store'
+              cache: 'no-store',
+              headers: getCustomerAuthHeaders(),
             });
             if (!resp.ok) return;
             const data = await resp.json().catch(() => null);

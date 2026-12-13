@@ -1425,9 +1425,14 @@
 
           try {
             try {
+              let custBearer = '';
+              try {
+                custBearer = sessionStorage.getItem('nc_cust_bearer_v1') || '';
+              } catch (_) {}
               const acctResp = await fetch('/api/customer/orders', {
                 credentials: 'include',
                 cache: 'no-store',
+                headers: custBearer ? { Authorization: `Bearer ${custBearer}` } : undefined,
               });
               if (acctResp.ok) {
                 const acctData = await acctResp.json().catch(() => null);
@@ -1460,6 +1465,9 @@
                   state.lastSyncAt = Date.now();
                 }
               } else if (acctResp.status === 401) {
+                try {
+                  sessionStorage.removeItem('nc_cust_bearer_v1');
+                } catch (_) {}
                 renderCustomerSyncBanner(null);
               }
             } catch (_) {}

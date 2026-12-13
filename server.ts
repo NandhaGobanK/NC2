@@ -22,6 +22,7 @@ const DATA_DIR = path.resolve(__dirname, '.data');
 const AUTH_STORE_FILE = path.resolve(DATA_DIR, 'admin-auth.json');
 const STAFF_AUTH_STORE_FILE = path.resolve(DATA_DIR, 'staff-auth.json');
 const CUSTOMER_AUTH_STORE_FILE = path.resolve(DATA_DIR, 'customer-auth.json');
+const CUSTOMER_SESSIONS_STORE_FILE = path.resolve(DATA_DIR, 'customer-sessions.json');
 const SCHEMA_SQL_FILE = path.resolve(__dirname, 'supabase', 'schema.sql');
 const SESSION_SECRET_FILE = path.resolve(DATA_DIR, 'session-secret');
 const SESSION_COOKIE_NAME = 'nc_admin_session';
@@ -1009,8 +1010,19 @@ interface CustomerUserRecord {
   googleEmail: string;
   avatarUrl: string;
   savedAddresses?: CustomerSavedAddress[];
+  sessionVersion: number;
   createdAt: string;
   updatedAt: string;
+}
+
+interface CustomerSessionRecord {
+  id: string;
+  customerId: string;
+  sessionTokenHash: string;
+  refreshTokenHash: string;
+  userAgent: string;
+  expiresAt: string;
+  createdAt: string;
 }
 
 interface ResetPasscodeRecord {
@@ -1059,6 +1071,9 @@ let staffStoreFetchInFlight: Promise<StaffAuthStore> | null = null;
 let customerStoreCache: { expiresAt: number; store: CustomerAuthStore } | null = null;
 let customerStoreFetchInFlight: Promise<CustomerAuthStore> | null = null;
 let customerAddressColSupported = true;
+let customerSessionVersionColSupported = true;
+let customerSessionsTableSupported = true;
+let customerRebindRpcSupported = true;
 
 function invalidateAuthStoreCache(): void {
   authStoreCache = null;
@@ -1450,6 +1465,10 @@ function readLocalCustomerAuthStore(): CustomerAuthStore {
           googleEmail: normalizeGoogleEmail(c.googleEmail),
           avatarUrl: String(c.avatarUrl || '').trim(),
           savedAddresses: sanitizeCustomerSavedAddresses(c.savedAddresses),
+          sessionVersion:
+            typeof c.sessionVersion === 'number' && Number.isFinite(c.sessionVersion) && c.sessionVersion >= 1
+              ? Math.floor(c.sessionVersion)
+              : 1,
           createdAt: String(c.createdAt || new Date().toISOString()),
           updatedAt: String(c.updatedAt || new Date().toISOString()),
         }))
@@ -1471,6 +1490,69 @@ function writeLocalCustomerAuthStore(store: CustomerAuthStore): void {
   invalidateCustomerStoreCache();
 }
 
+function readLocalCustomerSessions(): CustomerSessionRecord[] {
+  try {
+    if (!fs.existsSync(CUSTOMER_SESSIONS_STORE_FILE)) return [];
+    const raw = fs.readFileSync(CUSTOMER_SESSIONS_STORE_FILE, 'utf8');
+    const parsed = JSON.parse(raw) as { sessions?: unknown };
+    if (!Array.isArray(parsed.sessions)) return [];
+    const nowMs = Date.now();
+    return parsed.sessions
+      .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+      .map((s) => ({
+        id: String(s.id || ''),
+        customerId: String(s.customerId || ''),
+        sessionTokenHash: String(s.sessionTokenHash || ''),
+        refreshTokenHash: String(s.refreshTokenHash || ''),
+        userAgent: String(s.userAgent || ''),
+        expiresAt: String(s.expiresAt || ''),
+        createdAt: String(s.createdAt || ''),
+      }))
+      .filter((s) => s.id && s.customerId && (!s.expiresAt || Date.parse(s.expiresAt) > nowMs));
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalCustomerSessions(sessions: CustomerSessionRecord[]): void {
+  ensureDataDir();
+  const nowMs = Date.now();
+  const active = sessions.filter((s) => !s.expiresAt || Date.parse(s.expiresAt) > nowMs);
+  const tempFile = `${CUSTOMER_SESSIONS_STORE_FILE}.${process.pid}.tmp`;
+  fs.writeFileSync(tempFile, JSON.stringify({ sessions: active }, null, 2), {
+    encoding: 'utf8',
+    mode: 0o600,
+  });
+  fs.renameSync(tempFile, CUSTOMER_SESSIONS_STORE_FILE);
+}
+
+function mapSupabaseCustomerRowToRecord(
+  row: Record<string, unknown>,
+  localMatch?: CustomerUserRecord
+): CustomerUserRecord {
+  const id = String(row.id);
+  const rawSv = Number(row.session_version);
+  return {
+    id,
+    fullName: String(row.full_name || ''),
+    email: normalizeGoogleEmail(row.email),
+    whatsappNumber: normalizePhoneDigits(row.whatsapp_number),
+    upiNumber: String(row.upi_number || '').trim(),
+    useBothForCheckout: row.use_both_for_checkout !== false,
+    passwordHash: String(row.password_hash || ''),
+    salt: String(row.salt || ''),
+    googleSub: String(row.google_sub || '').trim(),
+    googleEmail: normalizeGoogleEmail(row.google_email),
+    avatarUrl: String(row.avatar_url || '').trim(),
+    savedAddresses: customerAddressColSupported
+      ? sanitizeCustomerSavedAddresses(row.saved_addresses)
+      : sanitizeCustomerSavedAddresses(localMatch?.savedAddresses),
+    sessionVersion: Number.isFinite(rawSv) && rawSv >= 1 ? Math.floor(rawSv) : 1,
+    createdAt: String(row.created_at || new Date().toISOString()),
+    updatedAt: String(row.updated_at || new Date().toISOString()),
+  };
+}
+
 async function readCustomerAuthStore(options?: { forceRefresh?: boolean }): Promise<CustomerAuthStore> {
   if (!supabaseAdmin) {
     return readLocalCustomerAuthStore();
@@ -1485,26 +1567,48 @@ async function readCustomerAuthStore(options?: { forceRefresh?: boolean }): Prom
   }
   const run = (async (): Promise<CustomerAuthStore> => {
     try {
-      const selectCols = customerAddressColSupported
-        ? 'id, full_name, email, whatsapp_number, upi_number, use_both_for_checkout, password_hash, salt, google_sub, google_email, avatar_url, saved_addresses, created_at, updated_at'
-        : 'id, full_name, email, whatsapp_number, upi_number, use_both_for_checkout, password_hash, salt, google_sub, google_email, avatar_url, created_at, updated_at';
+      const buildSelectCols = () => {
+        const cols = [
+          'id',
+          'full_name',
+          'email',
+          'whatsapp_number',
+          'upi_number',
+          'use_both_for_checkout',
+          'password_hash',
+          'salt',
+          'google_sub',
+          'google_email',
+          'avatar_url',
+        ];
+        if (customerAddressColSupported) cols.push('saved_addresses');
+        if (customerSessionVersionColSupported) cols.push('session_version');
+        cols.push('created_at', 'updated_at');
+        return cols.join(', ') as '*';
+      };
 
       let res = await supabaseAdmin
         .from('customer_users')
-        .select(selectCols as '*')
+        .select(buildSelectCols())
         .order('created_at', { ascending: true });
 
-      if (
-        res.error &&
-        customerAddressColSupported &&
-        isMissingColumnNamedError(res.error, 'saved_addresses')
-      ) {
-        customerAddressColSupported = false;
+      for (let attempt = 0; attempt < 2 && res.error; attempt += 1) {
+        let changed = false;
+        if (customerAddressColSupported && isMissingColumnNamedError(res.error, 'saved_addresses')) {
+          customerAddressColSupported = false;
+          changed = true;
+        }
+        if (
+          customerSessionVersionColSupported &&
+          isMissingColumnNamedError(res.error, 'session_version')
+        ) {
+          customerSessionVersionColSupported = false;
+          changed = true;
+        }
+        if (!changed) break;
         res = await supabaseAdmin
           .from('customer_users')
-          .select(
-            'id, full_name, email, whatsapp_number, upi_number, use_both_for_checkout, password_hash, salt, google_sub, google_email, avatar_url, created_at, updated_at' as '*'
-          )
+          .select(buildSelectCols())
           .order('created_at', { ascending: true });
       }
 
@@ -1515,25 +1619,7 @@ async function readCustomerAuthStore(options?: { forceRefresh?: boolean }): Prom
       const customers: CustomerUserRecord[] = ((res.data || []) as Array<Record<string, unknown>>).map(
         (row) => {
           const id = String(row.id);
-          const localMatch = localById.get(id);
-          return {
-            id,
-            fullName: String(row.full_name || ''),
-            email: normalizeGoogleEmail(row.email),
-            whatsappNumber: normalizePhoneDigits(row.whatsapp_number),
-            upiNumber: String(row.upi_number || '').trim(),
-            useBothForCheckout: row.use_both_for_checkout !== false,
-            passwordHash: String(row.password_hash || ''),
-            salt: String(row.salt || ''),
-            googleSub: String(row.google_sub || '').trim(),
-            googleEmail: normalizeGoogleEmail(row.google_email),
-            avatarUrl: String(row.avatar_url || '').trim(),
-            savedAddresses: customerAddressColSupported
-              ? sanitizeCustomerSavedAddresses(row.saved_addresses)
-              : sanitizeCustomerSavedAddresses(localMatch?.savedAddresses),
-            createdAt: String(row.created_at || new Date().toISOString()),
-            updatedAt: String(row.updated_at || new Date().toISOString()),
-          };
+          return mapSupabaseCustomerRowToRecord(row, localById.get(id));
         }
       );
       const store: CustomerAuthStore = { customers, source: 'supabase' };
@@ -1658,47 +1744,98 @@ function parseCookies(cookieHeader: string | undefined): Record<string, string> 
   return cookies;
 }
 
+function extractBearerToken(req: express.Request): string | undefined {
+  const authHeader = req.get('authorization');
+  return authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : undefined;
+}
+
 async function getAuthenticatedAdmin(req: express.Request): Promise<AdminUserRecord | null> {
   const cookies = parseCookies(req.headers.cookie);
-  const authHeader = req.get('authorization');
-  const bearerToken =
-    authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : undefined;
-  const token = cookies[SESSION_COOKIE_NAME] || bearerToken;
-  const verified = verifySessionToken(token);
-  if (!verified) return null;
+  const bearerToken = extractBearerToken(req);
+  const cookieVerified = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
+  const bearerVerified = verifySessionToken(bearerToken);
+  if (!cookieVerified && !bearerVerified) return null;
 
   const store = await readAuthStore();
-  const match = store.admins.find(
-    (a) => a.username.toLowerCase() === verified.username.toLowerCase()
-  );
-  return match || null;
+  if (cookieVerified) {
+    const cookieMatch = store.admins.find(
+      (a) => a.username.toLowerCase() === cookieVerified.username.toLowerCase()
+    );
+    if (cookieMatch) return cookieMatch;
+  }
+  if (bearerVerified) {
+    const bearerMatch = store.admins.find(
+      (a) => a.username.toLowerCase() === bearerVerified.username.toLowerCase()
+    );
+    if (bearerMatch) return bearerMatch;
+  }
+  return null;
 }
 
 async function getAuthenticatedStaff(req: express.Request): Promise<StaffUserRecord | null> {
   const cookies = parseCookies(req.headers.cookie);
-  const token = cookies[STAFF_SESSION_COOKIE_NAME];
-  const verified = verifyPayloadToken<{ role?: string; staffId?: string; username?: string }>(token);
-  if (!verified || verified.role !== 'staff' || !verified.username) return null;
+  const bearerToken = extractBearerToken(req);
+  const cookieVerified = verifyPayloadToken<{ role?: string; staffId?: string; username?: string }>(
+    cookies[STAFF_SESSION_COOKIE_NAME]
+  );
+  const bearerVerified = verifyPayloadToken<{ role?: string; staffId?: string; username?: string }>(
+    bearerToken
+  );
+  const candidates = [cookieVerified, bearerVerified].filter(
+    (v): v is { role?: string; staffId?: string; username?: string } =>
+      Boolean(v && v.role === 'staff' && v.username)
+  );
+  if (candidates.length === 0) return null;
 
   const store = await readStaffAuthStore();
-  const match = store.staffs.find(
-    (s) =>
-      s.isActive &&
-      ((verified.staffId && s.id === verified.staffId) ||
-        s.username.toLowerCase() === verified.username!.toLowerCase())
-  );
-  return match || null;
+  for (const verified of candidates) {
+    const match = store.staffs.find(
+      (s) =>
+        s.isActive &&
+        ((verified.staffId && s.id === verified.staffId) ||
+          s.username.toLowerCase() === verified.username!.toLowerCase())
+    );
+    if (match) return match;
+  }
+  return null;
 }
 
 async function getAuthenticatedCustomer(req: express.Request): Promise<CustomerUserRecord | null> {
   const cookies = parseCookies(req.headers.cookie);
-  const token = cookies[CUSTOMER_SESSION_COOKIE_NAME];
-  const verified = verifyPayloadToken<{ role?: string; customerId?: string }>(token);
-  if (!verified || verified.role !== 'customer' || !verified.customerId) return null;
+  const bearerToken = extractBearerToken(req);
+  const cookieVerified = verifyPayloadToken<{
+    role?: string;
+    customerId?: string;
+    sid?: string;
+    sv?: number;
+  }>(cookies[CUSTOMER_SESSION_COOKIE_NAME]);
+  const bearerVerified = verifyPayloadToken<{
+    role?: string;
+    customerId?: string;
+    sid?: string;
+    sv?: number;
+  }>(bearerToken);
+  const candidates = [cookieVerified, bearerVerified].filter(
+    (v): v is { role?: string; customerId?: string; sid?: string; sv?: number } =>
+      Boolean(v && v.role === 'customer' && v.customerId)
+  );
+  if (candidates.length === 0) return null;
 
   const store = await readCustomerAuthStore();
-  const match = store.customers.find((c) => c.id === verified.customerId);
-  return match || null;
+  for (const verified of candidates) {
+    const match = store.customers.find((c) => c.id === verified.customerId);
+    if (!match) continue;
+    const expectedSv = match.sessionVersion || 1;
+    const tokenSv = typeof verified.sv === 'number' ? verified.sv : 1;
+    if (tokenSv !== expectedSv) continue;
+
+    if (verified.sid) {
+      const sidOk = await verifyCustomerSessionExists(match.id, verified.sid, store.source);
+      if (!sidOk) continue;
+    }
+    return match;
+  }
+  return null;
 }
 
 interface PendingGoogleCustomerProfile {
@@ -1710,23 +1847,26 @@ interface PendingGoogleCustomerProfile {
 
 function getPendingGoogleCustomerProfile(req: express.Request): PendingGoogleCustomerProfile | null {
   const cookies = parseCookies(req.headers.cookie);
-  const token = cookies[CUSTOMER_GOOGLE_PENDING_COOKIE];
-  const verified = verifyPayloadToken<{
-    purpose?: string;
-    sub?: string;
-    email?: string;
-    name?: string;
-    picture?: string;
-  }>(token);
-  if (!verified || verified.purpose !== 'customer_google_register' || !verified.sub || !verified.email) {
-    return null;
+  const headerPending = String(req.get('x-customer-pending-google') || '').trim();
+  const candidates = [cookies[CUSTOMER_GOOGLE_PENDING_COOKIE], headerPending];
+  for (const token of candidates) {
+    const verified = verifyPayloadToken<{
+      purpose?: string;
+      sub?: string;
+      email?: string;
+      name?: string;
+      picture?: string;
+    }>(token);
+    if (verified && verified.purpose === 'customer_google_register' && verified.sub && verified.email) {
+      return {
+        sub: String(verified.sub),
+        email: normalizeGoogleEmail(verified.email),
+        name: String(verified.name || ''),
+        picture: String(verified.picture || ''),
+      };
+    }
   }
-  return {
-    sub: String(verified.sub),
-    email: normalizeGoogleEmail(verified.email),
-    name: String(verified.name || ''),
-    picture: String(verified.picture || ''),
-  };
+  return null;
 }
 
 function isHttpsRequest(req: express.Request): boolean {
@@ -1778,33 +1918,172 @@ function clearNamedCookie(
   res.append('Set-Cookie', `${cookieName}=; ${attrs}`);
 }
 
-function setSessionCookie(req: express.Request, res: express.Response, username: string): void {
+function setSessionCookie(req: express.Request, res: express.Response, username: string): string {
   const token = signSessionToken(username);
   setSignedCookie(req, res, SESSION_COOKIE_NAME, token, SESSION_TTL_SECONDS, '/');
+  return token;
 }
 
 function clearSessionCookie(req: express.Request, res: express.Response): void {
   clearNamedCookie(req, res, SESSION_COOKIE_NAME, '/');
 }
 
-function setStaffSessionCookie(req: express.Request, res: express.Response, staff: StaffUserRecord): void {
+function setStaffSessionCookie(req: express.Request, res: express.Response, staff: StaffUserRecord): string {
   const token = signPayloadToken(
     { role: 'staff', staffId: staff.id, username: staff.username },
     SESSION_TTL_SECONDS
   );
   setSignedCookie(req, res, STAFF_SESSION_COOKIE_NAME, token, SESSION_TTL_SECONDS, '/');
+  return token;
 }
 
-function setCustomerSessionCookie(
+function hashTokenSha256(val: string): string {
+  return crypto.createHash('sha256').update(val).digest('hex');
+}
+
+async function verifyCustomerSessionExists(
+  customerId: string,
+  sessionId: string,
+  storeSource?: 'supabase' | 'local'
+): Promise<boolean> {
+  if (!customerId || !sessionId) return false;
+  if (supabaseAdmin && storeSource === 'supabase' && customerSessionsTableSupported) {
+    try {
+      const { data, error } = await supabaseAdmin
+        .from('customer_sessions')
+        .select('id, expires_at')
+        .eq('id', sessionId)
+        .eq('customer_id', customerId)
+        .maybeSingle();
+      if (error) {
+        if (isMissingTableNamedError(error, 'customer_sessions')) {
+          customerSessionsTableSupported = false;
+        } else {
+          return false;
+        }
+      } else {
+        if (!data) return false;
+        const expMs = Date.parse(String((data as Record<string, unknown>).expires_at || ''));
+        return !Number.isFinite(expMs) || expMs > Date.now();
+      }
+    } catch {
+      return false;
+    }
+  }
+  const localSessions = readLocalCustomerSessions();
+  if (localSessions.length === 0 && storeSource === 'supabase') {
+    return true;
+  }
+  return localSessions.some((s) => s.id === sessionId && s.customerId === customerId);
+}
+
+async function issueCustomerSession(
   req: express.Request,
   res: express.Response,
   customer: CustomerUserRecord
-): void {
+): Promise<string> {
+  const sessionId = `csess-${Date.now()}-${crypto.randomBytes(6).toString('hex')}`;
+  const refreshSecret = crypto.randomBytes(24).toString('base64url');
+  const nowIso = new Date().toISOString();
+  const expiresAtIso = new Date(Date.now() + CUSTOMER_SESSION_TTL_SECONDS * 1000).toISOString();
   const token = signPayloadToken(
-    { role: 'customer', customerId: customer.id },
+    {
+      role: 'customer',
+      customerId: customer.id,
+      sid: sessionId,
+      sv: customer.sessionVersion || 1,
+    },
     CUSTOMER_SESSION_TTL_SECONDS
   );
+  const sessionTokenHash = hashTokenSha256(token);
+  const refreshTokenHash = hashTokenSha256(refreshSecret);
+  const userAgent = String(req.get('user-agent') || '').slice(0, 240);
+
+  if (supabaseAdmin && customerSessionsTableSupported) {
+    try {
+      const { error } = await supabaseAdmin.from('customer_sessions').insert([
+        {
+          id: sessionId,
+          customer_id: customer.id,
+          session_token_hash: sessionTokenHash,
+          refresh_token_hash: refreshTokenHash,
+          user_agent: userAgent,
+          expires_at: expiresAtIso,
+          created_at: nowIso,
+        },
+      ]);
+      if (error && isMissingTableNamedError(error, 'customer_sessions')) {
+        customerSessionsTableSupported = false;
+      }
+    } catch {
+      // Fallback handled by sv version token + local session store
+    }
+  }
+  if (!supabaseAdmin || !customerSessionsTableSupported) {
+    const existing = readLocalCustomerSessions();
+    existing.push({
+      id: sessionId,
+      customerId: customer.id,
+      sessionTokenHash,
+      refreshTokenHash,
+      userAgent,
+      expiresAt: expiresAtIso,
+      createdAt: nowIso,
+    });
+    writeLocalCustomerSessions(existing);
+  }
+
   setSignedCookie(req, res, CUSTOMER_SESSION_COOKIE_NAME, token, CUSTOMER_SESSION_TTL_SECONDS, '/');
+  return token;
+}
+
+async function revokeCustomerSessionsForIds(customerIds: string[]): Promise<void> {
+  const cleanIds = Array.from(new Set(customerIds.filter(Boolean)));
+  if (cleanIds.length === 0) return;
+
+  if (supabaseAdmin && customerSessionsTableSupported) {
+    try {
+      const { error } = await supabaseAdmin
+        .from('customer_sessions')
+        .delete()
+        .in('customer_id', cleanIds);
+      if (error && isMissingTableNamedError(error, 'customer_sessions')) {
+        customerSessionsTableSupported = false;
+      }
+    } catch {
+      // Ignore if table not yet created
+    }
+  }
+  const existing = readLocalCustomerSessions();
+  if (existing.length > 0) {
+    const idSet = new Set(cleanIds);
+    writeLocalCustomerSessions(existing.filter((s) => !idSet.has(s.customerId)));
+  }
+}
+
+async function revokeSingleCustomerSession(req: express.Request): Promise<void> {
+  const cookies = parseCookies(req.headers.cookie);
+  const bearerToken = extractBearerToken(req);
+  const sids: string[] = [];
+  for (const tok of [cookies[CUSTOMER_SESSION_COOKIE_NAME], bearerToken]) {
+    const p = verifyPayloadToken<{ role?: string; sid?: string }>(tok);
+    if (p && p.role === 'customer' && p.sid) sids.push(p.sid);
+  }
+  if (sids.length === 0) return;
+
+  if (supabaseAdmin && customerSessionsTableSupported) {
+    try {
+      const { error } = await supabaseAdmin.from('customer_sessions').delete().in('id', sids);
+      if (error && isMissingTableNamedError(error, 'customer_sessions')) {
+        customerSessionsTableSupported = false;
+      }
+    } catch {}
+  }
+  const existing = readLocalCustomerSessions();
+  if (existing.length > 0) {
+    const sidSet = new Set(sids);
+    writeLocalCustomerSessions(existing.filter((s) => !sidSet.has(s.id)));
+  }
 }
 
 type OAuthRole = 'customer' | 'staff' | 'admin';
@@ -1818,12 +2097,68 @@ interface PendingOAuthStateEntry {
   expiresAt: number;
 }
 
+interface PendingOAuthHandoffEntry {
+  role: 'admin' | 'staff' | 'customer' | 'customer_pending';
+  token: string;
+  expiresAt: number;
+}
+
 const globalOAuthStore = globalThis as typeof globalThis & {
   __ncOAuthPendingStates?: Map<string, PendingOAuthStateEntry>;
   __ncOAuthConsumedStateHashes?: Map<string, number>;
+  __ncOAuthPendingHandoffs?: Map<string, PendingOAuthHandoffEntry>;
+  __ncConsumedRebindNonces?: Map<string, number>;
 };
 const pendingOAuthStates = (globalOAuthStore.__ncOAuthPendingStates ??= new Map());
 const consumedOAuthStateHashes = (globalOAuthStore.__ncOAuthConsumedStateHashes ??= new Map());
+const pendingOAuthHandoffs = (globalOAuthStore.__ncOAuthPendingHandoffs ??= new Map());
+const consumedRebindNonces = (globalOAuthStore.__ncConsumedRebindNonces ??= new Map());
+
+function markRebindNonceConsumed(nonce: string, expUnixSeconds?: number): boolean {
+  const cleanNonce = String(nonce || '').trim();
+  if (!cleanNonce) return false;
+  const now = Date.now();
+  for (const [k, exp] of consumedRebindNonces.entries()) {
+    if (exp <= now) consumedRebindNonces.delete(k);
+  }
+  if (consumedRebindNonces.has(cleanNonce)) return false;
+  while (consumedRebindNonces.size >= MAX_PENDING_OAUTH_STATES) {
+    const oldest = consumedRebindNonces.keys().next().value;
+    if (!oldest) break;
+    consumedRebindNonces.delete(oldest);
+  }
+  const expMs = expUnixSeconds ? Math.max(now + 60 * 1000, expUnixSeconds * 1000) : now + 10 * 60 * 1000;
+  consumedRebindNonces.set(cleanNonce, expMs);
+  return true;
+}
+
+function createOAuthHandoffCode(entry: Omit<PendingOAuthHandoffEntry, 'expiresAt'>): string {
+  const now = Date.now();
+  for (const [k, v] of pendingOAuthHandoffs.entries()) {
+    if (v.expiresAt <= now) pendingOAuthHandoffs.delete(k);
+  }
+  while (pendingOAuthHandoffs.size >= MAX_PENDING_OAUTH_STATES) {
+    const oldest = pendingOAuthHandoffs.keys().next().value;
+    if (!oldest) break;
+    pendingOAuthHandoffs.delete(oldest);
+  }
+  const code = crypto.randomBytes(32).toString('hex');
+  pendingOAuthHandoffs.set(code, {
+    ...entry,
+    expiresAt: now + 60 * 1000,
+  });
+  return code;
+}
+
+function consumeOAuthHandoffCode(rawCode: string | undefined): PendingOAuthHandoffEntry | null {
+  const code = String(rawCode || '').trim();
+  if (!code) return null;
+  const entry = pendingOAuthHandoffs.get(code);
+  if (!entry) return null;
+  pendingOAuthHandoffs.delete(code);
+  if (entry.expiresAt <= Date.now()) return null;
+  return entry;
+}
 
 function markOAuthStateHashConsumed(stateHash: string): boolean {
   const now = Date.now();
@@ -4813,6 +5148,35 @@ function isMissingColumnNamedError(err: unknown, colName: string): boolean {
       msg.includes('does not exist') ||
       msg.includes('schema cache') ||
       msg.includes('could not find'))
+  );
+}
+
+function isMissingTableNamedError(err: unknown, tableName: string): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as Record<string, unknown>;
+  const code = String(e.code || '').toUpperCase();
+  const msg = String(e.message || e.details || e.hint || '').toLowerCase();
+  return (
+    msg.includes(tableName.toLowerCase()) &&
+    (code === '42P01' ||
+      code === 'PGRST205' ||
+      msg.includes('does not exist') ||
+      msg.includes('schema cache') ||
+      msg.includes('could not find'))
+  );
+}
+
+function isMissingFunctionNamedError(err: unknown, fnName: string): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as Record<string, unknown>;
+  const code = String(e.code || '').toUpperCase();
+  const msg = String(e.message || e.details || e.hint || '').toLowerCase();
+  return (
+    msg.includes(fnName.toLowerCase()) &&
+    (code === '42883' ||
+      code === 'PGRST202' ||
+      msg.includes('does not exist') ||
+      msg.includes('could not find the function'))
   );
 }
 
@@ -9610,8 +9974,8 @@ export function createApiApp(): express.Express {
         writeLocalAuthStore(nextStore);
       }
 
-      setSessionCookie(req, res, username);
-      res.status(201).json({ ok: true, username, isPermanent: true, googleEmail: googleIdent.email });
+      const token = setSessionCookie(req, res, username);
+      res.status(201).json({ ok: true, username, isPermanent: true, googleEmail: googleIdent.email, token });
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
       console.error(`Admin setup failed: ${diag.rawMessage}`);
@@ -9642,8 +10006,8 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      setSessionCookie(req, res, admin.username);
-      res.json({ ok: true, username: admin.username, isPermanent: Boolean(admin.isPermanent) });
+      const token = setSessionCookie(req, res, admin.username);
+      res.json({ ok: true, username: admin.username, isPermanent: Boolean(admin.isPermanent), token });
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
       console.error(`Admin login failed: ${diag.rawMessage}`);
@@ -10627,8 +10991,8 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      setStaffSessionCookie(req, res, staff);
-      res.json({ ok: true, staff: sanitizeStaffForClient(staff) });
+      const token = setStaffSessionCookie(req, res, staff);
+      res.json({ ok: true, staff: sanitizeStaffForClient(staff), token });
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
       console.error(`Staff login failed: ${diag.rawMessage}`);
@@ -10936,9 +11300,9 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      setCustomerSessionCookie(req, res, customer);
+      const token = await issueCustomerSession(req, res, customer);
       clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
-      res.json({ ok: true, customer: sanitizeCustomerForClient(customer) });
+      res.json({ ok: true, customer: sanitizeCustomerForClient(customer), token });
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
       console.error(`Customer login failed: ${diag.rawMessage}`);
@@ -10970,7 +11334,7 @@ export function createApiApp(): express.Express {
       const upiNumber = upiNumberRaw.slice(0, 100);
       const useBothForCheckout = req.body?.useBothForCheckout !== false;
       const emailRaw = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
-      const email = emailRaw || pendingGoogle?.email || '';
+      const email = pendingGoogle?.email || emailRaw || '';
       const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
       if (fullName.length < 2) {
@@ -11000,34 +11364,88 @@ export function createApiApp(): express.Express {
 
       const store = await readCustomerAuthStore({ forceRefresh: true });
       const existingByWhatsapp = store.customers.find((c) => c.whatsappNumber === whatsappNumber);
-      if (existingByWhatsapp) {
-        const registeredEmail = normalizeGoogleEmail(
-          existingByWhatsapp.googleEmail || existingByWhatsapp.email
+      const existingByGoogleSub = pendingGoogle
+        ? store.customers.find((c) => c.googleSub && c.googleSub === pendingGoogle.sub)
+        : undefined;
+      const existingByEmail = email
+        ? store.customers.find(
+            (c) =>
+              (c.email && c.email.toLowerCase() === email) ||
+              (c.googleEmail && c.googleEmail.toLowerCase() === email)
+          )
+        : undefined;
+      const existingByGoogle = existingByGoogleSub || existingByEmail;
+
+      if (existingByWhatsapp || existingByGoogle) {
+        const matchedCustomerIds = Array.from(
+          new Set(
+            [existingByWhatsapp?.id, existingByGoogleSub?.id, existingByEmail?.id].filter(
+              (v): v is string => Boolean(v)
+            )
+          )
         );
+        const anchorCustomerId = existingByWhatsapp?.id || existingByGoogle!.id;
+        const registeredEmail = normalizeGoogleEmail(
+          existingByWhatsapp?.googleEmail ||
+            existingByWhatsapp?.email ||
+            existingByGoogle?.googleEmail ||
+            existingByGoogle?.email ||
+            email
+        );
+        const registeredWhatsapp = String(
+          existingByGoogle?.whatsappNumber || existingByWhatsapp?.whatsappNumber || ''
+        ).trim();
+
+        const rebindNonce = crypto.randomBytes(16).toString('hex');
+        const rebindToken = pendingGoogle
+          ? signPayloadToken(
+              {
+                purpose: 'customer_account_rebind',
+                nonce: rebindNonce,
+                anchorCustomerId,
+                matchedCustomerIds,
+                googleSub: pendingGoogle.sub,
+                googleEmail: pendingGoogle.email,
+                avatarUrl: pendingGoogle.picture || '',
+                fullName,
+                whatsappNumber,
+                upiNumber,
+                useBothForCheckout,
+              },
+              300
+            )
+          : '';
+
+        const primaryConflictMsg =
+          existingByGoogle && existingByWhatsapp && existingByGoogle.id !== existingByWhatsapp.id
+            ? 'Both this Google account and WhatsApp number belong to existing accounts.'
+            : existingByGoogle && registeredWhatsapp
+              ? `Google account has been already registered with the Whatsapp number ${registeredWhatsapp}`
+              : existingByWhatsapp && registeredEmail
+                ? `This WhatsApp number is already registered with ${registeredEmail}.`
+                : 'An account already exists matching your Google account or WhatsApp number.';
+
         res.status(409).json({
-          error: registeredEmail
-            ? `This WhatsApp number is already registered with ${registeredEmail}. Please sign in with ${registeredEmail} instead.`
-            : 'This WhatsApp number is already registered. Please sign in instead.',
+          code: 'ACCOUNT_CONFLICT_REBIND_REQUIRED',
+          requiresRebindConfirmation: Boolean(rebindToken),
+          ...(rebindToken ? { rebindToken } : {}),
+          conflict: {
+            matchedByGoogle: Boolean(existingByGoogle),
+            matchedByPhone: Boolean(existingByWhatsapp),
+            distinctAccountCount: matchedCustomerIds.length,
+            ...(registeredEmail ? { existingGoogleEmail: registeredEmail } : {}),
+            ...(registeredWhatsapp ? { existingWhatsappNumber: registeredWhatsapp } : {}),
+          },
+          preview: {
+            fullName,
+            whatsappNumber,
+            upiNumber,
+            googleEmail: pendingGoogle?.email || email,
+            avatarUrl: pendingGoogle?.picture || '',
+          },
+          error: primaryConflictMsg,
           ...(registeredEmail ? { registeredEmail } : {}),
-        });
-        return;
-      }
-      if (
-        email &&
-        store.customers.some(
-          (c) =>
-            (c.email && c.email.toLowerCase() === email) ||
-            (c.googleEmail && c.googleEmail.toLowerCase() === email)
-        )
-      ) {
-        res.status(409).json({
-          error: 'This email address is already registered. Please sign in instead.',
-        });
-        return;
-      }
-      if (pendingGoogle && store.customers.some((c) => c.googleSub === pendingGoogle.sub)) {
-        res.status(409).json({
-          error: 'This Google account is already registered. Please sign in instead.',
+          ...(registeredWhatsapp ? { registeredWhatsapp } : {}),
         });
         return;
       }
@@ -11047,6 +11465,7 @@ export function createApiApp(): express.Express {
         googleEmail: pendingGoogle?.email || '',
         avatarUrl: pendingGoogle?.picture || '',
         savedAddresses: [],
+        sessionVersion: 1,
         createdAt: now,
         updatedAt: now,
       };
@@ -11065,17 +11484,27 @@ export function createApiApp(): express.Express {
           google_email: created.googleEmail,
           avatar_url: created.avatarUrl,
           ...(customerAddressColSupported ? { saved_addresses: [] } : {}),
+          ...(customerSessionVersionColSupported ? { session_version: 1 } : {}),
           created_at: created.createdAt,
           updated_at: created.updatedAt,
         };
         let insRes = await supabaseAdmin.from('customer_users').insert([insertRow]);
-        if (
-          insRes.error &&
-          customerAddressColSupported &&
-          isMissingColumnNamedError(insRes.error, 'saved_addresses')
-        ) {
-          customerAddressColSupported = false;
-          delete insertRow.saved_addresses;
+        for (let attempt = 0; attempt < 2 && insRes.error; attempt += 1) {
+          let retried = false;
+          if (customerAddressColSupported && isMissingColumnNamedError(insRes.error, 'saved_addresses')) {
+            customerAddressColSupported = false;
+            delete insertRow.saved_addresses;
+            retried = true;
+          }
+          if (
+            customerSessionVersionColSupported &&
+            isMissingColumnNamedError(insRes.error, 'session_version')
+          ) {
+            customerSessionVersionColSupported = false;
+            delete insertRow.session_version;
+            retried = true;
+          }
+          if (!retried) break;
           insRes = await supabaseAdmin.from('customer_users').insert([insertRow]);
         }
         if (insRes.error) throw insRes.error;
@@ -11086,8 +11515,8 @@ export function createApiApp(): express.Express {
       }
 
       clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
-      setCustomerSessionCookie(req, res, created);
-      res.status(201).json({ ok: true, customer: sanitizeCustomerForClient(created) });
+      const token = await issueCustomerSession(req, res, created);
+      res.status(201).json({ ok: true, customer: sanitizeCustomerForClient(created), token });
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
       console.error(`Customer registration failed: ${diag.rawMessage}`);
@@ -11095,7 +11524,283 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.post('/api/customer/auth/logout', (req, res) => {
+  app.post('/api/customer/auth/rebind', async (req, res) => {
+    try {
+      if (!isSameOriginStateChange(req)) {
+        res.status(403).json({ error: 'Cross-origin account rebinding requests are not allowed.' });
+        return;
+      }
+
+      const clientIp = req.ip || 'unknown';
+      if (!checkRateLimit(`cust-rebind:${clientIp}`)) {
+        res.status(429).json({ error: 'Too many rebind attempts. Please wait a few minutes and try again.' });
+        return;
+      }
+
+      const pendingGoogle = getPendingGoogleCustomerProfile(req);
+      if (!pendingGoogle) {
+        res.status(401).json({
+          error: 'Google account ownership verification expired. Please click "Sign up with Google" again.',
+        });
+        return;
+      }
+
+      const rawRebindToken =
+        typeof req.body?.rebindToken === 'string' ? req.body.rebindToken.trim() : '';
+      const verifiedRebind = verifyPayloadToken<{
+        purpose?: string;
+        nonce?: string;
+        anchorCustomerId?: string;
+        matchedCustomerIds?: string[];
+        googleSub?: string;
+        googleEmail?: string;
+        avatarUrl?: string;
+        fullName?: string;
+        whatsappNumber?: string;
+        upiNumber?: string;
+        useBothForCheckout?: boolean;
+        exp?: number;
+      }>(rawRebindToken);
+
+      if (
+        !verifiedRebind ||
+        verifiedRebind.purpose !== 'customer_account_rebind' ||
+        !verifiedRebind.nonce ||
+        !verifiedRebind.googleSub ||
+        !verifiedRebind.googleEmail
+      ) {
+        res.status(400).json({
+          error: 'Account rebind confirmation expired or is invalid. Please submit your registration again.',
+        });
+        return;
+      }
+
+      if (
+        verifiedRebind.googleSub !== pendingGoogle.sub ||
+        normalizeGoogleEmail(verifiedRebind.googleEmail) !== pendingGoogle.email
+      ) {
+        res.status(403).json({
+          error: 'Verified Google account does not match this rebind confirmation.',
+        });
+        return;
+      }
+
+      if (!markRebindNonceConsumed(verifiedRebind.nonce, verifiedRebind.exp)) {
+        res.status(409).json({
+          error: 'This account rebind confirmation has already been used. Please submit again if needed.',
+        });
+        return;
+      }
+
+      const fullName = String(verifiedRebind.fullName || '').trim().slice(0, 100);
+      const whatsappNumber = normalizePhoneDigits(verifiedRebind.whatsappNumber);
+      const upiNumber = String(verifiedRebind.upiNumber || '').trim().slice(0, 100);
+      const useBothForCheckout = verifiedRebind.useBothForCheckout !== false;
+      const googleSub = pendingGoogle.sub;
+      const googleEmail = pendingGoogle.email;
+      const avatarUrl = String(verifiedRebind.avatarUrl || pendingGoogle.picture || '').trim();
+      const preferredAnchorId = String(verifiedRebind.anchorCustomerId || '').trim();
+
+      if (fullName.length < 2 || whatsappNumber.length < 10 || whatsappNumber.length > 15 || upiNumber.length < 5) {
+        res.status(400).json({ error: 'Invalid registration details in rebind request.' });
+        return;
+      }
+
+      const store = await readCustomerAuthStore({ forceRefresh: true });
+      const matchingCustomers = store.customers.filter(
+        (c) =>
+          (c.googleSub && c.googleSub === googleSub) ||
+          c.whatsappNumber === whatsappNumber ||
+          (googleEmail &&
+            ((c.googleEmail && c.googleEmail.toLowerCase() === googleEmail) ||
+              (c.email && c.email.toLowerCase() === googleEmail)))
+      );
+
+      if (matchingCustomers.length === 0) {
+        res.status(404).json({
+          error: 'No existing account matched anymore. Please click "Sign up with Google" to register cleanly.',
+        });
+        return;
+      }
+
+      const matchedIds = matchingCustomers.map((c) => c.id);
+      const anchorRecord =
+        (preferredAnchorId ? matchingCustomers.find((c) => c.id === preferredAnchorId) : undefined) ||
+        matchingCustomers.find((c) => c.whatsappNumber === whatsappNumber) ||
+        matchingCustomers[0];
+      const secondaryIds = matchedIds.filter((id) => id !== anchorRecord.id);
+      const nextSessionVersion = (anchorRecord.sessionVersion || 1) + 1;
+      const now = new Date().toISOString();
+      const formattedPhoneWa = whatsappNumber.length === 10 ? `91${whatsappNumber}` : whatsappNumber;
+
+      let reboundCustomer: CustomerUserRecord = {
+        id: anchorRecord.id,
+        fullName,
+        email: googleEmail,
+        whatsappNumber,
+        upiNumber,
+        useBothForCheckout,
+        passwordHash: '',
+        salt: '',
+        googleSub,
+        googleEmail,
+        avatarUrl,
+        savedAddresses: [],
+        sessionVersion: nextSessionVersion,
+        createdAt: anchorRecord.createdAt,
+        updatedAt: now,
+      };
+
+      if (supabaseAdmin && store.source === 'supabase') {
+        let handledByRpc = false;
+        if (customerRebindRpcSupported) {
+          const rpcRes = await supabaseAdmin.rpc('rebind_customer_account', {
+            p_google_sub: googleSub,
+            p_google_email: googleEmail,
+            p_avatar_url: avatarUrl,
+            p_whatsapp_number: whatsappNumber,
+            p_full_name: fullName,
+            p_upi_number: upiNumber,
+            p_use_both_for_checkout: useBothForCheckout,
+            p_preferred_anchor_id: anchorRecord.id,
+          });
+          if (rpcRes.error) {
+            if (isMissingFunctionNamedError(rpcRes.error, 'rebind_customer_account')) {
+              customerRebindRpcSupported = false;
+            } else {
+              throw rpcRes.error;
+            }
+          } else if (Array.isArray(rpcRes.data) && rpcRes.data.length > 0) {
+            reboundCustomer = mapSupabaseCustomerRowToRecord(
+              rpcRes.data[0] as Record<string, unknown>
+            );
+            handledByRpc = true;
+          }
+        }
+
+        if (!handledByRpc) {
+          // Ordered fallback when rebind_customer_account RPC is not yet applied in Supabase SQL Editor:
+          // 1. Delete all sessions for matched accounts
+          await revokeCustomerSessionsForIds(matchedIds);
+
+          // 2. Re-point orders from secondary accounts onto surviving anchor & map contact data
+          if (secondaryIds.length > 0 && ordersCustomerColumnsSupported) {
+            await supabaseAdmin
+              .from('orders')
+              .update({
+                customer_id: anchorRecord.id,
+                customer_email: googleEmail,
+                customer_phone: whatsappNumber,
+                customer_phone_wa: formattedPhoneWa,
+              })
+              .in('customer_id', secondaryIds);
+          }
+          if (ordersCustomerColumnsSupported) {
+            await supabaseAdmin
+              .from('orders')
+              .update({
+                customer_email: googleEmail,
+                customer_phone: whatsappNumber,
+                customer_phone_wa: formattedPhoneWa,
+              })
+              .eq('customer_id', anchorRecord.id);
+          }
+
+          // 3. Delete secondary conflicting accounts BEFORE updating anchor to prevent UNIQUE constraint collisions
+          if (secondaryIds.length > 0) {
+            const delRes = await supabaseAdmin
+              .from('customer_users')
+              .delete()
+              .in('id', secondaryIds);
+            if (delRes.error) throw delRes.error;
+          }
+
+          // 4. Update anchor user_id row & wipe old credentials and saved profile addresses
+          const updateRow: Record<string, unknown> = {
+            full_name: fullName,
+            email: googleEmail,
+            whatsapp_number: whatsappNumber,
+            upi_number: upiNumber,
+            use_both_for_checkout: useBothForCheckout,
+            password_hash: '',
+            salt: '',
+            google_sub: googleSub,
+            google_email: googleEmail,
+            avatar_url: avatarUrl,
+            ...(customerAddressColSupported ? { saved_addresses: [] } : {}),
+            ...(customerSessionVersionColSupported ? { session_version: nextSessionVersion } : {}),
+            updated_at: now,
+          };
+          let updRes = await supabaseAdmin
+            .from('customer_users')
+            .update(updateRow)
+            .eq('id', anchorRecord.id);
+          for (let attempt = 0; attempt < 2 && updRes.error; attempt += 1) {
+            let retried = false;
+            if (
+              customerAddressColSupported &&
+              isMissingColumnNamedError(updRes.error, 'saved_addresses')
+            ) {
+              customerAddressColSupported = false;
+              delete updateRow.saved_addresses;
+              retried = true;
+            }
+            if (
+              customerSessionVersionColSupported &&
+              isMissingColumnNamedError(updRes.error, 'session_version')
+            ) {
+              customerSessionVersionColSupported = false;
+              delete updateRow.session_version;
+              retried = true;
+            }
+            if (!retried) break;
+            updRes = await supabaseAdmin
+              .from('customer_users')
+              .update(updateRow)
+              .eq('id', anchorRecord.id);
+          }
+          if (updRes.error) throw updRes.error;
+        }
+
+        // Also purge any local session entries & local fallback store copies for merged/old accounts
+        const existingLocal = readLocalCustomerSessions();
+        if (existingLocal.length > 0) {
+          const matchedSet = new Set(matchedIds);
+          writeLocalCustomerSessions(existingLocal.filter((s) => !matchedSet.has(s.customerId)));
+        }
+        invalidateCustomerStoreCache();
+      } else {
+        const localSessions = readLocalCustomerSessions();
+        if (localSessions.length > 0) {
+          const matchedSet = new Set(matchedIds);
+          writeLocalCustomerSessions(localSessions.filter((s) => !matchedSet.has(s.customerId)));
+        }
+        const secondarySet = new Set(secondaryIds);
+        store.customers = store.customers
+          .filter((c) => !secondarySet.has(c.id))
+          .map((c) => (c.id === anchorRecord.id ? reboundCustomer : c));
+        writeLocalCustomerAuthStore(store);
+      }
+
+      clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
+      const token = await issueCustomerSession(req, res, reboundCustomer);
+      res.json({
+        ok: true,
+        rebound: true,
+        anchorCustomerId: reboundCustomer.id,
+        mergedCount: secondaryIds.length,
+        customer: sanitizeCustomerForClient(reboundCustomer),
+        token,
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Customer account rebind failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not complete account rebinding. Please try again.' });
+    }
+  });
+
+  app.post('/api/customer/auth/logout', async (req, res) => {
+    await revokeSingleCustomerSession(req).catch(() => {});
     clearNamedCookie(req, res, CUSTOMER_SESSION_COOKIE_NAME, '/');
     clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
     res.json({ ok: true });
@@ -11757,10 +12462,11 @@ export function createApiApp(): express.Express {
             writeLocalAuthStore(localStore);
           }
         }
-        setSessionCookie(req, res, match.username);
+        const token = setSessionCookie(req, res, match.username);
+        const handoffCode = createOAuthHandoffCode({ role: 'admin', token });
         res.status(200).type('text/html; charset=utf-8').send(
           renderGoogleOAuthCallbackHtml(
-            { type: 'OAUTH_AUTH_SUCCESS', role: 'admin', username: match.username },
+            { type: 'OAUTH_AUTH_SUCCESS', role: 'admin', username: match.username, handoffCode },
             '/admin.html',
             'Signed in. Returning to console...'
           )
@@ -11813,10 +12519,11 @@ export function createApiApp(): express.Express {
             writeLocalStaffAuthStore(store);
           }
         }
-        setStaffSessionCookie(req, res, match);
+        const token = setStaffSessionCookie(req, res, match);
+        const handoffCode = createOAuthHandoffCode({ role: 'staff', token });
         res.status(200).type('text/html; charset=utf-8').send(
           renderGoogleOAuthCallbackHtml(
-            { type: 'OAUTH_AUTH_SUCCESS', role: 'staff', username: match.username },
+            { type: 'OAUTH_AUTH_SUCCESS', role: 'staff', username: match.username, handoffCode },
             '/admin.html?portal=staff',
             'Signed in. Opening staff portal...'
           )
@@ -11833,7 +12540,7 @@ export function createApiApp(): express.Express {
           (c.email && normalizeGoogleEmail(c.email) === googleEmail)
       );
 
-      if (custMatch) {
+      if (custMatch && stateEntry.intent !== 'register') {
         if (!custMatch.googleSub || !custMatch.googleEmail || (!custMatch.avatarUrl && googlePicture)) {
           const now = new Date().toISOString();
           const nextEmail = custMatch.googleEmail || googleEmail;
@@ -11859,10 +12566,11 @@ export function createApiApp(): express.Express {
           }
         }
         clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
-        setCustomerSessionCookie(req, res, custMatch);
+        const token = await issueCustomerSession(req, res, custMatch);
+        const handoffCode = createOAuthHandoffCode({ role: 'customer', token });
         res.status(200).type('text/html; charset=utf-8').send(
           renderGoogleOAuthCallbackHtml(
-            { type: 'OAUTH_AUTH_SUCCESS', role: 'customer', customerId: custMatch.id },
+            { type: 'OAUTH_AUTH_SUCCESS', role: 'customer', customerId: custMatch.id, handoffCode },
             '/my-account.html',
             'Signed in. Opening My Account...'
           )
@@ -11882,6 +12590,7 @@ export function createApiApp(): express.Express {
         900
       );
       setSignedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, pendingToken, 900, '/');
+      const handoffCode = createOAuthHandoffCode({ role: 'customer_pending', token: pendingToken });
       const msgType =
         stateEntry.intent === 'register' ? 'OAUTH_GOOGLE_PROFILE_READY' : 'OAUTH_AUTH_NEEDS_REGISTER';
       res.status(200).type('text/html; charset=utf-8').send(
@@ -11889,6 +12598,7 @@ export function createApiApp(): express.Express {
           {
             type: msgType,
             role: 'customer',
+            handoffCode,
             profile: { email: googleEmail, name: googleName, picture: googlePicture },
           },
           '/customer-login.html?tab=register',
@@ -11980,6 +12690,35 @@ export function createApiApp(): express.Express {
       await completeGoogleOAuthCallback(req, res, code, stateEntry);
     }
   );
+
+  app.post('/api/auth/exchange-handoff', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const handoffCode = typeof req.body?.handoffCode === 'string' ? req.body.handoffCode.trim() : '';
+    const entry = consumeOAuthHandoffCode(handoffCode);
+    if (!entry) {
+      res.status(400).json({ error: 'Google sign-in handoff expired. Please try again.' });
+      return;
+    }
+
+    if (entry.role === 'admin') {
+      setSignedCookie(req, res, SESSION_COOKIE_NAME, entry.token, SESSION_TTL_SECONDS, '/');
+      res.json({ ok: true, role: 'admin', token: entry.token });
+      return;
+    }
+    if (entry.role === 'staff') {
+      setSignedCookie(req, res, STAFF_SESSION_COOKIE_NAME, entry.token, SESSION_TTL_SECONDS, '/');
+      res.json({ ok: true, role: 'staff', token: entry.token });
+      return;
+    }
+    if (entry.role === 'customer') {
+      clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
+      setSignedCookie(req, res, CUSTOMER_SESSION_COOKIE_NAME, entry.token, CUSTOMER_SESSION_TTL_SECONDS, '/');
+      res.json({ ok: true, role: 'customer', token: entry.token });
+      return;
+    }
+    setSignedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, entry.token, 900, '/');
+    res.json({ ok: true, role: 'customer_pending', pendingToken: entry.token });
+  });
 
   app.put('/api/admin/reset-passcode', requireAdmin, async (req, res) => {
     try {

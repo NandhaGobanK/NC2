@@ -178,6 +178,20 @@
         cursor: grabbing;
       }
 
+      #hero-carousel-track > article > a > picture,
+      .hero-swiper-picture {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        transform-origin: center center;
+        will-change: transform;
+      }
+
+      #hero-carousel-track [data-hero-caption] {
+        will-change: transform, opacity;
+      }
+
       @media (prefers-reduced-motion: reduce) {
         *,
         *::before,
@@ -352,162 +366,174 @@
         </div>
       </section>
 
-      <!-- SECTION 1: Responsive Interactive Card-Swiping Hero Banner -->
+      <!-- SECTION 1: Classic Editorial Hero Banner Swiper -->
       <section
         id="hero-banner-section"
         aria-roledescription="carousel"
         aria-label="Featured Storefront Banners"
-        class="relative w-full max-w-full overflow-x-clip bg-[#FDFBF7] py-4 sm:py-6 border-b border-stonewarm"
+        class="relative w-full max-w-full overflow-x-clip bg-[#FAF7FC] pt-3 pb-4 sm:pt-4 sm:pb-5 border-b border-stonewarm/70"
       >
-        <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="relative mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
           <div
             id="hero-carousel-viewport"
             role="region"
             aria-roledescription="carousel"
             aria-label="Store Highlights — swipe, drag, or use arrows"
             tabindex="0"
-            class="hero-carousel-viewport relative w-full overflow-hidden rounded-2xl select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]/40"
+            class="hero-carousel-viewport relative w-full overflow-hidden rounded-2xl bg-[#2F094B] border border-[#5D1B8C]/40 shadow-md select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]/40"
           >
             <div id="hero-carousel-track" class="flex w-full will-change-transform">
               <!-- Slide 1 -->
-              <article data-hero-card-slide class="w-full shrink-0 px-0.5">
+              <article data-hero-card-slide class="w-full shrink-0">
                 <a
                   href="products.html?type=saree&category=Kanjivaram%20Silks"
                   draggable="false"
                   data-hero-card-inner
                   aria-label="Royal Kanjivaram Silks — Explore Sarees"
-                  class="group relative block w-full aspect-[4/5] sm:aspect-square md:aspect-[14/5] lg:aspect-[16/5] overflow-hidden rounded-2xl border border-[#E2D6EC] bg-[#FAF4E8] shadow-sm will-change-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+                  class="group relative block w-full min-h-[210px] aspect-[16/9] sm:min-h-0 sm:aspect-[21/8] max-h-[360px] overflow-hidden bg-[#2F094B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
                 >
-                  <picture class="block w-full h-full">
+                  <picture class="hero-swiper-picture block w-full h-full">
                     <source media="(min-width: 768px)" srcset="/src/assets/images/hero_kanjivaram_saree_banner_1796972320387.jpg" />
-                    <source media="(max-width: 767px)" srcset="/src/assets/images/saree_kanjivaram_plum_gold_1796205997384.jpg" />
+                    <source media="(max-width: 767px)" srcset="/src/assets/images/hero_kanjivaram_saree_banner_1796972320387.jpg" />
                     <img
                       src="/src/assets/images/hero_kanjivaram_saree_banner_1796972320387.jpg"
                       alt="Royal Plum & Gold Zari Kanjivaram Silk Saree Banner"
                       draggable="false"
-                      class="w-full h-full object-cover object-center pointer-events-none transition-transform duration-500 group-hover:scale-[1.015]"
+                      class="w-full h-full object-cover object-center pointer-events-none"
                     />
                   </picture>
-                  <div class="pointer-events-none absolute inset-x-3 bottom-3 sm:inset-x-5 sm:bottom-5 md:inset-x-8 md:bottom-6 flex items-end justify-start">
-                    <div class="w-full sm:w-auto sm:max-w-lg rounded-xl bg-white/92 backdrop-blur-md border border-[#E6D3B3] px-3.5 py-3 sm:px-5 sm:py-4 shadow-md">
-                      <span class="inline-block text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] text-[#8F621E] border-b border-[#E3C17D] pb-0.5">
+                  <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1A0529]/90 via-[#1A0529]/35 to-transparent sm:bg-gradient-to-r sm:from-[#1A0529]/85 sm:via-[#1A0529]/35 sm:to-transparent"></div>
+                  <div
+                    data-hero-caption
+                    class="pointer-events-none absolute inset-x-0 bottom-0 p-4 sm:p-6 lg:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 sm:gap-4"
+                  >
+                    <div class="min-w-0 max-w-2xl">
+                      <span class="inline-block text-[10px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-gold-soft">
                         Heritage Looms
                       </span>
-                      <h1 class="mt-1.5 font-display text-lg sm:text-xl md:text-2xl lg:text-3xl font-semibold text-[#2F094B] leading-tight">
+                      <h1 class="mt-1 font-display text-xl sm:text-3xl lg:text-4xl font-semibold text-white leading-tight text-balance drop-shadow-sm">
                         Royal Kanjivaram Silks
                       </h1>
-                      <p class="mt-1 text-xs sm:text-sm text-stone-600 leading-relaxed line-clamp-2">
+                      <p class="hidden sm:block mt-1.5 text-xs sm:text-sm text-white/85 max-w-xl leading-relaxed line-clamp-2">
                         Heirloom mulberry weaves finished with pure antique zari borders.
                       </p>
-                      <span class="mt-2.5 sm:mt-3 inline-flex items-center gap-2 rounded-lg bg-[#431067] group-hover:bg-[#2F094B] px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-white shadow-sm transition-colors">
-                        <span>Explore Sarees</span>
-                        <i class="fa-solid fa-arrow-right text-[11px] text-gold-soft" aria-hidden="true"></i>
-                      </span>
                     </div>
+                    <span class="inline-flex items-center gap-2 rounded-lg bg-gold-soft group-hover:bg-[#EDD090] px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#2F094B] shadow-sm transition-colors shrink-0 self-start sm:self-end">
+                      <span>Explore Sarees</span>
+                      <i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
+                    </span>
                   </div>
                 </a>
               </article>
 
               <!-- Slide 2 -->
-              <article data-hero-card-slide class="w-full shrink-0 px-0.5">
+              <article data-hero-card-slide class="w-full shrink-0">
                 <a
                   href="search.html"
                   draggable="false"
                   data-hero-card-inner
                   aria-label="Banarasi Weaves & Brocade Blouses — Shop Collection"
-                  class="group relative block w-full aspect-[4/5] sm:aspect-square md:aspect-[14/5] lg:aspect-[16/5] overflow-hidden rounded-2xl border border-[#E2D6EC] bg-[#FAF4E8] shadow-sm will-change-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+                  class="group relative block w-full min-h-[210px] aspect-[16/9] sm:min-h-0 sm:aspect-[21/8] max-h-[360px] overflow-hidden bg-[#2F094B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
                 >
-                  <picture class="block w-full h-full">
+                  <picture class="hero-swiper-picture block w-full h-full">
                     <source media="(min-width: 768px)" srcset="/src/assets/images/hero_festive_silk_collection_banner_1796972322723.jpg" />
-                    <source media="(max-width: 767px)" srcset="/src/assets/images/saree_banarasi_crimson_1796205997451.jpg" />
+                    <source media="(max-width: 767px)" srcset="/src/assets/images/hero_festive_silk_collection_banner_1796972322723.jpg" />
                     <img
                       src="/src/assets/images/hero_festive_silk_collection_banner_1796972322723.jpg"
                       alt="Festive Crimson Banarasi Saree & Brocade Blouse Collection Banner"
                       draggable="false"
-                      class="w-full h-full object-cover object-center pointer-events-none transition-transform duration-500 group-hover:scale-[1.015]"
+                      class="w-full h-full object-cover object-center pointer-events-none"
                     />
                   </picture>
-                  <div class="pointer-events-none absolute inset-x-3 bottom-3 sm:inset-x-5 sm:bottom-5 md:inset-x-8 md:bottom-6 flex items-end justify-start">
-                    <div class="w-full sm:w-auto sm:max-w-lg rounded-xl bg-white/92 backdrop-blur-md border border-[#E6D3B3] px-3.5 py-3 sm:px-5 sm:py-4 shadow-md">
-                      <span class="inline-block text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] text-[#8F621E] border-b border-[#E3C17D] pb-0.5">
+                  <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1A0529]/90 via-[#1A0529]/35 to-transparent sm:bg-gradient-to-r sm:from-[#1A0529]/85 sm:via-[#1A0529]/35 sm:to-transparent"></div>
+                  <div
+                    data-hero-caption
+                    class="pointer-events-none absolute inset-x-0 bottom-0 p-4 sm:p-6 lg:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 sm:gap-4"
+                  >
+                    <div class="min-w-0 max-w-2xl">
+                      <span class="inline-block text-[10px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-gold-soft">
                         Bridal &amp; Festive Edit
                       </span>
-                      <p class="mt-1.5 font-display text-lg sm:text-xl md:text-2xl lg:text-3xl font-semibold text-[#2F094B] leading-tight">
+                      <p class="mt-1 font-display text-xl sm:text-3xl lg:text-4xl font-semibold text-white leading-tight text-balance drop-shadow-sm">
                         Banarasi Weaves &amp; Brocade Blouses
                       </p>
-                      <p class="mt-1 text-xs sm:text-sm text-stone-600 leading-relaxed line-clamp-2">
+                      <p class="hidden sm:block mt-1.5 text-xs sm:text-sm text-white/85 max-w-xl leading-relaxed line-clamp-2">
                         Luminous brocades crafted for weddings, receptions, and celebrations.
                       </p>
-                      <span class="mt-2.5 sm:mt-3 inline-flex items-center gap-2 rounded-lg bg-[#431067] group-hover:bg-[#2F094B] px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-white shadow-sm transition-colors">
-                        <span>Shop Collection</span>
-                        <i class="fa-solid fa-arrow-right text-[11px] text-gold-soft" aria-hidden="true"></i>
-                      </span>
                     </div>
+                    <span class="inline-flex items-center gap-2 rounded-lg bg-gold-soft group-hover:bg-[#EDD090] px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#2F094B] shadow-sm transition-colors shrink-0 self-start sm:self-end">
+                      <span>Shop Collection</span>
+                      <i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
+                    </span>
                   </div>
                 </a>
               </article>
 
               <!-- Slide 3 -->
-              <article data-hero-card-slide class="w-full shrink-0 px-0.5">
+              <article data-hero-card-slide class="w-full shrink-0">
                 <a
                   href="category.html?type=blouse"
                   draggable="false"
                   data-hero-card-inner
                   aria-label="Ready-to-Wear Maggam & Silk Blouses — Browse Categories"
-                  class="group relative block w-full aspect-[4/5] sm:aspect-square md:aspect-[14/5] lg:aspect-[16/5] overflow-hidden rounded-2xl border border-[#E2D6EC] bg-[#FAF4E8] shadow-sm will-change-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+                  class="group relative block w-full min-h-[210px] aspect-[16/9] sm:min-h-0 sm:aspect-[21/8] max-h-[360px] overflow-hidden bg-[#2F094B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
                 >
-                  <picture class="block w-full h-full">
+                  <picture class="hero-swiper-picture block w-full h-full">
                     <source media="(min-width: 768px)" srcset="/src/assets/images/hero_saree_blouse_atelier_1796205351330.jpg" />
-                    <source media="(max-width: 767px)" srcset="/src/assets/images/blouse_kanjivaram_burgundy_1796205349803.jpg" />
+                    <source media="(max-width: 767px)" srcset="/src/assets/images/hero_saree_blouse_atelier_1796205351330.jpg" />
                     <img
                       src="/src/assets/images/hero_saree_blouse_atelier_1796205351330.jpg"
                       alt="Neydhal Clothing Couture Silk Blouse Atelier Banner"
                       draggable="false"
-                      class="w-full h-full object-cover object-center pointer-events-none transition-transform duration-500 group-hover:scale-[1.015]"
+                      class="w-full h-full object-cover object-center pointer-events-none"
                     />
                   </picture>
-                  <div class="pointer-events-none absolute inset-x-3 bottom-3 sm:inset-x-5 sm:bottom-5 md:inset-x-8 md:bottom-6 flex items-end justify-start">
-                    <div class="w-full sm:w-auto sm:max-w-lg rounded-xl bg-white/92 backdrop-blur-md border border-[#E6D3B3] px-3.5 py-3 sm:px-5 sm:py-4 shadow-md">
-                      <span class="inline-block text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] text-[#8F621E] border-b border-[#E3C17D] pb-0.5">
+                  <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1A0529]/90 via-[#1A0529]/35 to-transparent sm:bg-gradient-to-r sm:from-[#1A0529]/85 sm:via-[#1A0529]/35 sm:to-transparent"></div>
+                  <div
+                    data-hero-caption
+                    class="pointer-events-none absolute inset-x-0 bottom-0 p-4 sm:p-6 lg:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 sm:gap-4"
+                  >
+                    <div class="min-w-0 max-w-2xl">
+                      <span class="inline-block text-[10px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-gold-soft">
                         Tailored Atelier
                       </span>
-                      <p class="mt-1.5 font-display text-lg sm:text-xl md:text-2xl lg:text-3xl font-semibold text-[#2F094B] leading-tight">
+                      <p class="mt-1 font-display text-xl sm:text-3xl lg:text-4xl font-semibold text-white leading-tight text-balance drop-shadow-sm">
                         Ready-to-Wear Maggam &amp; Silk Blouses
                       </p>
-                      <p class="mt-1 text-xs sm:text-sm text-stone-600 leading-relaxed line-clamp-2">
+                      <p class="hidden sm:block mt-1.5 text-xs sm:text-sm text-white/85 max-w-xl leading-relaxed line-clamp-2">
                         Artisan-finished silhouettes tailored for effortless everyday and festive draping.
                       </p>
-                      <span class="mt-2.5 sm:mt-3 inline-flex items-center gap-2 rounded-lg bg-[#431067] group-hover:bg-[#2F094B] px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-white shadow-sm transition-colors">
-                        <span>Browse Categories</span>
-                        <i class="fa-solid fa-arrow-right text-[11px] text-gold-soft" aria-hidden="true"></i>
-                      </span>
                     </div>
+                    <span class="inline-flex items-center gap-2 rounded-lg bg-gold-soft group-hover:bg-[#EDD090] px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#2F094B] shadow-sm transition-colors shrink-0 self-start sm:self-end">
+                      <span>Browse Categories</span>
+                      <i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
+                    </span>
                   </div>
                 </a>
               </article>
             </div>
 
-            <!-- Subtle Left & Right Navigation Arrows (Desktop Accessibility) -->
+            <!-- Subtle Left & Right Navigation Arrows -->
             <button
               id="hero-prev-btn"
               type="button"
-              aria-label="Previous hero card"
-              class="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-10 h-10 w-10 items-center justify-center rounded-full bg-white/85 text-[#431067] border border-[#E2D6EC] shadow-sm backdrop-blur-sm transition hover:bg-white hover:border-[#E3C17D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] cursor-pointer"
+              aria-label="Previous hero banner"
+              class="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-10 h-9 w-9 items-center justify-center rounded-full bg-[#2F094B]/60 text-white border border-gold-soft/45 shadow-sm backdrop-blur-sm transition hover:bg-[#2F094B]/85 hover:border-gold-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
             >
-              <i class="fa-solid fa-chevron-left text-sm" aria-hidden="true"></i>
+              <i class="fa-solid fa-chevron-left text-xs" aria-hidden="true"></i>
             </button>
             <button
               id="hero-next-btn"
               type="button"
-              aria-label="Next hero card"
-              class="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-10 h-10 w-10 items-center justify-center rounded-full bg-white/85 text-[#431067] border border-[#E2D6EC] shadow-sm backdrop-blur-sm transition hover:bg-white hover:border-[#E3C17D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] cursor-pointer"
+              aria-label="Next hero banner"
+              class="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-10 h-9 w-9 items-center justify-center rounded-full bg-[#2F094B]/60 text-white border border-gold-soft/45 shadow-sm backdrop-blur-sm transition hover:bg-[#2F094B]/85 hover:border-gold-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
             >
-              <i class="fa-solid fa-chevron-right text-sm" aria-hidden="true"></i>
+              <i class="fa-solid fa-chevron-right text-xs" aria-hidden="true"></i>
             </button>
           </div>
 
-          <!-- Pagination Dots -->
-          <div id="hero-dots" class="mt-4 flex items-center justify-center gap-2" role="tablist" aria-label="Banner slide indicators">
+          <!-- Swiper Pagination Bullets -->
+          <div id="hero-dots" class="mt-2.5 sm:mt-3 flex items-center justify-center gap-2" role="tablist" aria-label="Banner slide indicators">
             <button type="button" role="tab" aria-selected="true" data-hero-dot="0" aria-label="Banner slide 1" class="w-7 h-2 rounded-full bg-[#431067] transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2"></button>
             <button type="button" role="tab" aria-selected="false" data-hero-dot="1" aria-label="Banner slide 2" class="w-2 h-2 rounded-full bg-[#431067]/25 hover:bg-[#431067]/50 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2"></button>
             <button type="button" role="tab" aria-selected="false" data-hero-dot="2" aria-label="Banner slide 3" class="w-2 h-2 rounded-full bg-[#431067]/25 hover:bg-[#431067]/50 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2"></button>
@@ -2409,7 +2435,7 @@
             const slide = document.createElement('article');
             slide.setAttribute('data-hero-card-slide', '');
             slide.setAttribute('aria-hidden', idx === 0 ? 'false' : 'true');
-            slide.className = 'w-full shrink-0 px-0.5';
+            slide.className = 'w-full shrink-0';
 
             const link = document.createElement('a');
             link.href = `banner.html?id=${encodeURIComponent(banner.id)}`;
@@ -2417,14 +2443,14 @@
             link.setAttribute('data-hero-card-inner', '');
             link.setAttribute('aria-label', `${banner.title} — ${banner.ctaLabel || 'View Items'}`);
             link.className =
-              'group relative block w-full aspect-[4/5] sm:aspect-square md:aspect-[14/5] lg:aspect-[16/5] overflow-hidden rounded-2xl border border-[#E2D6EC] bg-[#FAF4E8] shadow-sm will-change-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]';
+              'group relative block w-full min-h-[210px] aspect-[16/9] sm:min-h-0 sm:aspect-[21/8] max-h-[360px] overflow-hidden bg-[#2F094B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft';
 
             const desktopSrc = banner.imageUrl;
             const mobileSrc = banner.mobileImageUrl || banner.imageUrl;
 
             if (desktopSrc || mobileSrc) {
               const picture = document.createElement('picture');
-              picture.className = 'block w-full h-full';
+              picture.className = 'hero-swiper-picture block w-full h-full';
 
               if (desktopSrc) {
                 const sourceDesktop = document.createElement('source');
@@ -2446,15 +2472,14 @@
               img.setAttribute('referrerpolicy', 'no-referrer');
               img.loading = idx === 0 ? 'eager' : 'lazy';
               img.decoding = 'async';
-              img.className =
-                'w-full h-full object-cover object-center pointer-events-none transition-transform duration-500 group-hover:scale-[1.015]';
+              img.className = 'w-full h-full object-cover object-center pointer-events-none';
               img.addEventListener('error', () => {
                 picture.remove();
                 const fallbackBg = document.createElement('div');
                 fallbackBg.className =
-                  'absolute inset-0 bg-gradient-to-br from-[#FAF4E8] via-[#F3ECF8] to-[#E6D3B3] flex items-center justify-center';
+                  'absolute inset-0 bg-gradient-to-br from-[#2F094B] via-[#431067] to-[#5D1B8C] flex items-center justify-center';
                 fallbackBg.innerHTML =
-                  '<i class="fa-solid fa-sparkles text-4xl text-[#431067]/25" aria-hidden="true"></i>';
+                  '<i class="fa-solid fa-sparkles text-5xl text-gold-soft/30" aria-hidden="true"></i>';
                 link.insertBefore(fallbackBg, link.firstChild);
               });
               picture.appendChild(img);
@@ -2462,52 +2487,59 @@
             } else {
               const fallbackBg = document.createElement('div');
               fallbackBg.className =
-                'absolute inset-0 bg-gradient-to-br from-[#FAF4E8] via-[#F3ECF8] to-[#E6D3B3] flex items-center justify-center';
+                'absolute inset-0 bg-gradient-to-br from-[#2F094B] via-[#431067] to-[#5D1B8C] flex items-center justify-center';
               fallbackBg.innerHTML =
-                '<i class="fa-solid fa-sparkles text-4xl text-[#431067]/25" aria-hidden="true"></i>';
+                '<i class="fa-solid fa-sparkles text-5xl text-gold-soft/30" aria-hidden="true"></i>';
               link.appendChild(fallbackBg);
             }
 
-            const overlayWrap = document.createElement('div');
-            overlayWrap.className =
-              'pointer-events-none absolute inset-x-3 bottom-3 sm:inset-x-5 sm:bottom-5 md:inset-x-8 md:bottom-6 flex items-end justify-start';
+            const scrimEl = document.createElement('div');
+            scrimEl.className =
+              'pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1A0529]/90 via-[#1A0529]/35 to-transparent sm:bg-gradient-to-r sm:from-[#1A0529]/85 sm:via-[#1A0529]/35 sm:to-transparent';
+            link.appendChild(scrimEl);
 
-            const overlayCard = document.createElement('div');
-            overlayCard.className =
-              'w-full sm:w-auto sm:max-w-lg rounded-xl bg-white/92 backdrop-blur-md border border-[#E6D3B3] px-3.5 py-3 sm:px-5 sm:py-4 shadow-md';
+            const overlayWrap = document.createElement('div');
+            overlayWrap.setAttribute('data-hero-caption', '');
+            overlayWrap.className =
+              'pointer-events-none absolute inset-x-0 bottom-0 p-4 sm:p-6 lg:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 sm:gap-4';
+
+            const textCol = document.createElement('div');
+            textCol.className = 'min-w-0 max-w-2xl';
 
             const eyebrowText = banner.eyebrow || `Collection ${String(idx + 1).padStart(2, '0')}`;
             const eyebrowEl = document.createElement('span');
             eyebrowEl.className =
-              'inline-block text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] text-[#8F621E] border-b border-[#E3C17D] pb-0.5';
+              'inline-block text-[10px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-gold-soft';
             eyebrowEl.textContent = eyebrowText;
-            overlayCard.appendChild(eyebrowEl);
+            textCol.appendChild(eyebrowEl);
 
             const titleEl = document.createElement(idx === 0 ? 'h1' : 'p');
             titleEl.className =
-              'mt-1.5 font-display text-lg sm:text-xl md:text-2xl lg:text-3xl font-semibold text-[#2F094B] leading-tight';
+              'mt-1 font-display text-xl sm:text-3xl lg:text-4xl font-semibold text-white leading-tight text-balance drop-shadow-sm';
             titleEl.textContent = banner.title;
-            overlayCard.appendChild(titleEl);
+            textCol.appendChild(titleEl);
 
             if (banner.subtitle) {
               const subEl = document.createElement('p');
-              subEl.className = 'mt-1 text-xs sm:text-sm text-stone-600 leading-relaxed line-clamp-2';
+              subEl.className =
+                'hidden sm:block mt-1.5 text-xs sm:text-sm text-white/85 max-w-xl leading-relaxed line-clamp-2';
               subEl.textContent = banner.subtitle;
-              overlayCard.appendChild(subEl);
+              textCol.appendChild(subEl);
             }
+
+            overlayWrap.appendChild(textCol);
 
             const ctaBadge = document.createElement('span');
             ctaBadge.className =
-              'mt-2.5 sm:mt-3 inline-flex items-center gap-2 rounded-lg bg-[#431067] group-hover:bg-[#2F094B] px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-white shadow-sm transition-colors';
+              'inline-flex items-center gap-2 rounded-lg bg-gold-soft group-hover:bg-[#EDD090] px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#2F094B] shadow-sm transition-colors shrink-0 self-start sm:self-end';
             const ctaText = banner.ctaLabel || 'View Items';
             const countLabel =
               Array.isArray(banner.productIds) && banner.productIds.length > 0
-                ? `<span class="text-gold-soft font-semibold tabular-nums">(${banner.productIds.length})</span>`
+                ? `<span class="font-semibold tabular-nums opacity-85">(${banner.productIds.length})</span>`
                 : '';
-            ctaBadge.innerHTML = `<span>${escapeHtml(ctaText)}</span>${countLabel}<i class="fa-solid fa-arrow-right text-[11px] text-gold-soft" aria-hidden="true"></i>`;
-            overlayCard.appendChild(ctaBadge);
+            ctaBadge.innerHTML = `<span>${escapeHtml(ctaText)}</span>${countLabel}<i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>`;
+            overlayWrap.appendChild(ctaBadge);
 
-            overlayWrap.appendChild(overlayCard);
             link.appendChild(overlayWrap);
             slide.appendChild(link);
             frag.appendChild(slide);
@@ -2764,22 +2796,41 @@
           if (!viewport || !track) return null;
 
           const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          let currentIdx = 0;
+          const SWIPER_TRANSITION = 'transform 560ms cubic-bezier(0.25, 1, 0.5, 1)';
+          const SWIPER_CAPTION_TRANSITION =
+            'transform 560ms cubic-bezier(0.25, 1, 0.5, 1), opacity 460ms ease';
+
+          let realCount = 0;
+          let trackPos = 0;
           let dragX = 0;
           let isDragging = false;
           let didDrag = false;
+          let isHovered = false;
+          let isFocusWithin = false;
           let startX = 0;
           let startY = 0;
           let startTime = 0;
           let gestureLock = 'none';
+          let pauseAutoUntil = 0;
+          let autoTimer = null;
 
-          const getSlides = () => Array.from(track.children);
-          const getSlideCount = () => track.children.length;
+          const getDomSlides = () => Array.from(track.children);
 
-          const updateDots = (idx) => {
+          const getRealIdxFromTrackPos = (pos) => {
+            if (realCount <= 1) return 0;
+            if (pos <= 0) return realCount - 1;
+            if (pos >= realCount + 1) return 0;
+            return pos - 1;
+          };
+
+          const pauseAuto = (ms = 4500) => {
+            pauseAutoUntil = Math.max(pauseAutoUntil, Date.now() + ms);
+          };
+
+          const updateDots = (realIdx) => {
             const dots = dotsWrap ? Array.from(dotsWrap.querySelectorAll('[data-hero-dot]')) : [];
             dots.forEach((dot, i) => {
-              const isActive = i === idx;
+              const isActive = i === realIdx;
               dot.setAttribute('aria-selected', isActive ? 'true' : 'false');
               dot.className = isActive
                 ? 'w-7 h-2 rounded-full bg-[#431067] transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2'
@@ -2787,81 +2838,177 @@
             });
           };
 
-          const renderTransform = (animate = true) => {
-            const slideCount = getSlideCount();
-            if (slideCount <= 0) return;
+          const buildLoopClones = () => {
+            track.querySelectorAll('[data-hero-clone]').forEach((el) => el.remove());
+            const baseSlides = getDomSlides();
+            realCount = baseSlides.length;
 
-            const stageW = viewport.clientWidth || 800;
-            const dragRatio = Math.max(-1, Math.min(1, dragX / stageW));
-            const shouldAnimate = animate && !isDragging && !reducedMotion;
+            if (realCount > 1) {
+              const firstClone = baseSlides[0].cloneNode(true);
+              firstClone.setAttribute('data-hero-clone', 'next');
+              firstClone.setAttribute('aria-hidden', 'true');
+              const firstCloneLink = firstClone.querySelector('a');
+              if (firstCloneLink) firstCloneLink.setAttribute('tabindex', '-1');
 
-            track.style.transition = shouldAnimate
-              ? 'transform 480ms cubic-bezier(0.22, 1, 0.36, 1)'
-              : 'none';
-            track.style.transform = `translate3d(calc(-${currentIdx * 100}% + ${dragX}px), 0, 0)`;
+              const lastClone = baseSlides[realCount - 1].cloneNode(true);
+              lastClone.setAttribute('data-hero-clone', 'prev');
+              lastClone.setAttribute('aria-hidden', 'true');
+              const lastCloneLink = lastClone.querySelector('a');
+              if (lastCloneLink) lastCloneLink.setAttribute('tabindex', '-1');
 
-            getSlides().forEach((slideEl, idx) => {
-              slideEl.setAttribute('aria-hidden', idx === currentIdx ? 'false' : 'true');
-              const inner = slideEl.querySelector('[data-hero-card-inner]');
-              if (!inner) return;
-              if (reducedMotion) {
-                inner.style.transition = 'none';
-                inner.style.transform = 'none';
-                inner.style.opacity = '1';
-                return;
-              }
-              const offsetFromActive = idx - currentIdx + dragRatio;
-              const clampedDist = Math.min(1, Math.abs(offsetFromActive));
-              const scale = 1 - clampedDist * 0.04;
-              const tiltDeg = Math.max(-2.5, Math.min(2.5, offsetFromActive * 2.2));
-              const opacity = 1 - clampedDist * 0.15;
-
-              inner.style.transition = shouldAnimate
-                ? 'transform 480ms cubic-bezier(0.22, 1, 0.36, 1), opacity 420ms ease'
-                : 'none';
-              inner.style.transform = `scale(${scale}) rotate(${tiltDeg}deg)`;
-              inner.style.opacity = String(opacity);
-            });
+              track.insertBefore(lastClone, baseSlides[0]);
+              track.appendChild(firstClone);
+              trackPos = 1;
+            } else {
+              trackPos = 0;
+            }
           };
 
-          const goToSlide = (idx, animate = true) => {
-            const slideCount = getSlideCount();
-            if (slideCount <= 0) return;
-            currentIdx = ((idx % slideCount) + slideCount) % slideCount;
+          const renderTransform = (animate = true) => {
+            const domSlides = getDomSlides();
+            if (domSlides.length <= 0) return;
+
+            const stageW = viewport.clientWidth || 800;
+            const dragRatio = dragX / stageW;
+            const shouldAnimate = animate && !isDragging && !reducedMotion;
+            const activeRealIdx = getRealIdxFromTrackPos(trackPos);
+
+            track.style.transition = shouldAnimate ? SWIPER_TRANSITION : 'none';
+            track.style.transform = `translate3d(calc(-${trackPos * 100}% + ${dragX}px), 0, 0)`;
+
+            domSlides.forEach((slideEl, domIdx) => {
+              const isClone = slideEl.hasAttribute('data-hero-clone');
+              const isCurrentDom = domIdx === trackPos;
+              slideEl.setAttribute('aria-hidden', isClone || !isCurrentDom ? 'true' : 'false');
+
+              const picture = slideEl.querySelector('a > picture');
+              const caption = slideEl.querySelector('[data-hero-caption]');
+
+              if (reducedMotion) {
+                if (picture) {
+                  picture.style.transition = 'none';
+                  picture.style.transform = 'none';
+                }
+                if (caption) {
+                  caption.style.transition = 'none';
+                  caption.style.transform = 'none';
+                  caption.style.opacity = '1';
+                }
+                return;
+              }
+
+              // Swiper parallax offset: incoming/outgoing slides glide with depth relative to track
+              const offset = domIdx - (trackPos - dragRatio);
+              const clampedOffset = Math.max(-1.25, Math.min(1.25, offset));
+              const absOffset = Math.min(1, Math.abs(clampedOffset));
+
+              if (picture) {
+                const parallaxPct = clampedOffset * 11;
+                const scale = 1.01 + absOffset * 0.22;
+                picture.style.transition = shouldAnimate ? SWIPER_TRANSITION : 'none';
+                picture.style.transform = `translate3d(${parallaxPct}%, 0, 0) scale(${scale})`;
+              }
+
+              if (caption) {
+                const captionShift = clampedOffset * 44;
+                const captionOpacity = Math.max(0, 1 - absOffset * 1.15);
+                caption.style.transition = shouldAnimate ? SWIPER_CAPTION_TRANSITION : 'none';
+                caption.style.transform = `translate3d(${captionShift}px, 0, 0)`;
+                caption.style.opacity = String(captionOpacity);
+              }
+            });
+
+            updateDots(activeRealIdx);
+          };
+
+          const settleLoopBoundariesIfNeeded = (forceReflow = false) => {
+            if (realCount <= 1) return false;
+            if (trackPos <= 0) {
+              trackPos = realCount;
+              dragX = 0;
+              renderTransform(false);
+              if (forceReflow) void track.offsetWidth;
+              return true;
+            } else if (trackPos >= realCount + 1) {
+              trackPos = 1;
+              dragX = 0;
+              renderTransform(false);
+              if (forceReflow) void track.offsetWidth;
+              return true;
+            }
+            return false;
+          };
+
+          const goToRealSlide = (realIdx, animate = true) => {
+            if (realCount <= 0) return;
+            settleLoopBoundariesIfNeeded(true);
+            const normalized = ((realIdx % realCount) + realCount) % realCount;
+            trackPos = realCount > 1 ? normalized + 1 : 0;
             dragX = 0;
             renderTransform(animate);
-            updateDots(currentIdx);
+          };
+
+          const stepSlide = (delta) => {
+            if (realCount <= 1) return;
+            settleLoopBoundariesIfNeeded(true);
+            trackPos = Math.max(0, Math.min(realCount + 1, trackPos + delta));
+            dragX = 0;
+            renderTransform(true);
+            if (reducedMotion) settleLoopBoundariesIfNeeded(false);
           };
 
           const syncSlideControlsVisibility = () => {
-            const slideCount = getSlideCount();
-            const showNav = slideCount > 1;
+            const showNav = realCount > 1;
             if (prevBtn) prevBtn.style.display = showNav ? '' : 'none';
             if (nextBtn) nextBtn.style.display = showNav ? '' : 'none';
             dotsWrap?.classList.toggle('hidden', !showNav);
           };
 
+          track.addEventListener('transitionend', (e) => {
+            if (e.target !== track || e.propertyName !== 'transform' || isDragging) return;
+            settleLoopBoundariesIfNeeded();
+          });
+
           prevBtn?.addEventListener('click', () => {
-            if (getSlideCount() <= 1) return;
-            goToSlide(currentIdx - 1);
+            pauseAuto();
+            stepSlide(-1);
           });
           nextBtn?.addEventListener('click', () => {
-            if (getSlideCount() <= 1) return;
-            goToSlide(currentIdx + 1);
+            pauseAuto();
+            stepSlide(1);
           });
           dotsWrap?.addEventListener('click', (e) => {
             const dotBtn = e.target.closest('[data-hero-dot]');
             if (!dotBtn) return;
             const idx = Number(dotBtn.getAttribute('data-hero-dot'));
             if (!Number.isFinite(idx)) return;
-            goToSlide(idx);
+            pauseAuto();
+            goToRealSlide(idx, true);
+          });
+
+          viewport.addEventListener('mouseenter', () => {
+            isHovered = true;
+          });
+          viewport.addEventListener('mouseleave', () => {
+            isHovered = false;
+            pauseAuto(1600);
+          });
+          viewport.addEventListener('focusin', () => {
+            isFocusWithin = true;
+          });
+          viewport.addEventListener('focusout', (e) => {
+            if (!viewport.contains(e.relatedTarget)) {
+              isFocusWithin = false;
+              pauseAuto(1800);
+            }
           });
 
           viewport.addEventListener('pointerdown', (e) => {
             if (e.pointerType === 'mouse' && e.button !== 0) return;
-            if (getSlideCount() <= 1) return;
+            if (realCount <= 1) return;
             if (e.target.closest('button')) return;
 
+            settleLoopBoundariesIfNeeded();
             isDragging = true;
             didDrag = false;
             dragX = 0;
@@ -2870,6 +3017,7 @@
             startTime = performance.now();
             gestureLock = e.pointerType === 'mouse' ? 'horizontal' : 'none';
             viewport.classList.add('is-dragging');
+            pauseAuto();
             renderTransform(false);
           });
 
@@ -2888,10 +3036,9 @@
               if (gestureLock !== 'horizontal') return;
               if (Math.abs(dx) > 6) didDrag = true;
 
-              const slideCount = getSlideCount();
-              const atStartEdge = currentIdx === 0 && dx > 0;
-              const atEndEdge = currentIdx === slideCount - 1 && dx < 0;
-              dragX = atStartEdge || atEndEdge ? dx * 0.35 : dx;
+              const stageW = viewport.clientWidth || 360;
+              dragX = Math.max(-stageW * 1.05, Math.min(stageW * 1.05, dx));
+              pauseAuto();
               renderTransform(false);
             },
             { passive: true }
@@ -2902,20 +3049,20 @@
             isDragging = false;
             viewport.classList.remove('is-dragging');
 
-            const slideCount = getSlideCount();
             const elapsed = Math.max(1, performance.now() - startTime);
             const velocity = dragX / elapsed;
             const stageW = viewport.clientWidth || 360;
-            const threshold = Math.min(90, stageW * 0.18);
+            const threshold = Math.min(85, stageW * 0.16);
 
-            if (dragX < -threshold || (dragX < -20 && velocity < -0.35)) {
-              goToSlide(currentIdx < slideCount - 1 ? currentIdx + 1 : 0);
-            } else if (dragX > threshold || (dragX > 20 && velocity > 0.35)) {
-              goToSlide(currentIdx > 0 ? currentIdx - 1 : slideCount - 1);
+            if (dragX < -threshold || (dragX < -18 && velocity < -0.32)) {
+              stepSlide(1);
+            } else if (dragX > threshold || (dragX > 18 && velocity > 0.32)) {
+              stepSlide(-1);
             } else {
               dragX = 0;
               renderTransform(true);
             }
+            pauseAuto();
             gestureLock = 'none';
           };
 
@@ -2923,13 +3070,15 @@
           window.addEventListener('pointercancel', finishDrag);
 
           viewport.addEventListener('keydown', (e) => {
-            if (getSlideCount() <= 1) return;
+            if (realCount <= 1) return;
             if (e.key === 'ArrowLeft') {
               e.preventDefault();
-              goToSlide(currentIdx - 1);
+              pauseAuto();
+              stepSlide(-1);
             } else if (e.key === 'ArrowRight') {
               e.preventDefault();
-              goToSlide(currentIdx + 1);
+              pauseAuto();
+              stepSlide(1);
             }
           });
 
@@ -2946,20 +3095,46 @@
           );
 
           window.addEventListener('resize', () => {
-            if (getSlideCount() > 0) renderTransform(false);
+            if (realCount > 0) renderTransform(false);
           });
 
+          if (!reducedMotion) {
+            autoTimer = setInterval(() => {
+              if (
+                realCount <= 1 ||
+                document.hidden ||
+                isHovered ||
+                isDragging ||
+                isFocusWithin ||
+                isPageScrollInteracting() ||
+                Date.now() < pauseAutoUntil
+              ) {
+                return;
+              }
+              stepSlide(1);
+            }, 5000);
+          }
+
+          buildLoopClones();
           syncSlideControlsVisibility();
           renderTransform(false);
+
           heroCarouselController = {
             refresh() {
-              syncSlideControlsVisibility();
-              const slideCount = getSlideCount();
-              currentIdx = 0;
-              dragX = 0;
               isDragging = false;
+              didDrag = false;
+              dragX = 0;
+              gestureLock = 'none';
+              viewport.classList.remove('is-dragging');
+              buildLoopClones();
+              syncSlideControlsVisibility();
               renderTransform(false);
-              if (slideCount > 0) updateDots(0);
+            },
+            destroy() {
+              if (autoTimer) {
+                clearInterval(autoTimer);
+                autoTimer = null;
+              }
             },
           };
           return heroCarouselController;

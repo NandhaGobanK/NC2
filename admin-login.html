@@ -214,13 +214,32 @@
                 : 'Admin Sign In';
         }
 
+        const ADMIN_BEARER_KEY = 'nc_admin_bearer_v1';
+
+        function readAdminToken() {
+          try {
+            return sessionStorage.getItem(ADMIN_BEARER_KEY) || '';
+          } catch (_) {
+            return '';
+          }
+        }
+
+        function writeAdminToken(val) {
+          try {
+            if (val) sessionStorage.setItem(ADMIN_BEARER_KEY, val);
+            else sessionStorage.removeItem(ADMIN_BEARER_KEY);
+          } catch (_) {}
+        }
+
         async function apiJson(url, method, body) {
+          const bearer = readAdminToken();
           const res = await fetch(url, {
             method: method || 'GET',
             credentials: 'include',
             headers: {
               'Content-Type': 'application/json',
               'X-Requested-With': 'XMLHttpRequest',
+              ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
             },
             ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
           });
@@ -275,12 +294,13 @@
           e.preventDefault();
           setMessages('', '');
           try {
-            await apiJson('/api/admin/auth/setup', 'POST', {
+            const data = await apiJson('/api/admin/auth/setup', 'POST', {
               username: document.getElementById('setup-username').value.trim(),
               googleEmail: document.getElementById('setup-google').value.trim(),
               password: document.getElementById('setup-password').value,
               resetPasscode: document.getElementById('setup-passcode').value.trim(),
             });
+            if (data && data.token) writeAdminToken(data.token);
             window.location.replace('/admin.html');
           } catch (err) {
             setMessages(err.message || 'Could not complete setup.', '');
@@ -291,10 +311,11 @@
           e.preventDefault();
           setMessages('', '');
           try {
-            await apiJson('/api/admin/auth/login', 'POST', {
+            const data = await apiJson('/api/admin/auth/login', 'POST', {
               username: document.getElementById('login-username').value.trim(),
               password: document.getElementById('login-password').value,
             });
+            if (data && data.token) writeAdminToken(data.token);
             window.location.replace('/admin.html');
           } catch (err) {
             setMessages(err.message || 'Invalid credentials.', '');
@@ -369,6 +390,12 @@
             if (msg.type === 'OAUTH_AUTH_SUCCESS' && msg.role === 'admin') {
               done = true;
               cleanup();
+              if (msg.handoffCode) {
+                try {
+                  const exchanged = await apiJson('/api/auth/exchange-handoff', 'POST', { handoffCode: msg.handoffCode });
+                  if (exchanged && exchanged.token) writeAdminToken(exchanged.token);
+                } catch (_) {}
+              }
               try {
                 const status = await apiJson('/api/admin/auth/status', 'GET');
                 if (status.authenticated) {
