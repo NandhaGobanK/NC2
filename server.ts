@@ -1869,6 +1869,46 @@ function hashSecret(secret: string, salt?: string): { hash: string; salt: string
   return { hash: derived, salt: actualSalt };
 }
 
+function getRecoveryPinEncryptionKey(): Buffer {
+  return crypto
+    .createHash('sha256')
+    .update(`neydhal-recovery-pin-v1:${SESSION_SIGNING_SECRET}`)
+    .digest();
+}
+
+function hashRecoveryPinWithReveal(pin: string): { hash: string; salt: string } {
+  const baseSalt = crypto.randomBytes(16).toString('hex');
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', getRecoveryPinEncryptionKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(pin, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  const packedSalt = `${baseSalt}.enc.${iv.toString('hex')}.${tag.toString('hex')}.${encrypted.toString('hex')}`;
+  return hashSecret(pin, packedSalt);
+}
+
+function decryptRecoveryPinFromSalt(salt: string): string | null {
+  if (!salt || typeof salt !== 'string') return null;
+  const encIdx = salt.indexOf('.enc.');
+  if (encIdx === -1) return null;
+  const payload = salt.slice(encIdx + 5);
+  const parts = payload.split('.');
+  if (parts.length !== 3) return null;
+  const [ivHex, tagHex, cipherHex] = parts;
+  if (!ivHex || !tagHex || !cipherHex) return null;
+  try {
+    const iv = Buffer.from(ivHex, 'hex');
+    const tag = Buffer.from(tagHex, 'hex');
+    const encrypted = Buffer.from(cipherHex, 'hex');
+    if (iv.length !== 12 || tag.length !== 16 || encrypted.length === 0) return null;
+    const decipher = crypto.createDecipheriv('aes-256-gcm', getRecoveryPinEncryptionKey(), iv);
+    decipher.setAuthTag(tag);
+    const decrypted = Buffer.concat([decipher.update(encrypted), decipher.final()]).toString('utf8').trim();
+    return isValidRecoveryPin(decrypted) ? decrypted : null;
+  } catch {
+    return null;
+  }
+}
+
 function verifySecret(secret: string, expectedHash: string, salt: string): boolean {
   if (!secret || !expectedHash || !salt) return false;
   try {
@@ -3301,14 +3341,101 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
   };
 }
 
+interface OrderItemProductImageInfo {
+  id: string;
+  image_url: string;
+}
+
+function buildProductOrderImageLookup(
+  products: Array<{ id?: unknown; sku?: unknown; title?: unknown; image_url?: unknown; images?: unknown }>
+): {
+  byId: Map<string, OrderItemProductImageInfo>;
+  bySku: Map<string, OrderItemProductImageInfo>;
+  byTitle: Map<string, OrderItemProductImageInfo>;
+} {
+  const byId = new Map<string, OrderItemProductImageInfo>();
+  const bySku = new Map<string, OrderItemProductImageInfo>();
+  const byTitle = new Map<string, OrderItemProductImageInfo>();
+  for (const prod of products) {
+    if (!prod || typeof prod !== 'object') continue;
+    const id = String(prod.id || '').trim();
+    const sku = String(prod.sku || '').trim().toUpperCase();
+    const title = String(prod.title || '').trim().toLowerCase();
+    const imgs = Array.isArray(prod.images) ? prod.images : [];
+    const primary = String(prod.image_url || (imgs.length > 0 ? imgs[0] : '') || '').trim();
+    if (!id && !sku && !title) continue;
+    const info: OrderItemProductImageInfo = { id, image_url: primary };
+    if (id && !byId.has(id)) byId.set(id, info);
+    if (sku && !bySku.has(sku)) bySku.set(sku, info);
+    if (title && !byTitle.has(title)) byTitle.set(title, info);
+  }
+  return { byId, bySku, byTitle };
+}
+
+function enrichOrdersItemsWithLookup<T extends { items?: unknown }>(
+  orders: T[],
+  lookup: ReturnType<typeof buildProductOrderImageLookup>
+): T[] {
+  return orders.map((order) => {
+    const rawItems = Array.isArray(order.items) ? order.items : [];
+    if (rawItems.length === 0) return order;
+    const nextItems = rawItems.map((entry) => {
+      if (!entry || typeof entry !== 'object') return entry;
+      const rec = entry as Record<string, unknown>;
+      const pid = String(rec.productId || rec.id || '').trim();
+      const sku = String(rec.sku || '').trim().toUpperCase();
+      const title = String(rec.title || '').trim().toLowerCase();
+      const matched =
+        (pid && lookup.byId.get(pid)) ||
+        (sku && lookup.bySku.get(sku)) ||
+        (title && lookup.byTitle.get(title)) ||
+        null;
+      const existingImg = String(rec.image_url || rec.imageUrl || rec.image || '').trim();
+      const resolvedImg = existingImg || (matched ? matched.image_url : '');
+      const resolvedPid = pid || (matched ? matched.id : '');
+      return {
+        ...rec,
+        ...(resolvedPid ? { productId: resolvedPid } : {}),
+        ...(resolvedImg ? { image_url: resolvedImg } : {}),
+      };
+    });
+    return {
+      ...order,
+      items: nextItems,
+    };
+  });
+}
+
+function isStCourierPartnerInfo(
+  courierName: string,
+  trackingLink: string,
+  courierCode?: unknown,
+  trackingMode?: unknown
+): boolean {
+  const mode = String(trackingMode || '').trim().toUpperCase();
+  if (mode === 'PORTAL_LINK') return false;
+  const code = String(courierCode || '').trim().toUpperCase();
+  if (code === 'ST_COURIER' || mode === 'ST_COURIER') return true;
+  const cleanName = String(courierName || '').trim();
+  const cleanLink = String(trackingLink || '').trim();
+  return (
+    cleanName.toUpperCase() === 'ST_COURIER' ||
+    /\bst[\s_-]*courier\b/i.test(cleanName) ||
+    /stcourier\.com/i.test(cleanLink)
+  );
+}
+
 function mapCourierRowToClient(row: Record<string, unknown>) {
   const link = String(row.tracking_url_template || '');
   const name = String(row.name || '');
+  const isStCourier = isStCourierPartnerInfo(name, link);
   return {
     id: String(row.id),
     name,
-    trackingLink: link,
-    trackingUrlTemplate: link,
+    courierCode: isStCourier ? 'ST_COURIER' : 'PORTAL_LINK',
+    trackingMode: isStCourier ? 'ST_COURIER' : 'PORTAL_LINK',
+    trackingLink: link || (isStCourier ? ST_COURIER_FALLBACK_URL : ''),
+    trackingUrlTemplate: link || (isStCourier ? ST_COURIER_FALLBACK_URL : ''),
     address: String(row.address || ''),
     customerCarePhone: String(row.customer_care_phone || ''),
     createdAt: String(row.created_at || ''),
@@ -6692,12 +6819,12 @@ function normalizeStAwb(raw: unknown): string {
 function isStCourierOrderDispatch(dispatchDetails: unknown): boolean {
   if (!dispatchDetails || typeof dispatchDetails !== 'object') return false;
   const d = dispatchDetails as Record<string, unknown>;
-  const courierName = String(d.courierName || '').trim();
-  const trackingLink = String(d.trackingLink || '').trim();
-  if (/st[\s_-]*courier/i.test(courierName) || /stcourier\.com/i.test(trackingLink)) {
-    return true;
-  }
-  return false;
+  return isStCourierPartnerInfo(
+    String(d.courierName || ''),
+    String(d.trackingLink || ''),
+    d.courierCode,
+    d.trackingMode
+  );
 }
 
 function readLocalStTrackingMap(): Record<string, StCourierTrackingResult> {
@@ -6972,6 +7099,8 @@ async function refreshActiveStCourierShipments(): Promise<{
     }
   }
 
+  const nonStOrderAwbs = new Set<string>();
+
   if (supabaseAdmin) {
     try {
       const { data: orderRows } = await supabaseAdmin
@@ -6988,6 +7117,11 @@ async function refreshActiveStCourierShipments(): Promise<{
         if (!dispatch || typeof dispatch !== 'object') return;
         const awb = normalizeStAwb(dispatch.awbNumber);
         if (!ST_AWB_REGEX.test(awb)) return;
+        if (!isStCourierOrderDispatch(dispatch)) {
+          nonStOrderAwbs.add(awb);
+          awbSet.delete(awb);
+          return;
+        }
         const stMeta =
           dispatch.stTracking && typeof dispatch.stTracking === 'object'
             ? (dispatch.stTracking as Record<string, unknown>)
@@ -6996,20 +7130,19 @@ async function refreshActiveStCourierShipments(): Promise<{
           deliveredSet.add(awb);
           return;
         }
-        if (isStCourierOrderDispatch(dispatch) || stMeta) {
-          awbSet.add(awb);
-        }
+        awbSet.add(awb);
       });
     } catch (err) {
       console.warn('[ST Courier Refresh] Error listing dispatched orders:', err);
     }
   }
 
-  // Include non-delivered local cache entries if any
+  // Include non-delivered local cache entries if any (unless switched to another courier)
   const localMap = readLocalStTrackingMap();
   Object.values(localMap).forEach((entry) => {
     const awb = normalizeStAwb(entry?.awb);
     if (!ST_AWB_REGEX.test(awb)) return;
+    if (nonStOrderAwbs.has(awb)) return;
     if (entry.isDelivered) {
       deliveredSet.add(awb);
     } else {
@@ -7017,7 +7150,7 @@ async function refreshActiveStCourierShipments(): Promise<{
     }
   });
 
-  const activeAwbs = Array.from(awbSet).filter((awb) => !deliveredSet.has(awb));
+  const activeAwbs = Array.from(awbSet).filter((awb) => !deliveredSet.has(awb) && !nonStOrderAwbs.has(awb));
   const updatedAwbs: string[] = [];
 
   for (let i = 0; i < activeAwbs.length; i += 1) {
@@ -7727,6 +7860,116 @@ export function createApiApp(): express.Express {
     return row;
   }
 
+  async function enrichOrdersWithProductImages<T extends { items?: unknown }>(
+    orders: T[],
+    preloadedProducts?: Array<{ id?: unknown; sku?: unknown; title?: unknown; image_url?: unknown; images?: unknown }>
+  ): Promise<T[]> {
+    if (!Array.isArray(orders) || orders.length === 0) return orders;
+
+    const candidateProducts: Array<{ id?: unknown; sku?: unknown; title?: unknown; image_url?: unknown; images?: unknown }> = [];
+    if (Array.isArray(preloadedProducts) && preloadedProducts.length > 0) {
+      candidateProducts.push(...preloadedProducts);
+    }
+    if (adminBootstrapCache?.data?.products?.length) {
+      candidateProducts.push(...adminBootstrapCache.data.products);
+    }
+    if (storeBootstrapCache?.data?.products?.length) {
+      candidateProducts.push(...storeBootstrapCache.data.products);
+    }
+
+    let lookup = buildProductOrderImageLookup(candidateProducts);
+    const hasUnresolvedImage = orders.some((order) =>
+      (Array.isArray(order.items) ? order.items : []).some((entry) => {
+        if (!entry || typeof entry !== 'object') return false;
+        const rec = entry as Record<string, unknown>;
+        const existingImg = String(rec.image_url || rec.imageUrl || rec.image || '').trim();
+        if (existingImg) return false;
+        const pid = String(rec.productId || rec.id || '').trim();
+        const sku = String(rec.sku || '').trim().toUpperCase();
+        const title = String(rec.title || '').trim().toLowerCase();
+        const matched =
+          (pid && lookup.byId.get(pid)) ||
+          (sku && lookup.bySku.get(sku)) ||
+          (title && lookup.byTitle.get(title)) ||
+          null;
+        return !matched || !matched.image_url;
+      })
+    );
+
+    if (hasUnresolvedImage && supabaseAdmin) {
+      try {
+        const missingIds = new Set<string>();
+        const missingSkus = new Set<string>();
+        for (const order of orders) {
+          const rawItems = Array.isArray(order.items) ? order.items : [];
+          for (const entry of rawItems) {
+            if (!entry || typeof entry !== 'object') continue;
+            const rec = entry as Record<string, unknown>;
+            const existingImg = String(rec.image_url || rec.imageUrl || rec.image || '').trim();
+            if (existingImg) continue;
+            const pid = String(rec.productId || rec.id || '').trim();
+            const sku = String(rec.sku || '').trim().toUpperCase();
+            if (pid && !lookup.byId.has(pid)) missingIds.add(pid);
+            if (sku && !lookup.bySku.has(sku)) missingSkus.add(sku);
+          }
+        }
+
+        if (missingIds.size > 0 || missingSkus.size > 0) {
+          const selectCols = (productsImagesColumnSupported ? 'id, sku, title, image_url, images' : 'id, sku, title, image_url') as '*';
+          const queries: Array<PromiseLike<{ data: unknown[] | null; error: unknown }>> = [];
+          if (missingIds.size > 0) {
+            queries.push(
+              supabaseAdmin
+                .from('products')
+                .select(selectCols)
+                .in('id', Array.from(missingIds).slice(0, 100))
+            );
+          }
+          if (missingSkus.size > 0) {
+            queries.push(
+              supabaseAdmin
+                .from('products')
+                .select(selectCols)
+                .in('sku', Array.from(missingSkus).slice(0, 100))
+            );
+          }
+          const [results, settingsForFb] = await Promise.all([
+            Promise.all(queries),
+            getCachedAdminSettingsRow().catch(() => null),
+          ]);
+          const fallbackMap = settingsForFb
+            ? extractFallbackProductImagesMap(settingsForFb)
+            : ({} as Record<string, string[]>);
+          const fetchedProducts: Array<Record<string, unknown>> = [];
+          for (const r of results) {
+            if (r.error) continue;
+            (r.data || []).forEach((row) => {
+              const rec = row as Record<string, unknown>;
+              const id = String(rec.id || '').trim();
+              const fbImgs = id && Array.isArray(fallbackMap[id]) ? fallbackMap[id] : [];
+              const rowImgs = Array.isArray(rec.images) ? rec.images : [];
+              const mergedImgs = rowImgs.length > 0 ? rowImgs : fbImgs;
+              const mergedPrimary = String(rec.image_url || (mergedImgs[0] ?? '') || '').trim();
+              fetchedProducts.push({
+                ...rec,
+                image_url: mergedPrimary,
+                images: mergedImgs,
+              });
+            });
+          }
+          if (fetchedProducts.length > 0) {
+            candidateProducts.push(...fetchedProducts);
+            lookup = buildProductOrderImageLookup(candidateProducts);
+          }
+        }
+      } catch {
+        // Keep best-effort product image lookup
+      }
+    }
+
+    return enrichOrdersItemsWithLookup(orders, lookup);
+  }
+
   async function persistVisibilityUpdate(
     currentSettings: Record<string, unknown>,
     nextVis: StoreVisibilityState
@@ -8400,21 +8643,26 @@ export function createApiApp(): express.Express {
       adminFpNeedsReseed = false;
 
       const reviewStatsMap = await readAllProductReviewStatsMap(settingsRow as Record<string, unknown>);
+      const mappedProductsList = prodRows.map((row) => {
+        const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap));
+        const rStats = reviewStatsMap.get(norm.id);
+        return {
+          ...norm,
+          review_average: rStats ? rStats.average : 0,
+          review_count: rStats ? rStats.count : 0,
+          hidden: hiddenProdSet.has(norm.id),
+        };
+      });
+      const enrichedAdminOrders = await enrichOrdersWithProductImages(
+        orderRows.map(mapOrderRowToClient),
+        mappedProductsList
+      );
       const dataObj: AdminBootstrapData = {
         supabaseConfigured: true,
         r2Configured: isR2Configured(),
         version: adminVersion,
         dbToken: formatAdminDbToken(lastAdminDbFp),
-        products: prodRows.map((row) => {
-          const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap));
-          const rStats = reviewStatsMap.get(norm.id);
-          return {
-            ...norm,
-            review_average: rStats ? rStats.average : 0,
-            review_count: rStats ? rStats.count : 0,
-            hidden: hiddenProdSet.has(norm.id),
-          };
-        }),
+        products: mappedProductsList,
         pagination: {
           products: {
             page: 1,
@@ -8436,7 +8684,7 @@ export function createApiApp(): express.Express {
           .filter((n) => n.is_active !== false)
           .map((n) => String(n.message || '').trim())
           .filter(Boolean),
-        orders: orderRows.map(mapOrderRowToClient),
+        orders: enrichedAdminOrders,
         couriers: ((couriersRes.data || []) as unknown as Array<Record<string, unknown>>).map((c) =>
           mapCourierRowToClient(c)
         ),
@@ -9908,8 +10156,12 @@ export function createApiApp(): express.Express {
         totalUnits += qty;
         totalSavings += lineSavings;
 
+        const primaryProdImg = String(
+          prod.image_url || (Array.isArray(prod.images) && prod.images.length > 0 ? prod.images[0] : '') || ''
+        ).trim();
         validatedItems.push({
           id: prod.id,
+          productId: prod.id,
           sku: prod.sku,
           title: prod.title,
           category: prod.category,
@@ -9919,7 +10171,7 @@ export function createApiApp(): express.Express {
           unitPrice,
           originalUnitPrice,
           lineTotal,
-          image_url: prod.image_url && !prod.image_url.startsWith('data:') ? prod.image_url : '',
+          image_url: primaryProdImg && !primaryProdImg.startsWith('data:') ? primaryProdImg : '',
         });
       }
 
@@ -10285,7 +10537,11 @@ export function createApiApp(): express.Express {
       }
       await emitStockTransitionNotificationsForPlans(updatedProductsMap, finalOrderNumber);
 
-      const clientOrder = mapOrderRowToClient(insertedOrder);
+      const rawClientOrder = mapOrderRowToClient(insertedOrder);
+      const [clientOrder] = await enrichOrdersWithProductImages(
+        [rawClientOrder],
+        Array.from(productMap.values())
+      );
       adminVersion += 1;
 
       const updatedMs = toTsMs(insertedOrder.updated_at) || toTsMs(insertedOrder.created_at);
@@ -10912,10 +11168,11 @@ export function createApiApp(): express.Express {
         });
       }
 
+      const enrichedMatchedOrders = await enrichOrdersWithProductImages(matchedOrders);
       res.set('Cache-Control', 'no-store');
       res.json({
         ok: true,
-        orders: matchedOrders,
+        orders: enrichedMatchedOrders,
       });
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
@@ -13102,7 +13359,7 @@ export function createApiApp(): express.Express {
           existingByGoogle?.whatsappNumber || existingByWhatsapp?.whatsappNumber || ''
         ).trim();
 
-        const hashedRecoveryPin = hashSecret(recoveryPin);
+        const hashedRecoveryPin = hashRecoveryPinWithReveal(recoveryPin);
         const rebindNonce = crypto.randomBytes(16).toString('hex');
         const rebindToken = signPayloadToken(
           {
@@ -13175,7 +13432,7 @@ export function createApiApp(): express.Express {
       }
 
       const now = new Date().toISOString();
-      const hashedRecoveryPin = hashSecret(recoveryPin);
+      const hashedRecoveryPin = hashRecoveryPinWithReveal(recoveryPin);
       const created: CustomerUserRecord = {
         id: `cus-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
         fullName,
@@ -13873,11 +14130,12 @@ export function createApiApp(): express.Express {
           refundedAt: found.refundedAt,
         }));
 
+      const enrichedCustomerOrders = await enrichOrdersWithProductImages(mappedOrders);
       res.set('Cache-Control', 'no-store');
       res.json({
         ok: true,
         customer: sanitizeCustomerForClient(customer),
-        orders: mappedOrders,
+        orders: enrichedCustomerOrders,
       });
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
@@ -13983,6 +14241,31 @@ export function createApiApp(): express.Express {
     }
   });
 
+  app.get('/api/customer/recovery-pin', requireCustomer, async (req, res) => {
+    try {
+      const current = (req as express.Request & { customerUser?: CustomerUserRecord }).customerUser!;
+      const store = await readCustomerAuthStore({ forceRefresh: false });
+      const latest = store.customers.find((c) => c.id === current.id) || current;
+      const hasRecoveryPin = customerHasRecoveryPin(latest);
+      const decryptedPin = hasRecoveryPin ? decryptRecoveryPinFromSalt(latest.recoveryPinSalt) : null;
+      const canReveal = Boolean(
+        decryptedPin && verifySecret(decryptedPin, latest.recoveryPinHash, latest.recoveryPinSalt)
+      );
+
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        hasRecoveryPin,
+        canReveal,
+        recoveryPin: canReveal ? decryptedPin! : '',
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Fetch customer recovery PIN failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not load Account Recovery PIN.' });
+    }
+  });
+
   app.post('/api/customer/recovery-pin', requireCustomer, async (req, res) => {
     try {
       if (!isSameOriginStateChange(req)) {
@@ -14004,7 +14287,7 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      const hashed = hashSecret(recoveryPin);
+      const hashed = hashRecoveryPinWithReveal(recoveryPin);
       const now = new Date().toISOString();
       const updated: CustomerUserRecord = {
         ...store.customers[idx],
@@ -14022,7 +14305,7 @@ export function createApiApp(): express.Express {
       }
 
       res.setHeader('Cache-Control', 'no-store');
-      res.json({ ok: true, customer: sanitizeCustomerForClient(updated) });
+      res.json({ ok: true, canReveal: true, customer: sanitizeCustomerForClient(updated) });
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
       console.error(`Update customer recovery PIN failed: ${diag.rawMessage}`);
@@ -15064,11 +15347,12 @@ export function createApiApp(): express.Express {
       if (error) throw error;
       const rows = (data || []) as Array<Record<string, unknown>>;
       const total = count ?? rows.length;
+      const enrichedOrders = await enrichOrdersWithProductImages(rows.map(mapOrderRowToClient));
       res.setHeader('Cache-Control', 'private, max-age=15');
       res.json({
         ok: true,
         adminVersion,
-        orders: rows.map(mapOrderRowToClient),
+        orders: enrichedOrders,
         pagination: { page, limit, total, hasMore: from + rows.length < total },
       });
     } catch (err) {
@@ -16495,7 +16779,23 @@ export function createApiApp(): express.Express {
       if (patch.paidAt !== undefined) {
         dbUpdate.paid_at = existingPaidAt || patch.paidAt || null;
       }
-      if (patch.dispatchDetails !== undefined) dbUpdate.dispatch_details = patch.dispatchDetails || null;
+      if (patch.dispatchDetails !== undefined) {
+        if (patch.dispatchDetails && typeof patch.dispatchDetails === 'object') {
+          const rawDispatch = { ...(patch.dispatchDetails as Record<string, unknown>) };
+          const isSt = isStCourierOrderDispatch(rawDispatch);
+          rawDispatch.courierCode = isSt ? 'ST_COURIER' : 'PORTAL_LINK';
+          rawDispatch.trackingMode = isSt ? 'ST_COURIER' : 'PORTAL_LINK';
+          if (isSt && !String(rawDispatch.trackingLink || '').trim()) {
+            rawDispatch.trackingLink = ST_COURIER_FALLBACK_URL;
+          }
+          if (!isSt && 'stTracking' in rawDispatch) {
+            delete rawDispatch.stTracking;
+          }
+          dbUpdate.dispatch_details = rawDispatch;
+        } else {
+          dbUpdate.dispatch_details = null;
+        }
+      }
       if (patch.dispatchedAt !== undefined) dbUpdate.dispatched_at = patch.dispatchedAt || null;
       if (patch.cancellationReason !== undefined) {
         dbUpdate.cancellation_reason = String(patch.cancellationReason || '');
@@ -17142,7 +17442,9 @@ export function createApiApp(): express.Express {
         res.status(400).json({ error: 'Courier partner name is required.' });
         return;
       }
-      const trackingUrlTemplate = String(req.body?.trackingLink || req.body?.trackingUrlTemplate || '').trim();
+      const rawTrackingLink = String(req.body?.trackingLink || req.body?.trackingUrlTemplate || '').trim();
+      const isSt = isStCourierPartnerInfo(name, rawTrackingLink, req.body?.courierCode, req.body?.trackingMode);
+      const trackingUrlTemplate = rawTrackingLink || (isSt ? ST_COURIER_FALLBACK_URL : '');
       const baseRow: Record<string, unknown> = {
         id,
         name,

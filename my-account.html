@@ -157,25 +157,25 @@
 
       <!-- Authenticated My Account Content -->
       <div id="account-content" class="hidden space-y-6">
-        <section class="bg-white border border-stonewarm rounded-2xl p-5 sm:p-7 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="flex items-center gap-4 min-w-0">
-            <img id="acct-avatar-img" src="" alt="" class="hidden w-14 h-14 rounded-full border border-stonewarm object-cover shrink-0" />
-            <div id="acct-avatar-fallback" class="w-14 h-14 rounded-full bg-[#431067] text-gold-soft flex items-center justify-center font-display text-xl font-bold shrink-0">N</div>
-            <div class="min-w-0">
+        <section class="bg-white border border-stonewarm rounded-2xl p-5 sm:p-7 shadow-sm flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div class="flex items-start gap-3.5 sm:gap-4 min-w-0 flex-1">
+            <img id="acct-avatar-img" src="" alt="" class="hidden w-12 h-12 sm:w-14 sm:h-14 rounded-full border border-stonewarm object-cover shrink-0 mt-0.5" />
+            <div id="acct-avatar-fallback" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#431067] text-gold-soft flex items-center justify-center font-display text-lg sm:text-xl font-bold shrink-0 mt-0.5">N</div>
+            <div class="min-w-0 flex-1 space-y-1.5">
               <div class="flex flex-wrap items-center gap-2">
-                <h1 id="acct-display-name" class="font-display text-2xl font-semibold text-stone-900 truncate">Welcome</h1>
-                <span id="acct-google-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800">
+                <h1 id="acct-display-name" class="font-display text-xl sm:text-2xl font-semibold text-stone-900 break-words leading-snug">Welcome</h1>
+                <span id="acct-google-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800 shrink-0">
                   <i class="fa-brands fa-google text-[10px]" aria-hidden="true"></i>
                   <span>Google Linked</span>
                 </span>
               </div>
-              <p id="acct-subtitle" class="text-xs sm:text-sm text-stone-600 mt-0.5 truncate"></p>
+              <div id="acct-subtitle" class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-1 sm:gap-x-4 text-xs sm:text-sm text-stone-600 leading-relaxed"></div>
             </div>
           </div>
           <button
             id="acct-signout-btn"
             type="button"
-            class="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors whitespace-nowrap shrink-0 self-start sm:self-center cursor-pointer"
           >
             <i class="fa-solid fa-right-from-bracket text-xs" aria-hidden="true"></i>
             <span>Sign Out</span>
@@ -183,14 +183,38 @@
         </section>
 
         <!-- Quick Shortcuts -->
-        <section class="grid grid-cols-1 gap-3.5">
-          <a href="my-orders.html" class="bg-white hover:bg-sand/40 border border-stonewarm rounded-xl p-4 shadow-sm flex items-center gap-3.5 transition-colors">
-            <div class="w-10 h-10 rounded-lg bg-sand text-[#431067] flex items-center justify-center shrink-0">
-              <i class="fa-solid fa-box-open" aria-hidden="true"></i>
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <a href="my-orders.html" class="bg-white hover:bg-sand/40 border border-stonewarm rounded-xl p-3.5 shadow-sm flex items-center gap-3 transition-colors">
+            <div class="w-8 h-8 rounded-lg bg-sand text-[#431067] flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-box-open text-xs" aria-hidden="true"></i>
             </div>
-            <div>
+            <div class="min-w-0 flex-1">
               <p class="text-sm font-semibold text-stone-900">My Orders</p>
               <p class="text-xs text-stone-500">Track status &amp; invoices</p>
+            </div>
+          </a>
+          <a href="wishlist.html" class="bg-white hover:bg-sand/40 border border-stonewarm rounded-xl p-3.5 shadow-sm flex items-center gap-3 transition-colors">
+            <div class="w-8 h-8 rounded-lg bg-sand text-[#431067] flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-heart text-xs" aria-hidden="true"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <p class="text-sm font-semibold text-stone-900">My Wishlist</p>
+                <span id="shortcut-wishlist-count" class="hidden px-1.5 py-0.5 rounded bg-sand text-[#431067] text-[10px] font-bold tabular-nums">0</span>
+              </div>
+              <p class="text-xs text-stone-500">Saved favourites</p>
+            </div>
+          </a>
+          <a href="search.html?openBag=1" class="bg-white hover:bg-sand/40 border border-stonewarm rounded-xl p-3.5 shadow-sm flex items-center gap-3 transition-colors">
+            <div class="w-8 h-8 rounded-lg bg-sand text-[#431067] flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-bag-shopping text-xs" aria-hidden="true"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <p class="text-sm font-semibold text-stone-900">My Bag</p>
+                <span id="shortcut-bag-count" class="hidden px-1.5 py-0.5 rounded bg-sand text-[#431067] text-[10px] font-bold tabular-nums">0</span>
+              </div>
+              <p class="text-xs text-stone-500">Review items &amp; checkout</p>
             </div>
           </a>
         </section>
@@ -283,57 +307,136 @@
             </span>
           </div>
 
+          <div role="tablist" aria-label="Recovery PIN options" class="inline-flex flex-wrap gap-1.5 p-1 rounded-xl bg-sand/70 border border-stonewarm">
+            <button
+              id="recovery-tab-view"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              aria-controls="recovery-panel-view"
+              class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-[#431067] border border-stonewarm shadow-xs transition-colors cursor-pointer"
+            >
+              View Preset PIN
+            </button>
+            <button
+              id="recovery-tab-update"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="recovery-panel-update"
+              class="px-3.5 py-1.5 text-xs font-semibold rounded-lg text-stone-600 hover:text-[#431067] border border-transparent transition-colors cursor-pointer"
+            >
+              Update PIN
+            </button>
+          </div>
+
           <p id="recovery-pin-error-msg" class="hidden text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3.5 py-2.5"></p>
           <p id="recovery-pin-success-msg" class="hidden text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3.5 py-2.5"></p>
 
-          <form id="acct-recovery-pin-form" class="space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label for="acct-recovery-pin-input" class="block text-xs font-semibold text-stone-800 mb-1">New 6-Digit Recovery PIN *</label>
-                <div class="relative">
+          <!-- View Preset PIN Panel -->
+          <div id="recovery-panel-view" role="tabpanel" aria-labelledby="recovery-tab-view" class="space-y-3">
+            <div id="preset-pin-loading" class="hidden rounded-xl border border-stonewarm bg-ivory/70 px-4 py-4 text-xs text-stone-600">
+              Loading your saved Recovery PIN...
+            </div>
+
+            <div id="preset-pin-display-box" class="hidden rounded-xl border border-stonewarm bg-ivory/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <p class="text-xs font-semibold text-stone-800">Registered / Preset 6-Digit PIN</p>
+                <p id="preset-pin-value" class="font-mono text-lg sm:text-xl font-bold tracking-[0.28em] text-[#431067] tabular-nums select-none">••••••</p>
+                <p id="preset-pin-hint" class="text-[11px] text-stone-500">Hidden for your privacy. Click Show to view or update anytime.</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button
+                  id="preset-pin-toggle-btn"
+                  type="button"
+                  class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors cursor-pointer"
+                >
+                  <i id="preset-pin-toggle-icon" class="fa-regular fa-eye text-xs" aria-hidden="true"></i>
+                  <span id="preset-pin-toggle-label">Show PIN</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="preset-pin-legacy-box" class="hidden rounded-xl border border-amber-200 bg-amber-50/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <p class="text-xs font-semibold text-amber-950">Earlier PIN protected in one-way encrypted format</p>
+                <p class="text-xs text-amber-900">Your earlier Recovery PIN is active for verification, though it cannot be displayed because it was stored before PIN viewing was enabled. Set a new PIN in Update PIN to view or hide it here anytime.</p>
+              </div>
+              <button
+                id="preset-pin-go-update-legacy"
+                type="button"
+                class="px-3.5 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors shrink-0 self-start sm:self-center cursor-pointer"
+              >
+                Update PIN
+              </button>
+            </div>
+
+            <div id="preset-pin-empty-box" class="hidden rounded-xl border border-stonewarm bg-sand/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <p class="text-xs font-semibold text-stone-900">No Recovery PIN set yet</p>
+                <p class="text-xs text-stone-600">Set a 6-digit PIN so you can view it here and recover access if your Google account changes.</p>
+              </div>
+              <button
+                id="preset-pin-go-update-empty"
+                type="button"
+                class="px-3.5 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors shrink-0 self-start sm:self-center cursor-pointer"
+              >
+                Set PIN Now
+              </button>
+            </div>
+          </div>
+
+          <!-- Update PIN Panel -->
+          <div id="recovery-panel-update" role="tabpanel" aria-labelledby="recovery-tab-update" class="hidden">
+            <form id="acct-recovery-pin-form" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="acct-recovery-pin-input" class="block text-xs font-semibold text-stone-800 mb-1">New 6-Digit Recovery PIN *</label>
+                  <div class="relative">
+                    <input
+                      id="acct-recovery-pin-input"
+                      type="password"
+                      inputmode="numeric"
+                      maxlength="6"
+                      required
+                      autocomplete="new-password"
+                      placeholder="Enter 6-digit PIN"
+                      class="w-full px-3.5 py-2.5 pr-14 text-sm tracking-[0.2em] font-mono tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    />
+                    <button
+                      id="acct-recovery-pin-toggle"
+                      type="button"
+                      class="absolute inset-y-0 right-2.5 my-auto px-2 py-1 text-[11px] font-semibold text-[#431067] hover:underline cursor-pointer"
+                    >
+                      Show
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label for="acct-recovery-pin-confirm" class="block text-xs font-semibold text-stone-800 mb-1">Confirm 6-Digit Recovery PIN *</label>
                   <input
-                    id="acct-recovery-pin-input"
+                    id="acct-recovery-pin-confirm"
                     type="password"
                     inputmode="numeric"
                     maxlength="6"
                     required
                     autocomplete="new-password"
-                    placeholder="Enter 6-digit PIN"
-                    class="w-full px-3.5 py-2.5 pr-14 text-sm tracking-[0.2em] font-mono tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    placeholder="Re-enter 6-digit PIN"
+                    class="w-full px-3.5 py-2.5 text-sm tracking-[0.2em] font-mono tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
                   />
-                  <button
-                    id="acct-recovery-pin-toggle"
-                    type="button"
-                    class="absolute inset-y-0 right-2.5 my-auto px-2 py-1 text-[11px] font-semibold text-[#431067] hover:underline cursor-pointer"
-                  >
-                    Show
-                  </button>
                 </div>
               </div>
-              <div>
-                <label for="acct-recovery-pin-confirm" class="block text-xs font-semibold text-stone-800 mb-1">Confirm 6-Digit Recovery PIN *</label>
-                <input
-                  id="acct-recovery-pin-confirm"
-                  type="password"
-                  inputmode="numeric"
-                  maxlength="6"
-                  required
-                  autocomplete="new-password"
-                  placeholder="Re-enter 6-digit PIN"
-                  class="w-full px-3.5 py-2.5 text-sm tracking-[0.2em] font-mono tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                />
+              <div class="flex justify-end">
+                <button
+                  id="acct-recovery-pin-save-btn"
+                  type="submit"
+                  class="px-5 py-2.5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors cursor-pointer"
+                >
+                  Save Recovery PIN
+                </button>
               </div>
-            </div>
-            <div class="flex justify-end">
-              <button
-                id="acct-recovery-pin-save-btn"
-                type="submit"
-                class="px-5 py-2.5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors cursor-pointer"
-              >
-                Save Recovery PIN
-              </button>
-            </div>
-          </form>
+            </form>
+          </div>
         </section>
 
         <!-- Saved Delivery Addresses -->
@@ -644,6 +747,8 @@
         const closePageBtn = document.getElementById('acct-close-page-btn');
         const footerSocialLinksEl = document.getElementById('footer-social-links');
         const bottomBagCountEl = document.getElementById('bottom-bag-count');
+        const shortcutWishlistCountEl = document.getElementById('shortcut-wishlist-count');
+        const shortcutBagCountEl = document.getElementById('shortcut-bag-count');
 
         const loadingEl = document.getElementById('account-loading');
         const contentEl = document.getElementById('account-content');
@@ -665,6 +770,21 @@
         const profOk = document.getElementById('profile-success-msg');
 
         const recoveryPinStatusBadge = document.getElementById('recovery-pin-status-badge');
+        const recoveryTabViewBtn = document.getElementById('recovery-tab-view');
+        const recoveryTabUpdateBtn = document.getElementById('recovery-tab-update');
+        const recoveryPanelView = document.getElementById('recovery-panel-view');
+        const recoveryPanelUpdate = document.getElementById('recovery-panel-update');
+        const presetPinLoadingEl = document.getElementById('preset-pin-loading');
+        const presetPinDisplayBox = document.getElementById('preset-pin-display-box');
+        const presetPinValueEl = document.getElementById('preset-pin-value');
+        const presetPinHintEl = document.getElementById('preset-pin-hint');
+        const presetPinToggleBtn = document.getElementById('preset-pin-toggle-btn');
+        const presetPinToggleIcon = document.getElementById('preset-pin-toggle-icon');
+        const presetPinToggleLabel = document.getElementById('preset-pin-toggle-label');
+        const presetPinLegacyBox = document.getElementById('preset-pin-legacy-box');
+        const presetPinEmptyBox = document.getElementById('preset-pin-empty-box');
+        const presetPinGoUpdateLegacyBtn = document.getElementById('preset-pin-go-update-legacy');
+        const presetPinGoUpdateEmptyBtn = document.getElementById('preset-pin-go-update-empty');
         const recoveryPinForm = document.getElementById('acct-recovery-pin-form');
         const recoveryPinInput = document.getElementById('acct-recovery-pin-input');
         const recoveryPinConfirm = document.getElementById('acct-recovery-pin-confirm');
@@ -918,12 +1038,128 @@
           }
         }
 
+        let presetRecoveryPinState = {
+          loaded: false,
+          hasRecoveryPin: false,
+          canReveal: false,
+          pin: '',
+          revealed: false,
+        };
+
+        function setRecoveryPinTab(tabName) {
+          const isView = tabName === 'view';
+          if (recoveryTabViewBtn) {
+            recoveryTabViewBtn.setAttribute('aria-selected', isView ? 'true' : 'false');
+            recoveryTabViewBtn.className = isView
+              ? 'px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-[#431067] border border-stonewarm shadow-xs transition-colors cursor-pointer'
+              : 'px-3.5 py-1.5 text-xs font-semibold rounded-lg text-stone-600 hover:text-[#431067] border border-transparent transition-colors cursor-pointer';
+          }
+          if (recoveryTabUpdateBtn) {
+            recoveryTabUpdateBtn.setAttribute('aria-selected', !isView ? 'true' : 'false');
+            recoveryTabUpdateBtn.className = !isView
+              ? 'px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-[#431067] border border-stonewarm shadow-xs transition-colors cursor-pointer'
+              : 'px-3.5 py-1.5 text-xs font-semibold rounded-lg text-stone-600 hover:text-[#431067] border border-transparent transition-colors cursor-pointer';
+          }
+          recoveryPanelView?.classList.toggle('hidden', !isView);
+          recoveryPanelUpdate?.classList.toggle('hidden', isView);
+        }
+
+        function renderPresetRecoveryPinView() {
+          presetPinLoadingEl?.classList.add('hidden');
+          presetPinDisplayBox?.classList.add('hidden');
+          presetPinLegacyBox?.classList.add('hidden');
+          presetPinEmptyBox?.classList.add('hidden');
+
+          if (!presetRecoveryPinState.hasRecoveryPin) {
+            presetPinEmptyBox?.classList.remove('hidden');
+            return;
+          }
+
+          if (!presetRecoveryPinState.canReveal || !presetRecoveryPinState.pin) {
+            presetPinLegacyBox?.classList.remove('hidden');
+            return;
+          }
+
+          presetPinDisplayBox?.classList.remove('hidden');
+          const shown = Boolean(presetRecoveryPinState.revealed);
+          if (presetPinValueEl) {
+            presetPinValueEl.textContent = shown ? presetRecoveryPinState.pin : '••••••';
+          }
+          if (presetPinHintEl) {
+            presetPinHintEl.textContent = shown
+              ? 'Showing your active 6-digit Recovery PIN. Click Hide PIN to mask it.'
+              : 'Hidden for your privacy. Click Show PIN to view it.';
+          }
+          if (presetPinToggleLabel) {
+            presetPinToggleLabel.textContent = shown ? 'Hide PIN' : 'Show PIN';
+          }
+          if (presetPinToggleIcon) {
+            presetPinToggleIcon.className = shown
+              ? 'fa-regular fa-eye-slash text-xs'
+              : 'fa-regular fa-eye text-xs';
+          }
+        }
+
+        async function loadPresetRecoveryPin(opts = {}) {
+          if (opts.keepHidden !== false) {
+            presetRecoveryPinState.revealed = false;
+          }
+          if (!presetRecoveryPinState.loaded && presetPinLoadingEl) {
+            presetPinLoadingEl.classList.remove('hidden');
+            presetPinDisplayBox?.classList.add('hidden');
+            presetPinLegacyBox?.classList.add('hidden');
+            presetPinEmptyBox?.classList.add('hidden');
+          }
+          try {
+            const res = await fetch('/api/customer/recovery-pin', {
+              credentials: 'include',
+              cache: 'no-store',
+              headers: getCustomerAuthHeaders(),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data && data.ok) {
+              presetRecoveryPinState = {
+                loaded: true,
+                hasRecoveryPin: Boolean(data.hasRecoveryPin),
+                canReveal: Boolean(data.canReveal),
+                pin: typeof data.recoveryPin === 'string' ? data.recoveryPin : '',
+                revealed: opts.keepHidden === false ? presetRecoveryPinState.revealed : false,
+              };
+            }
+          } catch (_) {
+            presetRecoveryPinState.loaded = true;
+          }
+          renderPresetRecoveryPinView();
+        }
+
         function renderCustomer(customer) {
           currentCustomer = customer;
           displayNameEl.textContent = customer.fullName || 'Customer Account';
-          subtitleEl.textContent = customer.email
-            ? `${customer.email} · WhatsApp: ${customer.whatsappNumber}`
-            : `WhatsApp: ${customer.whatsappNumber}`;
+          subtitleEl.replaceChildren();
+          if (customer.email) {
+            const emailSpan = document.createElement('span');
+            emailSpan.className = 'inline-flex items-center gap-1.5 break-all';
+            const mailIcon = document.createElement('i');
+            mailIcon.className = 'fa-regular fa-envelope text-[11px] text-[#431067] shrink-0';
+            mailIcon.setAttribute('aria-hidden', 'true');
+            const emailText = document.createElement('span');
+            emailText.textContent = customer.email;
+            emailSpan.appendChild(mailIcon);
+            emailSpan.appendChild(emailText);
+            subtitleEl.appendChild(emailSpan);
+          }
+          if (customer.whatsappNumber) {
+            const waSpan = document.createElement('span');
+            waSpan.className = 'inline-flex items-center gap-1.5 tabular-nums whitespace-nowrap';
+            const waIcon = document.createElement('i');
+            waIcon.className = 'fa-brands fa-whatsapp text-xs text-emerald-700 shrink-0';
+            waIcon.setAttribute('aria-hidden', 'true');
+            const waText = document.createElement('span');
+            waText.textContent = `WhatsApp: ${customer.whatsappNumber}`;
+            waSpan.appendChild(waIcon);
+            waSpan.appendChild(waText);
+            subtitleEl.appendChild(waSpan);
+          }
 
           if (customer.avatarUrl) {
             avatarImg.src = customer.avatarUrl;
@@ -1016,6 +1252,40 @@
           }
         });
 
+        recoveryTabViewBtn?.addEventListener('click', () => {
+          recoveryPinErr.classList.add('hidden');
+          recoveryPinOk.classList.add('hidden');
+          setRecoveryPinTab('view');
+          if (!presetRecoveryPinState.loaded) {
+            loadPresetRecoveryPin();
+          } else {
+            renderPresetRecoveryPinView();
+          }
+        });
+
+        recoveryTabUpdateBtn?.addEventListener('click', () => {
+          recoveryPinErr.classList.add('hidden');
+          recoveryPinOk.classList.add('hidden');
+          setRecoveryPinTab('update');
+          recoveryPinInput?.focus();
+        });
+
+        presetPinGoUpdateLegacyBtn?.addEventListener('click', () => {
+          setRecoveryPinTab('update');
+          recoveryPinInput?.focus();
+        });
+
+        presetPinGoUpdateEmptyBtn?.addEventListener('click', () => {
+          setRecoveryPinTab('update');
+          recoveryPinInput?.focus();
+        });
+
+        presetPinToggleBtn?.addEventListener('click', () => {
+          if (!presetRecoveryPinState.canReveal || !presetRecoveryPinState.pin) return;
+          presetRecoveryPinState.revealed = !presetRecoveryPinState.revealed;
+          renderPresetRecoveryPinView();
+        });
+
         [recoveryPinInput, recoveryPinConfirm].forEach((input) => {
           input?.addEventListener('input', () => {
             const digits = input.value.replace(/\D+/g, '').slice(0, 6);
@@ -1065,8 +1335,21 @@
             if (!res.ok) throw new Error(data.error || 'Could not save Recovery PIN.');
             recoveryPinInput.value = '';
             recoveryPinConfirm.value = '';
+            if (recoveryPinInput.type !== 'password') {
+              recoveryPinInput.type = 'password';
+              if (recoveryPinToggle) recoveryPinToggle.textContent = 'Show';
+            }
+            presetRecoveryPinState = {
+              loaded: true,
+              hasRecoveryPin: true,
+              canReveal: true,
+              pin,
+              revealed: false,
+            };
             renderCustomer(data.customer);
-            recoveryPinOk.textContent = 'Account Recovery PIN saved securely.';
+            renderPresetRecoveryPinView();
+            loadPresetRecoveryPin({ keepHidden: true });
+            recoveryPinOk.textContent = 'Account Recovery PIN saved securely. View Preset PIN now reflects your updated PIN.';
             recoveryPinOk.classList.remove('hidden');
           } catch (err) {
             recoveryPinErr.textContent = err.message || 'Could not save Recovery PIN.';
@@ -1258,7 +1541,6 @@
         }
 
         function syncBottomBagCount() {
-          if (!bottomBagCountEl) return;
           let totalQty = 0;
           try {
             const raw = localStorage.getItem(STORAGE_KEYS.BAG);
@@ -1269,8 +1551,32 @@
           } catch {
             totalQty = 0;
           }
-          bottomBagCountEl.textContent = String(totalQty);
-          bottomBagCountEl.classList.toggle('hidden', totalQty <= 0);
+          if (bottomBagCountEl) {
+            bottomBagCountEl.textContent = String(totalQty);
+            bottomBagCountEl.classList.toggle('hidden', totalQty <= 0);
+          }
+          if (shortcutBagCountEl) {
+            shortcutBagCountEl.textContent = String(totalQty);
+            shortcutBagCountEl.classList.toggle('hidden', totalQty <= 0);
+          }
+        }
+
+        function syncShortcutWishlistCount() {
+          if (!shortcutWishlistCountEl) return;
+          let count = 0;
+          try {
+            if (window.NeydhalWishlist && typeof window.NeydhalWishlist.getCount === 'function') {
+              count = Number(window.NeydhalWishlist.getCount()) || 0;
+            } else {
+              const raw = localStorage.getItem('ananta_couture_wishlist_v1');
+              const parsed = raw ? JSON.parse(raw) : [];
+              count = Array.isArray(parsed) ? parsed.length : 0;
+            }
+          } catch {
+            count = 0;
+          }
+          shortcutWishlistCountEl.textContent = String(count);
+          shortcutWishlistCountEl.classList.toggle('hidden', count <= 0);
         }
 
         if (closePageBtn) {
@@ -1301,12 +1607,18 @@
 
         window.addEventListener('storage', (e) => {
           if (e.key === STORAGE_KEYS.BAG) syncBottomBagCount();
+          if (e.key === 'ananta_couture_wishlist_v1') syncShortcutWishlistCount();
           if (e.key === STORAGE_KEYS.WHATSAPP || e.key === STORAGE_KEYS.SOCIAL_LINKS) hydrateFooterFromLocal();
+        });
+
+        window.addEventListener('nc:wishlist-updated', () => {
+          syncShortcutWishlistCount();
         });
 
         document.addEventListener('visibilitychange', () => {
           if (!document.hidden) {
             syncBottomBagCount();
+            syncShortcutWishlistCount();
             hydrateFooterFromLocal();
           }
         });
@@ -1315,6 +1627,7 @@
           populateAddressStateSelect();
           hydrateFooterFromLocal();
           syncBottomBagCount();
+          syncShortcutWishlistCount();
           syncFooterFromBootstrap();
           try {
             const res = await fetch('/api/customer/auth/status', {
@@ -1329,6 +1642,8 @@
               return;
             }
             renderCustomer(status.customer);
+            setRecoveryPinTab('view');
+            loadPresetRecoveryPin();
             loadingEl.classList.add('hidden');
             contentEl.classList.remove('hidden');
           } catch (_) {

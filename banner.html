@@ -760,23 +760,16 @@
             </div>
           </div>
 
-          <!-- Deals & Availability Filter -->
+          <!-- Availability Filter -->
           <div class="pt-4 border-t border-stonewarm/70">
-            <span class="block text-xs font-semibold uppercase tracking-[0.14em] text-[#431067] mb-2.5">Deals &amp; Availability</span>
-            <div class="grid grid-cols-2 gap-2" role="group" aria-label="Filter by deals and stock availability">
+            <span class="block text-xs font-semibold uppercase tracking-[0.14em] text-[#431067] mb-2.5">Availability</span>
+            <div class="grid grid-cols-3 gap-2" role="group" aria-label="Filter by stock availability">
               <button
                 type="button"
                 data-stock-filter="ALL"
                 class="stock-filter-btn px-2.5 py-2 text-xs font-semibold rounded-lg border transition-colors bg-[#431067] text-white border-[#431067] cursor-pointer"
               >
                 All
-              </button>
-              <button
-                type="button"
-                data-stock-filter="OFFER"
-                class="stock-filter-btn px-2.5 py-2 text-xs font-medium rounded-lg border transition-colors bg-white text-stone-700 border-stonewarm hover:border-[#431067]/50 cursor-pointer"
-              >
-                Offer Zone
               </button>
               <button
                 type="button"
@@ -793,6 +786,23 @@
                 Out of Stock
               </button>
             </div>
+          </div>
+
+          <!-- Special Offers Filter -->
+          <div class="pt-4 border-t border-stonewarm/70">
+            <span class="block text-xs font-semibold uppercase tracking-[0.14em] text-[#431067] mb-2.5">Special Offers</span>
+            <button
+              id="drawer-offer-zone-btn"
+              type="button"
+              aria-pressed="false"
+              class="w-full inline-flex items-center justify-between px-3 py-2.5 text-xs font-medium rounded-lg border transition-colors bg-white text-stone-700 border-stonewarm hover:border-[#431067]/50 cursor-pointer"
+            >
+              <span class="inline-flex items-center gap-2">
+                <i class="fa-solid fa-tag text-[#B8863B]" aria-hidden="true"></i>
+                <span>Offer Zone Items Only</span>
+              </span>
+              <span id="drawer-offer-zone-status" class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Off</span>
+            </button>
           </div>
         </div>
 
@@ -945,6 +955,7 @@
           skuFilter: 'ALL',
           sizeFilter: 'ALL',
           stockFilter: 'ALL',
+          offerOnly: params.get('offer') === '1' || params.get('offer_zone') === '1',
           isFilterDrawerOpen: false,
           draftFilters: {
             categoryFilter: 'ALL',
@@ -952,6 +963,7 @@
             skuFilter: 'ALL',
             sizeFilter: 'ALL',
             stockFilter: 'ALL',
+            offerOnly: false,
           },
           searchQuery: '',
           sortMode: 'FEATURED',
@@ -990,6 +1002,8 @@
           sizeFilterGroup: document.getElementById('size-filter-group'),
           sizeFilterBtns: document.querySelectorAll('.size-filter-btn'),
           stockFilterBtns: document.querySelectorAll('.stock-filter-btn'),
+          drawerOfferZoneBtn: document.getElementById('drawer-offer-zone-btn'),
+          drawerOfferZoneStatus: document.getElementById('drawer-offer-zone-status'),
           drawerResetFiltersBtn: document.getElementById('drawer-reset-filters-btn'),
           applyFiltersBtn: document.getElementById('apply-filters-btn'),
           applyFiltersCount: document.getElementById('apply-filters-count'),
@@ -1873,6 +1887,7 @@
           const skuFilter = filters.skuFilter || 'ALL';
           const sizeFilter = catFilter === 'saree' ? 'ALL' : filters.sizeFilter || 'ALL';
           const stockFilter = filters.stockFilter || 'ALL';
+          const offerOnly = Boolean(filters.offerOnly);
           const q = (state.searchQuery || '').trim().toLowerCase();
 
           let filtered = getBannerProducts(activeBanner);
@@ -1883,6 +1898,9 @@
           if (subFilter !== 'ALL') {
             filtered = filtered.filter((p) => p.subcategory === subFilter);
           }
+          if (offerOnly) {
+            filtered = filtered.filter((p) => Boolean(p.offer_zone));
+          }
           if (skuFilter !== 'ALL') {
             filtered = filtered.filter((p) => matchesSkuFilter(p.sku, skuFilter));
           }
@@ -1891,9 +1909,7 @@
               (p) => p.category === 'blouse' && p.sizes.includes(sizeFilter) && getSizeStock(p, sizeFilter) > 0
             );
           }
-          if (stockFilter === 'OFFER') {
-            filtered = filtered.filter((p) => Boolean(p.offer_zone) || getPricingInfo(p, p.sizes[0]).hasDiscount);
-          } else if (stockFilter === 'IN_STOCK') {
+          if (stockFilter === 'IN_STOCK') {
             filtered = filtered.filter((p) => !p.out_of_stock && p.stock_quantity > 0);
           } else if (stockFilter === 'OUT_OF_STOCK') {
             filtered = filtered.filter((p) => Boolean(p.out_of_stock) || p.stock_quantity <= 0);
@@ -2044,7 +2060,7 @@
 
         function updateStockFilterUI(selectedStock) {
           const val =
-            selectedStock === 'OFFER' || selectedStock === 'IN_STOCK' || selectedStock === 'OUT_OF_STOCK'
+            selectedStock === 'IN_STOCK' || selectedStock === 'OUT_OF_STOCK'
               ? selectedStock
               : 'ALL';
           els.stockFilterBtns.forEach((btn) => {
@@ -2054,6 +2070,21 @@
                 ? 'stock-filter-btn px-2.5 py-2 text-xs font-semibold rounded-lg border transition-colors bg-[#431067] text-white border-[#431067] cursor-pointer'
                 : 'stock-filter-btn px-2.5 py-2 text-xs font-medium rounded-lg border transition-colors bg-white text-stone-700 border-stonewarm hover:border-[#431067]/50 cursor-pointer';
           });
+        }
+
+        function updateDrawerOfferZoneUI(offerActive) {
+          const active = Boolean(offerActive);
+          if (!els.drawerOfferZoneBtn) return;
+          els.drawerOfferZoneBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          els.drawerOfferZoneBtn.className = active
+            ? 'w-full inline-flex items-center justify-between px-3 py-2.5 text-xs font-semibold rounded-lg border transition-colors bg-[#431067] text-white border-[#431067] cursor-pointer'
+            : 'w-full inline-flex items-center justify-between px-3 py-2.5 text-xs font-medium rounded-lg border transition-colors bg-white text-stone-700 border-stonewarm hover:border-[#431067]/50 cursor-pointer';
+          if (els.drawerOfferZoneStatus) {
+            els.drawerOfferZoneStatus.textContent = active ? 'On' : 'Off';
+            els.drawerOfferZoneStatus.className = active
+              ? 'text-[11px] font-bold uppercase tracking-wider text-gold-soft'
+              : 'text-[11px] font-bold uppercase tracking-wider text-stone-400';
+          }
         }
 
         function updateDrawerPreview() {
@@ -2073,6 +2104,7 @@
             skuFilter: state.skuFilter,
             sizeFilter: state.sizeFilter,
             stockFilter: state.stockFilter,
+            offerOnly: Boolean(state.offerOnly),
           };
           updateDrawerCategoryUI(state.draftFilters.categoryFilter);
           populateFilterDropdowns(
@@ -2082,6 +2114,7 @@
           );
           updateSizeFilterUI(state.draftFilters.sizeFilter);
           updateStockFilterUI(state.draftFilters.stockFilter);
+          updateDrawerOfferZoneUI(state.draftFilters.offerOnly);
           updateDrawerPreview();
         }
 
@@ -2091,9 +2124,11 @@
           state.skuFilter = 'ALL';
           state.sizeFilter = 'ALL';
           state.stockFilter = 'ALL';
+          state.offerOnly = false;
           state.searchQuery = '';
           if (els.searchInput) els.searchInput.value = '';
           if (els.clearSearchBtn) els.clearSearchBtn.classList.add('hidden');
+          updateDrawerOfferZoneUI(false);
           populateFilterDropdowns('ALL', 'ALL', 'ALL');
           updateActiveFiltersUI();
           renderBannerProductsGrid();
@@ -2105,7 +2140,8 @@
             (state.subcategoryFilter !== 'ALL' ? 1 : 0) +
             (state.skuFilter !== 'ALL' ? 1 : 0) +
             (state.sizeFilter !== 'ALL' ? 1 : 0) +
-            (state.stockFilter !== 'ALL' ? 1 : 0);
+            (state.stockFilter !== 'ALL' ? 1 : 0) +
+            (state.offerOnly ? 1 : 0);
 
           if (els.activeFilterBadge) {
             if (count > 0) {
@@ -2130,12 +2166,13 @@
           if (state.sizeFilter !== 'ALL') {
             chips.push({ key: 'size', label: `Size: ${state.sizeFilter}` });
           }
-          if (state.stockFilter === 'OFFER') {
-            chips.push({ key: 'stock', label: 'Offer Zone' });
-          } else if (state.stockFilter === 'IN_STOCK') {
+          if (state.stockFilter === 'IN_STOCK') {
             chips.push({ key: 'stock', label: 'In Stock Only' });
           } else if (state.stockFilter === 'OUT_OF_STOCK') {
             chips.push({ key: 'stock', label: 'Out of Stock' });
+          }
+          if (state.offerOnly) {
+            chips.push({ key: 'offerOnly', label: 'Offer Zone Only' });
           }
 
           if (chips.length === 0) {
@@ -2161,6 +2198,7 @@
               if (chip.key === 'sku') state.skuFilter = 'ALL';
               if (chip.key === 'size') state.sizeFilter = 'ALL';
               if (chip.key === 'stock') state.stockFilter = 'ALL';
+              if (chip.key === 'offerOnly') state.offerOnly = false;
               populateFilterDropdowns(state.categoryFilter, state.subcategoryFilter, state.skuFilter);
               updateActiveFiltersUI();
               renderBannerProductsGrid();
@@ -2221,6 +2259,7 @@
           state.skuFilter = state.draftFilters.skuFilter || 'ALL';
           state.sizeFilter = state.categoryFilter === 'saree' ? 'ALL' : state.draftFilters.sizeFilter;
           state.stockFilter = state.draftFilters.stockFilter || 'ALL';
+          state.offerOnly = Boolean(state.draftFilters.offerOnly);
 
           if (state.sizeFilter !== 'ALL') {
             state.products.forEach((p) => {
@@ -2253,6 +2292,7 @@
               state.skuFilter !== 'ALL' ||
               state.sizeFilter !== 'ALL' ||
               state.stockFilter !== 'ALL' ||
+              state.offerOnly ||
               Boolean(q);
             if (els.noProductsTitle) {
               els.noProductsTitle.textContent =
@@ -2494,6 +2534,11 @@
               updateDrawerPreview();
             });
           });
+          els.drawerOfferZoneBtn?.addEventListener('click', () => {
+            state.draftFilters.offerOnly = !state.draftFilters.offerOnly;
+            updateDrawerOfferZoneUI(state.draftFilters.offerOnly);
+            updateDrawerPreview();
+          });
           els.drawerResetFiltersBtn?.addEventListener('click', () => {
             state.draftFilters = {
               categoryFilter: 'ALL',
@@ -2501,11 +2546,13 @@
               skuFilter: 'ALL',
               sizeFilter: 'ALL',
               stockFilter: 'ALL',
+              offerOnly: false,
             };
             updateDrawerCategoryUI('ALL');
             populateFilterDropdowns('ALL', 'ALL', 'ALL');
             updateSizeFilterUI('ALL');
             updateStockFilterUI('ALL');
+            updateDrawerOfferZoneUI(false);
             updateDrawerPreview();
           });
           els.applyFiltersBtn?.addEventListener('click', applyDraftFilters);
