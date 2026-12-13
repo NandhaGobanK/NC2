@@ -421,6 +421,19 @@
                 </div>
               </div>
 
+              <div>
+                <label for="order-customer-email" class="block text-xs font-semibold text-stone-700 mb-1.5">
+                  Customer Email ID <span class="font-normal text-stone-500">(Optional — maps orders to your account)</span>
+                </label>
+                <input
+                  id="order-customer-email"
+                  type="email"
+                  autocomplete="email"
+                  placeholder="name@example.com"
+                  class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+
               <!-- Delivery Address Source Selection: Saved Address vs Manual Entry -->
               <div id="checkout-address-mode-box" class="space-y-3 pt-1">
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -553,7 +566,7 @@
                   class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
                 ></textarea>
                 <p class="mt-1.5 text-[11px] text-stone-500">
-                  Your order &amp; delivery updates will be linked to your contact mobile number. Payment is processed securely via Razorpay below.
+                  Your order &amp; delivery updates will be linked to your contact WhatsApp mobile number and email ID. Payment is processed securely via Razorpay below.
                 </p>
               </div>
             </div>
@@ -1133,6 +1146,7 @@
           orderSummaryTotal: document.getElementById('order-summary-total'),
           orderCustomerName: document.getElementById('order-customer-name'),
           orderCustomerPhone: document.getElementById('order-customer-phone'),
+          orderCustomerEmail: document.getElementById('order-customer-email'),
           addrModeSavedBtn: document.getElementById('addr-mode-saved-btn'),
           addrModeManualBtn: document.getElementById('addr-mode-manual-btn'),
           addrModeSavedBadge: document.getElementById('addr-mode-saved-badge'),
@@ -1978,7 +1992,7 @@
         }
 
         function persistConfirmedOrderLocally(orderRecord, orderDbToken, details) {
-          const { name, rawPhone, customerPhoneWa, formattedAddress, notes, deliveryState, finalItemsSubtotal, finalDeliveryCharge, finalTotalPayable, finalOrderNumber } = details;
+          const { name, rawPhone, customerEmail, customerPhoneWa, formattedAddress, notes, deliveryState, finalItemsSubtotal, finalDeliveryCharge, finalTotalPayable, finalOrderNumber } = details;
           if (orderRecord) {
             try {
               const rawMyOrders = localStorage.getItem(STORAGE_KEYS.MY_ORDERS);
@@ -2023,8 +2037,9 @@
           if (els.orderConfirmedSummary) {
             const payMode = (orderRecord && orderRecord.paymentMode) || 'Razorpay';
             const payId = (orderRecord && (orderRecord.razorpayPaymentId || orderRecord.paymentUtr)) || '';
+            const resolvedEmail = (orderRecord && orderRecord.customerEmail) || customerEmail || '';
             els.orderConfirmedSummary.innerHTML = `
-              <p><span class="font-semibold text-stone-900">Deliver To:</span> ${escapeHtml(name)} (${escapeHtml(rawPhone)})</p>
+              <p><span class="font-semibold text-stone-900">Deliver To:</span> ${escapeHtml(name)} (${escapeHtml(rawPhone)})${resolvedEmail ? ` · ${escapeHtml(resolvedEmail)}` : ''}</p>
               <p><span class="font-semibold text-stone-900">Address:</span> ${escapeHtml(formattedAddress)}</p>
               ${notes ? `<p><span class="font-semibold text-stone-900">Notes:</span> ${escapeHtml(notes)}</p>` : ''}
               <p><span class="font-semibold text-stone-900">Breakdown:</span> Items ₹${formatInr(finalItemsSubtotal)} + Delivery (${escapeHtml(deliveryState)}) ${finalDeliveryCharge > 0 ? `₹${formatInr(finalDeliveryCharge)}` : 'Free (₹0)'}</p>
@@ -2051,6 +2066,7 @@
           const name = els.orderCustomerName ? els.orderCustomerName.value.trim() : '';
           const rawPhone = els.orderCustomerPhone ? els.orderCustomerPhone.value.trim() : '';
           const digits = rawPhone.replace(/\D/g, '');
+          const customerEmail = els.orderCustomerEmail ? els.orderCustomerEmail.value.trim().toLowerCase() : '';
           const doorNumber = els.orderCustomerDoor ? els.orderCustomerDoor.value.trim() : '';
           const streetName = els.orderCustomerStreet ? els.orderCustomerStreet.value.trim() : '';
           const townVillage = els.orderCustomerTown ? els.orderCustomerTown.value.trim() : '';
@@ -2067,6 +2083,11 @@
           if (digits.length < 10) {
             showToast('Please enter a valid 10-digit mobile number');
             els.orderCustomerPhone?.focus();
+            return;
+          }
+          if (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
+            showToast('Please enter a valid email address');
+            els.orderCustomerEmail?.focus();
             return;
           }
           if (
@@ -2121,10 +2142,12 @@
 
             const resp = await fetch('/api/store/payments/razorpay/create-order', {
               method: 'POST',
+              credentials: 'include',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 customerName: name,
                 customerPhone: rawPhone,
+                customerEmail,
                 doorNumber,
                 streetName,
                 townVillage,
@@ -2195,10 +2218,12 @@
             prefill: {
               name,
               contact: digits.length === 10 ? digits : customerPhoneWa,
+              ...(customerEmail ? { email: customerEmail } : {}),
             },
             notes: {
               order_id: pendingOrder.id,
               order_number: pendingOrder.orderNumber,
+              ...(customerEmail ? { customer_email: customerEmail } : {}),
             },
             theme: {
               color: '#431067',
@@ -2219,6 +2244,7 @@
               try {
                 const verifyResp = await fetch('/api/store/payments/razorpay/verify', {
                   method: 'POST',
+                  credentials: 'include',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({
                     orderId: pendingOrder.id,
@@ -2239,6 +2265,7 @@
                 persistConfirmedOrderLocally(confirmedOrder, verifyData.dbToken || createdPayload.dbToken || null, {
                   name,
                   rawPhone,
+                  customerEmail: confirmedOrder.customerEmail || customerEmail,
                   customerPhoneWa,
                   formattedAddress,
                   notes,
@@ -3086,7 +3113,7 @@
         async function prefillCustomerAccountDetails() {
           try {
             const resp = await fetch('/api/customer/auth/status', {
-              credentials: 'same-origin',
+              credentials: 'include',
               cache: 'no-store'
             });
             if (!resp.ok) return;
@@ -3101,12 +3128,16 @@
 
             state.authenticatedCustomer = customer;
             state.savedAddresses = Array.isArray(customer.savedAddresses) ? customer.savedAddresses : [];
+            const accountEmail = customer.googleEmail || customer.email || '';
 
             if (els.orderCustomerName && !String(els.orderCustomerName.value || '').trim() && customer.fullName) {
               els.orderCustomerName.value = customer.fullName;
             }
             if (els.orderCustomerPhone && !String(els.orderCustomerPhone.value || '').trim() && customer.whatsappNumber) {
               els.orderCustomerPhone.value = customer.whatsappNumber;
+            }
+            if (els.orderCustomerEmail && !String(els.orderCustomerEmail.value || '').trim() && accountEmail) {
+              els.orderCustomerEmail.value = accountEmail;
             }
 
             if (state.savedAddresses.length > 0) {
@@ -3126,9 +3157,16 @@
               icon.className = 'fa-solid fa-circle-check text-emerald-600';
               icon.setAttribute('aria-hidden', 'true');
               msgSpan.appendChild(icon);
-              const detailsText = state.savedAddresses.length > 0
-                ? `Signed in as ${customer.fullName || 'Customer'} · Saved WhatsApp (${customer.whatsappNumber || '-'}) & ${state.savedAddresses.length} saved address${state.savedAddresses.length > 1 ? 'es' : ''}.`
-                : `Signed in as ${customer.fullName || 'Customer'} · Saved WhatsApp (${customer.whatsappNumber || '-'}).`;
+              const contactSummary = [
+                customer.whatsappNumber ? `WhatsApp ${customer.whatsappNumber}` : '',
+                accountEmail || '',
+                state.savedAddresses.length > 0
+                  ? `${state.savedAddresses.length} saved address${state.savedAddresses.length > 1 ? 'es' : ''}`
+                  : '',
+              ]
+                .filter(Boolean)
+                .join(' · ');
+              const detailsText = `Signed in as ${customer.fullName || 'Customer'}${contactSummary ? ` (${contactSummary})` : ''}.`;
               msgSpan.appendChild(document.createTextNode(detailsText));
               const link = document.createElement('a');
               link.href = 'my-account.html';

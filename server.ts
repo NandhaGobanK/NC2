@@ -1814,13 +1814,33 @@ interface PendingOAuthStateEntry {
   role: OAuthRole;
   intent: OAuthIntent;
   nonceHash: string;
+  clientChallenge?: string;
   expiresAt: number;
 }
 
 const globalOAuthStore = globalThis as typeof globalThis & {
   __ncOAuthPendingStates?: Map<string, PendingOAuthStateEntry>;
+  __ncOAuthConsumedStateHashes?: Map<string, number>;
 };
 const pendingOAuthStates = (globalOAuthStore.__ncOAuthPendingStates ??= new Map());
+const consumedOAuthStateHashes = (globalOAuthStore.__ncOAuthConsumedStateHashes ??= new Map());
+
+function markOAuthStateHashConsumed(stateHash: string): boolean {
+  const now = Date.now();
+  for (const [k, exp] of consumedOAuthStateHashes.entries()) {
+    if (exp <= now) consumedOAuthStateHashes.delete(k);
+  }
+  if (consumedOAuthStateHashes.has(stateHash)) {
+    return false;
+  }
+  while (consumedOAuthStateHashes.size >= MAX_PENDING_OAUTH_STATES) {
+    const oldest = consumedOAuthStateHashes.keys().next().value;
+    if (!oldest) break;
+    consumedOAuthStateHashes.delete(oldest);
+  }
+  consumedOAuthStateHashes.set(stateHash, now + OAUTH_STATE_TTL_MS);
+  return true;
+}
 
 function getOAuthAppUrl(req: express.Request): string {
   const envAppUrl = stripWrappingQuotes(process.env['APP_URL'] || '').replace(/\/+$/, '');
@@ -1836,9 +1856,14 @@ function getGoogleRedirectUri(req: express.Request): string {
   return `${getOAuthAppUrl(req)}/auth/callback`;
 }
 
-function createGoogleOAuthState(role: OAuthRole, intent: OAuthIntent = 'login'): {
+function createGoogleOAuthState(
+  role: OAuthRole,
+  intent: OAuthIntent = 'login',
+  rawClientChallenge = ''
+): {
   state: string;
   cookieToken: string;
+  challengeToken: string;
 } {
   const now = Date.now();
   for (const [k, entry] of pendingOAuthStates.entries()) {
@@ -1852,25 +1877,43 @@ function createGoogleOAuthState(role: OAuthRole, intent: OAuthIntent = 'login'):
   const state = crypto.randomBytes(32).toString('hex');
   const nonce = crypto.randomBytes(32).toString('hex');
   const nonceHash = sha256Hex(nonce);
+  const normalizedChallenge = /^[a-f0-9]{64}$/i.test(rawClientChallenge.trim())
+    ? rawClientChallenge.trim().toLowerCase()
+    : '';
   pendingOAuthStates.set(state, {
     role,
     intent,
     nonceHash,
+    ...(normalizedChallenge ? { clientChallenge: normalizedChallenge } : {}),
     expiresAt: now + OAUTH_STATE_TTL_MS,
   });
   // Sign state verification payload into an HttpOnly cookie as well so multi-instance
   // serverless deployments (e.g. Vercel) can verify state even across cold starts.
+  const stateHash = sha256Hex(state);
+  const ttlSeconds = Math.floor(OAUTH_STATE_TTL_MS / 1000);
   const cookieToken = signPayloadToken(
     {
       purpose: 'google_oauth_state',
-      stateHash: sha256Hex(state),
+      stateHash,
       nonceHash,
       role,
       intent,
     },
-    Math.floor(OAUTH_STATE_TTL_MS / 1000)
+    ttlSeconds
   );
-  return { state, cookieToken };
+  const challengeToken = normalizedChallenge
+    ? signPayloadToken(
+        {
+          purpose: 'google_oauth_challenge',
+          stateHash,
+          clientChallenge: normalizedChallenge,
+          role,
+          intent,
+        },
+        ttlSeconds
+      )
+    : '';
+  return { state, cookieToken, challengeToken };
 }
 
 function consumeGoogleOAuthState(
@@ -1895,8 +1938,9 @@ function consumeGoogleOAuthState(
     return null;
   }
 
+  const actualStateHash = sha256Hex(incomingState);
   const expectedStateBuf = Buffer.from(verified.stateHash, 'utf8');
-  const actualStateBuf = Buffer.from(sha256Hex(incomingState), 'utf8');
+  const actualStateBuf = Buffer.from(actualStateHash, 'utf8');
   if (
     expectedStateBuf.length !== actualStateBuf.length ||
     !crypto.timingSafeEqual(expectedStateBuf, actualStateBuf)
@@ -1916,7 +1960,14 @@ function consumeGoogleOAuthState(
     ) {
       return null;
     }
+    if (!markOAuthStateHashConsumed(actualStateHash)) {
+      return null;
+    }
     return entry;
+  }
+
+  if (!markOAuthStateHashConsumed(actualStateHash)) {
+    return null;
   }
 
   return {
@@ -1925,6 +1976,164 @@ function consumeGoogleOAuthState(
     nonceHash: verified.nonceHash,
     expiresAt: Date.now() + OAUTH_STATE_TTL_MS,
   };
+}
+
+function consumeGoogleOAuthChallenge(
+  incomingState: string | undefined,
+  clientNonce: string | undefined,
+  challengeToken: string | undefined
+): PendingOAuthStateEntry | null {
+  if (!incomingState || !clientNonce || !challengeToken) return null;
+  const verified = verifyPayloadToken<{
+    purpose?: string;
+    stateHash?: string;
+    clientChallenge?: string;
+    role?: OAuthRole;
+    intent?: OAuthIntent;
+  }>(challengeToken);
+  if (
+    !verified ||
+    verified.purpose !== 'google_oauth_challenge' ||
+    !verified.stateHash ||
+    !verified.clientChallenge ||
+    (verified.role !== 'admin' && verified.role !== 'staff' && verified.role !== 'customer')
+  ) {
+    return null;
+  }
+
+  const actualStateHash = sha256Hex(incomingState);
+  const expectedStateBuf = Buffer.from(verified.stateHash, 'utf8');
+  const actualStateBuf = Buffer.from(actualStateHash, 'utf8');
+  if (
+    expectedStateBuf.length !== actualStateBuf.length ||
+    !crypto.timingSafeEqual(expectedStateBuf, actualStateBuf)
+  ) {
+    return null;
+  }
+
+  const actualChallenge = sha256Hex(clientNonce);
+  const expectedChallengeBuf = Buffer.from(verified.clientChallenge, 'utf8');
+  const actualChallengeBuf = Buffer.from(actualChallenge, 'utf8');
+  if (
+    expectedChallengeBuf.length !== actualChallengeBuf.length ||
+    !crypto.timingSafeEqual(expectedChallengeBuf, actualChallengeBuf)
+  ) {
+    return null;
+  }
+
+  const entry = pendingOAuthStates.get(incomingState);
+  if (entry) {
+    pendingOAuthStates.delete(incomingState);
+    if (entry.expiresAt <= Date.now()) return null;
+    if (entry.clientChallenge) {
+      const entryBuf = Buffer.from(entry.clientChallenge, 'utf8');
+      if (
+        entryBuf.length !== actualChallengeBuf.length ||
+        !crypto.timingSafeEqual(entryBuf, actualChallengeBuf)
+      ) {
+        return null;
+      }
+    }
+  }
+
+  if (!markOAuthStateHashConsumed(actualStateHash)) {
+    return null;
+  }
+
+  return {
+    role: verified.role,
+    intent: verified.intent === 'register' ? 'register' : 'login',
+    nonceHash: '',
+    clientChallenge: verified.clientChallenge,
+    expiresAt: Date.now() + OAUTH_STATE_TTL_MS,
+  };
+}
+
+function renderGoogleOAuthChallengeBridgeHtml(code: string, state: string): string {
+  const safeCodeAttr = code
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+  const safeStateAttr = state
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+  const safeStateJson = JSON.stringify(state).replace(/</g, '\\u003c');
+  const expiredMsgJson = JSON.stringify('Sign-in verification expired or was invalid. Please try again.').replace(/</g, '\\u003c');
+  return `<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Verifying Google Sign-In...</title></head>
+  <body style="font-family:Inter,system-ui,sans-serif;background:#FAF7FC;color:#1B1224;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;text-align:center;">
+    <div>
+      <p id="status-text" style="font-size:14px;font-weight:600;color:#431067;">Completing Google Sign-In...</p>
+    </div>
+    <form id="oauth-complete-form" method="POST" action="/api/auth/callback/complete" style="display:none;">
+      <input type="hidden" name="code" value="${safeCodeAttr}" />
+      <input type="hidden" name="state" value="${safeStateAttr}" />
+      <input type="hidden" id="client-nonce-input" name="clientNonce" value="" />
+      <input type="hidden" id="challenge-token-input" name="challengeToken" value="" />
+    </form>
+    <script>
+      (function () {
+        var expectedState = ${safeStateJson};
+        var expiredMsg = ${expiredMsgJson};
+        var submitted = false;
+        var statusEl = document.getElementById('status-text');
+
+        function failOut() {
+          if (submitted) return;
+          submitted = true;
+          if (statusEl) statusEl.textContent = expiredMsg;
+          if (window.opener) {
+            try {
+              window.opener.postMessage({ type: 'OAUTH_AUTH_ERROR', error: expiredMsg }, window.location.origin);
+            } catch (_) {}
+            window.close();
+          }
+        }
+
+        if (!window.opener) {
+          failOut();
+          return;
+        }
+
+        var timer = setTimeout(failOut, 2500);
+
+        window.addEventListener('message', function (event) {
+          if (submitted) return;
+          if (event.origin !== window.location.origin || event.source !== window.opener) return;
+          var msg = event.data;
+          if (!msg || typeof msg !== 'object') return;
+          if (
+            msg.type === 'OAUTH_CHALLENGE_RESPONSE' &&
+            msg.state === expectedState &&
+            typeof msg.clientNonce === 'string' &&
+            typeof msg.challengeToken === 'string' &&
+            msg.clientNonce &&
+            msg.challengeToken
+          ) {
+            submitted = true;
+            clearTimeout(timer);
+            document.getElementById('client-nonce-input').value = msg.clientNonce;
+            document.getElementById('challenge-token-input').value = msg.challengeToken;
+            document.getElementById('oauth-complete-form').submit();
+          }
+        });
+
+        try {
+          window.opener.postMessage(
+            { type: 'OAUTH_CHALLENGE_REQUEST', state: expectedState },
+            window.location.origin
+          );
+        } catch (_) {
+          failOut();
+        }
+      })();
+    </script>
+  </body>
+</html>`;
 }
 
 function renderGoogleOAuthCallbackHtml(
@@ -2346,7 +2555,9 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
     id: String(row.id),
     orderNumber: String(row.order_number || ''),
     createdAt: String(row.created_at || new Date().toISOString()),
+    customerId: String(row.customer_id || ''),
     customerName: String(row.customer_name || ''),
+    customerEmail: normalizeGoogleEmail(row.customer_email),
     customerPhone: String(row.customer_phone || ''),
     customerPhoneWa: String(row.customer_phone_wa || ''),
     doorNumber: String(row.door_number || ''),
@@ -4979,10 +5190,14 @@ function detectAndDisableUnsupportedSettingsColumn(err: unknown): boolean {
 }
 const ORDER_ADMIN_COLUMNS_BASE =
   'id, order_number, created_at, updated_at, customer_name, customer_phone, customer_phone_wa, door_number, street_name, town_village, city_name, delivery_state, pincode, delivery_notes, delivery_address, items, total_units, items_subtotal, delivery_charge, subtotal, total_savings, order_status, payment_status, payment_mode, payment_utr, payment_send_count, last_payment_requested_at, paid_at, dispatch_details, dispatched_at, cancellation_reason, cancelled_at, refund_details, refunded_at, activity_log';
+let ordersCustomerColumnsSupported = true;
 let ordersRazorpayColumnsSupported = true;
 let ordersAssignmentColumnsSupported = true;
 function getOrderAdminColumns(): string {
   const cols = [ORDER_ADMIN_COLUMNS_BASE];
+  if (ordersCustomerColumnsSupported) {
+    cols.push('customer_id, customer_email');
+  }
   if (ordersRazorpayColumnsSupported) {
     cols.push('razorpay_order_id, razorpay_payment_id');
   }
@@ -4993,6 +5208,14 @@ function getOrderAdminColumns(): string {
 }
 function detectAndDisableUnsupportedOrderColumn(err: unknown): boolean {
   let changed = false;
+  if (
+    ordersCustomerColumnsSupported &&
+    (isMissingColumnNamedError(err, 'customer_id') ||
+      isMissingColumnNamedError(err, 'customer_email'))
+  ) {
+    ordersCustomerColumnsSupported = false;
+    changed = true;
+  }
   if (
     ordersRazorpayColumnsSupported &&
     (isMissingColumnNamedError(err, 'razorpay_order_id') ||
@@ -7987,6 +8210,11 @@ export function createApiApp(): express.Express {
     try {
       const body = req.body || {};
       const customerName = String(body.customerName || '').trim();
+      const rawBodyEmail = typeof body.customerEmail === 'string' ? body.customerEmail.trim().toLowerCase() : '';
+      if (rawBodyEmail && !isValidEmailAddress(rawBodyEmail)) {
+        res.status(400).json({ error: 'Please enter a valid customer email address.' });
+        return;
+      }
       const customerPhone = String(body.customerPhone || '').trim();
       const digits = customerPhone.replace(/\D/g, '');
       const doorNumber = String(body.doorNumber || '').trim();
@@ -8306,7 +8534,40 @@ export function createApiApp(): express.Express {
         adminBootstrapCache.data.orders.forEach((o) => trackOrderNumber(o.orderNumber));
       }
 
-      const customerPhoneWa = digits.length === 10 ? `91${digits}` : digits;
+      const normalizedWa10 = normalizePhoneDigits(customerPhone);
+      const customerPhoneWa =
+        digits.length === 10
+          ? `91${digits}`
+          : normalizedWa10.length === 10
+            ? `91${normalizedWa10}`
+            : digits;
+
+      const authCustomer = await getAuthenticatedCustomer(req).catch(() => null);
+      let matchedAccount = authCustomer;
+      if (!matchedAccount) {
+        try {
+          const custStore = await readCustomerAuthStore();
+          matchedAccount =
+            custStore.customers.find(
+              (c) =>
+                (normalizedWa10 && c.whatsappNumber === normalizedWa10) ||
+                (rawBodyEmail &&
+                  ((c.email && c.email.toLowerCase() === rawBodyEmail) ||
+                    (c.googleEmail && c.googleEmail.toLowerCase() === rawBodyEmail)))
+            ) || null;
+        } catch {
+          matchedAccount = null;
+        }
+      }
+
+      const resolvedCustomerId = matchedAccount ? matchedAccount.id : '';
+      const resolvedCustomerEmail = normalizeGoogleEmail(
+        (authCustomer && (authCustomer.googleEmail || authCustomer.email)) ||
+          rawBodyEmail ||
+          (matchedAccount && (matchedAccount.googleEmail || matchedAccount.email)) ||
+          ''
+      );
+
       const formattedAddress = `Door/Flat: ${doorNumber}, ${streetName}, ${townVillage}, ${cityName}, ${deliveryState} - ${pincode}`;
       const fullAddress = deliveryNotes ? `${formattedAddress} | Notes: ${deliveryNotes}` : formattedAddress;
       const orderId = `ord-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
@@ -8331,6 +8592,8 @@ export function createApiApp(): express.Express {
             order_number: orderNumber,
             customer_name: customerName.slice(0, 80),
             customer_phone: customerPhoneWa.slice(0, 20),
+            ...(resolvedCustomerEmail ? { customer_email: resolvedCustomerEmail.slice(0, 100) } : {}),
+            ...(resolvedCustomerId ? { customer_id: resolvedCustomerId.slice(0, 80) } : {}),
           },
         });
       } catch (rzpErr) {
@@ -8389,6 +8652,9 @@ export function createApiApp(): express.Express {
             payment_mode: 'Razorpay',
             activity_log: activityLog,
             created_at: nowIso,
+            ...(ordersCustomerColumnsSupported
+              ? { customer_id: resolvedCustomerId, customer_email: resolvedCustomerEmail }
+              : {}),
             ...(ordersRazorpayColumnsSupported ? { razorpay_order_id: razorpayOrder.id } : {}),
           };
 
@@ -8410,8 +8676,14 @@ export function createApiApp(): express.Express {
             .select(getOrderAdminColumns() as '*')
             .single();
 
-          if (orderInsertRes.error && detectAndDisableUnsupportedOrderColumn(orderInsertRes.error)) {
-            delete rowToInsert.razorpay_order_id;
+          for (let colAttempt = 0; colAttempt < 2 && orderInsertRes.error && detectAndDisableUnsupportedOrderColumn(orderInsertRes.error); colAttempt += 1) {
+            if (!ordersCustomerColumnsSupported) {
+              delete rowToInsert.customer_id;
+              delete rowToInsert.customer_email;
+            }
+            if (!ordersRazorpayColumnsSupported) {
+              delete rowToInsert.razorpay_order_id;
+            }
             orderInsertRes = await supabaseAdmin
               .from('orders')
               .insert([rowToInsert])
@@ -9056,7 +9328,9 @@ export function createApiApp(): express.Express {
           id: found.id,
           orderNumber: found.orderNumber,
           createdAt: found.createdAt,
+          customerId: found.customerId,
           customerName: found.customerName,
+          customerEmail: found.customerEmail,
           customerPhone: found.customerPhone,
           customerPhoneWa: found.customerPhoneWa,
           doorNumber: found.doorNumber,
@@ -9157,8 +9431,9 @@ export function createApiApp(): express.Express {
       });
       return;
     }
-    const { state, cookieToken } = createGoogleOAuthState(role, intent);
-    const cookieAttrs = buildCookieAttributes(req, '/auth/callback', 600);
+    const rawChallenge = typeof req.query.challenge === 'string' ? req.query.challenge : '';
+    const { state, cookieToken, challengeToken } = createGoogleOAuthState(role, intent, rawChallenge);
+    const cookieAttrs = buildCookieAttributes(req, '/', 600);
     res.append('Set-Cookie', `${OAUTH_STATE_COOKIE_NAME}=${encodeURIComponent(cookieToken)}; ${cookieAttrs}`);
     const params = new URLSearchParams({
       client_id: GOOGLE_CLIENT_ID,
@@ -9172,6 +9447,8 @@ export function createApiApp(): express.Express {
     res.json({
       ok: true,
       url: `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`,
+      state,
+      ...(challengeToken ? { challengeToken } : {}),
     });
   }
 
@@ -10722,9 +10999,16 @@ export function createApiApp(): express.Express {
       }
 
       const store = await readCustomerAuthStore({ forceRefresh: true });
-      if (store.customers.some((c) => c.whatsappNumber === whatsappNumber)) {
+      const existingByWhatsapp = store.customers.find((c) => c.whatsappNumber === whatsappNumber);
+      if (existingByWhatsapp) {
+        const registeredEmail = normalizeGoogleEmail(
+          existingByWhatsapp.googleEmail || existingByWhatsapp.email
+        );
         res.status(409).json({
-          error: 'This WhatsApp number is already registered. Please sign in instead.',
+          error: registeredEmail
+            ? `This WhatsApp number is already registered with ${registeredEmail}. Please sign in with ${registeredEmail} instead.`
+            : 'This WhatsApp number is already registered. Please sign in instead.',
+          ...(registeredEmail ? { registeredEmail } : {}),
         });
         return;
       }
@@ -10841,6 +11125,158 @@ export function createApiApp(): express.Express {
       res.status(500).json({ error: 'Authentication verification failed.' });
     }
   }
+
+  app.get('/api/customer/orders', requireCustomer, async (req, res) => {
+    const customer = (req as express.Request & { customerUser?: CustomerUserRecord }).customerUser!;
+    if (!supabaseAdmin) {
+      res.set('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        customer: sanitizeCustomerForClient(customer),
+        orders: [],
+      });
+      return;
+    }
+
+    try {
+      const wa10 = normalizePhoneDigits(customer.whatsappNumber);
+      const waVariants = Array.from(
+        new Set(
+          [
+            customer.whatsappNumber,
+            wa10,
+            wa10.length === 10 ? `91${wa10}` : '',
+            wa10.length === 10 ? `+91${wa10}` : '',
+          ].filter(Boolean)
+        )
+      );
+      const emailVariants = Array.from(
+        new Set(
+          [normalizeGoogleEmail(customer.email), normalizeGoogleEmail(customer.googleEmail)].filter(Boolean)
+        )
+      );
+
+      const runOrderQueries = async (): Promise<Array<Record<string, unknown>>> => {
+        const queries: Array<PromiseLike<{ data: unknown[] | null; error: unknown }>> = [];
+        const cols = getOrderAdminColumns() as '*';
+
+        if (ordersCustomerColumnsSupported && customer.id) {
+          queries.push(
+            supabaseAdmin!
+              .from('orders')
+              .select(cols)
+              .eq('customer_id', customer.id)
+              .order('created_at', { ascending: false })
+              .limit(100)
+          );
+        }
+        if (ordersCustomerColumnsSupported) {
+          for (const email of emailVariants) {
+            queries.push(
+              supabaseAdmin!
+                .from('orders')
+                .select(cols)
+                .ilike('customer_email', email)
+                .order('created_at', { ascending: false })
+                .limit(100)
+            );
+          }
+        }
+        if (waVariants.length > 0) {
+          queries.push(
+            supabaseAdmin!
+              .from('orders')
+              .select(cols)
+              .in('customer_phone_wa', waVariants)
+              .order('created_at', { ascending: false })
+              .limit(100)
+          );
+          queries.push(
+            supabaseAdmin!
+              .from('orders')
+              .select(cols)
+              .in('customer_phone', waVariants)
+              .order('created_at', { ascending: false })
+              .limit(100)
+          );
+        }
+
+        const results = await Promise.all(queries);
+        for (const r of results) {
+          if (r.error && detectAndDisableUnsupportedOrderColumn(r.error)) {
+            return runOrderQueries();
+          }
+          if (r.error) throw r.error;
+        }
+
+        const byId = new Map<string, Record<string, unknown>>();
+        for (const r of results) {
+          (r.data || []).forEach((row) => {
+            const rec = row as Record<string, unknown>;
+            const id = String(rec.id || '');
+            if (id && !byId.has(id)) {
+              byId.set(id, rec);
+            }
+          });
+        }
+        return Array.from(byId.values());
+      };
+
+      const rawRows = await runOrderQueries();
+      const mappedOrders = rawRows
+        .map(mapOrderRowToClient)
+        .sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || ''))
+        .map((found) => ({
+          id: found.id,
+          orderNumber: found.orderNumber,
+          createdAt: found.createdAt,
+          customerId: found.customerId,
+          customerName: found.customerName,
+          customerEmail: found.customerEmail,
+          customerPhone: found.customerPhone,
+          customerPhoneWa: found.customerPhoneWa,
+          doorNumber: found.doorNumber,
+          streetName: found.streetName,
+          townVillage: found.townVillage,
+          cityName: found.cityName,
+          deliveryState: found.deliveryState,
+          pincode: found.pincode,
+          deliveryNotes: found.deliveryNotes,
+          deliveryAddress: found.deliveryAddress,
+          items: found.items,
+          totalUnits: found.totalUnits,
+          itemsSubtotal: found.itemsSubtotal,
+          deliveryCharge: found.deliveryCharge,
+          subtotal: found.subtotal,
+          totalSavings: found.totalSavings,
+          orderStatus: found.orderStatus,
+          paymentStatus: found.paymentStatus,
+          refundStatus: found.refundStatus,
+          paymentMode: found.paymentMode,
+          paymentUtr: found.paymentUtr,
+          razorpayOrderId: found.razorpayOrderId,
+          razorpayPaymentId: found.razorpayPaymentId,
+          paidAt: found.paidAt,
+          dispatchDetails: found.dispatchDetails,
+          dispatchedAt: found.dispatchedAt,
+          cancellationReason: found.cancellationReason,
+          cancelledAt: found.cancelledAt,
+          refundDetails: found.refundDetails,
+          refundedAt: found.refundedAt,
+        }));
+
+      res.set('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        customer: sanitizeCustomerForClient(customer),
+        orders: mappedOrders,
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Customer orders fetch failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not load your orders right now.' });
+    }
+  });
 
   app.patch('/api/customer/profile', requireCustomer, async (req, res) => {
     try {
@@ -11170,40 +11606,12 @@ export function createApiApp(): express.Express {
   // =========================================================================
   // SHARED GOOGLE OAUTH 2.0 CALLBACK ROUTE (/auth/callback)
   // =========================================================================
-  app.get(
-    ['/auth/callback', '/auth/callback/', '/api/auth/callback', '/api/auth/callback/'],
-    async (req, res) => {
-    const cookies = parseCookies(req.headers.cookie);
-    const cookieNonce = cookies[OAUTH_STATE_COOKIE_NAME];
-    clearNamedCookie(req, res, OAUTH_STATE_COOKIE_NAME, '/auth/callback');
-    res.setHeader('Cache-Control', 'no-store');
-
-    const oauthErr = typeof req.query.error === 'string' ? req.query.error : '';
-    if (oauthErr) {
-      const desc =
-        typeof req.query.error_description === 'string' && req.query.error_description
-          ? req.query.error_description
-          : oauthErr === 'access_denied'
-            ? 'Google sign-in was cancelled.'
-            : 'Google sign-in failed.';
-      res.status(200).type('text/html; charset=utf-8').send(
-        renderGoogleOAuthCallbackHtml({ type: 'OAUTH_AUTH_ERROR', error: desc }, '/', desc)
-      );
-      return;
-    }
-
-    const code = typeof req.query.code === 'string' ? req.query.code.trim() : '';
-    const incomingState = typeof req.query.state === 'string' ? req.query.state.trim() : '';
-    const stateEntry = consumeGoogleOAuthState(incomingState, cookieNonce);
-
-    if (!code || !stateEntry) {
-      const msg = 'Sign-in verification expired or was invalid. Please try again.';
-      res.status(200).type('text/html; charset=utf-8').send(
-        renderGoogleOAuthCallbackHtml({ type: 'OAUTH_AUTH_ERROR', error: msg }, '/', msg)
-      );
-      return;
-    }
-
+  async function completeGoogleOAuthCallback(
+    req: express.Request,
+    res: express.Response,
+    code: string,
+    stateEntry: PendingOAuthStateEntry
+  ): Promise<void> {
     if (!isGoogleOAuthConfigured()) {
       const msg = 'Google OAuth credentials are not configured on the server.';
       res.status(200).type('text/html; charset=utf-8').send(
@@ -11494,7 +11902,84 @@ export function createApiApp(): express.Express {
         renderGoogleOAuthCallbackHtml({ type: 'OAUTH_AUTH_ERROR', role: stateEntry.role, error: msg }, '/', msg)
       );
     }
-  });
+  }
+
+  app.get(
+    ['/auth/callback', '/auth/callback/', '/api/auth/callback', '/api/auth/callback/'],
+    async (req, res) => {
+      const cookies = parseCookies(req.headers.cookie);
+      const cookieNonce = cookies[OAUTH_STATE_COOKIE_NAME];
+      clearNamedCookie(req, res, OAUTH_STATE_COOKIE_NAME, '/');
+      clearNamedCookie(req, res, OAUTH_STATE_COOKIE_NAME, '/auth/callback');
+      res.setHeader('Cache-Control', 'no-store');
+
+      const oauthErr = typeof req.query.error === 'string' ? req.query.error : '';
+      if (oauthErr) {
+        const desc =
+          typeof req.query.error_description === 'string' && req.query.error_description
+            ? req.query.error_description
+            : oauthErr === 'access_denied'
+              ? 'Google sign-in was cancelled.'
+              : 'Google sign-in failed.';
+        res.status(200).type('text/html; charset=utf-8').send(
+          renderGoogleOAuthCallbackHtml({ type: 'OAUTH_AUTH_ERROR', error: desc }, '/', desc)
+        );
+        return;
+      }
+
+      const code = typeof req.query.code === 'string' ? req.query.code.trim() : '';
+      const incomingState = typeof req.query.state === 'string' ? req.query.state.trim() : '';
+      if (!code || !incomingState) {
+        const msg = 'Sign-in verification expired or was invalid. Please try again.';
+        res.status(200).type('text/html; charset=utf-8').send(
+          renderGoogleOAuthCallbackHtml({ type: 'OAUTH_AUTH_ERROR', error: msg }, '/', msg)
+        );
+        return;
+      }
+
+      if (!cookieNonce) {
+        res.status(200).type('text/html; charset=utf-8').send(
+          renderGoogleOAuthChallengeBridgeHtml(code, incomingState)
+        );
+        return;
+      }
+
+      const stateEntry = consumeGoogleOAuthState(incomingState, cookieNonce);
+      if (!stateEntry) {
+        const msg = 'Sign-in verification expired or was invalid. Please try again.';
+        res.status(200).type('text/html; charset=utf-8').send(
+          renderGoogleOAuthCallbackHtml({ type: 'OAUTH_AUTH_ERROR', error: msg }, '/', msg)
+        );
+        return;
+      }
+
+      await completeGoogleOAuthCallback(req, res, code, stateEntry);
+    }
+  );
+
+  app.post(
+    ['/auth/callback/complete', '/api/auth/callback/complete'],
+    express.urlencoded({ extended: false }),
+    async (req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+      const incomingState = typeof req.body?.state === 'string' ? req.body.state.trim() : '';
+      const clientNonce = typeof req.body?.clientNonce === 'string' ? req.body.clientNonce.trim() : '';
+      const challengeToken =
+        typeof req.body?.challengeToken === 'string' ? req.body.challengeToken.trim() : '';
+
+      const stateEntry = consumeGoogleOAuthChallenge(incomingState, clientNonce, challengeToken);
+      if (!code || !stateEntry) {
+        const msg = 'Sign-in verification expired or was invalid. Please try again.';
+        res.status(200).type('text/html; charset=utf-8').send(
+          renderGoogleOAuthCallbackHtml({ type: 'OAUTH_AUTH_ERROR', error: msg }, '/', msg)
+        );
+        return;
+      }
+
+      await completeGoogleOAuthCallback(req, res, code, stateEntry);
+    }
+  );
 
   app.put('/api/admin/reset-passcode', requireAdmin, async (req, res) => {
     try {

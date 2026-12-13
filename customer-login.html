@@ -283,9 +283,35 @@
           els.infoMsg.classList.add('hidden');
         }
 
-        function showError(msg) {
+        function showError(msg, options) {
           els.infoMsg.classList.add('hidden');
-          els.errorMsg.textContent = msg;
+          els.errorMsg.replaceChildren();
+          const msgSpan = document.createElement('span');
+          msgSpan.textContent = msg;
+          els.errorMsg.appendChild(msgSpan);
+
+          const registeredEmail = options && options.registeredEmail ? String(options.registeredEmail).trim() : '';
+          if (registeredEmail || (options && options.showSignInAction)) {
+            const actionWrap = document.createElement('span');
+            actionWrap.className = 'block mt-2';
+            const signInBtn = document.createElement('button');
+            signInBtn.type = 'button';
+            signInBtn.className =
+              'inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-md bg-white text-[#431067] border border-rose-300 hover:bg-sand transition-colors cursor-pointer';
+            signInBtn.textContent = registeredEmail
+              ? `Sign In with ${registeredEmail}`
+              : 'Go to Sign In';
+            signInBtn.addEventListener('click', () => {
+              switchTab('signin', { keepMessages: true });
+              if (registeredEmail) {
+                showInfo(`Please click "Sign in with Google" and choose ${registeredEmail}.`);
+              }
+              els.googleSigninBtn.focus();
+            });
+            actionWrap.appendChild(signInBtn);
+            els.errorMsg.appendChild(actionWrap);
+          }
+
           els.errorMsg.classList.remove('hidden');
         }
 
@@ -389,7 +415,7 @@
         async function apiRequest(url, method, body) {
           const res = await fetch(url, {
             method: method || 'GET',
-            credentials: 'same-origin',
+            credentials: 'include',
             headers: {
               'Content-Type': 'application/json',
               'X-Requested-With': 'XMLHttpRequest',
@@ -401,9 +427,42 @@
             const err = new Error(data.error || 'Request failed');
             err.code = data.code || '';
             err.status = res.status;
+            err.registeredEmail = data.registeredEmail || '';
             throw err;
           }
           return data;
+        }
+
+        async function createOAuthClientChallenge() {
+          if (!window.crypto || !window.crypto.getRandomValues || !window.crypto.subtle) {
+            return null;
+          }
+          const bytes = new Uint8Array(32);
+          window.crypto.getRandomValues(bytes);
+          const clientNonce = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+          const digest = await window.crypto.subtle.digest(
+            'SHA-256',
+            new TextEncoder().encode(clientNonce)
+          );
+          const challenge = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+          return { clientNonce, challenge };
+        }
+
+        function showCookieBlockedNotice(targetPath, label) {
+          els.infoMsg.classList.add('hidden');
+          els.errorMsg.textContent = '';
+          const msgSpan = document.createElement('span');
+          msgSpan.textContent =
+            'Google Sign-In succeeded, but your browser is blocking third-party cookies inside this preview frame. Allow third-party cookies or ';
+          const link = document.createElement('a');
+          link.href = targetPath;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.className = 'underline font-semibold text-[#431067]';
+          link.textContent = label;
+          els.errorMsg.appendChild(msgSpan);
+          els.errorMsg.appendChild(link);
+          els.errorMsg.classList.remove('hidden');
         }
 
         async function submitRegistrationForm() {
@@ -435,7 +494,10 @@
             });
             window.location.replace('/my-account.html');
           } catch (err) {
-            showError(err.message || 'Could not register account.');
+            showError(err.message || 'Could not register account.', {
+              registeredEmail: err && err.registeredEmail ? err.registeredEmail : '',
+              showSignInAction: Boolean(err && err.status === 409),
+            });
           } finally {
             state.isSubmitting = false;
             updateRegisterGoogleGate();
@@ -461,6 +523,7 @@
 
           let authHandled = false;
           let closedPoll = null;
+          let pendingChallenge = null;
 
           const cleanup = () => {
             window.removeEventListener('message', onMessage);
@@ -473,10 +536,39 @@
             const msg = event.data;
             if (!msg || typeof msg !== 'object') return;
 
+            if (msg.type === 'OAUTH_CHALLENGE_REQUEST') {
+              if (
+                pendingChallenge &&
+                msg.state === pendingChallenge.state &&
+                pendingChallenge.clientNonce &&
+                pendingChallenge.challengeToken
+              ) {
+                try {
+                  popup.postMessage(
+                    {
+                      type: 'OAUTH_CHALLENGE_RESPONSE',
+                      state: pendingChallenge.state,
+                      clientNonce: pendingChallenge.clientNonce,
+                      challengeToken: pendingChallenge.challengeToken,
+                    },
+                    window.location.origin
+                  );
+                } catch (_) {}
+              }
+              return;
+            }
+
             if (msg.type === 'OAUTH_AUTH_SUCCESS' && msg.role === 'customer') {
               authHandled = true;
               cleanup();
-              window.location.replace('/my-account.html');
+              try {
+                const status = await apiRequest('/api/customer/auth/status', 'GET');
+                if (status.authenticated) {
+                  window.location.replace('/my-account.html');
+                  return;
+                }
+              } catch (_) {}
+              showCookieBlockedNotice('/my-account.html', 'open My Account in a new tab');
               return;
             }
             if (msg.type === 'OAUTH_AUTH_NEEDS_REGISTER' && msg.role === 'customer') {
@@ -510,7 +602,18 @@
           window.addEventListener('message', onMessage);
 
           try {
-            const data = await apiRequest(`/api/customer/auth/google/url?intent=${encodeURIComponent(intent)}`, 'GET');
+            const pair = await createOAuthClientChallenge().catch(() => null);
+            const urlEndpoint =
+              `/api/customer/auth/google/url?intent=${encodeURIComponent(intent)}` +
+              (pair ? `&challenge=${encodeURIComponent(pair.challenge)}` : '');
+            const data = await apiRequest(urlEndpoint, 'GET');
+            if (pair && data.state && data.challengeToken) {
+              pendingChallenge = {
+                state: data.state,
+                clientNonce: pair.clientNonce,
+                challengeToken: data.challengeToken,
+              };
+            }
             popup.location.href = data.url;
           } catch (err) {
             cleanup();

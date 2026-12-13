@@ -14332,6 +14332,7 @@
             'Payment Status',
             'Customer Name',
             'WhatsApp Mobile',
+            'Customer Email',
             'Door / Flat No',
             'Street / Colony Name',
             'Town / Village Name',
@@ -14382,6 +14383,7 @@
               isOrderPaid(o) ? 'Paid' : (o.paymentStatus || 'Pending'),
               o.customerName || '',
               waPhone ? `+${waPhone}` : o.customerPhone || '',
+              o.customerEmail || '',
               o.doorNumber || '',
               o.streetName || '',
               o.townVillage || '',
@@ -14527,7 +14529,7 @@
               const itemsText = (o.items || []).map((it) => `${it.sku} ${it.title} ${it.size}`).join(' ');
               const assignText = getOrderAssignment(o).assignedStaffUsername || 'unassigned';
               const extraText = `${assignText} ${o.doorNumber || ''} ${o.streetName || ''} ${o.townVillage || ''} ${o.cityName || ''} ${o.deliveryState || ''} ${o.pincode || ''} ${o.deliveryNotes || ''} ${o.paymentMode || ''} ${o.paymentUtr || ''} ${o.razorpayOrderId || ''} ${o.razorpayPaymentId || ''} ${(o.dispatchDetails && o.dispatchDetails.courierName) || ''} ${(o.dispatchDetails && o.dispatchDetails.awbNumber) || ''} ${o.cancellationReason || ''} ${(o.refundDetails && o.refundDetails.mode) || ''} ${(o.refundDetails && o.refundDetails.refNumber) || ''}`;
-              const hay = `${o.orderNumber} ${o.customerName} ${o.customerPhone} ${o.deliveryAddress || ''} ${itemsText} ${extraText}`.toLowerCase();
+              const hay = `${o.orderNumber} ${o.customerName} ${o.customerPhone} ${o.customerEmail || ''} ${o.deliveryAddress || ''} ${itemsText} ${extraText}`.toLowerCase();
               if (!hay.includes(q)) return false;
             }
             return true;
@@ -14729,6 +14731,11 @@
               <div>
                 <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500">Contact / WhatsApp</p>
                 <p class="mt-0.5 text-sm font-mono font-medium text-stone-800">+${escapeHtml(formatCustomerWaDigits(order.customerPhoneWa || order.customerPhone))}</p>
+                ${
+                  order.customerEmail
+                    ? `<p class="mt-0.5 text-xs text-stone-700 break-all">${escapeHtml(order.customerEmail)}</p>`
+                    : ''
+                }
               </div>
               <div>
                 <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500">Delivery Address &amp; Notes</p>

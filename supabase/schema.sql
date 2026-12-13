@@ -66,7 +66,9 @@ create index if not exists idx_product_images_product_sort
 create table if not exists public.orders (
   id text primary key,
   order_number text not null unique,
+  customer_id text not null default '',
   customer_name text not null,
+  customer_email text not null default '',
   customer_phone text not null,
   customer_phone_wa text not null,
   door_number text not null default '',
@@ -109,6 +111,8 @@ create table if not exists public.orders (
 create index if not exists idx_orders_created_at on public.orders (created_at desc);
 create index if not exists idx_orders_status on public.orders (order_status);
 
+alter table public.orders add column if not exists customer_id text not null default '';
+alter table public.orders add column if not exists customer_email text not null default '';
 alter table public.orders add column if not exists refund_details jsonb null;
 alter table public.orders add column if not exists refunded_at timestamptz null;
 alter table public.orders add column if not exists razorpay_order_id text not null default '';
@@ -117,6 +121,12 @@ alter table public.orders add column if not exists assigned_staff_id text not nu
 alter table public.orders add column if not exists assigned_staff_username text not null default '';
 alter table public.orders add column if not exists assigned_at timestamptz null;
 
+create index if not exists idx_orders_customer_id
+  on public.orders (customer_id) where customer_id <> '';
+create index if not exists idx_orders_lower_customer_email
+  on public.orders (lower(customer_email)) where customer_email <> '';
+create index if not exists idx_orders_customer_phone_wa
+  on public.orders (customer_phone_wa) where customer_phone_wa <> '';
 create index if not exists idx_orders_razorpay_order_id
   on public.orders (razorpay_order_id) where razorpay_order_id <> '';
 create index if not exists idx_orders_assigned_staff_id

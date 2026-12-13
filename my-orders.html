@@ -363,6 +363,11 @@
           </div>
         </div>
 
+        <div
+          id="customer-orders-sync-banner"
+          class="hidden px-4 py-2.5 rounded-xl bg-[#FAF5FF] border border-[#E5D4F7] text-xs text-[#431067] flex flex-wrap items-center justify-between gap-2"
+        ></div>
+
         <!-- Find / Track Any Order Card -->
         <div id="lookup-card" class="bg-white border border-stonewarm rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
           <div class="flex items-start justify-between gap-3">
@@ -741,6 +746,7 @@
           lookupPhoneInput: document.getElementById('lookup-phone'),
           lookupSubmitBtn: document.getElementById('lookup-submit-btn'),
           lookupFeedback: document.getElementById('lookup-feedback'),
+          customerSyncBanner: document.getElementById('customer-orders-sync-banner'),
           footerSocialLinks: document.getElementById('footer-social-links'),
           openBagBtn: document.getElementById('open-bag-btn'),
           headerBagCount: document.getElementById('header-bag-count'),
@@ -1210,6 +1216,7 @@
                 <div class="space-y-1 text-stone-600">
                   <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500">Delivery To</p>
                   <p class="font-semibold text-stone-900">${escapeHtml(order.customerName || 'Customer')}${order.customerPhone ? ` · <span class="tabular-nums font-normal text-stone-600">${escapeHtml(order.customerPhone)}</span>` : ''}</p>
+                  ${order.customerEmail ? `<p class="text-xs text-stone-600 break-all">${escapeHtml(order.customerEmail)}</p>` : ''}
                   ${addressText ? `<p class="text-xs text-stone-600 leading-relaxed">${escapeHtml(addressText)}</p>` : ''}
                   ${paymentModeLabel ? `<p class="text-[11px] text-stone-600 font-medium">Payment Method: <span class="text-stone-900 font-semibold">${escapeHtml(paymentModeLabel)}</span></p>` : ''}
                   ${paymentRefId ? `<p class="text-[11px] text-emerald-700 font-medium">Payment ID / Ref: <code class="font-mono">${escapeHtml(paymentRefId)}</code> <button type="button" data-copy-text="${escapeHtml(paymentRefId)}" data-copy-label="Payment ID" class="text-[11px] text-[#431067] hover:underline font-medium cursor-pointer ml-1">Copy</button></p>` : ''}
@@ -1374,31 +1381,114 @@
           els.ordersList.appendChild(frag);
         }
 
-        async function syncStoredOrdersFromServer(showFeedback = false) {
-          if (state.isRefreshing) return;
-          const lookups = state.orders
-            .map((o) => ({
-              orderNumber: String(o.orderNumber || '').trim().toUpperCase(),
-              phone: normalizeLast10(o.customerPhoneWa || o.customerPhone),
-            }))
-            .filter((x) => x.orderNumber && x.phone);
-
-          if (lookups.length === 0) {
-            if (showFeedback) showToast('No saved orders to refresh');
+        function renderCustomerSyncBanner(customer) {
+          if (!els.customerSyncBanner) return;
+          if (!customer) {
+            els.customerSyncBanner.classList.add('hidden');
+            els.customerSyncBanner.replaceChildren();
             return;
           }
+          els.customerSyncBanner.replaceChildren();
+          const msgSpan = document.createElement('span');
+          msgSpan.className = 'inline-flex items-center gap-2 font-medium';
+          const icon = document.createElement('i');
+          icon.className = 'fa-solid fa-circle-check text-emerald-600';
+          icon.setAttribute('aria-hidden', 'true');
+          msgSpan.appendChild(icon);
+
+          const email = customer.googleEmail || customer.email || '';
+          const wa = customer.whatsappNumber || '';
+          const mappedBits = [email, wa ? `WhatsApp ${wa}` : ''].filter(Boolean).join(' & ');
+          const text = mappedBits
+            ? `Synced with ${customer.fullName || 'your account'} (${mappedBits}).`
+            : `Synced with ${customer.fullName || 'your account'}.`;
+          msgSpan.appendChild(document.createTextNode(text));
+
+          const accountLink = document.createElement('a');
+          accountLink.href = 'my-account.html';
+          accountLink.className = 'font-semibold underline hover:text-[#2F094B]';
+          accountLink.textContent = 'My Account';
+
+          els.customerSyncBanner.appendChild(msgSpan);
+          els.customerSyncBanner.appendChild(accountLink);
+          els.customerSyncBanner.classList.remove('hidden');
+        }
+
+        async function syncStoredOrdersFromServer(showFeedback = false) {
+          if (state.isRefreshing) return;
 
           state.isRefreshing = true;
           if (els.refreshOrdersIcon) els.refreshOrdersIcon.classList.add('animate-spin');
 
+          let syncedFromAccount = false;
+          const accountOrderNumbers = new Set();
+
           try {
+            try {
+              const acctResp = await fetch('/api/customer/orders', {
+                credentials: 'include',
+                cache: 'no-store',
+              });
+              if (acctResp.ok) {
+                const acctData = await acctResp.json().catch(() => null);
+                if (acctData && acctData.customer) {
+                  renderCustomerSyncBanner(acctData.customer);
+                }
+                if (acctData && Array.isArray(acctData.orders)) {
+                  syncedFromAccount = true;
+                  const mergedByNo = new Map();
+                  state.orders.forEach((existing) => {
+                    const key = String((existing && existing.orderNumber) || '').trim().toUpperCase();
+                    if (key) mergedByNo.set(key, { ...existing, orderNumber: key });
+                  });
+                  acctData.orders.forEach((live) => {
+                    const key = String((live && live.orderNumber) || '').trim().toUpperCase();
+                    if (!key) return;
+                    accountOrderNumbers.add(key);
+                    const prev = mergedByNo.get(key);
+                    mergedByNo.set(key, prev ? { ...prev, ...live, orderNumber: key } : { ...live, orderNumber: key });
+                  });
+                  const mergedList = Array.from(mergedByNo.values());
+                  mergedList.sort((a, b) => {
+                    const ta = new Date(a.createdAt || a.savedAt || 0).getTime() || 0;
+                    const tb = new Date(b.createdAt || b.savedAt || 0).getTime() || 0;
+                    return tb - ta;
+                  });
+                  state.orders = mergedList;
+                  writeMyOrders(state.orders);
+                  renderOrders();
+                  state.lastSyncAt = Date.now();
+                }
+              } else if (acctResp.status === 401) {
+                renderCustomerSyncBanner(null);
+              }
+            } catch (_) {}
+
+            const lookups = state.orders
+              .map((o) => ({
+                orderNumber: String(o.orderNumber || '').trim().toUpperCase(),
+                phone: normalizeLast10(o.customerPhoneWa || o.customerPhone),
+              }))
+              .filter((x) => x.orderNumber && x.phone && !accountOrderNumbers.has(x.orderNumber));
+
+            if (lookups.length === 0) {
+              if (showFeedback) {
+                if (syncedFromAccount || state.orders.length > 0) {
+                  showToast('Order statuses refreshed');
+                } else {
+                  showToast('No saved orders to refresh');
+                }
+              }
+              return;
+            }
+
             const resp = await fetch('/api/store/orders/lookup', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ lookups }),
             });
             if (!resp.ok) {
-              if (showFeedback) showToast('Using saved local order details');
+              if (showFeedback) showToast(syncedFromAccount ? 'Order statuses refreshed' : 'Using saved local order details');
               return;
             }
             const data = await resp.json();
@@ -1884,9 +1974,7 @@
           initNoticeBoardAndTopBtn();
           bindEvents();
           hydrateBootstrapNoticesAndProducts();
-          if (state.orders.length > 0) {
-            syncStoredOrdersFromServer(false);
-          }
+          syncStoredOrdersFromServer(false);
         }
 
         document.addEventListener('DOMContentLoaded', init);
