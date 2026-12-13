@@ -2670,8 +2670,53 @@
         </section>
       </div>
 
-      <!-- SECTION 2B: ORDER ANALYTICS TAB PANEL -->
+      <!-- SECTION 2B: ANALYTICS TAB PANEL (ORDER ANALYTICS + CUSTOMER ANALYTICS) -->
       <div id="analytics-tab-panel" class="hidden space-y-6">
+        <!-- Analytics Mode Switcher -->
+        <section class="bg-white border border-stonewarm rounded-xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#431067]">Analytics Suite</p>
+            <h1 class="font-display text-xl sm:text-2xl font-semibold text-stone-900">Store &amp; Customer Insights</h1>
+            <p class="mt-0.5 text-xs text-stone-600">
+              Switch between product sales stock-purchase analytics and customer product wish &amp; repeat buyer mapping.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+            <button
+              id="analytics-load-all-orders-btn"
+              type="button"
+              class="hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#431067] bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap"
+            >
+              <i class="fa-solid fa-arrows-rotate text-[11px]" aria-hidden="true"></i>
+              <span id="analytics-load-all-orders-label">Load All Orders</span>
+            </button>
+            <div class="inline-flex p-1 bg-sand border border-stonewarm rounded-xl gap-1" role="tablist" aria-label="Analytics Options">
+              <button
+                id="analytics-subtab-orders"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                class="px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-[#431067] text-white shadow-sm transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <i class="fa-solid fa-chart-column text-xs mr-1.5" aria-hidden="true"></i>
+                <span>Order Analytics</span>
+              </button>
+              <button
+                id="analytics-subtab-customers"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-stone-700 hover:text-[#431067] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <i class="fa-solid fa-users text-xs mr-1.5" aria-hidden="true"></i>
+                <span>Customer Analytics</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- OPTION 1: ORDER ANALYTICS PANEL -->
+        <div id="analytics-panel-orders" class="space-y-6">
         <section id="analytics-overview" class="space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
@@ -2877,6 +2922,239 @@
           <!-- Mobile Cards List -->
           <div id="analytics-ranking-mobile-list" class="md:hidden divide-y divide-stonewarm/60"></div>
         </section>
+        </div>
+
+        <!-- OPTION 2: CUSTOMER ANALYTICS PANEL -->
+        <div id="analytics-panel-customers" class="hidden space-y-6">
+          <section class="space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#431067] mb-1">Customer Analytics · Product Wish &amp; Repeat Mapping</p>
+                <h2 class="font-display text-2xl sm:text-3xl font-semibold text-stone-900">
+                  Customer Product Wishes &amp; Repeated Buyers
+                </h2>
+                <p class="mt-1 text-sm text-stone-600">
+                  Maps each customer&rsquo;s most bought products, category &amp; size preferences, active bag interest, and highlights repeated customers for retention outreach.
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  id="cust-analytics-export-csv-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <i class="fa-solid fa-download text-[11px] text-gold-soft" aria-hidden="true"></i>
+                  <span>Export Customer Analytics CSV</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 4-Column Customer Analytics Summary Strip -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-white border border-stonewarm rounded-xl p-4">
+                <p class="text-xs font-medium text-stone-500">Total Active Buyers</p>
+                <p id="cust-analytics-kpi-total" class="mt-1 text-2xl font-bold text-stone-900 tabular-nums">0</p>
+                <p id="cust-analytics-kpi-total-meta" class="mt-0.5 text-xs text-stone-600 tabular-nums">0 registered · 0 guest</p>
+              </div>
+              <div class="bg-white border border-stonewarm rounded-xl p-4">
+                <p class="text-xs font-medium text-stone-500">Repeated Customers (2+ Orders)</p>
+                <p id="cust-analytics-kpi-repeat" class="mt-1 text-2xl font-bold text-[#431067] tabular-nums">0</p>
+                <p id="cust-analytics-kpi-repeat-meta" class="mt-0.5 text-xs text-stone-600 tabular-nums">0% repeat rate · 0 repeat orders</p>
+              </div>
+              <div class="bg-white border border-stonewarm rounded-xl p-4">
+                <p class="text-xs font-medium text-stone-500">Most Wished / Bought Product</p>
+                <p id="cust-analytics-kpi-top-product" class="mt-1 text-base sm:text-lg font-bold text-[#431067] truncate">—</p>
+                <p id="cust-analytics-kpi-top-product-meta" class="mt-0.5 text-xs text-stone-600 tabular-nums">No matching purchases</p>
+              </div>
+              <div class="bg-white border border-stonewarm rounded-xl p-4">
+                <p class="text-xs font-medium text-stone-500">Avg. Customer Spend</p>
+                <p id="cust-analytics-kpi-avg-spend" class="mt-1 text-2xl font-bold text-stone-900 tabular-nums">₹0</p>
+                <p id="cust-analytics-kpi-avg-orders" class="mt-0.5 text-xs text-stone-600 tabular-nums">0 avg orders · 0 avg units</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Customer Analytics Filter & Sorting Controls -->
+          <section class="bg-white border border-stonewarm rounded-xl p-4 shadow-sm space-y-3">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2 min-w-0">
+                <div class="inline-flex flex-wrap sm:flex-nowrap items-center p-1 bg-sand border border-stonewarm rounded-lg gap-1 w-full sm:w-auto max-w-full" role="group" aria-label="Customer analytics timeframe filter">
+                  <button type="button" data-cust-analytics-timeframe="30d" class="cust-analytics-timeframe-btn px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0">30 Days</button>
+                  <button type="button" data-cust-analytics-timeframe="90d" class="cust-analytics-timeframe-btn px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0">90 Days</button>
+                  <button type="button" data-cust-analytics-timeframe="month" class="cust-analytics-timeframe-btn px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0">This Month</button>
+                  <button type="button" data-cust-analytics-timeframe="all" class="cust-analytics-timeframe-btn px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-[#431067] shadow-sm transition-colors whitespace-nowrap shrink-0">All Time</button>
+                </div>
+
+                <div class="inline-flex flex-wrap sm:flex-nowrap items-center p-1 bg-sand border border-stonewarm rounded-lg gap-1 w-full sm:w-auto max-w-full" role="group" aria-label="Customer repeat segment filter">
+                  <button type="button" data-cust-analytics-segment="all" class="cust-analytics-segment-btn px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-[#431067] shadow-sm transition-colors whitespace-nowrap shrink-0">All Buyers</button>
+                  <button type="button" data-cust-analytics-segment="repeat" class="cust-analytics-segment-btn px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0">Repeated (2+)</button>
+                  <button type="button" data-cust-analytics-segment="vip" class="cust-analytics-segment-btn px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0">VIP (3+)</button>
+                  <button type="button" data-cust-analytics-segment="single" class="cust-analytics-segment-btn px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0">1-Time Buyers</button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 min-w-0">
+                <select
+                  id="cust-analytics-scope-select"
+                  aria-label="Customer analytics order scope"
+                  class="w-full sm:w-auto max-w-full min-w-0 px-3 py-1.5 text-xs font-medium bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                >
+                  <option value="active">Active Sales (Excl. Cancelled &amp; Refunded)</option>
+                  <option value="confirmed">Confirmed &amp; Paid / Dispatched Only</option>
+                  <option value="all">All Placed Orders</option>
+                </select>
+
+                <select
+                  id="cust-analytics-category-filter"
+                  aria-label="Filter by product wish category"
+                  class="w-full sm:w-auto max-w-full min-w-0 px-3 py-1.5 text-xs font-medium bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                >
+                  <option value="ALL">All Product Wishes</option>
+                  <option value="saree">Saree Buyers</option>
+                  <option value="blouse">Blouse Buyers</option>
+                </select>
+
+                <select
+                  id="cust-analytics-subcategory-filter"
+                  aria-label="Filter by product wish subcategory"
+                  class="w-full sm:w-auto max-w-full min-w-0 px-3 py-1.5 text-xs font-medium bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                >
+                  <option value="ALL">All Subcategories</option>
+                </select>
+
+                <select
+                  id="cust-analytics-sort-select"
+                  aria-label="Sort customer ranking"
+                  class="w-full sm:w-auto max-w-full min-w-0 px-3 py-1.5 text-xs font-medium bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                >
+                  <option value="orders">Sort: Most Orders (Repeated First)</option>
+                  <option value="units">Sort: Most Products Bought (Units)</option>
+                  <option value="spend">Sort: Highest Spend (₹)</option>
+                  <option value="recent">Sort: Most Recent Order</option>
+                </select>
+
+                <div class="relative w-full sm:w-60">
+                  <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-xs" aria-hidden="true"></i>
+                  <input
+                    id="cust-analytics-search-input"
+                    type="search"
+                    placeholder="Search customer, phone, product…"
+                    class="w-full pl-8 pr-3 py-1.5 text-xs bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                </div>
+
+                <button
+                  id="cust-analytics-reset-filters-btn"
+                  type="button"
+                  class="px-3 py-1.5 text-xs font-medium text-stone-700 bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Reset
+                </button>
+              </div>
+            </div>
+
+            <div id="cust-analytics-product-chip-bar" class="hidden pt-2 border-t border-stonewarm/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#FAF4E8] border border-[#E6D3B3] text-[#431067] font-medium">
+                <i class="fa-solid fa-filter text-[11px]" aria-hidden="true"></i>
+                <span>Showing customers who bought: <strong id="cust-analytics-product-chip-label"></strong></span>
+              </div>
+              <button
+                id="cust-analytics-clear-product-chip-btn"
+                type="button"
+                class="px-2.5 py-1 text-[11px] font-semibold text-stone-700 hover:text-[#431067] bg-ivory border border-stonewarm rounded-lg transition-colors cursor-pointer"
+              >
+                Clear Product Filter
+              </button>
+            </div>
+          </section>
+
+          <!-- Customer Analytics Empty State -->
+          <section id="cust-analytics-empty-state" class="hidden bg-white border border-stonewarm rounded-xl p-10 text-center space-y-3">
+            <div class="w-12 h-12 rounded-full bg-sand text-[#431067] mx-auto flex items-center justify-center">
+              <i class="fa-solid fa-users text-lg" aria-hidden="true"></i>
+            </div>
+            <h3 class="font-display text-xl font-semibold text-stone-900">No customers match this filter</h3>
+            <p class="text-sm text-stone-600 max-w-md mx-auto">
+              Once orders are placed (or if you broaden your timeframe, segment, or product filter), each customer&rsquo;s most bought products and repeat purchase map will appear here.
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button
+                id="cust-analytics-empty-reset-btn"
+                type="button"
+                class="px-4 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors cursor-pointer"
+              >
+                Reset Customer Filters
+              </button>
+            </div>
+          </section>
+
+          <!-- Customer Visual Mapping Grid: Product Wish Map + Repeat Customer Breakdown -->
+          <section id="cust-analytics-visual-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-6 bg-white border border-stonewarm rounded-xl p-5 shadow-sm space-y-4">
+              <div class="flex items-center justify-between gap-2 pb-3 border-b border-stonewarm/70">
+                <div>
+                  <h3 class="font-display text-lg font-semibold text-stone-900">Product Wish Map (Most Bought by Customers)</h3>
+                  <p class="text-xs text-stone-500">Products ranked by unique buyers, repeat buyers &amp; total units bought. Click any product to map its buyers.</p>
+                </div>
+                <span id="cust-analytics-wish-summary" class="text-xs font-medium text-stone-600 tabular-nums shrink-0">0 products</span>
+              </div>
+              <div id="cust-analytics-wish-list" class="space-y-3"></div>
+            </div>
+
+            <div class="lg:col-span-6 bg-white border border-stonewarm rounded-xl p-5 shadow-sm space-y-5">
+              <div class="space-y-3">
+                <div class="flex items-center justify-between gap-2 pb-2 border-b border-stonewarm/70">
+                  <div>
+                    <h3 class="font-display text-lg font-semibold text-stone-900">Repeated Customers Map</h3>
+                    <p class="text-xs text-stone-500">Buyer retention tiers by order frequency &amp; share of revenue. Click a tier to filter.</p>
+                  </div>
+                </div>
+                <div id="cust-analytics-repeat-breakdown" class="space-y-2.5"></div>
+              </div>
+
+              <div class="pt-3 border-t border-stonewarm/70 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <h4 class="font-display text-base font-semibold text-stone-900">Customer Collection &amp; Size Preferences</h4>
+                    <p class="text-xs text-stone-500">Top collections &amp; blouse sizes preferred across unique buyers</p>
+                  </div>
+                </div>
+                <div id="cust-analytics-pref-breakdown" class="space-y-2"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Customer Product Wish & Repeat Buyers Table -->
+          <section id="cust-analytics-table-section" class="bg-white border border-stonewarm rounded-xl shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-stonewarm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="font-display text-lg font-semibold text-stone-900">Customer Directory · Most Bought Products &amp; Repeat Status</h3>
+                <p id="cust-analytics-table-summary" class="text-xs text-stone-500 mt-0.5 tabular-nums">Showing 0 customers</p>
+              </div>
+              <span class="text-xs text-stone-500">Click View Map to inspect every product bought &amp; order history</span>
+            </div>
+
+            <!-- Desktop Data Table -->
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-ivory border-b border-stonewarm text-[11px] font-semibold uppercase tracking-wider text-stone-600">
+                    <th class="py-3 px-4">Customer</th>
+                    <th class="py-3 px-4">Repeat Status</th>
+                    <th class="py-3 px-4">Most Bought Products (Wish Map)</th>
+                    <th class="py-3 px-4">Preferred Category &amp; Size</th>
+                    <th class="py-3 px-4 text-right">Total Spend</th>
+                    <th class="py-3 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="cust-analytics-table-body" class="divide-y divide-stonewarm/60 text-xs"></tbody>
+              </table>
+            </div>
+
+            <!-- Mobile Cards List -->
+            <div id="cust-analytics-mobile-list" class="md:hidden divide-y divide-stonewarm/60"></div>
+          </section>
+        </div>
       </div>
 
       <!-- SECTION 3: SETTINGS TAB PANEL -->
@@ -2906,7 +3184,7 @@
             <button
               type="button"
               data-settings-filter="supabase-settings"
-              data-admin-only="true"
+              data-permission-key="settings_system"
               class="settings-section-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors"
             >
               <i class="fa-solid fa-database text-[11px]" aria-hidden="true"></i>
@@ -2915,7 +3193,7 @@
             <button
               type="button"
               data-settings-filter="order-delete-control-settings"
-              data-admin-only="true"
+              data-permission-key="order_deletion"
               class="settings-section-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors"
             >
               <i class="fa-solid fa-shield-halved text-[11px]" aria-hidden="true"></i>
@@ -2923,21 +3201,21 @@
             </button>
             <button
               type="button"
-              data-settings-filter="admin-access-settings"
-              data-admin-only="true"
-              class="settings-section-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors"
-            >
-              <i class="fa-solid fa-user-lock text-[11px]" aria-hidden="true"></i>
-              <span>Admin Login &amp; Passcode</span>
-            </button>
-            <button
-              type="button"
               data-settings-filter="staff-permissions-settings"
-              data-admin-only="true"
+              data-permission-key="staff_permissions"
               class="settings-section-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors"
             >
               <i class="fa-solid fa-user-check text-[11px]" aria-hidden="true"></i>
               <span>Staff Permissions</span>
+            </button>
+            <button
+              type="button"
+              data-settings-filter="admin-permissions-settings"
+              data-permanent-admin-only="true"
+              class="settings-section-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors"
+            >
+              <i class="fa-solid fa-user-shield text-[11px]" aria-hidden="true"></i>
+              <span>Admin Permissions</span>
             </button>
             <button
               type="button"
@@ -3007,7 +3285,7 @@
 
         <!-- Store Settings: Supabase, Social Media, Payment/UPI & Notice Board Announcements -->
         <section id="settings" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div id="supabase-settings" data-settings-card="supabase-settings" data-admin-only="true" class="scroll-mt-20 lg:col-span-2 bg-white border border-stonewarm rounded-xl p-5 shadow-sm space-y-3">
+          <div id="supabase-settings" data-settings-card="supabase-settings" data-permission-key="settings_system" class="scroll-mt-20 lg:col-span-2 bg-white border border-stonewarm rounded-xl p-5 shadow-sm space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-sm font-semibold text-stone-900">Supabase Database Sync</span>
               <span id="db-mode-label" class="text-xs font-medium text-stone-600">Checking Server…</span>
@@ -3181,7 +3459,7 @@
           </div>
 
           <!-- Order Deletion Control Toggle Card -->
-          <div id="order-delete-control-settings" data-settings-card="order-delete-control-settings" data-admin-only="true" class="scroll-mt-20 lg:col-span-2 bg-white border border-stonewarm rounded-xl p-5 sm:p-6 shadow-sm">
+          <div id="order-delete-control-settings" data-settings-card="order-delete-control-settings" data-permission-key="order_deletion" class="scroll-mt-20 lg:col-span-2 bg-white border border-stonewarm rounded-xl p-5 sm:p-6 shadow-sm">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div class="space-y-1">
                 <div class="flex flex-wrap items-center gap-2.5">
@@ -3226,153 +3504,8 @@
             </div>
           </div>
 
-          <!-- Admin Accounts & Password Reset Passcode Card -->
-          <div id="admin-access-settings" data-settings-card="admin-access-settings" data-admin-only="true" class="scroll-mt-20 lg:col-span-2 bg-white border border-stonewarm rounded-xl p-5 sm:p-6 shadow-sm space-y-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-stonewarm">
-              <div>
-                <h2 class="font-display text-xl font-semibold text-stone-900 flex items-center gap-2">
-                  <i class="fa-solid fa-user-lock text-[#431067] text-base" aria-hidden="true"></i>
-                  <span>Admin Login &amp; Password Reset Passcode</span>
-                </h2>
-                <p class="text-xs text-stone-500 mt-0.5">
-                  Add admin usernames &amp; passwords for Admin Inventory access and define the secret passcode used to reset forgotten admin passwords.
-                </p>
-              </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <span
-                  id="admin-access-summary-badge"
-                  class="px-3 py-1 rounded-full bg-sand border border-stonewarm text-[11px] font-semibold text-[#431067] whitespace-nowrap"
-                >
-                  Loading…
-                </span>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              <!-- Add Admin Username & Password + Existing Admins -->
-              <div class="space-y-4">
-                <form id="add-admin-account-form" class="bg-ivory/80 border border-stonewarm rounded-xl p-4 space-y-3">
-                  <h3 class="text-xs font-bold uppercase tracking-wider text-[#431067]">Add New Admin Account</h3>
-                  <div>
-                    <label for="new-admin-username-input" class="block text-xs font-semibold text-stone-800 mb-1">
-                      Admin Username *
-                    </label>
-                    <input
-                      id="new-admin-username-input"
-                      type="text"
-                      required
-                      autocomplete="off"
-                      placeholder="e.g. manager01"
-                      class="w-full px-3.5 py-2 text-sm bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                    />
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label for="new-admin-password-input" class="block text-xs font-semibold text-stone-800 mb-1">
-                        Password (min 6 chars) *
-                      </label>
-                      <input
-                        id="new-admin-password-input"
-                        type="password"
-                        required
-                        autocomplete="new-password"
-                        placeholder="Enter password"
-                        class="w-full px-3.5 py-2 text-sm bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                      />
-                    </div>
-                    <div>
-                      <label for="new-admin-password-confirm-input" class="block text-xs font-semibold text-stone-800 mb-1">
-                        Confirm Password *
-                      </label>
-                      <input
-                        id="new-admin-password-confirm-input"
-                        type="password"
-                        required
-                        autocomplete="new-password"
-                        placeholder="Re-enter password"
-                        class="w-full px-3.5 py-2 text-sm bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                      />
-                    </div>
-                  </div>
-                  <div class="flex justify-end pt-1">
-                    <button
-                      type="submit"
-                      class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors"
-                    >
-                      <i class="fa-solid fa-user-plus text-[11px] text-gold-soft" aria-hidden="true"></i>
-                      <span>Add Admin</span>
-                    </button>
-                  </div>
-                </form>
-
-                <div class="space-y-2">
-                  <div class="flex items-center justify-between text-xs">
-                    <span class="font-semibold text-stone-800">Saved Admin Usernames</span>
-                    <span id="admin-current-user-badge" class="text-[11px] text-stone-500"></span>
-                  </div>
-                  <div id="admin-accounts-list" class="space-y-2"></div>
-                </div>
-              </div>
-
-              <!-- Define / Update Password Reset Passcode -->
-              <form id="admin-reset-passcode-form" class="bg-ivory/80 border border-stonewarm rounded-xl p-4 space-y-3.5 self-start">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h3 class="text-xs font-bold uppercase tracking-wider text-[#431067]">Password Reset Passcode</h3>
-                  <span
-                    id="reset-passcode-status-badge"
-                    class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border bg-emerald-50 text-emerald-800 border-emerald-200"
-                  >
-                    Defined
-                  </span>
-                </div>
-                <p class="text-xs text-stone-600">
-                  Define a secret passcode here. Anyone attempting to reset an admin password from the Admin Inventory login popup must enter this passcode.
-                </p>
-                <p id="reset-passcode-env-note" class="hidden text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-                  Server environment passcode (ADMIN_RESET_PASSCODE) is currently active and takes priority over the stored passcode.
-                </p>
-                <div>
-                  <label for="define-reset-passcode-input" class="block text-xs font-semibold text-stone-800 mb-1">
-                    Define / New Reset Passcode (min 4 chars) *
-                  </label>
-                  <input
-                    id="define-reset-passcode-input"
-                    type="password"
-                    required
-                    autocomplete="off"
-                    placeholder="Enter secret reset passcode"
-                    class="w-full px-3.5 py-2 text-sm font-mono bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                  />
-                </div>
-                <div>
-                  <label for="define-reset-passcode-confirm-input" class="block text-xs font-semibold text-stone-800 mb-1">
-                    Confirm Reset Passcode *
-                  </label>
-                  <input
-                    id="define-reset-passcode-confirm-input"
-                    type="password"
-                    required
-                    autocomplete="off"
-                    placeholder="Re-enter reset passcode"
-                    class="w-full px-3.5 py-2 text-sm font-mono bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                  />
-                </div>
-                <div class="flex items-center justify-between gap-2 pt-1">
-                  <span id="reset-passcode-updated-label" class="text-[11px] text-stone-500"></span>
-                  <button
-                    type="submit"
-                    class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors"
-                  >
-                    <i class="fa-solid fa-key text-[11px] text-gold-soft" aria-hidden="true"></i>
-                    <span>Save Reset Passcode</span>
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-
           <!-- Staff Permissions Configuration Card -->
-          <div id="staff-permissions-settings" data-settings-card="staff-permissions-settings" data-admin-only="true" class="scroll-mt-20 lg:col-span-2 bg-white border border-stonewarm rounded-xl p-5 sm:p-6 shadow-sm space-y-5">
+          <div id="staff-permissions-settings" data-settings-card="staff-permissions-settings" data-permission-key="staff_permissions" class="scroll-mt-20 lg:col-span-2 bg-white border border-stonewarm rounded-xl p-5 sm:p-6 shadow-sm space-y-5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stonewarm">
               <div>
                 <h2 class="font-display text-xl font-semibold text-stone-900 flex items-center gap-2">
@@ -3446,6 +3579,85 @@
               >
                 <i class="fa-solid fa-floppy-disk text-xs text-gold-soft" aria-hidden="true"></i>
                 <span>Save Staff Permissions</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Other Admins Permissions Configuration Card (Permanent Admin Only) -->
+          <div id="admin-permissions-settings" data-settings-card="admin-permissions-settings" data-permanent-admin-only="true" class="scroll-mt-20 lg:col-span-2 bg-white border border-stonewarm rounded-xl p-5 sm:p-6 shadow-sm space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stonewarm">
+              <div>
+                <h2 class="font-display text-xl font-semibold text-stone-900 flex items-center gap-2">
+                  <i class="fa-solid fa-user-shield text-[#431067] text-base" aria-hidden="true"></i>
+                  <span>Admin Permissions (Other Admins)</span>
+                </h2>
+                <p class="text-xs text-stone-500 mt-0.5">
+                  Configure View and Write permissions for administrator accounts other than the permanent admin. The permanent admin always keeps full unrestricted access.
+                </p>
+              </div>
+              <span
+                id="admin-perm-summary-badge"
+                class="px-3 py-1 rounded-full bg-sand border border-stonewarm text-[11px] font-semibold text-[#431067] self-start sm:self-auto whitespace-nowrap"
+              >
+                All Other Admins Default
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-ivory/80 border border-stonewarm rounded-xl p-3.5">
+              <div class="md:col-span-6">
+                <label for="admin-perm-target-select" class="block text-xs font-semibold text-stone-800 mb-1">
+                  Configure Permissions For
+                </label>
+                <select
+                  id="admin-perm-target-select"
+                  class="w-full px-3.5 py-2 text-xs sm:text-sm font-medium bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                >
+                  <option value="__default">All Other Admins Default Role</option>
+                </select>
+              </div>
+              <div id="admin-perm-override-wrap" class="hidden md:col-span-6 flex flex-wrap items-center justify-between gap-2">
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-stone-800 cursor-pointer select-none">
+                  <input
+                    id="admin-perm-override-toggle"
+                    type="checkbox"
+                    class="w-4 h-4 rounded border-stone-300 text-[#431067] focus:ring-[#431067]"
+                  />
+                  <span>Use custom override for this admin</span>
+                </label>
+                <button
+                  id="admin-perm-reset-override-btn"
+                  type="button"
+                  class="px-2.5 py-1.5 text-[11px] font-medium text-stone-700 bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors"
+                >
+                  Copy from Default
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto border border-stonewarm rounded-xl">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-sand/60 border-b border-stonewarm text-[11px] font-bold uppercase tracking-wider text-[#431067]">
+                    <th class="px-4 py-3">Admin Panel Feature</th>
+                    <th class="px-4 py-3 text-center w-24">View</th>
+                    <th class="px-4 py-3 text-center w-24">Write</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-perm-rows" class="divide-y divide-stonewarm/70 bg-white"></tbody>
+              </table>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <p class="text-[11px] text-stone-500">
+                Checking Write automatically enables View. Admin Permissions and Ledger → Admins remain restricted to the permanent admin.
+              </p>
+              <button
+                id="admin-perm-save-btn"
+                type="button"
+                class="inline-flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <i class="fa-solid fa-floppy-disk text-xs text-gold-soft" aria-hidden="true"></i>
+                <span>Save Admin Permissions</span>
               </button>
             </div>
           </div>
@@ -4527,6 +4739,63 @@
                 <div id="ledger-admins-list" class="space-y-2.5"></div>
               </div>
             </div>
+
+            <!-- Define / Update Password Reset Passcode -->
+            <form id="admin-reset-passcode-form" class="bg-ivory/80 border border-stonewarm rounded-xl p-4 sm:p-5 space-y-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-[#431067]">Password Reset Passcode</h3>
+                <span
+                  id="reset-passcode-status-badge"
+                  class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border bg-emerald-50 text-emerald-800 border-emerald-200"
+                >
+                  Defined
+                </span>
+              </div>
+              <p class="text-xs text-stone-600">
+                Define a secret passcode here. Anyone attempting to reset an admin password from the Admin Inventory login popup must enter this passcode.
+              </p>
+              <p id="reset-passcode-env-note" class="hidden text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                Server environment passcode (ADMIN_RESET_PASSCODE) is currently active and takes priority over the stored passcode.
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="define-reset-passcode-input" class="block text-xs font-semibold text-stone-800 mb-1">
+                    Define / New Reset Passcode (min 4 chars) *
+                  </label>
+                  <input
+                    id="define-reset-passcode-input"
+                    type="password"
+                    required
+                    autocomplete="off"
+                    placeholder="Enter secret reset passcode"
+                    class="w-full px-3.5 py-2 text-sm font-mono bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                </div>
+                <div>
+                  <label for="define-reset-passcode-confirm-input" class="block text-xs font-semibold text-stone-800 mb-1">
+                    Confirm Reset Passcode *
+                  </label>
+                  <input
+                    id="define-reset-passcode-confirm-input"
+                    type="password"
+                    required
+                    autocomplete="off"
+                    placeholder="Re-enter reset passcode"
+                    class="w-full px-3.5 py-2 text-sm font-mono bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <span id="reset-passcode-updated-label" class="text-[11px] text-stone-500"></span>
+                <button
+                  type="submit"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors cursor-pointer"
+                >
+                  <i class="fa-solid fa-key text-[11px] text-gold-soft" aria-hidden="true"></i>
+                  <span>Save Reset Passcode</span>
+                </button>
+              </div>
+            </form>
           </div>
         </section>
       </div>
@@ -6236,6 +6505,36 @@
       </div>
     </div>
 
+    <!-- Modal 7: Customer Product Wish & Order Map Modal -->
+    <div
+      id="cust-analytics-detail-modal"
+      class="fixed inset-0 z-50 hidden flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cust-detail-modal-title"
+    >
+      <div id="cust-detail-modal-backdrop" class="fixed inset-0 bg-stone-950/60 backdrop-blur-[2px]"></div>
+      <div class="relative z-10 w-full max-w-3xl bg-white border border-stonewarm rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+        <div class="px-5 py-4 bg-[#431067] text-white flex items-center justify-between gap-3 shrink-0">
+          <div class="min-w-0">
+            <p class="text-[11px] uppercase tracking-[0.16em] text-gold-soft font-semibold">Customer Product Wish &amp; Repeat Profile</p>
+            <h2 id="cust-detail-modal-title" class="font-display text-xl font-semibold truncate">Customer Details</h2>
+            <p id="cust-detail-modal-subtitle" class="text-xs text-ivory/85 truncate mt-0.5"></p>
+          </div>
+          <button
+            id="cust-detail-modal-close-btn"
+            type="button"
+            aria-label="Close customer map modal"
+            class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+          >
+            <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div id="cust-detail-modal-body" class="p-5 overflow-y-auto flex-1 space-y-5 custom-scroll"></div>
+      </div>
+    </div>
+
     <!-- Floating Live Admin Alert Cards -->
     <div
       id="admin-floating-alerts"
@@ -6553,6 +6852,7 @@
         const state = {
           activeTab: 'staff-buckets',
           consoleRole: 'admin',
+          isPermanentAdmin: false,
           actorId: '',
           actorUsername: '',
           actorDisplayName: '',
@@ -6561,18 +6861,34 @@
           staffPermissionsConfig: null,
           staffPermissionsDraft: null,
           staffPermSelectedTarget: '__default',
+          adminPermissionsConfig: null,
+          adminPermissionsDraft: null,
+          adminPermSelectedTarget: '__default',
           activeOrderBucket: 'UNASSIGNED',
           assigningOrderIds: new Set(),
           products: [],
           orders: [],
           orderStatusFilter: 'ALL',
           orderSearch: '',
+          activeAnalyticsSubtab: 'orders',
+          customerAccounts: [],
+          customerAccountsLoaded: false,
           analyticsTimeframe: 'all',
           analyticsScope: 'active',
           analyticsCategory: 'ALL',
           analyticsSubcategory: 'ALL',
           analyticsSort: 'units',
           analyticsSearch: '',
+          custAnalyticsTimeframe: 'all',
+          custAnalyticsSegment: 'all',
+          custAnalyticsScope: 'active',
+          custAnalyticsCategory: 'ALL',
+          custAnalyticsSubcategory: 'ALL',
+          custAnalyticsSort: 'orders',
+          custAnalyticsSearch: '',
+          custAnalyticsProductKey: '',
+          custAnalyticsProductLabel: '',
+          activeCustAnalyticsDetailKey: null,
           categories: { saree: [...DEFAULT_CATEGORIES.saree], blouse: [...DEFAULT_CATEGORIES.blouse] },
           categoryImages: {},
           hiddenCategories: [],
@@ -6756,13 +7072,6 @@
           settingsSectionFilterBtns: document.querySelectorAll('.settings-section-filter-btn'),
           settingsSectionCards: document.querySelectorAll('[data-settings-card]'),
           settingsActiveFilterHint: document.getElementById('settings-active-filter-hint'),
-          adminAccessSummaryBadge: document.getElementById('admin-access-summary-badge'),
-          adminCurrentUserBadge: document.getElementById('admin-current-user-badge'),
-          adminAccountsList: document.getElementById('admin-accounts-list'),
-          addAdminAccountForm: document.getElementById('add-admin-account-form'),
-          newAdminUsernameInput: document.getElementById('new-admin-username-input'),
-          newAdminPasswordInput: document.getElementById('new-admin-password-input'),
-          newAdminPasswordConfirmInput: document.getElementById('new-admin-password-confirm-input'),
           adminResetPasscodeForm: document.getElementById('admin-reset-passcode-form'),
           resetPasscodeStatusBadge: document.getElementById('reset-passcode-status-badge'),
           resetPasscodeEnvNote: document.getElementById('reset-passcode-env-note'),
@@ -6776,6 +7085,13 @@
           staffPermResetOverrideBtn: document.getElementById('staff-perm-reset-override-btn'),
           staffPermRows: document.getElementById('staff-perm-rows'),
           staffPermSaveBtn: document.getElementById('staff-perm-save-btn'),
+          adminPermSummaryBadge: document.getElementById('admin-perm-summary-badge'),
+          adminPermTargetSelect: document.getElementById('admin-perm-target-select'),
+          adminPermOverrideWrap: document.getElementById('admin-perm-override-wrap'),
+          adminPermOverrideToggle: document.getElementById('admin-perm-override-toggle'),
+          adminPermResetOverrideBtn: document.getElementById('admin-perm-reset-override-btn'),
+          adminPermRows: document.getElementById('admin-perm-rows'),
+          adminPermSaveBtn: document.getElementById('admin-perm-save-btn'),
           tabBtns: document.querySelectorAll('.admin-tab-btn'),
           bottomTabBtns: document.querySelectorAll('.admin-bottom-tab-btn'),
           headerNotifBtn: document.getElementById('mobile-tab-btn-notifications'),
@@ -6917,6 +7233,49 @@
           analyticsTableSummary: document.getElementById('analytics-table-summary'),
           analyticsRankingTableBody: document.getElementById('analytics-ranking-table-body'),
           analyticsRankingMobileList: document.getElementById('analytics-ranking-mobile-list'),
+          analyticsSubtabOrders: document.getElementById('analytics-subtab-orders'),
+          analyticsSubtabCustomers: document.getElementById('analytics-subtab-customers'),
+          analyticsPanelOrders: document.getElementById('analytics-panel-orders'),
+          analyticsPanelCustomers: document.getElementById('analytics-panel-customers'),
+          analyticsLoadAllOrdersBtn: document.getElementById('analytics-load-all-orders-btn'),
+          analyticsLoadAllOrdersLabel: document.getElementById('analytics-load-all-orders-label'),
+          custAnalyticsExportCsvBtn: document.getElementById('cust-analytics-export-csv-btn'),
+          custAnalyticsKpiTotal: document.getElementById('cust-analytics-kpi-total'),
+          custAnalyticsKpiTotalMeta: document.getElementById('cust-analytics-kpi-total-meta'),
+          custAnalyticsKpiRepeat: document.getElementById('cust-analytics-kpi-repeat'),
+          custAnalyticsKpiRepeatMeta: document.getElementById('cust-analytics-kpi-repeat-meta'),
+          custAnalyticsKpiTopProduct: document.getElementById('cust-analytics-kpi-top-product'),
+          custAnalyticsKpiTopProductMeta: document.getElementById('cust-analytics-kpi-top-product-meta'),
+          custAnalyticsKpiAvgSpend: document.getElementById('cust-analytics-kpi-avg-spend'),
+          custAnalyticsKpiAvgOrders: document.getElementById('cust-analytics-kpi-avg-orders'),
+          custAnalyticsTimeframeBtns: document.querySelectorAll('.cust-analytics-timeframe-btn'),
+          custAnalyticsSegmentBtns: document.querySelectorAll('.cust-analytics-segment-btn'),
+          custAnalyticsScopeSelect: document.getElementById('cust-analytics-scope-select'),
+          custAnalyticsCategoryFilter: document.getElementById('cust-analytics-category-filter'),
+          custAnalyticsSubcategoryFilter: document.getElementById('cust-analytics-subcategory-filter'),
+          custAnalyticsSortSelect: document.getElementById('cust-analytics-sort-select'),
+          custAnalyticsSearchInput: document.getElementById('cust-analytics-search-input'),
+          custAnalyticsResetFiltersBtn: document.getElementById('cust-analytics-reset-filters-btn'),
+          custAnalyticsProductChipBar: document.getElementById('cust-analytics-product-chip-bar'),
+          custAnalyticsProductChipLabel: document.getElementById('cust-analytics-product-chip-label'),
+          custAnalyticsClearProductChipBtn: document.getElementById('cust-analytics-clear-product-chip-btn'),
+          custAnalyticsEmptyState: document.getElementById('cust-analytics-empty-state'),
+          custAnalyticsEmptyResetBtn: document.getElementById('cust-analytics-empty-reset-btn'),
+          custAnalyticsVisualGrid: document.getElementById('cust-analytics-visual-grid'),
+          custAnalyticsWishSummary: document.getElementById('cust-analytics-wish-summary'),
+          custAnalyticsWishList: document.getElementById('cust-analytics-wish-list'),
+          custAnalyticsRepeatBreakdown: document.getElementById('cust-analytics-repeat-breakdown'),
+          custAnalyticsPrefBreakdown: document.getElementById('cust-analytics-pref-breakdown'),
+          custAnalyticsTableSection: document.getElementById('cust-analytics-table-section'),
+          custAnalyticsTableSummary: document.getElementById('cust-analytics-table-summary'),
+          custAnalyticsTableBody: document.getElementById('cust-analytics-table-body'),
+          custAnalyticsMobileList: document.getElementById('cust-analytics-mobile-list'),
+          custDetailModal: document.getElementById('cust-analytics-detail-modal'),
+          custDetailModalBackdrop: document.getElementById('cust-detail-modal-backdrop'),
+          custDetailModalCloseBtn: document.getElementById('cust-detail-modal-close-btn'),
+          custDetailModalTitle: document.getElementById('cust-detail-modal-title'),
+          custDetailModalSubtitle: document.getElementById('cust-detail-modal-subtitle'),
+          custDetailModalBody: document.getElementById('cust-detail-modal-body'),
           ordersTabBadge: document.getElementById('orders-tab-badge'),
           notificationsTabBadge: document.getElementById('notifications-tab-badge'),
           mobileOrdersTabBadge: document.getElementById('mobile-orders-tab-badge'),
@@ -9405,6 +9764,29 @@
           },
         ];
 
+        const ADMIN_PERMISSION_EXTRA_DEFS = [
+          {
+            key: 'order_deletion',
+            label: 'Order Deletion & Lock Control',
+            description: 'View order deletion lock status, toggle Order Deletion Control in Settings, and permanently delete orders.',
+          },
+          {
+            key: 'staff_permissions',
+            label: 'Settings · Staff Permissions',
+            description: 'View and configure Staff Permissions default role and per-staff overrides.',
+          },
+          {
+            key: 'settings_system',
+            label: 'Settings · Supabase Sync & R2 Storage',
+            description: 'View database/R2 CDN sync status, copy SQL schema, push local data to Supabase, or migrate images to R2.',
+          },
+        ];
+
+        const ADMIN_PERMISSION_FEATURE_DEFS = [
+          ...STAFF_PERMISSION_FEATURE_DEFS,
+          ...ADMIN_PERMISSION_EXTRA_DEFS,
+        ];
+
         const FULL_ADMIN_PERMS = {
           staff_buckets: { view: true, write: true },
           inventory: { view: true, write: true },
@@ -9414,6 +9796,23 @@
           settings_banners: { view: true, write: true },
           settings_delivery: { view: true, write: true },
           ledger_staffs: { view: true, write: true },
+          order_deletion: { view: true, write: true },
+          staff_permissions: { view: true, write: true },
+          settings_system: { view: true, write: true },
+        };
+
+        const DEFAULT_OTHER_ADMIN_PERMS_CLIENT = {
+          staff_buckets: { view: true, write: true },
+          inventory: { view: true, write: true },
+          offers: { view: true, write: true },
+          analytics: { view: true, write: true },
+          notifications: { view: true, write: true },
+          settings_banners: { view: true, write: true },
+          settings_delivery: { view: true, write: true },
+          ledger_staffs: { view: true, write: true },
+          order_deletion: { view: false, write: false },
+          staff_permissions: { view: false, write: false },
+          settings_system: { view: false, write: false },
         };
 
         const DEFAULT_STAFF_PERMS_CLIENT = {
@@ -9425,6 +9824,9 @@
           settings_banners: { view: false, write: false },
           settings_delivery: { view: false, write: false },
           ledger_staffs: { view: false, write: false },
+          order_deletion: { view: false, write: false },
+          staff_permissions: { view: false, write: false },
+          settings_system: { view: false, write: false },
         };
 
         function clonePermMapClient(src) {
@@ -9453,6 +9855,32 @@
           return { defaultPermissions, staffOverrides };
         }
 
+        function cloneAdminPermMapClient(src) {
+          const out = {};
+          ADMIN_PERMISSION_FEATURE_DEFS.forEach((def) => {
+            const base = DEFAULT_OTHER_ADMIN_PERMS_CLIENT[def.key];
+            const entry = src && typeof src === 'object' ? src[def.key] : null;
+            const write = entry && typeof entry.write === 'boolean' ? entry.write : base.write;
+            const view = write ? true : entry && typeof entry.view === 'boolean' ? entry.view : base.view;
+            out[def.key] = { view, write };
+          });
+          return out;
+        }
+
+        function sanitizeAdminPermissionsConfigClient(raw) {
+          const rec = raw && typeof raw === 'object' ? raw : {};
+          const defaultPermissions = cloneAdminPermMapClient(rec.defaultPermissions);
+          const adminOverrides = {};
+          if (rec.adminOverrides && typeof rec.adminOverrides === 'object') {
+            Object.entries(rec.adminOverrides).forEach(([adminId, val]) => {
+              const id = String(adminId || '').trim();
+              if (!id || !val || typeof val !== 'object') return;
+              adminOverrides[id] = cloneAdminPermMapClient(val);
+            });
+          }
+          return { defaultPermissions, adminOverrides };
+        }
+
         function getPortalHintFromSession() {
           try {
             const params = new URLSearchParams(window.location.search);
@@ -9470,7 +9898,7 @@
         }
 
         function hasPerm(featureKey, mode = 'view') {
-          if (state.consoleRole === 'admin') return true;
+          if (state.consoleRole === 'admin' && state.isPermanentAdmin) return true;
           const entry = state.permissions && state.permissions[featureKey];
           if (!entry) return false;
           if (mode === 'write') return Boolean(entry.write);
@@ -9479,13 +9907,21 @@
 
         function isAdminTabAllowed(tabName) {
           const norm = tabName === 'orders' ? 'staff-buckets' : tabName;
-          if (state.consoleRole === 'admin') return true;
+          if (state.consoleRole === 'admin' && state.isPermanentAdmin) return true;
           if (norm === 'staff-buckets') return hasPerm('staff_buckets', 'view');
           if (norm === 'inventory') return hasPerm('inventory', 'view');
           if (norm === 'offers') return hasPerm('offers', 'view');
           if (norm === 'analytics') return hasPerm('analytics', 'view');
           if (norm === 'notifications') return hasPerm('notifications', 'view');
-          if (norm === 'settings') return hasPerm('settings_banners', 'view') || hasPerm('settings_delivery', 'view');
+          if (norm === 'settings') {
+            return (
+              hasPerm('settings_banners', 'view') ||
+              hasPerm('settings_delivery', 'view') ||
+              hasPerm('settings_system', 'view') ||
+              hasPerm('order_deletion', 'view') ||
+              hasPerm('staff_permissions', 'view')
+            );
+          }
           if (norm === 'ledger') return hasPerm('ledger_staffs', 'view');
           return false;
         }
@@ -9497,8 +9933,11 @@
 
         function isSettingsSectionAllowed(el) {
           if (!el) return false;
+          if (el.getAttribute('data-permanent-admin-only') === 'true') {
+            return state.consoleRole === 'admin' && Boolean(state.isPermanentAdmin);
+          }
           if (el.getAttribute('data-admin-only') === 'true') {
-            return state.consoleRole === 'admin';
+            return state.consoleRole === 'admin' && Boolean(state.isPermanentAdmin);
           }
           const permKey = el.getAttribute('data-permission-key');
           if (permKey) {
@@ -9526,6 +9965,7 @@
             id === 'refresh-razorpay-status-btn' ||
             id === 'copy-razorpay-webhook-btn' ||
             id === 'offer-goto-banner-settings-btn' ||
+            id === 'staff-perm-target-select' ||
             id === 'admin-cat-visibility-filter' ||
             id === 'admin-subcategory-filter' ||
             id === 'admin-stock-filter' ||
@@ -9600,14 +10040,21 @@
 
         function applyConsolePermissionsUI() {
           const isAdmin = state.consoleRole === 'admin';
+          const isPermanentAdmin = isAdmin && Boolean(state.isPermanentAdmin);
           const displayLabel = state.actorDisplayName || state.actorUsername || (isAdmin ? 'Admin' : 'Staff');
           if (els.headerBrandTitle) {
-            els.headerBrandTitle.textContent = isAdmin
+            els.headerBrandTitle.textContent = isPermanentAdmin
               ? 'Neydhal Clothing · Admin'
-              : 'Neydhal Clothing · Staff Console';
+              : isAdmin
+                ? 'Neydhal Clothing · Co-Admin Console'
+                : 'Neydhal Clothing · Staff Console';
           }
           if (els.headerAdminUsername) {
-            els.headerAdminUsername.textContent = isAdmin ? displayLabel : `${displayLabel} (Staff)`;
+            els.headerAdminUsername.textContent = isPermanentAdmin
+              ? displayLabel
+              : isAdmin
+                ? `${displayLabel} (Admin)`
+                : `${displayLabel} (Staff)`;
           }
 
           els.tabBtns.forEach((btn) => {
@@ -9633,7 +10080,7 @@
           }
 
           if (els.ordersDeleteLockIndicator) {
-            els.ordersDeleteLockIndicator.classList.toggle('hidden', !isAdmin);
+            els.ordersDeleteLockIndicator.classList.toggle('hidden', !hasPerm('order_deletion', 'view'));
           }
 
           if (els.settingsSectionFilterBtns) {
@@ -9646,7 +10093,7 @@
           }
           applySettingsSectionFilter(state.settingsSectionFilter || 'ALL', false);
 
-          const ledgerAdminsAllowed = isAdmin;
+          const ledgerAdminsAllowed = isPermanentAdmin;
           if (els.ledgerSubtabAdmins) {
             els.ledgerSubtabAdmins.classList.toggle('hidden', !ledgerAdminsAllowed);
           }
@@ -9690,6 +10137,33 @@
                 card,
                 !hasPerm('settings_delivery', 'write'),
                 'View-only access for Payments, Couriers & Delivery settings.'
+              );
+            }
+          });
+          document.querySelectorAll('[data-permission-key="settings_system"]').forEach((card) => {
+            if (card.hasAttribute('data-settings-card')) {
+              setContainerReadOnly(
+                card,
+                !hasPerm('settings_system', 'write'),
+                'View-only access for Supabase Synchronization & R2 Storage settings.'
+              );
+            }
+          });
+          document.querySelectorAll('[data-permission-key="order_deletion"]').forEach((card) => {
+            if (card.hasAttribute('data-settings-card')) {
+              setContainerReadOnly(
+                card,
+                !hasPerm('order_deletion', 'write'),
+                'View-only access for Order Deletion Control settings.'
+              );
+            }
+          });
+          document.querySelectorAll('[data-permission-key="staff_permissions"]').forEach((card) => {
+            if (card.hasAttribute('data-settings-card')) {
+              setContainerReadOnly(
+                card,
+                !hasPerm('staff_permissions', 'write'),
+                'View-only access for Staff Permissions.'
               );
             }
           });
@@ -9822,7 +10296,7 @@
         }
 
         async function loadStaffPermissionsConfig() {
-          if (state.consoleRole !== 'admin') return;
+          if (state.consoleRole !== 'admin' || (!state.isPermanentAdmin && !hasPerm('staff_permissions', 'view'))) return;
           try {
             const data = await adminApiRequest('/api/admin/staff-permissions');
             if (data && data.permissionsConfig) {
@@ -9838,6 +10312,138 @@
               }));
             }
             renderStaffPermissionsSettingsUI();
+          } catch (_) {}
+        }
+
+        function renderAdminPermissionsSettingsUI() {
+          if (!els.adminPermRows || !els.adminPermTargetSelect) return;
+          const config = sanitizeAdminPermissionsConfigClient(
+            state.adminPermissionsDraft || state.adminPermissionsConfig
+          );
+          if (!state.adminPermissionsDraft) {
+            state.adminPermissionsDraft = sanitizeAdminPermissionsConfigClient(config);
+          }
+
+          const otherAdmins = (state.adminAccounts || []).filter((a) => a && !a.isPermanent);
+          const prevTarget = state.adminPermSelectedTarget || '__default';
+          els.adminPermTargetSelect.innerHTML = '<option value="__default">All Other Admins Default Role</option>';
+          otherAdmins.forEach((adm) => {
+            if (!adm || !adm.id) return;
+            const opt = document.createElement('option');
+            opt.value = adm.id;
+            const hasCustom = Boolean(config.adminOverrides && config.adminOverrides[adm.id]);
+            opt.textContent = `@${adm.username}${adm.googleEmail ? ` (${adm.googleEmail})` : ''}${hasCustom ? ' · Custom' : ''}`;
+            els.adminPermTargetSelect.appendChild(opt);
+          });
+
+          const hasSelectedAdmin = prevTarget !== '__default' && otherAdmins.some((a) => a && a.id === prevTarget);
+          const target = hasSelectedAdmin ? prevTarget : '__default';
+          state.adminPermSelectedTarget = target;
+          els.adminPermTargetSelect.value = target;
+
+          const isDefaultTarget = target === '__default';
+          const hasOverride = !isDefaultTarget && Boolean(config.adminOverrides && config.adminOverrides[target]);
+
+          if (els.adminPermOverrideWrap) {
+            els.adminPermOverrideWrap.classList.toggle('hidden', isDefaultTarget);
+          }
+          if (els.adminPermOverrideToggle) {
+            els.adminPermOverrideToggle.checked = hasOverride;
+          }
+          if (els.adminPermResetOverrideBtn) {
+            els.adminPermResetOverrideBtn.classList.toggle('hidden', isDefaultTarget || !hasOverride);
+          }
+
+          if (els.adminPermSummaryBadge) {
+            const overrideCount = Object.keys(config.adminOverrides || {}).length;
+            els.adminPermSummaryBadge.textContent = isDefaultTarget
+              ? overrideCount > 0
+                ? `Default Role · ${overrideCount} Custom`
+                : 'All Other Admins Default'
+              : hasOverride
+                ? 'Custom Admin Override'
+                : 'Inherits Other Admins Default';
+          }
+
+          const activeMap = isDefaultTarget
+            ? config.defaultPermissions
+            : hasOverride
+              ? config.adminOverrides[target]
+              : config.defaultPermissions;
+
+          els.adminPermRows.innerHTML = '';
+          const lockedByInheritance = !isDefaultTarget && !hasOverride;
+
+          ADMIN_PERMISSION_FEATURE_DEFS.forEach((def) => {
+            const perm = (activeMap && activeMap[def.key]) || { view: false, write: false };
+            const tr = document.createElement('tr');
+            tr.className = lockedByInheritance ? 'bg-ivory/40 opacity-75' : 'hover:bg-ivory/50 transition-colors';
+            tr.innerHTML = `
+              <td class="px-4 py-3 align-top">
+                <p class="font-semibold text-stone-900">${escapeHtml(def.label)}</p>
+                <p class="text-[11px] text-stone-500 mt-0.5 leading-snug">${escapeHtml(def.description)}</p>
+              </td>
+              <td class="px-4 py-3 text-center align-middle">
+                <input
+                  type="checkbox"
+                  data-admin-perm-feature="${escapeHtml(def.key)}"
+                  data-admin-perm-mode="view"
+                  aria-label="${escapeHtml(def.label)} View"
+                  ${perm.view ? 'checked' : ''}
+                  ${lockedByInheritance ? 'disabled' : ''}
+                  class="w-4 h-4 rounded border-stone-300 text-[#431067] focus:ring-[#431067] cursor-pointer"
+                />
+              </td>
+              <td class="px-4 py-3 text-center align-middle">
+                <input
+                  type="checkbox"
+                  data-admin-perm-feature="${escapeHtml(def.key)}"
+                  data-admin-perm-mode="write"
+                  aria-label="${escapeHtml(def.label)} Write"
+                  ${perm.write ? 'checked' : ''}
+                  ${lockedByInheritance ? 'disabled' : ''}
+                  class="w-4 h-4 rounded border-stone-300 text-[#431067] focus:ring-[#431067] cursor-pointer"
+                />
+              </td>
+            `;
+            tr.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+              cb.addEventListener('change', () => {
+                if (lockedByInheritance) return;
+                const featureKey = cb.getAttribute('data-admin-perm-feature');
+                const mode = cb.getAttribute('data-admin-perm-mode');
+                const draft = sanitizeAdminPermissionsConfigClient(
+                  state.adminPermissionsDraft || state.adminPermissionsConfig
+                );
+                const mapRef = isDefaultTarget ? draft.defaultPermissions : draft.adminOverrides[target];
+                if (!mapRef || !mapRef[featureKey]) return;
+                if (mode === 'write') {
+                  mapRef[featureKey].write = cb.checked;
+                  if (cb.checked) mapRef[featureKey].view = true;
+                } else {
+                  mapRef[featureKey].view = cb.checked;
+                  if (!cb.checked) mapRef[featureKey].write = false;
+                }
+                state.adminPermissionsDraft = draft;
+                renderAdminPermissionsSettingsUI();
+              });
+            });
+            els.adminPermRows.appendChild(tr);
+          });
+        }
+
+        async function loadAdminPermissionsConfig() {
+          if (state.consoleRole !== 'admin' || !state.isPermanentAdmin) return;
+          try {
+            const data = await adminApiRequest('/api/admin/admin-permissions');
+            if (data && data.permissionsConfig) {
+              state.adminPermissionsConfig = sanitizeAdminPermissionsConfigClient(data.permissionsConfig);
+              state.adminPermissionsDraft = sanitizeAdminPermissionsConfigClient(data.permissionsConfig);
+            }
+            if (Array.isArray(data && data.admins)) {
+              const existingPerm = (state.adminAccounts || []).filter((a) => a && a.isPermanent);
+              state.adminAccounts = [...existingPerm, ...data.admins];
+            }
+            renderAdminPermissionsSettingsUI();
           } catch (_) {}
         }
 
@@ -10041,7 +10647,7 @@
 
           if (target === 'analytics') {
             loadOrders();
-            renderOrderAnalyticsUI();
+            switchAnalyticsSubtab(state.activeAnalyticsSubtab || 'orders');
           }
 
           if (target === 'notifications') {
@@ -10050,18 +10656,26 @@
           }
 
           if (target === 'ledger') {
-            const ledgerSub = state.consoleRole === 'admin' ? state.activeLedgerSubtab || 'staffs' : 'staffs';
+            const ledgerSub =
+              state.consoleRole === 'admin' && state.isPermanentAdmin
+                ? state.activeLedgerSubtab || 'staffs'
+                : 'staffs';
             switchLedgerSubtab(ledgerSub);
-            if (state.consoleRole === 'admin' || hasPerm('ledger_staffs', 'view')) {
+            if (state.isPermanentAdmin || hasPerm('ledger_staffs', 'view')) {
               loadStaffAccounts();
             }
-            if (state.consoleRole === 'admin') {
+            if (state.consoleRole === 'admin' && state.isPermanentAdmin) {
               loadAdminAccounts();
             }
           }
 
           if (target === 'settings' && state.consoleRole === 'admin') {
-            loadStaffPermissionsConfig();
+            if (state.isPermanentAdmin || hasPerm('staff_permissions', 'view')) {
+              loadStaffPermissionsConfig();
+            }
+            if (state.isPermanentAdmin) {
+              loadAdminPermissionsConfig();
+            }
           }
 
           if (target === 'settings' && scrollTargetSelector) {
@@ -14888,6 +15502,7 @@
           const totalValue = computeActiveOrdersTotalValue(bucketOrders);
           const canWriteOrders = hasPerm('staff_buckets', 'write');
           const isAdmin = state.consoleRole === 'admin';
+          const canDeleteOrders = hasPerm('order_deletion', 'write');
 
           if (els.ordersTabBadge) {
             els.ordersTabBadge.textContent = String(unassignedCount);
@@ -15543,7 +16158,7 @@
             const rightControls = document.createElement('div');
             rightControls.className = 'flex flex-wrap items-center gap-2';
 
-            if (isAdmin) {
+            if (isAdmin && canWriteOrders) {
               const bucketSelect = document.createElement('select');
               bucketSelect.ariaLabel = `Assign bucket for ${order.orderNumber}`;
               bucketSelect.disabled = isAssigning;
@@ -15680,7 +16295,7 @@
             rightControls.appendChild(statusSelect);
             rightControls.appendChild(paySelect);
 
-            if (isAdmin) {
+            if (canDeleteOrders) {
               const delBtn = document.createElement('button');
               delBtn.type = 'button';
               if (state.orderDeletionLocked) {
@@ -15733,7 +16348,7 @@
             els.adminOrdersList.appendChild(card);
           });
           if (state.activeTab === 'analytics') {
-            renderOrderAnalyticsUI();
+            renderActiveAnalyticsUI();
           }
         }
 
@@ -16319,6 +16934,1147 @@
           showToast(`Exported ${data.rankedItems.length} ranked products for purchase reference`);
         }
 
+        function syncAnalyticsLoadAllOrdersBtn() {
+          if (!els.analyticsLoadAllOrdersBtn) return;
+          const hasMore = Boolean(state.isServerSupabase && state.ordersPagination && state.ordersPagination.hasMore);
+          els.analyticsLoadAllOrdersBtn.classList.toggle('hidden', !hasMore);
+          if (hasMore && els.analyticsLoadAllOrdersLabel) {
+            const loaded = (state.orders || []).length;
+            const total = Number(state.ordersPagination.total) || loaded;
+            els.analyticsLoadAllOrdersLabel.textContent = `Load All Orders (${loaded}/${total})`;
+          }
+        }
+
+        async function loadAllOrdersForAnalytics() {
+          if (!state.isServerSupabase || !state.ordersPagination?.hasMore) return;
+          if (els.analyticsLoadAllOrdersBtn) els.analyticsLoadAllOrdersBtn.disabled = true;
+          try {
+            let guard = 0;
+            while (state.ordersPagination?.hasMore && guard < 25) {
+              guard += 1;
+              await loadMoreAdminOrders();
+            }
+            renderActiveAnalyticsUI();
+            showToast(`Loaded all ${(state.orders || []).length} orders for analytics`);
+          } finally {
+            if (els.analyticsLoadAllOrdersBtn) els.analyticsLoadAllOrdersBtn.disabled = false;
+            syncAnalyticsLoadAllOrdersBtn();
+          }
+        }
+
+        async function loadCustomerAccountsForAnalytics(force = false) {
+          if (!state.isAuthenticated) return;
+          if (state.customerAccountsLoaded && !force) return;
+          try {
+            const res = await adminApiRequest('/api/admin/customers');
+            if (res && Array.isArray(res.customers)) {
+              state.customerAccounts = res.customers;
+              state.customerAccountsLoaded = true;
+              if (state.activeTab === 'analytics' && state.activeAnalyticsSubtab === 'customers') {
+                renderCustomerAnalyticsUI();
+              }
+            }
+          } catch (_) {
+            // Gracefully fall back to order-derived customer identities
+          }
+        }
+
+        function renderActiveAnalyticsUI() {
+          syncAnalyticsLoadAllOrdersBtn();
+          if (state.activeAnalyticsSubtab === 'customers') {
+            renderCustomerAnalyticsUI();
+          } else {
+            renderOrderAnalyticsUI();
+          }
+        }
+
+        function switchAnalyticsSubtab(subtab) {
+          const target = subtab === 'customers' ? 'customers' : 'orders';
+          state.activeAnalyticsSubtab = target;
+          const isCustomers = target === 'customers';
+
+          if (els.analyticsPanelOrders) els.analyticsPanelOrders.classList.toggle('hidden', isCustomers);
+          if (els.analyticsPanelCustomers) els.analyticsPanelCustomers.classList.toggle('hidden', !isCustomers);
+
+          if (els.analyticsSubtabOrders) {
+            els.analyticsSubtabOrders.setAttribute('aria-selected', !isCustomers ? 'true' : 'false');
+            els.analyticsSubtabOrders.className = !isCustomers
+              ? 'px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-[#431067] text-white shadow-sm transition-colors cursor-pointer whitespace-nowrap'
+              : 'px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-stone-700 hover:text-[#431067] transition-colors cursor-pointer whitespace-nowrap';
+          }
+          if (els.analyticsSubtabCustomers) {
+            els.analyticsSubtabCustomers.setAttribute('aria-selected', isCustomers ? 'true' : 'false');
+            els.analyticsSubtabCustomers.className = isCustomers
+              ? 'px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-[#431067] text-white shadow-sm transition-colors cursor-pointer whitespace-nowrap'
+              : 'px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-stone-700 hover:text-[#431067] transition-colors cursor-pointer whitespace-nowrap';
+          }
+
+          if (isCustomers) {
+            loadCustomerAccountsForAnalytics(false);
+          }
+          renderActiveAnalyticsUI();
+        }
+
+        function getCustomerAnalyticsFilteredOrders() {
+          const orders = Array.isArray(state.orders) ? state.orders : [];
+          const now = new Date();
+          const tf = state.custAnalyticsTimeframe || 'all';
+          const scope = state.custAnalyticsScope || 'active';
+
+          return orders.filter((o) => {
+            if (!o) return false;
+            const status = getEffectiveOrderStatus(o);
+            const refunded = isOrderRefunded(o);
+            if (scope === 'active') {
+              if (status === 'Cancelled' || refunded) return false;
+            } else if (scope === 'confirmed') {
+              if (!['Confirmed', 'Paid', 'Dispatched'].includes(status) || refunded) return false;
+            }
+
+            if (tf !== 'all') {
+              const dt = o.createdAt ? new Date(o.createdAt) : null;
+              if (!dt || Number.isNaN(dt.getTime())) return false;
+              if (tf === '30d') {
+                if (now.getTime() - dt.getTime() > 30 * 24 * 60 * 60 * 1000) return false;
+              } else if (tf === '90d') {
+                if (now.getTime() - dt.getTime() > 90 * 24 * 60 * 60 * 1000) return false;
+              } else if (tf === 'month') {
+                if (dt.getFullYear() !== now.getFullYear() || dt.getMonth() !== now.getMonth()) return false;
+              }
+            }
+            return true;
+          });
+        }
+
+        function computeCustomerAnalyticsData() {
+          const orders = getCustomerAnalyticsFilteredOrders();
+          const products = Array.isArray(state.products) ? state.products : [];
+          const byId = new Map();
+          const bySku = new Map();
+          const byTitle = new Map();
+          products.forEach((p) => {
+            if (!p) return;
+            if (p.id) byId.set(String(p.id), p);
+            if (p.sku) bySku.set(String(p.sku).trim().toUpperCase(), p);
+            if (p.title) byTitle.set(String(p.title).trim().toLowerCase(), p);
+          });
+
+          const accounts = Array.isArray(state.customerAccounts) ? state.customerAccounts : [];
+          const acctById = new Map();
+          const acctByPhone = new Map();
+          const acctByEmail = new Map();
+          accounts.forEach((a) => {
+            if (!a) return;
+            if (a.id) acctById.set(String(a.id), a);
+            const ph = formatCustomerWaDigits(a.whatsappNumber);
+            if (ph) acctByPhone.set(ph, a);
+            const em = String(a.email || '').trim().toLowerCase();
+            if (em) acctByEmail.set(em, a);
+          });
+
+          const custMap = new Map();
+          const phoneToCustKey = new Map();
+          const emailToCustKey = new Map();
+          const subcategorySet = new Set();
+
+          orders.forEach((order) => {
+            const rawCid = String(order.customerId || '').trim();
+            const phoneWa = formatCustomerWaDigits(order.customerPhoneWa || order.customerPhone);
+            const email = String(order.customerEmail || '').trim().toLowerCase();
+            const cleanName = String(order.customerName || 'Guest Customer').trim() || 'Guest Customer';
+
+            const matchedAcct =
+              (rawCid && acctById.get(rawCid)) ||
+              (phoneWa && acctByPhone.get(phoneWa)) ||
+              (email && acctByEmail.get(email)) ||
+              null;
+
+            let custKey = '';
+            if (matchedAcct && matchedAcct.id) {
+              custKey = `acct:${matchedAcct.id}`;
+            } else if (rawCid) {
+              custKey = `id:${rawCid}`;
+            } else if (phoneWa && phoneToCustKey.has(phoneWa)) {
+              custKey = phoneToCustKey.get(phoneWa);
+            } else if (email && emailToCustKey.has(email)) {
+              custKey = emailToCustKey.get(email);
+            } else if (phoneWa) {
+              custKey = `phone:${phoneWa}`;
+            } else if (email) {
+              custKey = `email:${email}`;
+            } else {
+              custKey = `guest:${cleanName.toLowerCase()}`;
+            }
+
+            if (phoneWa) phoneToCustKey.set(phoneWa, custKey);
+            if (email) emailToCustKey.set(email, custKey);
+
+            if (!custMap.has(custKey)) {
+              const acctPhoneWa = matchedAcct ? formatCustomerWaDigits(matchedAcct.whatsappNumber) : '';
+              const resolvedPhoneWa = acctPhoneWa || phoneWa;
+              const resolvedPhoneDisplay = resolvedPhoneWa
+                ? (resolvedPhoneWa.startsWith('91') && resolvedPhoneWa.length === 12 ? resolvedPhoneWa.slice(2) : resolvedPhoneWa)
+                : String(order.customerPhone || '').trim();
+              const resolvedBagItems = (matchedAcct && Array.isArray(matchedAcct.bagItems) ? matchedAcct.bagItems : [])
+                .map((b) => {
+                  const p = b && b.productId ? byId.get(String(b.productId)) : null;
+                  return {
+                    productId: String(b.productId || ''),
+                    title: (p && p.title) || String(b.productId || 'Product'),
+                    sku: (p && p.sku) || '',
+                    category: (p && p.category) || '',
+                    subcategory: (p && p.subcategory) || '',
+                    image_url: (p && p.image_url) || '',
+                    size: String(b.size || 'Standard'),
+                    quantity: Math.max(1, Number(b.quantity) || 1),
+                  };
+                });
+
+              custMap.set(custKey, {
+                customerKey: custKey,
+                customerId: (matchedAcct && matchedAcct.id) || rawCid || '',
+                isRegistered: Boolean(matchedAcct || rawCid),
+                name: (matchedAcct && matchedAcct.fullName) || cleanName,
+                phone: resolvedPhoneDisplay,
+                phoneWa: resolvedPhoneWa,
+                email: (matchedAcct && matchedAcct.email) || email,
+                city: String(order.cityName || order.townVillage || '').trim(),
+                state: String(order.deliveryState || '').trim(),
+                joinedAt: (matchedAcct && matchedAcct.createdAt) || '',
+                orderIds: new Set(),
+                ordersList: [],
+                totalUnits: 0,
+                sareeUnits: 0,
+                blouseUnits: 0,
+                totalSpend: 0,
+                firstOrderTs: 0,
+                lastOrderTs: 0,
+                productMap: new Map(),
+                subcategoryCounts: new Map(),
+                blouseSizeCounts: new Map(),
+                bagItems: resolvedBagItems,
+              });
+            }
+
+            const cust = custMap.get(custKey);
+            if (!cust.city && (order.cityName || order.townVillage)) {
+              cust.city = String(order.cityName || order.townVillage).trim();
+            }
+            if (!cust.state && order.deliveryState) {
+              cust.state = String(order.deliveryState).trim();
+            }
+            if ((!cust.name || cust.name === 'Guest Customer') && cleanName !== 'Guest Customer') {
+              cust.name = cleanName;
+            }
+            if (!cust.email && email) cust.email = email;
+
+            const orderKey = String(order.id || order.orderNumber || `${custKey}:${cust.ordersList.length + 1}`);
+            const orderTs = order.createdAt ? new Date(order.createdAt).getTime() : 0;
+            const orderSpend = Math.max(0, Number(order.subtotal) || Number(order.itemsSubtotal) || 0);
+            const items = Array.isArray(order.items) ? order.items : [];
+            let orderUnits = 0;
+
+            items.forEach((it) => {
+              if (!it) return;
+              const qty = Math.max(0, Number(it.quantity) || 0);
+              if (qty <= 0) return;
+              orderUnits += qty;
+
+              const skuUpper = String(it.sku || '').trim().toUpperCase();
+              const titleNorm = String(it.title || '').trim().toLowerCase();
+              const matchedProd =
+                (it.productId && byId.get(String(it.productId))) ||
+                (skuUpper && bySku.get(skuUpper)) ||
+                (titleNorm && byTitle.get(titleNorm)) ||
+                null;
+
+              const prodKey = matchedProd
+                ? `prod:${matchedProd.id}`
+                : skuUpper
+                  ? `sku:${skuUpper}`
+                  : `title:${titleNorm || 'unknown'}`;
+              const category = matchedProd
+                ? matchedProd.category
+                : normalizeCategory(it.category, it.title);
+              const subcategory =
+                (matchedProd && matchedProd.subcategory) ||
+                String(it.subcategory || '').trim() ||
+                inferSubcategory(category, it.title, '');
+              if (subcategory) subcategorySet.add(subcategory);
+
+              if (!cust.productMap.has(prodKey)) {
+                cust.productMap.set(prodKey, {
+                  key: prodKey,
+                  productId: matchedProd ? matchedProd.id : (it.productId || null),
+                  sku: (matchedProd && matchedProd.sku) || skuUpper || 'N/A',
+                  title: (matchedProd && matchedProd.title) || String(it.title || 'Untitled Product'),
+                  category,
+                  subcategory: subcategory || (category === 'saree' ? 'Sarees' : 'Blouses'),
+                  image_url: String((matchedProd && matchedProd.image_url) || it.image_url || '').trim(),
+                  unitsBought: 0,
+                  spend: 0,
+                  orderIds: new Set(),
+                  sizeCounts: {},
+                  lastBoughtTs: 0,
+                });
+              }
+
+              const pEntry = cust.productMap.get(prodKey);
+              pEntry.unitsBought += qty;
+              const lineRev = Number(it.lineTotal) || (Number(it.unitPrice) || 0) * qty;
+              pEntry.spend += Math.max(0, lineRev);
+              pEntry.orderIds.add(orderKey);
+              const sz =
+                category === 'saree'
+                  ? (matchedProd && matchedProd.saree_length ? matchedProd.saree_length : '6.2m')
+                  : String(it.size || 'Std').trim();
+              pEntry.sizeCounts[sz] = (pEntry.sizeCounts[sz] || 0) + qty;
+              if (orderTs > pEntry.lastBoughtTs) pEntry.lastBoughtTs = orderTs;
+
+              cust.totalUnits += qty;
+              if (category === 'saree') {
+                cust.sareeUnits += qty;
+              } else {
+                cust.blouseUnits += qty;
+                if (sz) {
+                  cust.blouseSizeCounts.set(sz, (cust.blouseSizeCounts.get(sz) || 0) + qty);
+                }
+              }
+              const subLabel = subcategory || (category === 'saree' ? 'Sarees' : 'Blouses');
+              cust.subcategoryCounts.set(subLabel, (cust.subcategoryCounts.get(subLabel) || 0) + qty);
+            });
+
+            if (!cust.orderIds.has(orderKey)) {
+              cust.orderIds.add(orderKey);
+              cust.totalSpend += orderSpend;
+              if (orderTs > 0) {
+                if (!cust.firstOrderTs || orderTs < cust.firstOrderTs) cust.firstOrderTs = orderTs;
+                if (orderTs > cust.lastOrderTs) cust.lastOrderTs = orderTs;
+              }
+              const itemsBrief = items
+                .slice(0, 3)
+                .map((x) => `${x.title || 'Item'} ×${Number(x.quantity) || 1}`)
+                .join(', ') + (items.length > 3 ? ` +${items.length - 3} more` : '');
+              cust.ordersList.push({
+                id: String(order.id || ''),
+                orderNumber: String(order.orderNumber || orderKey),
+                createdAt: String(order.createdAt || ''),
+                orderTs,
+                status: getEffectiveOrderStatus(order),
+                statusLabel: getOrderStatusDisplayLabel(order),
+                totalUnits: Number(order.totalUnits) || orderUnits,
+                subtotal: orderSpend,
+                itemsBrief,
+              });
+            }
+          });
+
+          const allCustomers = Array.from(custMap.values()).map((c) => {
+            const orderCount = c.orderIds.size;
+            const isRepeated = orderCount >= 2;
+            const repeatTier = orderCount >= 3 ? 'vip' : orderCount === 2 ? 'repeat' : 'single';
+            const mostBoughtProducts = Array.from(c.productMap.values())
+              .map((p) => ({
+                ...p,
+                orderCount: p.orderIds.size,
+              }))
+              .sort((a, b) => b.unitsBought - a.unitsBought || b.orderCount - a.orderCount || b.spend - a.spend);
+
+            const sortedSubs = Array.from(c.subcategoryCounts.entries()).sort((a, b) => b[1] - a[1]);
+            const sortedSizes = Array.from(c.blouseSizeCounts.entries()).sort((a, b) => b[1] - a[1]);
+            const preferredCategory =
+              c.sareeUnits > c.blouseUnits
+                ? 'saree'
+                : c.blouseUnits > c.sareeUnits
+                  ? 'blouse'
+                  : c.sareeUnits > 0
+                    ? 'mixed'
+                    : 'none';
+
+            c.ordersList.sort((a, b) => b.orderTs - a.orderTs);
+
+            return {
+              ...c,
+              orderCount,
+              isRepeated,
+              repeatTier,
+              avgOrderValue: orderCount > 0 ? c.totalSpend / orderCount : 0,
+              mostBoughtProducts,
+              topWishedProduct: mostBoughtProducts[0] || null,
+              preferredCategory,
+              topSubcategory: sortedSubs[0] ? sortedSubs[0][0] : '—',
+              preferredBlouseSize: sortedSizes[0] ? sortedSizes[0][0] : '',
+            };
+          });
+
+          const segFilter = state.custAnalyticsSegment || 'all';
+          const catFilter = state.custAnalyticsCategory || 'ALL';
+          const subFilter = state.custAnalyticsSubcategory || 'ALL';
+          const q = (state.custAnalyticsSearch || '').trim().toLowerCase();
+          const prodKeyFilter = state.custAnalyticsProductKey || '';
+
+          const baseFiltered = allCustomers.filter((c) => {
+            if (segFilter === 'repeat' && !c.isRepeated) return false;
+            if (segFilter === 'vip' && c.orderCount < 3) return false;
+            if (segFilter === 'single' && c.orderCount !== 1) return false;
+            if (catFilter !== 'ALL' && !c.mostBoughtProducts.some((p) => p.category === catFilter)) return false;
+            if (subFilter !== 'ALL' && !c.mostBoughtProducts.some((p) => p.subcategory === subFilter)) return false;
+            if (q) {
+              const prodText = c.mostBoughtProducts.map((p) => `${p.title} ${p.sku} ${p.subcategory}`).join(' ');
+              const hay = `${c.name} ${c.phone} ${c.phoneWa} ${c.email} ${c.city} ${c.state} ${prodText}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          });
+
+          const filtered = prodKeyFilter
+            ? baseFiltered.filter((c) => c.productMap.has(prodKeyFilter))
+            : baseFiltered;
+
+          const sortMode = state.custAnalyticsSort || 'orders';
+          const sortedCustomers = [...filtered].sort((a, b) => {
+            if (sortMode === 'units') {
+              if (b.totalUnits !== a.totalUnits) return b.totalUnits - a.totalUnits;
+              if (b.orderCount !== a.orderCount) return b.orderCount - a.orderCount;
+              return b.totalSpend - a.totalSpend;
+            }
+            if (sortMode === 'spend') {
+              if (b.totalSpend !== a.totalSpend) return b.totalSpend - a.totalSpend;
+              return b.orderCount - a.orderCount;
+            }
+            if (sortMode === 'recent') {
+              if (b.lastOrderTs !== a.lastOrderTs) return b.lastOrderTs - a.lastOrderTs;
+              return b.orderCount - a.orderCount;
+            }
+            if (b.orderCount !== a.orderCount) return b.orderCount - a.orderCount;
+            if (b.totalUnits !== a.totalUnits) return b.totalUnits - a.totalUnits;
+            return b.totalSpend - a.totalSpend;
+          });
+
+          // Product Wish Map aggregated across baseFiltered (so clicking one product keeps the map interactive)
+          const wishMap = new Map();
+          const subPrefMap = new Map();
+          const sizePrefMap = new Map();
+          baseFiltered.forEach((c) => {
+            const seenSubForCust = new Set();
+            const seenSizeForCust = new Set();
+            c.mostBoughtProducts.forEach((p) => {
+              if (catFilter !== 'ALL' && p.category !== catFilter) return;
+              if (subFilter !== 'ALL' && p.subcategory !== subFilter) return;
+              if (!wishMap.has(p.key)) {
+                wishMap.set(p.key, {
+                  key: p.key,
+                  productId: p.productId,
+                  sku: p.sku,
+                  title: p.title,
+                  category: p.category,
+                  subcategory: p.subcategory,
+                  image_url: p.image_url,
+                  uniqueBuyers: 0,
+                  repeatBuyers: 0,
+                  totalUnits: 0,
+                  totalRevenue: 0,
+                  topBuyerName: c.name,
+                  topBuyerUnits: p.unitsBought,
+                });
+              }
+              const w = wishMap.get(p.key);
+              w.uniqueBuyers += 1;
+              if (c.isRepeated) w.repeatBuyers += 1;
+              w.totalUnits += p.unitsBought;
+              w.totalRevenue += p.spend;
+              if (p.unitsBought > w.topBuyerUnits) {
+                w.topBuyerUnits = p.unitsBought;
+                w.topBuyerName = c.name;
+              }
+
+              const subLbl = `${p.category === 'saree' ? 'Sarees' : 'Blouses'} · ${p.subcategory}`;
+              if (!subPrefMap.has(subLbl)) {
+                subPrefMap.set(subLbl, { label: subLbl, buyers: 0, units: 0 });
+              }
+              const sp = subPrefMap.get(subLbl);
+              sp.units += p.unitsBought;
+              if (!seenSubForCust.has(subLbl)) {
+                seenSubForCust.add(subLbl);
+                sp.buyers += 1;
+              }
+
+              if (p.category === 'blouse') {
+                Object.entries(p.sizeCounts || {}).forEach(([sz, qty]) => {
+                  if (!sizePrefMap.has(sz)) {
+                    sizePrefMap.set(sz, { size: sz, buyers: 0, units: 0 });
+                  }
+                  const szEntry = sizePrefMap.get(sz);
+                  szEntry.units += qty;
+                  if (!seenSizeForCust.has(sz)) {
+                    seenSizeForCust.add(sz);
+                    szEntry.buyers += 1;
+                  }
+                });
+              }
+            });
+          });
+
+          const productWishRanking = Array.from(wishMap.values()).sort(
+            (a, b) => b.totalUnits - a.totalUnits || b.uniqueBuyers - a.uniqueBuyers || b.totalRevenue - a.totalRevenue
+          );
+
+          const totalCustomers = sortedCustomers.length;
+          const registeredCount = sortedCustomers.filter((c) => c.isRegistered).length;
+          const guestCount = Math.max(0, totalCustomers - registeredCount);
+          const repeatedCustomers = sortedCustomers.filter((c) => c.isRepeated);
+          const vipCustomers = sortedCustomers.filter((c) => c.orderCount >= 3);
+          const singleCustomers = sortedCustomers.filter((c) => c.orderCount === 1);
+          const repeatRatePct = totalCustomers > 0 ? Math.round((repeatedCustomers.length / totalCustomers) * 100) : 0;
+          const repeatOrdersTotal = repeatedCustomers.reduce((sum, c) => sum + c.orderCount, 0);
+          const totalRevenue = sortedCustomers.reduce((sum, c) => sum + c.totalSpend, 0);
+          const totalOrders = sortedCustomers.reduce((sum, c) => sum + c.orderCount, 0);
+          const totalUnits = sortedCustomers.reduce((sum, c) => sum + c.totalUnits, 0);
+
+          const repeatTiers = [
+            {
+              segment: 'vip',
+              label: 'VIP Repeat Customers (3+ Orders)',
+              count: vipCustomers.length,
+              revenue: vipCustomers.reduce((s, c) => s + c.totalSpend, 0),
+              barColor: 'bg-[#431067]',
+            },
+            {
+              segment: 'repeat',
+              label: 'Repeat Customers (2 Orders)',
+              count: repeatedCustomers.filter((c) => c.orderCount === 2).length,
+              revenue: repeatedCustomers.filter((c) => c.orderCount === 2).reduce((s, c) => s + c.totalSpend, 0),
+              barColor: 'bg-[#B8863B]',
+            },
+            {
+              segment: 'single',
+              label: 'First-Time Buyers (1 Order)',
+              count: singleCustomers.length,
+              revenue: singleCustomers.reduce((s, c) => s + c.totalSpend, 0),
+              barColor: 'bg-stone-400',
+            },
+          ];
+
+          const topSubcategories = Array.from(subPrefMap.values()).sort((a, b) => b.buyers - a.buyers || b.units - a.units);
+          const sizeOrder = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Std'];
+          const blouseSizes = Array.from(sizePrefMap.values()).sort((a, b) => {
+            const ai = sizeOrder.indexOf(a.size);
+            const bi = sizeOrder.indexOf(b.size);
+            if (ai !== -1 && bi !== -1 && ai !== bi) return ai - bi;
+            return b.buyers - a.buyers;
+          });
+
+          return {
+            customers: sortedCustomers,
+            byKey: new Map(allCustomers.map((c) => [c.customerKey, c])),
+            subcategories: Array.from(subcategorySet).sort(),
+            productWishRanking,
+            totalCustomers,
+            registeredCount,
+            guestCount,
+            repeatedCount: repeatedCustomers.length,
+            repeatRatePct,
+            repeatOrdersTotal,
+            totalRevenue,
+            avgSpend: totalCustomers > 0 ? totalRevenue / totalCustomers : 0,
+            avgOrders: totalCustomers > 0 ? totalOrders / totalCustomers : 0,
+            avgUnits: totalCustomers > 0 ? totalUnits / totalCustomers : 0,
+            repeatTiers,
+            topSubcategories,
+            blouseSizes,
+          };
+        }
+
+        function syncCustomerAnalyticsFilterControlsUI(subcategories) {
+          if (els.custAnalyticsTimeframeBtns) {
+            els.custAnalyticsTimeframeBtns.forEach((btn) => {
+              const active = (btn.getAttribute('data-cust-analytics-timeframe') || 'all') === state.custAnalyticsTimeframe;
+              btn.className = active
+                ? 'cust-analytics-timeframe-btn px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-[#431067] shadow-sm transition-colors whitespace-nowrap shrink-0'
+                : 'cust-analytics-timeframe-btn px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0';
+            });
+          }
+          if (els.custAnalyticsSegmentBtns) {
+            els.custAnalyticsSegmentBtns.forEach((btn) => {
+              const active = (btn.getAttribute('data-cust-analytics-segment') || 'all') === state.custAnalyticsSegment;
+              btn.className = active
+                ? 'cust-analytics-segment-btn px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-[#431067] shadow-sm transition-colors whitespace-nowrap shrink-0'
+                : 'cust-analytics-segment-btn px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0';
+            });
+          }
+          if (els.custAnalyticsScopeSelect) els.custAnalyticsScopeSelect.value = state.custAnalyticsScope || 'active';
+          if (els.custAnalyticsCategoryFilter) els.custAnalyticsCategoryFilter.value = state.custAnalyticsCategory || 'ALL';
+          if (els.custAnalyticsSortSelect) els.custAnalyticsSortSelect.value = state.custAnalyticsSort || 'orders';
+
+          if (els.custAnalyticsSubcategoryFilter && Array.isArray(subcategories)) {
+            const current = state.custAnalyticsSubcategory || 'ALL';
+            const allSubs = new Set(subcategories);
+            if (state.categories) {
+              (state.categories.saree || []).forEach((s) => allSubs.add(s));
+              (state.categories.blouse || []).forEach((b) => allSubs.add(b));
+            }
+            const sortedSubs = Array.from(allSubs).filter(Boolean).sort();
+            els.custAnalyticsSubcategoryFilter.innerHTML = '<option value="ALL">All Subcategories</option>';
+            sortedSubs.forEach((sub) => {
+              const opt = document.createElement('option');
+              opt.value = sub;
+              opt.textContent = sub;
+              els.custAnalyticsSubcategoryFilter.appendChild(opt);
+            });
+            els.custAnalyticsSubcategoryFilter.value = sortedSubs.includes(current) ? current : 'ALL';
+            if (els.custAnalyticsSubcategoryFilter.value !== current) {
+              state.custAnalyticsSubcategory = 'ALL';
+            }
+          }
+
+          if (els.custAnalyticsProductChipBar) {
+            const hasProdFilter = Boolean(state.custAnalyticsProductKey);
+            els.custAnalyticsProductChipBar.classList.toggle('hidden', !hasProdFilter);
+            if (hasProdFilter && els.custAnalyticsProductChipLabel) {
+              els.custAnalyticsProductChipLabel.textContent = state.custAnalyticsProductLabel || state.custAnalyticsProductKey;
+            }
+          }
+        }
+
+        function getRepeatTierBadgeHtml(cust) {
+          if (cust.orderCount >= 3) {
+            return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FAF4E8] text-[#8F621E] border border-[#E6D3B3]"><i class="fa-solid fa-crown text-[9px]" aria-hidden="true"></i>VIP Repeat</span>';
+          }
+          if (cust.orderCount >= 2) {
+            return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F3ECF8] text-[#431067] border border-[#E2D6EC]"><i class="fa-solid fa-repeat text-[9px]" aria-hidden="true"></i>Repeated Customer</span>';
+          }
+          return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-stone-100 text-stone-600 border border-stone-200">First-Time Buyer</span>';
+        }
+
+        function renderCustomerAnalyticsUI() {
+          if (!els.analyticsPanelCustomers) return;
+          const data = computeCustomerAnalyticsData();
+          syncCustomerAnalyticsFilterControlsUI(data.subcategories);
+
+          if (els.custAnalyticsKpiTotal) els.custAnalyticsKpiTotal.textContent = String(data.totalCustomers);
+          if (els.custAnalyticsKpiTotalMeta) {
+            els.custAnalyticsKpiTotalMeta.textContent = `${data.registeredCount} registered · ${data.guestCount} guest`;
+          }
+          if (els.custAnalyticsKpiRepeat) els.custAnalyticsKpiRepeat.textContent = String(data.repeatedCount);
+          if (els.custAnalyticsKpiRepeatMeta) {
+            els.custAnalyticsKpiRepeatMeta.textContent = `${data.repeatRatePct}% repeat rate · ${data.repeatOrdersTotal} repeat orders`;
+          }
+          const topWish = data.productWishRanking[0] || null;
+          if (els.custAnalyticsKpiTopProduct) {
+            els.custAnalyticsKpiTopProduct.textContent = topWish ? topWish.title : '—';
+            els.custAnalyticsKpiTopProduct.title = topWish ? topWish.title : '';
+          }
+          if (els.custAnalyticsKpiTopProductMeta) {
+            els.custAnalyticsKpiTopProductMeta.textContent = topWish
+              ? `${topWish.uniqueBuyers} ${topWish.uniqueBuyers === 1 ? 'customer' : 'customers'} · ${topWish.totalUnits} units bought`
+              : 'No matching purchases';
+          }
+          if (els.custAnalyticsKpiAvgSpend) {
+            els.custAnalyticsKpiAvgSpend.textContent = `₹${formatInr(data.avgSpend)}`;
+          }
+          if (els.custAnalyticsKpiAvgOrders) {
+            els.custAnalyticsKpiAvgOrders.textContent = `${data.avgOrders.toFixed(1)} avg orders · ${data.avgUnits.toFixed(1)} avg units`;
+          }
+
+          const isEmpty = data.customers.length === 0;
+          if (els.custAnalyticsEmptyState) els.custAnalyticsEmptyState.classList.toggle('hidden', !isEmpty);
+          if (els.custAnalyticsVisualGrid) els.custAnalyticsVisualGrid.classList.toggle('hidden', isEmpty);
+          if (els.custAnalyticsTableSection) els.custAnalyticsTableSection.classList.toggle('hidden', isEmpty);
+          if (isEmpty) return;
+
+          // 1. Product Wish Map (Most Bought Products Across Customers)
+          const wishTop = data.productWishRanking.slice(0, 8);
+          const maxWishUnits = Math.max(1, ...wishTop.map((w) => w.totalUnits));
+          if (els.custAnalyticsWishSummary) {
+            els.custAnalyticsWishSummary.textContent = `Top ${wishTop.length} of ${data.productWishRanking.length} products`;
+          }
+          if (els.custAnalyticsWishList) {
+            els.custAnalyticsWishList.innerHTML = '';
+            wishTop.forEach((item, idx) => {
+              const barPct = Math.max(6, Math.round((item.totalUnits / maxWishUnits) * 100));
+              const isSelected = state.custAnalyticsProductKey === item.key;
+              const row = document.createElement('div');
+              row.className = isSelected
+                ? 'p-2.5 -mx-2.5 rounded-xl bg-[#FAF4E8]/80 border border-[#E6D3B3] space-y-1.5'
+                : 'space-y-1.5';
+              row.innerHTML = `
+                <div class="flex items-start justify-between gap-2 text-xs">
+                  <div class="min-w-0 flex items-baseline gap-2">
+                    <span class="font-mono font-bold text-[#431067] tabular-nums shrink-0">#${idx + 1}</span>
+                    <span class="font-semibold text-stone-900 truncate" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</span>
+                    <span class="hidden sm:inline font-mono text-[10px] text-stone-500 shrink-0">${escapeHtml(item.sku)}</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="cust-wish-filter-btn px-2 py-0.5 rounded-md text-[10px] font-semibold border transition-colors shrink-0 cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#431067] text-white border-[#431067]'
+                        : 'bg-ivory text-[#431067] border-stonewarm hover:bg-sand'
+                    }"
+                  >
+                    ${isSelected ? 'Filtered' : 'Filter Buyers'}
+                  </button>
+                </div>
+                <div class="w-full h-2 bg-sand rounded-full overflow-hidden">
+                  <div class="h-full rounded-full ${idx === 0 ? 'bg-[#431067]' : idx < 3 ? 'bg-[#5D1B8C]' : 'bg-[#B8863B]'}" style="width: ${barPct}%"></div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-600 tabular-nums">
+                  <span><strong class="text-stone-900">${item.uniqueBuyers}</strong> ${item.uniqueBuyers === 1 ? 'customer' : 'customers'} (${item.totalUnits} pcs) · <strong class="text-[#431067]">${item.repeatBuyers}</strong> repeated</span>
+                  <span class="text-stone-500">Top buyer: ${escapeHtml(item.topBuyerName)} (${item.topBuyerUnits})</span>
+                </div>
+              `;
+              const filterBtn = row.querySelector('.cust-wish-filter-btn');
+              if (filterBtn) {
+                filterBtn.addEventListener('click', () => {
+                  if (state.custAnalyticsProductKey === item.key) {
+                    state.custAnalyticsProductKey = '';
+                    state.custAnalyticsProductLabel = '';
+                  } else {
+                    state.custAnalyticsProductKey = item.key;
+                    state.custAnalyticsProductLabel = `${item.title} (${item.sku})`;
+                  }
+                  renderCustomerAnalyticsUI();
+                });
+              }
+              els.custAnalyticsWishList.appendChild(row);
+            });
+          }
+
+          // 2. Repeated Customers Tier Map
+          if (els.custAnalyticsRepeatBreakdown) {
+            els.custAnalyticsRepeatBreakdown.innerHTML = '';
+            const totalRev = Math.max(1, data.totalRevenue);
+            const totalCust = Math.max(1, data.totalCustomers);
+            data.repeatTiers.forEach((tier) => {
+              const pctCust = Math.round((tier.count / totalCust) * 100);
+              const pctRev = Math.round((tier.revenue / totalRev) * 100);
+              const el = document.createElement('button');
+              el.type = 'button';
+              el.className = 'w-full text-left space-y-1 p-2 rounded-lg hover:bg-ivory transition-colors cursor-pointer';
+              el.innerHTML = `
+                <div class="flex items-baseline justify-between gap-2 text-xs tabular-nums">
+                  <span class="font-medium text-stone-800">${escapeHtml(tier.label)}</span>
+                  <span class="font-semibold text-[#431067] shrink-0">${tier.count} buyers (${pctCust}%) · ₹${formatInr(tier.revenue)} (${pctRev}%)</span>
+                </div>
+                <div class="w-full h-2 bg-ivory border border-stonewarm/60 rounded-full overflow-hidden">
+                  <div class="h-full ${tier.barColor} rounded-full" style="width: ${Math.max(tier.count > 0 ? 5 : 0, pctCust)}%"></div>
+                </div>
+              `;
+              el.addEventListener('click', () => {
+                state.custAnalyticsSegment = state.custAnalyticsSegment === tier.segment ? 'all' : tier.segment;
+                renderCustomerAnalyticsUI();
+              });
+              els.custAnalyticsRepeatBreakdown.appendChild(el);
+            });
+          }
+
+          // 3. Collection & Size Preferences
+          if (els.custAnalyticsPrefBreakdown) {
+            els.custAnalyticsPrefBreakdown.innerHTML = '';
+            const topSubs = data.topSubcategories.slice(0, 4);
+            if (topSubs.length === 0) {
+              els.custAnalyticsPrefBreakdown.innerHTML = '<p class="text-xs text-stone-500">No collection preference data in this scope.</p>';
+            } else {
+              const maxSubBuyers = Math.max(1, ...topSubs.map((s) => s.buyers));
+              topSubs.forEach((sub) => {
+                const pct = Math.max(6, Math.round((sub.buyers / maxSubBuyers) * 100));
+                const row = document.createElement('div');
+                row.className = 'space-y-1';
+                row.innerHTML = `
+                  <div class="flex items-baseline justify-between gap-2 text-xs tabular-nums">
+                    <span class="font-medium text-stone-800 truncate">${escapeHtml(sub.label)}</span>
+                    <span class="font-semibold text-stone-700 shrink-0">${sub.buyers} buyers · ${sub.units} pcs</span>
+                  </div>
+                  <div class="w-full h-1.5 bg-sand rounded-full overflow-hidden">
+                    <div class="h-full bg-[#B8863B] rounded-full" style="width: ${pct}%"></div>
+                  </div>
+                `;
+                els.custAnalyticsPrefBreakdown.appendChild(row);
+              });
+            }
+
+            if (data.blouseSizes.length > 0) {
+              const sizeWrap = document.createElement('div');
+              sizeWrap.className = 'pt-2 flex flex-wrap items-center gap-1.5';
+              const label = document.createElement('span');
+              label.className = 'text-[11px] font-semibold text-stone-500 mr-1';
+              label.textContent = 'Preferred Blouse Sizes:';
+              sizeWrap.appendChild(label);
+              data.blouseSizes.forEach((sz) => {
+                const chip = document.createElement('span');
+                chip.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ivory border border-stonewarm text-[11px] font-semibold text-[#431067] tabular-nums';
+                chip.textContent = `${sz.size}: ${sz.buyers} buyers`;
+                sizeWrap.appendChild(chip);
+              });
+              els.custAnalyticsPrefBreakdown.appendChild(sizeWrap);
+            }
+          }
+
+          // 4. Customer Directory Table & Mobile Cards
+          if (els.custAnalyticsTableSummary) {
+            els.custAnalyticsTableSummary.textContent = `Showing ${data.totalCustomers} ${data.totalCustomers === 1 ? 'customer' : 'customers'} (${data.repeatedCount} repeated)`;
+          }
+          if (els.custAnalyticsTableBody) els.custAnalyticsTableBody.innerHTML = '';
+          if (els.custAnalyticsMobileList) els.custAnalyticsMobileList.innerHTML = '';
+
+          data.customers.forEach((cust) => {
+            const topProds = cust.mostBoughtProducts.slice(0, 3);
+            const extraProdCount = Math.max(0, cust.mostBoughtProducts.length - topProds.length);
+            const locationText = [cust.city, cust.state].filter(Boolean).join(', ') || 'Location not set';
+            const lastDate = cust.lastOrderTs
+              ? new Date(cust.lastOrderTs).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+              : '—';
+            const prefParts = [
+              cust.topSubcategory && cust.topSubcategory !== '—' ? cust.topSubcategory : '',
+              cust.preferredBlouseSize ? `Size ${cust.preferredBlouseSize}` : '',
+            ].filter(Boolean);
+            const prefLabel = prefParts.join(' · ') || '—';
+
+            const prodWishHtml = topProds
+              .map(
+                (p, idx) => `
+                  <div class="flex items-center justify-between gap-2 text-[11px] ${idx === 0 ? 'font-semibold text-stone-900' : 'text-stone-600'}">
+                    <span class="truncate" title="${escapeHtml(p.title)}">${idx === 0 ? '<i class="fa-solid fa-star text-[#B8863B] text-[9px] mr-1" aria-hidden="true"></i>' : ''}${escapeHtml(p.title)}</span>
+                    <span class="font-mono font-bold text-[#431067] shrink-0 tabular-nums">&times;${p.unitsBought}</span>
+                  </div>
+                `
+              )
+              .join('') +
+              (extraProdCount > 0
+                ? `<p class="text-[10px] text-stone-500 mt-0.5">+${extraProdCount} more ${extraProdCount === 1 ? 'product' : 'products'}</p>`
+                : '') +
+              (cust.bagItems && cust.bagItems.length > 0
+                ? `<p class="text-[10px] text-emerald-700 font-medium mt-0.5"><i class="fa-solid fa-bag-shopping mr-1" aria-hidden="true"></i>${cust.bagItems.length} item${cust.bagItems.length === 1 ? '' : 's'} currently in bag</p>`
+                : '');
+
+            if (els.custAnalyticsTableBody) {
+              const tr = document.createElement('tr');
+              tr.className = 'hover:bg-ivory/70 transition-colors';
+              tr.innerHTML = `
+                <td class="py-3 px-4 align-top">
+                  <div class="min-w-[180px] space-y-0.5">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-semibold text-stone-900">${escapeHtml(cust.name)}</span>
+                      <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold ${
+                        cust.isRegistered ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-stone-100 text-stone-600'
+                      }">${cust.isRegistered ? 'Account' : 'Guest'}</span>
+                    </div>
+                    <p class="text-[11px] text-stone-600 font-mono tabular-nums">
+                      ${escapeHtml(cust.phone || 'No phone')}
+                      ${
+                        cust.phoneWa
+                          ? `<a href="https://wa.me/${encodeURIComponent(cust.phoneWa)}" target="_blank" rel="noopener noreferrer" class="ml-1.5 text-emerald-700 hover:underline font-sans font-semibold"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>`
+                          : ''
+                      }
+                    </p>
+                    <p class="text-[11px] text-stone-500 truncate">${escapeHtml(locationText)}</p>
+                  </div>
+                </td>
+                <td class="py-3 px-4 align-top tabular-nums">
+                  <div class="space-y-1">
+                    ${getRepeatTierBadgeHtml(cust)}
+                    <p class="text-xs font-bold text-stone-900">${cust.orderCount} ${cust.orderCount === 1 ? 'order' : 'orders'} · ${cust.totalUnits} pcs</p>
+                    <p class="text-[11px] text-stone-500">Last: ${escapeHtml(lastDate)}</p>
+                  </div>
+                </td>
+                <td class="py-3 px-4 align-top min-w-[230px] max-w-[300px] space-y-1">
+                  ${prodWishHtml || '<span class="text-stone-400">—</span>'}
+                </td>
+                <td class="py-3 px-4 align-top text-stone-700">
+                  <p class="font-medium">${escapeHtml(prefLabel)}</p>
+                  <p class="text-[11px] text-stone-500 tabular-nums">${cust.sareeUnits} sarees · ${cust.blouseUnits} blouses</p>
+                </td>
+                <td class="py-3 px-4 align-top text-right tabular-nums">
+                  <span class="font-bold text-[#431067] text-sm">₹${formatInr(cust.totalSpend)}</span>
+                  <span class="block text-[11px] text-stone-500">Avg ₹${formatInr(cust.avgOrderValue)}</span>
+                </td>
+                <td class="py-3 px-4 align-top text-right">
+                  <button
+                    type="button"
+                    class="cust-analytics-view-map-btn px-3 py-1.5 text-[11px] font-semibold text-[#431067] bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    View Map
+                  </button>
+                </td>
+              `;
+              const mapBtn = tr.querySelector('.cust-analytics-view-map-btn');
+              if (mapBtn) {
+                mapBtn.addEventListener('click', () => openCustomerAnalyticsDetailModal(cust.customerKey));
+              }
+              els.custAnalyticsTableBody.appendChild(tr);
+            }
+
+            if (els.custAnalyticsMobileList) {
+              const card = document.createElement('div');
+              card.className = 'p-4 space-y-2.5 text-xs';
+              card.innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0 space-y-0.5">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-semibold text-stone-900">${escapeHtml(cust.name)}</span>
+                      ${getRepeatTierBadgeHtml(cust)}
+                    </div>
+                    <p class="text-[11px] text-stone-600 font-mono tabular-nums">${escapeHtml(cust.phone || 'No phone')} · ${escapeHtml(locationText)}</p>
+                  </div>
+                  <div class="text-right shrink-0 tabular-nums">
+                    <p class="text-sm font-bold text-[#431067]">₹${formatInr(cust.totalSpend)}</p>
+                    <p class="text-[11px] text-stone-600">${cust.orderCount} ${cust.orderCount === 1 ? 'order' : 'orders'} · ${cust.totalUnits} pcs</p>
+                  </div>
+                </div>
+                <div class="bg-ivory border border-stonewarm/70 rounded-lg p-2.5 space-y-1">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-[#431067]">Most Bought Products</p>
+                  ${prodWishHtml}
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-0.5">
+                  <span class="text-[11px] text-stone-500">${escapeHtml(prefLabel)} · Last ${escapeHtml(lastDate)}</span>
+                  <button
+                    type="button"
+                    class="cust-analytics-mobile-map-btn px-3 py-1.5 text-[11px] font-semibold text-[#431067] bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors cursor-pointer"
+                  >
+                    View Map
+                  </button>
+                </div>
+              `;
+              const mBtn = card.querySelector('.cust-analytics-mobile-map-btn');
+              if (mBtn) {
+                mBtn.addEventListener('click', () => openCustomerAnalyticsDetailModal(cust.customerKey));
+              }
+              els.custAnalyticsMobileList.appendChild(card);
+            }
+          });
+        }
+
+        function openCustomerAnalyticsDetailModal(customerKey) {
+          if (!els.custDetailModal || !els.custDetailModalBody) return;
+          const data = computeCustomerAnalyticsData();
+          const cust = data.byKey.get(customerKey);
+          if (!cust) {
+            showToast('Customer record is no longer in the current filter');
+            return;
+          }
+          state.activeCustAnalyticsDetailKey = customerKey;
+          if (els.custDetailModalTitle) {
+            els.custDetailModalTitle.textContent = cust.name || 'Customer Profile';
+          }
+          if (els.custDetailModalSubtitle) {
+            const parts = [
+              cust.phone || '',
+              cust.email || '',
+              [cust.city, cust.state].filter(Boolean).join(', '),
+            ].filter(Boolean);
+            els.custDetailModalSubtitle.textContent = parts.join(' · ') || 'Customer Order & Product Map';
+          }
+
+          const productsRowsHtml = cust.mostBoughtProducts
+            .map((p, idx) => {
+              const sizesText = Object.entries(p.sizeCounts || {})
+                .map(([s, q]) => `${s}: ${q}`)
+                .join(' · ');
+              return `
+                <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-ivory border border-stonewarm/80">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="font-mono font-bold text-[#431067] text-xs w-5 shrink-0">#${idx + 1}</span>
+                    <div class="w-10 h-10 rounded-lg bg-white border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center">
+                      ${
+                        p.image_url
+                          ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.title)}" class="w-full h-full object-contain" />`
+                          : `<i class="fa-solid ${p.category === 'saree' ? 'fa-rug' : 'fa-vest-patches'} text-[#431067] text-xs" aria-hidden="true"></i>`
+                      }
+                    </div>
+                    <div class="min-w-0">
+                      <p class="text-xs font-semibold text-stone-900 truncate">${escapeHtml(p.title)}</p>
+                      <p class="text-[11px] text-stone-500 font-mono truncate">${escapeHtml(p.sku)} · <span class="font-sans">${escapeHtml(p.subcategory)}${sizesText ? ` · ${escapeHtml(sizesText)}` : ''}</span></p>
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0 tabular-nums">
+                    <p class="text-xs font-bold text-[#431067]">${p.unitsBought} bought</p>
+                    <p class="text-[11px] text-stone-600">${p.orderCount} ${p.orderCount === 1 ? 'order' : 'orders'} · ₹${formatInr(p.spend)}</p>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+
+          const bagSectionHtml =
+            cust.bagItems && cust.bagItems.length > 0
+              ? `
+                <div class="space-y-2.5">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-[#431067]">Active Shopping Bag (Current Interest)</h3>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    ${cust.bagItems
+                      .map(
+                        (b) => `
+                          <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-emerald-50/60 border border-emerald-200 text-xs">
+                            <div class="min-w-0">
+                              <p class="font-semibold text-stone-900 truncate">${escapeHtml(b.title)}</p>
+                              <p class="text-[11px] text-stone-600">${b.sku ? `${escapeHtml(b.sku)} · ` : ''}Size ${escapeHtml(b.size)}</p>
+                            </div>
+                            <span class="font-mono font-bold text-emerald-800 shrink-0">&times;${b.quantity}</span>
+                          </div>
+                        `
+                      )
+                      .join('')}
+                  </div>
+                </div>
+              `
+              : '';
+
+          const ordersRowsHtml = cust.ordersList
+            .map((o) => {
+              const dtStr = o.createdAt
+                ? new Date(o.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                : '—';
+              return `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-white border border-stonewarm text-xs">
+                  <div class="min-w-0 space-y-0.5">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="font-mono font-bold text-[#431067]">${escapeHtml(o.orderNumber)}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${getOrderStatusBadgeClass(o.status)}">${escapeHtml(o.statusLabel)}</span>
+                      <span class="text-[11px] text-stone-500">${escapeHtml(dtStr)}</span>
+                    </div>
+                    <p class="text-[11px] text-stone-600 truncate">${escapeHtml(o.itemsBrief || 'Order items')}</p>
+                  </div>
+                  <div class="text-left sm:text-right shrink-0 tabular-nums">
+                    <span class="font-bold text-stone-900">₹${formatInr(o.subtotal)}</span>
+                    <span class="text-[11px] text-stone-500 ml-1.5 sm:block sm:ml-0">${o.totalUnits} pcs</span>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+
+          els.custDetailModalBody.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stonewarm">
+              <div class="flex flex-wrap items-center gap-2">
+                ${getRepeatTierBadgeHtml(cust)}
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                  cust.isRegistered ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-stone-100 text-stone-600 border border-stone-200'
+                }">${cust.isRegistered ? 'Registered Account' : 'Guest Checkout'}</span>
+                ${
+                  cust.topSubcategory && cust.topSubcategory !== '—'
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sand text-[#431067]">Loves: ${escapeHtml(cust.topSubcategory)}</span>`
+                    : ''
+                }
+                ${
+                  cust.preferredBlouseSize
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-ivory border border-stonewarm text-stone-700">Top Blouse Size: ${escapeHtml(cust.preferredBlouseSize)}</span>`
+                    : ''
+                }
+              </div>
+              ${
+                cust.phoneWa
+                  ? `<a href="https://wa.me/${encodeURIComponent(cust.phoneWa)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i><span>Chat on WhatsApp</span></a>`
+                  : ''
+              }
+            </div>
+
+            <div class="grid grid-cols-3 gap-3">
+              <div class="bg-ivory border border-stonewarm rounded-xl p-3">
+                <p class="text-[11px] text-stone-500">Orders Placed</p>
+                <p class="text-lg font-bold text-[#431067] tabular-nums mt-0.5">${cust.orderCount}</p>
+              </div>
+              <div class="bg-ivory border border-stonewarm rounded-xl p-3">
+                <p class="text-[11px] text-stone-500">Products Bought</p>
+                <p class="text-lg font-bold text-stone-900 tabular-nums mt-0.5">${cust.totalUnits} pcs</p>
+              </div>
+              <div class="bg-ivory border border-stonewarm rounded-xl p-3">
+                <p class="text-[11px] text-stone-500">Total Spend</p>
+                <p class="text-lg font-bold text-[#431067] tabular-nums mt-0.5">₹${formatInr(cust.totalSpend)}</p>
+              </div>
+            </div>
+
+            <div class="space-y-2.5">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[#431067]">Most Bought Products (Customer Wish Map)</h3>
+              <div class="space-y-2">${productsRowsHtml || '<p class="text-xs text-stone-500">No products recorded.</p>'}</div>
+            </div>
+
+            ${bagSectionHtml}
+
+            <div class="space-y-2.5">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[#431067]">Order History (${cust.ordersList.length})</h3>
+              <div class="space-y-2">${ordersRowsHtml || '<p class="text-xs text-stone-500">No orders in scope.</p>'}</div>
+            </div>
+          `;
+
+          els.custDetailModal.classList.remove('hidden');
+        }
+
+        function closeCustomerAnalyticsDetailModal() {
+          state.activeCustAnalyticsDetailKey = null;
+          if (els.custDetailModal) {
+            els.custDetailModal.classList.add('hidden');
+          }
+        }
+
+        function exportCustomerAnalyticsCsv() {
+          const data = computeCustomerAnalyticsData();
+          if (!data.customers || data.customers.length === 0) {
+            showToast('No customer analytics data to export');
+            return;
+          }
+          const headers = [
+            'Customer Name',
+            'Account Type',
+            'Phone',
+            'Email',
+            'City',
+            'State',
+            'Repeat Status',
+            'Total Orders',
+            'Total Units Bought',
+            'Sarees Bought',
+            'Blouses Bought',
+            'Top Wished / Most Bought Product',
+            'Most Bought Products Map',
+            'Preferred Collection',
+            'Preferred Blouse Size',
+            'Active Bag Items',
+            'Total Spend (INR)',
+            'Avg Order Value (INR)',
+            'Last Order Date',
+          ];
+          const rows = data.customers.map((c) => {
+            const repeatLabel = c.orderCount >= 3 ? 'VIP Repeat (3+)' : c.orderCount >= 2 ? 'Repeated Customer (2)' : 'First-Time Buyer';
+            const wishMapText = c.mostBoughtProducts.map((p) => `${p.title} (${p.sku}) x${p.unitsBought}`).join(' | ');
+            const bagText = (c.bagItems || []).map((b) => `${b.title} (${b.size}) x${b.quantity}`).join(' | ');
+            const lastDt = c.lastOrderTs ? new Date(c.lastOrderTs).toLocaleDateString('en-IN') : '';
+            return [
+              c.name,
+              c.isRegistered ? 'Registered' : 'Guest',
+              c.phone || '',
+              c.email || '',
+              c.city || '',
+              c.state || '',
+              repeatLabel,
+              c.orderCount,
+              c.totalUnits,
+              c.sareeUnits,
+              c.blouseUnits,
+              c.topWishedProduct ? `${c.topWishedProduct.title} x${c.topWishedProduct.unitsBought}` : '',
+              wishMapText,
+              c.topSubcategory || '',
+              c.preferredBlouseSize || '',
+              bagText,
+              Math.round(c.totalSpend),
+              Math.round(c.avgOrderValue),
+              lastDt,
+            ];
+          });
+          const csvContent =
+            '\uFEFF' + [headers, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\r\n');
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const dateStamp = new Date().toISOString().slice(0, 10);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `neydhal-customer-analytics-${dateStamp}.csv`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast(`Exported ${data.customers.length} customer profiles`);
+        }
+
         function isAnyEditingModalOpen() {
           const modals = [
             els.editProductModal,
@@ -16327,6 +18083,7 @@
             els.orderCancelModal,
             els.orderRefundModal,
             els.orderDeleteModal,
+            els.custDetailModal,
           ];
           return modals.some((m) => m && !m.classList.contains('hidden')) || state.inlineEditingDeliveryState !== null;
         }
@@ -16639,6 +18396,7 @@
 
                 if (boot && boot.actorRole) {
                   state.consoleRole = boot.actorRole === 'staff' ? 'staff' : 'admin';
+                  state.isPermanentAdmin = state.consoleRole === 'admin' && Boolean(boot.isPermanent);
                   state.actorId = boot.actorId || state.actorId;
                   state.actorUsername = boot.actorUsername || state.actorUsername;
                   state.actorDisplayName = boot.actorDisplayName || state.actorDisplayName;
@@ -16649,7 +18407,7 @@
                 if (Array.isArray(boot.staffBucketMembers)) {
                   state.staffBucketMembers = boot.staffBucketMembers;
                 }
-                if (boot.staffPermissions && state.consoleRole === 'admin') {
+                if (boot.staffPermissions && state.consoleRole === 'admin' && (state.isPermanentAdmin || hasPerm('staff_permissions', 'view'))) {
                   state.staffPermissionsConfig = sanitizePermissionsConfigClient(boot.staffPermissions);
                   const permSection = document.getElementById('staff-permissions-settings');
                   const editingPerms = Boolean(permSection && permSection.contains(document.activeElement));
@@ -16658,7 +18416,16 @@
                     renderStaffPermissionsSettingsUI();
                   }
                 }
-                if (state.consoleRole === 'staff') {
+                if (boot.adminPermissions && state.consoleRole === 'admin' && state.isPermanentAdmin) {
+                  state.adminPermissionsConfig = sanitizeAdminPermissionsConfigClient(boot.adminPermissions);
+                  const adminPermSection = document.getElementById('admin-permissions-settings');
+                  const editingAdminPerms = Boolean(adminPermSection && adminPermSection.contains(document.activeElement));
+                  if (!editingAdminPerms) {
+                    state.adminPermissionsDraft = sanitizeAdminPermissionsConfigClient(boot.adminPermissions);
+                    renderAdminPermissionsSettingsUI();
+                  }
+                }
+                if (!hasPerm('order_deletion', 'view')) {
                   state.orderDeletionLocked = true;
                 }
 
@@ -18852,7 +20619,7 @@
           renderOfferZoneUI();
           populateFlatInventorySubcategoryFilter();
           if (state.activeTab === 'analytics') {
-            renderOrderAnalyticsUI();
+            renderActiveAnalyticsUI();
           }
 
           const sarees = state.products.filter((p) => p.category === 'saree').length;
@@ -19651,12 +21418,14 @@
               if (els.orderRefundModal && !els.orderRefundModal.classList.contains('hidden')) closeRefundModal();
               if (els.orderDeleteModal && !els.orderDeleteModal.classList.contains('hidden')) closeDeleteOrderModal();
               if (els.editProductModal && !els.editProductModal.classList.contains('hidden')) closeEditProductModal();
+              if (els.custDetailModal && !els.custDetailModal.classList.contains('hidden')) closeCustomerAnalyticsDetailModal();
             }
           });
 
           // Order Deletion Control Settings Toggle & Orders Toolbar Events
           if (els.orderDeleteLockToggle) {
             els.orderDeleteLockToggle.addEventListener('click', () => {
+              if (!hasPerm('order_deletion', 'write')) return;
               const nextLocked = !state.orderDeletionLocked;
               saveOrderDeleteLockToStorage(nextLocked);
               showToast(
@@ -19668,7 +21437,7 @@
           }
           if (els.ordersDeleteLockIndicator) {
             els.ordersDeleteLockIndicator.addEventListener('click', () => {
-              if (state.consoleRole !== 'admin') return;
+              if (!hasPerm('order_deletion', 'view')) return;
               switchAdminTab('settings', '#order-delete-control-settings');
             });
           }
@@ -20758,6 +22527,97 @@
           }
           if (els.analyticsExportCsvBtn) {
             els.analyticsExportCsvBtn.addEventListener('click', exportOrderAnalyticsCsv);
+          }
+
+          if (els.analyticsSubtabOrders) {
+            els.analyticsSubtabOrders.addEventListener('click', () => switchAnalyticsSubtab('orders'));
+          }
+          if (els.analyticsSubtabCustomers) {
+            els.analyticsSubtabCustomers.addEventListener('click', () => switchAnalyticsSubtab('customers'));
+          }
+          if (els.analyticsLoadAllOrdersBtn) {
+            els.analyticsLoadAllOrdersBtn.addEventListener('click', loadAllOrdersForAnalytics);
+          }
+          if (els.custAnalyticsTimeframeBtns) {
+            els.custAnalyticsTimeframeBtns.forEach((btn) => {
+              btn.addEventListener('click', () => {
+                state.custAnalyticsTimeframe = btn.getAttribute('data-cust-analytics-timeframe') || 'all';
+                renderCustomerAnalyticsUI();
+              });
+            });
+          }
+          if (els.custAnalyticsSegmentBtns) {
+            els.custAnalyticsSegmentBtns.forEach((btn) => {
+              btn.addEventListener('click', () => {
+                state.custAnalyticsSegment = btn.getAttribute('data-cust-analytics-segment') || 'all';
+                renderCustomerAnalyticsUI();
+              });
+            });
+          }
+          if (els.custAnalyticsScopeSelect) {
+            els.custAnalyticsScopeSelect.addEventListener('change', (e) => {
+              state.custAnalyticsScope = e.target.value || 'active';
+              renderCustomerAnalyticsUI();
+            });
+          }
+          if (els.custAnalyticsCategoryFilter) {
+            els.custAnalyticsCategoryFilter.addEventListener('change', (e) => {
+              state.custAnalyticsCategory = e.target.value || 'ALL';
+              renderCustomerAnalyticsUI();
+            });
+          }
+          if (els.custAnalyticsSubcategoryFilter) {
+            els.custAnalyticsSubcategoryFilter.addEventListener('change', (e) => {
+              state.custAnalyticsSubcategory = e.target.value || 'ALL';
+              renderCustomerAnalyticsUI();
+            });
+          }
+          if (els.custAnalyticsSortSelect) {
+            els.custAnalyticsSortSelect.addEventListener('change', (e) => {
+              state.custAnalyticsSort = e.target.value || 'orders';
+              renderCustomerAnalyticsUI();
+            });
+          }
+          if (els.custAnalyticsSearchInput) {
+            els.custAnalyticsSearchInput.addEventListener('input', (e) => {
+              state.custAnalyticsSearch = e.target.value;
+              renderCustomerAnalyticsUI();
+            });
+          }
+          const resetCustAnalyticsFilters = () => {
+            state.custAnalyticsTimeframe = 'all';
+            state.custAnalyticsSegment = 'all';
+            state.custAnalyticsScope = 'active';
+            state.custAnalyticsCategory = 'ALL';
+            state.custAnalyticsSubcategory = 'ALL';
+            state.custAnalyticsSort = 'orders';
+            state.custAnalyticsSearch = '';
+            state.custAnalyticsProductKey = '';
+            state.custAnalyticsProductLabel = '';
+            if (els.custAnalyticsSearchInput) els.custAnalyticsSearchInput.value = '';
+            renderCustomerAnalyticsUI();
+          };
+          if (els.custAnalyticsResetFiltersBtn) {
+            els.custAnalyticsResetFiltersBtn.addEventListener('click', resetCustAnalyticsFilters);
+          }
+          if (els.custAnalyticsEmptyResetBtn) {
+            els.custAnalyticsEmptyResetBtn.addEventListener('click', resetCustAnalyticsFilters);
+          }
+          if (els.custAnalyticsClearProductChipBtn) {
+            els.custAnalyticsClearProductChipBtn.addEventListener('click', () => {
+              state.custAnalyticsProductKey = '';
+              state.custAnalyticsProductLabel = '';
+              renderCustomerAnalyticsUI();
+            });
+          }
+          if (els.custAnalyticsExportCsvBtn) {
+            els.custAnalyticsExportCsvBtn.addEventListener('click', exportCustomerAnalyticsCsv);
+          }
+          if (els.custDetailModalBackdrop) {
+            els.custDetailModalBackdrop.addEventListener('click', closeCustomerAnalyticsDetailModal);
+          }
+          if (els.custDetailModalCloseBtn) {
+            els.custDetailModalCloseBtn.addEventListener('click', closeCustomerAnalyticsDetailModal);
           }
 
           if (els.connectSupabaseBtn) {
@@ -22173,22 +24033,9 @@
         }
 
         function renderAdminAccountsSettingsUI() {
-          const admins = state.adminAccounts || [];
           const currentUser = state.currentAdminUsername || '';
           if (els.headerAdminUsername) {
             els.headerAdminUsername.textContent = currentUser || 'Admin';
-          }
-          if (els.adminCurrentUserBadge) {
-            els.adminCurrentUserBadge.textContent = currentUser ? `Signed in as: ${currentUser}` : '';
-          }
-          if (els.adminAccessSummaryBadge) {
-            const countLabel = `${admins.length} ${admins.length === 1 ? 'Admin' : 'Admins'}`;
-            const passcodeLabel = state.envPasscodeActive
-              ? 'Env Passcode Active'
-              : state.hasResetPasscode
-                ? 'Reset Passcode Set'
-                : 'No Passcode Set';
-            els.adminAccessSummaryBadge.textContent = `${countLabel} · ${passcodeLabel}`;
           }
           if (els.resetPasscodeStatusBadge) {
             els.resetPasscodeStatusBadge.textContent = state.envPasscodeActive
@@ -22210,83 +24057,8 @@
               : '';
           }
 
-          if (!els.adminAccountsList) return;
-          els.adminAccountsList.innerHTML = '';
-          if (admins.length === 0) {
-            els.adminAccountsList.innerHTML =
-              '<p class="text-xs text-stone-500 py-2">No admin accounts found.</p>';
-            return;
-          }
-
-          admins.forEach((adm) => {
-            const isCurrent = adm.username.toLowerCase() === currentUser.toLowerCase();
-            const isConfirming = state.confirmRemoveAdminId === adm.id;
-            const row = document.createElement('div');
-            row.className =
-              'flex flex-wrap items-center justify-between gap-2 bg-ivory border border-stonewarm rounded-lg px-3.5 py-2.5 text-xs';
-            row.innerHTML = `
-              <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="font-semibold text-stone-900 font-mono">${escapeHtml(adm.username)}</span>
-                  ${
-                    isCurrent
-                      ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#431067] text-white">Active Session</span>'
-                      : ''
-                  }
-                </div>
-                <span class="text-[11px] text-stone-500">Added ${escapeHtml(formatOrderLogTimestamp(adm.createdAt))}</span>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0"></div>
-            `;
-
-            const actionWrap = row.lastElementChild;
-            if (!isCurrent && !adm.isPermanent && admins.length > 1) {
-              if (isConfirming) {
-                const yesBtn = document.createElement('button');
-                yesBtn.type = 'button';
-                yesBtn.className =
-                  'px-2.5 py-1 text-[11px] font-semibold text-white bg-rose-700 hover:bg-rose-800 rounded transition-colors';
-                yesBtn.textContent = 'Confirm Remove';
-                yesBtn.addEventListener('click', async () => {
-                  try {
-                    await adminApiRequest(`/api/admin/accounts/${encodeURIComponent(adm.id)}`, { method: 'DELETE' });
-                    state.confirmRemoveAdminId = null;
-                    await loadAdminAccounts();
-                    showToast(`Removed admin "${adm.username}"`);
-                  } catch (err) {
-                    showToast(err.message || 'Could not remove admin');
-                  }
-                });
-
-                const cancelBtn = document.createElement('button');
-                cancelBtn.type = 'button';
-                cancelBtn.className =
-                  'px-2 py-1 text-[11px] font-medium text-stone-700 bg-white border border-stonewarm rounded transition-colors';
-                cancelBtn.textContent = 'Cancel';
-                cancelBtn.addEventListener('click', () => {
-                  state.confirmRemoveAdminId = null;
-                  renderAdminAccountsSettingsUI();
-                });
-                actionWrap.appendChild(yesBtn);
-                actionWrap.appendChild(cancelBtn);
-              } else {
-                const remBtn = document.createElement('button');
-                remBtn.type = 'button';
-                remBtn.className =
-                  'inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-rose-700 bg-white hover:bg-rose-50 border border-rose-200 rounded transition-colors';
-                remBtn.innerHTML = '<i class="fa-regular fa-trash-can text-[10px]" aria-hidden="true"></i><span>Remove</span>';
-                remBtn.addEventListener('click', () => {
-                  state.confirmRemoveAdminId = adm.id;
-                  renderAdminAccountsSettingsUI();
-                });
-                actionWrap.appendChild(remBtn);
-              }
-            }
-
-            els.adminAccountsList.appendChild(row);
-          });
-
           renderLedgerAdminsUI();
+          renderAdminPermissionsSettingsUI();
         }
 
         function switchLedgerSubtab(subtab) {
@@ -22590,7 +24362,7 @@
         }
 
         async function loadStaffAccounts() {
-          if (state.consoleRole !== 'admin' && !hasPerm('ledger_staffs', 'view')) return;
+          if (!state.isPermanentAdmin && !hasPerm('ledger_staffs', 'view')) return;
           try {
             const data = await adminApiRequest('/api/admin/staffs');
             state.staffAccounts = Array.isArray(data.staffs) ? data.staffs : [];
@@ -22601,7 +24373,7 @@
               isActive: Boolean(s.isActive),
             }));
             renderLedgerStaffsUI();
-            if (state.consoleRole === 'admin') {
+            if (state.consoleRole === 'admin' && (state.isPermanentAdmin || hasPerm('staff_permissions', 'view'))) {
               renderStaffPermissionsSettingsUI();
             }
           } catch (err) {
@@ -22834,7 +24606,7 @@
                   applyAdminDeltaProduct('delete', payload.productId);
                   return;
                 }
-                if (payload.type === 'staff-permissions-updated') {
+                if (payload.type === 'staff-permissions-updated' || payload.type === 'admin-permissions-updated') {
                   const bearerToken = readConsoleBearerToken();
                   fetch('/api/admin/console-session', {
                     credentials: 'include',
@@ -22848,6 +24620,7 @@
                         return;
                       }
                       state.consoleRole = sess.role === 'staff' ? 'staff' : 'admin';
+                      state.isPermanentAdmin = state.consoleRole === 'admin' && Boolean(sess.isPermanent);
                       if (sess.permissions && typeof sess.permissions === 'object') {
                         state.permissions = sess.permissions;
                       }
@@ -22905,15 +24678,18 @@
                 };
           state.isAuthenticated = true;
           state.consoleRole = session.role === 'staff' ? 'staff' : 'admin';
+          state.isPermanentAdmin = state.consoleRole === 'admin' && Boolean(session.isPermanent);
           state.actorId = session.actorId || '';
           state.actorUsername = session.username || '';
           state.actorDisplayName = session.displayName || session.username || '';
           state.permissions =
-            state.consoleRole === 'admin'
+            state.consoleRole === 'admin' && state.isPermanentAdmin
               ? FULL_ADMIN_PERMS
               : session.permissions && typeof session.permissions === 'object'
                 ? session.permissions
-                : DEFAULT_STAFF_PERMS_CLIENT;
+                : state.consoleRole === 'admin'
+                  ? DEFAULT_OTHER_ADMIN_PERMS_CLIENT
+                  : DEFAULT_STAFF_PERMS_CLIENT;
           state.currentAdminUsername = state.consoleRole === 'admin' ? state.actorUsername : '';
           try {
             sessionStorage.setItem('nc_console_portal', state.consoleRole);
@@ -22933,21 +24709,28 @@
             state.consoleInitialized = true;
             bootAdminConsole();
           } else {
-            if (state.consoleRole === 'admin') {
+            if (state.consoleRole === 'admin' && state.isPermanentAdmin) {
               loadAdminAccounts();
+              loadAdminPermissionsConfig();
+            }
+            if (state.consoleRole === 'admin' && (state.isPermanentAdmin || hasPerm('staff_permissions', 'view'))) {
               loadStaffPermissionsConfig();
             }
-            if (state.consoleRole === 'admin' || hasPerm('ledger_staffs', 'view')) {
+            if (state.isPermanentAdmin || hasPerm('ledger_staffs', 'view')) {
               loadStaffAccounts();
             }
-            if (state.consoleRole === 'admin' || hasPerm('settings_delivery', 'view')) {
+            if (state.isPermanentAdmin || hasPerm('settings_delivery', 'view')) {
               fetchAdminRazorpayStatus(false);
             }
             if ('Notification' in window && Notification.permission === 'granted' && hasPerm('notifications', 'view')) {
               syncWebPushSubscription({ silent: true });
             }
             if (state.isServerSupabase) {
-              syncFromSupabase({ silent: true, force: true, fresh: true }).then(() => refreshR2Status(false));
+              syncFromSupabase({ silent: true, force: true, fresh: true }).then(() => {
+                if (state.isPermanentAdmin || hasPerm('settings_system', 'view')) {
+                  refreshR2Status(false);
+                }
+              });
             } else {
               loadOrders();
               renderR2StatusUI();
@@ -23184,7 +24967,9 @@
 
           if (els.staffPermSaveBtn) {
             els.staffPermSaveBtn.addEventListener('click', async () => {
-              if (state.consoleRole !== 'admin') return;
+              if (state.consoleRole !== 'admin' || (!state.isPermanentAdmin && !hasPerm('staff_permissions', 'write'))) {
+                return;
+              }
               const payload = sanitizePermissionsConfigClient(state.staffPermissionsDraft || state.staffPermissionsConfig);
               els.staffPermSaveBtn.disabled = true;
               try {
@@ -23209,27 +24994,71 @@
             });
           }
 
-          if (els.addAdminAccountForm) {
-            els.addAdminAccountForm.addEventListener('submit', async (e) => {
-              e.preventDefault();
-              const username = els.newAdminUsernameInput ? els.newAdminUsernameInput.value.trim() : '';
-              const password = els.newAdminPasswordInput ? els.newAdminPasswordInput.value : '';
-              const confirmPw = els.newAdminPasswordConfirmInput ? els.newAdminPasswordConfirmInput.value : '';
-              if (password !== confirmPw) {
-                showToast('Passwords do not match');
-                els.newAdminPasswordConfirmInput?.focus();
-                return;
+          if (els.adminPermTargetSelect) {
+            els.adminPermTargetSelect.addEventListener('change', () => {
+              state.adminPermSelectedTarget = els.adminPermTargetSelect.value || '__default';
+              renderAdminPermissionsSettingsUI();
+            });
+          }
+
+          if (els.adminPermOverrideToggle) {
+            els.adminPermOverrideToggle.addEventListener('change', () => {
+              const target = state.adminPermSelectedTarget || '__default';
+              if (target === '__default') return;
+              const draft = sanitizeAdminPermissionsConfigClient(
+                state.adminPermissionsDraft || state.adminPermissionsConfig
+              );
+              if (els.adminPermOverrideToggle.checked) {
+                if (!draft.adminOverrides[target]) {
+                  draft.adminOverrides[target] = cloneAdminPermMapClient(draft.defaultPermissions);
+                }
+              } else {
+                delete draft.adminOverrides[target];
               }
+              state.adminPermissionsDraft = draft;
+              renderAdminPermissionsSettingsUI();
+            });
+          }
+
+          if (els.adminPermResetOverrideBtn) {
+            els.adminPermResetOverrideBtn.addEventListener('click', () => {
+              const target = state.adminPermSelectedTarget || '__default';
+              if (target === '__default') return;
+              const draft = sanitizeAdminPermissionsConfigClient(
+                state.adminPermissionsDraft || state.adminPermissionsConfig
+              );
+              draft.adminOverrides[target] = cloneAdminPermMapClient(draft.defaultPermissions);
+              state.adminPermissionsDraft = draft;
+              renderAdminPermissionsSettingsUI();
+              showToast('Copied permissions from All Other Admins Default');
+            });
+          }
+
+          if (els.adminPermSaveBtn) {
+            els.adminPermSaveBtn.addEventListener('click', async () => {
+              if (state.consoleRole !== 'admin' || !state.isPermanentAdmin) return;
+              const payload = sanitizeAdminPermissionsConfigClient(
+                state.adminPermissionsDraft || state.adminPermissionsConfig
+              );
+              els.adminPermSaveBtn.disabled = true;
               try {
-                await adminApiRequest('/api/admin/accounts', {
-                  method: 'POST',
-                  body: { username, password },
+                const res = await adminApiRequest('/api/admin/admin-permissions', {
+                  method: 'PUT',
+                  body: { permissionsConfig: payload },
                 });
-                els.addAdminAccountForm.reset();
-                await loadAdminAccounts();
-                showToast(`Added admin account "${username}"`);
+                if (res && res.permissionsConfig) {
+                  state.adminPermissionsConfig = sanitizeAdminPermissionsConfigClient(res.permissionsConfig);
+                  state.adminPermissionsDraft = sanitizeAdminPermissionsConfigClient(res.permissionsConfig);
+                } else {
+                  state.adminPermissionsConfig = payload;
+                  state.adminPermissionsDraft = sanitizeAdminPermissionsConfigClient(payload);
+                }
+                renderAdminPermissionsSettingsUI();
+                showToast('Admin permissions saved & applied');
               } catch (err) {
-                showToast(err.message || 'Could not add admin account');
+                showToast((err && err.message) || 'Could not save admin permissions');
+              } finally {
+                els.adminPermSaveBtn.disabled = false;
               }
             });
           }
@@ -23279,7 +25108,10 @@
 
           if (window.location.hash === '#notifications') {
             switchAdminTab('notifications');
-          } else if (window.location.hash === '#ledger') {
+          } else if (window.location.hash === '#ledger' || window.location.hash === '#admin-access-settings') {
+            if (window.location.hash === '#admin-access-settings') {
+              switchLedgerSubtab('admins');
+            }
             switchAdminTab('ledger');
           } else if (window.location.hash === '#offers') {
             switchAdminTab('offers');
@@ -23295,8 +25127,8 @@
             window.location.hash === '#courier-settings' ||
             window.location.hash === '#delivery-charges-settings' ||
             window.location.hash === '#order-delete-control-settings' ||
-            window.location.hash === '#admin-access-settings' ||
             window.location.hash === '#staff-permissions-settings' ||
+            window.location.hash === '#admin-permissions-settings' ||
             window.location.hash === '#notice-board-settings'
           ) {
             switchAdminTab('settings', window.location.hash === '#settings' ? undefined : window.location.hash);
@@ -23336,21 +25168,24 @@
           bindEvents();
           loadProducts().then(() => {
             if (state.isServerSupabase) {
-              if (state.consoleRole === 'admin') {
+              if (state.consoleRole === 'admin' && (state.isPermanentAdmin || hasPerm('settings_system', 'view'))) {
                 refreshR2Status(true);
               }
             } else {
               renderR2StatusUI();
             }
           });
-          if (state.consoleRole === 'admin' || hasPerm('settings_delivery', 'view')) {
+          if (state.isPermanentAdmin || hasPerm('settings_delivery', 'view')) {
             fetchAdminRazorpayStatus(false);
           }
-          if (state.consoleRole === 'admin') {
+          if (state.consoleRole === 'admin' && state.isPermanentAdmin) {
             loadAdminAccounts();
+            loadAdminPermissionsConfig();
+          }
+          if (state.consoleRole === 'admin' && (state.isPermanentAdmin || hasPerm('staff_permissions', 'view'))) {
             loadStaffPermissionsConfig();
           }
-          if (state.consoleRole === 'admin' || hasPerm('ledger_staffs', 'view')) {
+          if (state.isPermanentAdmin || hasPerm('ledger_staffs', 'view')) {
             loadStaffAccounts();
           }
         }

@@ -2919,31 +2919,70 @@ function renderGoogleOAuthCallbackHtml(
 </html>`;
 }
 
+function normalizeHostForSameOrigin(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/:(80|443)$/, '');
+}
+
 function isSameOriginStateChange(req: express.Request): boolean {
-  const origin = req.get('origin');
-  const rawHost = req.get('x-forwarded-host') || req.get('host') || '';
-  const host = rawHost.split(',')[0].trim();
+  const secFetchSite = String(req.get('sec-fetch-site') || '').trim().toLowerCase();
+  if (secFetchSite === 'cross-site') {
+    return false;
+  }
+
+  const allowedHosts = new Set<string>();
+  const addHostHeaderCandidates = (headerVal: string | undefined) => {
+    if (!headerVal) return;
+    headerVal.split(',').forEach((entry) => {
+      const normalized = normalizeHostForSameOrigin(entry);
+      if (normalized) allowedHosts.add(normalized);
+    });
+  };
+  addHostHeaderCandidates(req.get('x-forwarded-host'));
+  addHostHeaderCandidates(req.get('host'));
+
   const envAppUrl = stripWrappingQuotes(process.env['APP_URL'] || '');
   let expectedOrigin = '';
   if (envAppUrl) {
     try {
-      expectedOrigin = new URL(envAppUrl).origin;
+      const parsedAppUrl = new URL(envAppUrl);
+      expectedOrigin = parsedAppUrl.origin;
+      const appHost = normalizeHostForSameOrigin(parsedAppUrl.host);
+      if (appHost) allowedHosts.add(appHost);
     } catch {
       expectedOrigin = '';
     }
   }
+
+  const origin = req.get('origin');
   if (origin) {
     try {
       const originUrl = new URL(origin);
+      if (originUrl.protocol !== 'http:' && originUrl.protocol !== 'https:') return false;
+      const originHost = normalizeHostForSameOrigin(originUrl.host);
       const matchesAppUrl = Boolean(expectedOrigin && originUrl.origin === expectedOrigin);
-      const matchesHost = Boolean(host && originUrl.host === host);
+      const matchesHost = Boolean(originHost && allowedHosts.has(originHost));
       if (!matchesAppUrl && !matchesHost) return false;
     } catch {
       return false;
     }
-  } else if (expectedOrigin) {
-    // Allow same-origin requests that include X-Requested-With when Origin header is omitted
+  } else {
+    const referer = req.get('referer');
+    if (referer) {
+      try {
+        const refUrl = new URL(referer);
+        const refHost = normalizeHostForSameOrigin(refUrl.host);
+        const matchesAppUrl = Boolean(expectedOrigin && refUrl.origin === expectedOrigin);
+        const matchesHost = Boolean(refHost && allowedHosts.has(refHost));
+        if (!matchesAppUrl && !matchesHost) return false;
+      } catch {
+        return false;
+      }
+    }
   }
+
   return req.get('x-requested-with') === 'XMLHttpRequest';
 }
 
@@ -4140,7 +4179,19 @@ const STAFF_FEATURE_KEYS = [
   'ledger_staffs',
 ] as const;
 
+const ADMIN_EXTRA_FEATURE_KEYS = [
+  'order_deletion',
+  'staff_permissions',
+  'settings_system',
+] as const;
+
+const ADMIN_FEATURE_KEYS = [
+  ...STAFF_FEATURE_KEYS,
+  ...ADMIN_EXTRA_FEATURE_KEYS,
+] as const;
+
 type StaffFeatureKey = (typeof STAFF_FEATURE_KEYS)[number];
+type ConsoleFeatureKey = (typeof ADMIN_FEATURE_KEYS)[number];
 
 interface StaffFeaturePermission {
   view: boolean;
@@ -4148,10 +4199,16 @@ interface StaffFeaturePermission {
 }
 
 type StaffFeaturePermissionMap = Record<StaffFeatureKey, StaffFeaturePermission>;
+type ConsoleFeaturePermissionMap = Record<ConsoleFeatureKey, StaffFeaturePermission>;
 
 interface StaffPermissionsConfig {
   defaultPermissions: StaffFeaturePermissionMap;
   staffOverrides: Record<string, StaffFeaturePermissionMap>;
+}
+
+interface AdminPermissionsConfig {
+  defaultPermissions: ConsoleFeaturePermissionMap;
+  adminOverrides: Record<string, ConsoleFeaturePermissionMap>;
 }
 
 interface OrderAssignmentRecord {
@@ -4161,6 +4218,7 @@ interface OrderAssignmentRecord {
 }
 
 const STAFF_PERMISSIONS_FILE = path.resolve(DATA_DIR, 'staff-permissions.json');
+const ADMIN_PERMISSIONS_FILE = path.resolve(DATA_DIR, 'admin-permissions.json');
 const ORDER_ASSIGNMENTS_FILE = path.resolve(DATA_DIR, 'order-assignments.json');
 
 const DEFAULT_STAFF_FEATURE_PERMISSIONS: StaffFeaturePermissionMap = {
@@ -4174,7 +4232,7 @@ const DEFAULT_STAFF_FEATURE_PERMISSIONS: StaffFeaturePermissionMap = {
   ledger_staffs: { view: false, write: false },
 };
 
-const FULL_ADMIN_FEATURE_PERMISSIONS: StaffFeaturePermissionMap = {
+const DEFAULT_OTHER_ADMIN_FEATURE_PERMISSIONS: ConsoleFeaturePermissionMap = {
   staff_buckets: { view: true, write: true },
   inventory: { view: true, write: true },
   offers: { view: true, write: true },
@@ -4183,9 +4241,27 @@ const FULL_ADMIN_FEATURE_PERMISSIONS: StaffFeaturePermissionMap = {
   settings_banners: { view: true, write: true },
   settings_delivery: { view: true, write: true },
   ledger_staffs: { view: true, write: true },
+  order_deletion: { view: false, write: false },
+  staff_permissions: { view: false, write: false },
+  settings_system: { view: false, write: false },
+};
+
+const FULL_ADMIN_FEATURE_PERMISSIONS: ConsoleFeaturePermissionMap = {
+  staff_buckets: { view: true, write: true },
+  inventory: { view: true, write: true },
+  offers: { view: true, write: true },
+  analytics: { view: true, write: true },
+  notifications: { view: true, write: true },
+  settings_banners: { view: true, write: true },
+  settings_delivery: { view: true, write: true },
+  ledger_staffs: { view: true, write: true },
+  order_deletion: { view: true, write: true },
+  staff_permissions: { view: true, write: true },
+  settings_system: { view: true, write: true },
 };
 
 let cachedStaffPermissionsConfig: StaffPermissionsConfig | null = null;
+let cachedAdminPermissionsConfig: AdminPermissionsConfig | null = null;
 let cachedOrderAssignmentsFallback: Record<string, OrderAssignmentRecord> = {};
 
 function cloneFeaturePermissionMap(
@@ -4203,6 +4279,52 @@ function cloneFeaturePermissionMap(
     };
   });
   return out;
+}
+
+function toFullStaffConsolePermissions(staffMap: StaffFeaturePermissionMap): ConsoleFeaturePermissionMap {
+  return {
+    ...staffMap,
+    order_deletion: { view: false, write: false },
+    staff_permissions: { view: false, write: false },
+    settings_system: { view: false, write: false },
+  };
+}
+
+function cloneAdminFeaturePermissionMap(
+  src?: Partial<Record<ConsoleFeatureKey, Partial<StaffFeaturePermission>>>
+): ConsoleFeaturePermissionMap {
+  const out = {} as ConsoleFeaturePermissionMap;
+  ADMIN_FEATURE_KEYS.forEach((key) => {
+    const base = DEFAULT_OTHER_ADMIN_FEATURE_PERMISSIONS[key];
+    const entry = src && src[key] && typeof src[key] === 'object' ? src[key] : undefined;
+    const write = entry && typeof entry.write === 'boolean' ? entry.write : base.write;
+    const rawView = entry && typeof entry.view === 'boolean' ? entry.view : base.view;
+    out[key] = {
+      view: write ? true : rawView,
+      write: rawView === false && entry?.write !== true ? false : write,
+    };
+  });
+  return out;
+}
+
+function sanitizeAdminPermissionsConfig(raw: unknown): AdminPermissionsConfig {
+  const rec = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const defaultPermissions = cloneAdminFeaturePermissionMap(
+    rec.defaultPermissions && typeof rec.defaultPermissions === 'object'
+      ? (rec.defaultPermissions as Partial<Record<ConsoleFeatureKey, Partial<StaffFeaturePermission>>>)
+      : undefined
+  );
+  const adminOverrides: Record<string, ConsoleFeaturePermissionMap> = {};
+  if (rec.adminOverrides && typeof rec.adminOverrides === 'object') {
+    Object.entries(rec.adminOverrides as Record<string, unknown>).forEach(([adminId, val]) => {
+      const cleanId = String(adminId || '').trim();
+      if (!cleanId || !val || typeof val !== 'object') return;
+      adminOverrides[cleanId] = cloneAdminFeaturePermissionMap(
+        val as Partial<Record<ConsoleFeatureKey, Partial<StaffFeaturePermission>>>
+      );
+    });
+  }
+  return { defaultPermissions, adminOverrides };
 }
 
 function sanitizeStaffPermissionsConfig(raw: unknown): StaffPermissionsConfig {
@@ -4280,6 +4402,52 @@ function extractStaffPermissionsFromSettingsRow(
   return readStaffPermissionsFallbackFile();
 }
 
+function readAdminPermissionsFallbackFile(): AdminPermissionsConfig {
+  try {
+    if (!fs.existsSync(ADMIN_PERMISSIONS_FILE)) {
+      return cachedAdminPermissionsConfig || sanitizeAdminPermissionsConfig(null);
+    }
+    const parsed = JSON.parse(fs.readFileSync(ADMIN_PERMISSIONS_FILE, 'utf8'));
+    const clean = sanitizeAdminPermissionsConfig(parsed);
+    cachedAdminPermissionsConfig = clean;
+    return clean;
+  } catch {
+    return cachedAdminPermissionsConfig || sanitizeAdminPermissionsConfig(null);
+  }
+}
+
+function writeAdminPermissionsFallbackFile(config: AdminPermissionsConfig): void {
+  const clean = sanitizeAdminPermissionsConfig(config);
+  cachedAdminPermissionsConfig = clean;
+  try {
+    ensureDataDir();
+    const tmp = `${ADMIN_PERMISSIONS_FILE}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(clean, null, 2), 'utf8');
+    fs.renameSync(tmp, ADMIN_PERMISSIONS_FILE);
+  } catch {
+    // ignore read-only fs errors
+  }
+}
+
+function extractAdminPermissionsFromSettingsRow(
+  row: Record<string, unknown> | null | undefined
+): AdminPermissionsConfig {
+  const stateMap =
+    row && row.delivery_state_prices && typeof row.delivery_state_prices === 'object'
+      ? (row.delivery_state_prices as Record<string, unknown>)
+      : {};
+  const embedded =
+    stateMap.__adminPermissions && typeof stateMap.__adminPermissions === 'object'
+      ? (stateMap.__adminPermissions as Record<string, unknown>)
+      : null;
+  if (embedded && Object.keys(embedded).length > 0) {
+    const clean = sanitizeAdminPermissionsConfig(embedded);
+    cachedAdminPermissionsConfig = clean;
+    return clean;
+  }
+  return readAdminPermissionsFallbackFile();
+}
+
 function sanitizeOrderAssignmentsMap(raw: unknown): Record<string, OrderAssignmentRecord> {
   const out: Record<string, OrderAssignmentRecord> = {};
   if (!raw || typeof raw !== 'object') return out;
@@ -4346,16 +4514,30 @@ readOrderAssignmentsFallbackFile();
 function resolveEffectiveStaffPermissions(
   staffId: string,
   config: StaffPermissionsConfig
-): StaffFeaturePermissionMap {
+): ConsoleFeaturePermissionMap {
   if (staffId && config.staffOverrides && config.staffOverrides[staffId]) {
-    return cloneFeaturePermissionMap(config.staffOverrides[staffId]);
+    return toFullStaffConsolePermissions(cloneFeaturePermissionMap(config.staffOverrides[staffId]));
   }
-  return cloneFeaturePermissionMap(config.defaultPermissions);
+  return toFullStaffConsolePermissions(cloneFeaturePermissionMap(config.defaultPermissions));
+}
+
+function resolveEffectiveAdminPermissions(
+  adminId: string,
+  isPermanent: boolean,
+  config: AdminPermissionsConfig
+): ConsoleFeaturePermissionMap {
+  if (isPermanent) {
+    return FULL_ADMIN_FEATURE_PERMISSIONS;
+  }
+  if (adminId && config.adminOverrides && config.adminOverrides[adminId]) {
+    return cloneAdminFeaturePermissionMap(config.adminOverrides[adminId]);
+  }
+  return cloneAdminFeaturePermissionMap(config.defaultPermissions);
 }
 
 function hasFeatureAccess(
-  perms: StaffFeaturePermissionMap,
-  features: StaffFeatureKey | StaffFeatureKey[],
+  perms: ConsoleFeaturePermissionMap,
+  features: ConsoleFeatureKey | ConsoleFeatureKey[],
   mode: 'view' | 'write'
 ): boolean {
   const list = Array.isArray(features) ? features : [features];
@@ -11666,8 +11848,9 @@ export function createApiApp(): express.Express {
     username: string;
     displayName: string;
     isPermanent: boolean;
-    permissions: StaffFeaturePermissionMap;
+    permissions: ConsoleFeaturePermissionMap;
     staffPermissionsConfig: StaffPermissionsConfig;
+    adminPermissionsConfig?: AdminPermissionsConfig;
     adminUser?: AdminUserRecord;
     staffUser?: StaffUserRecord;
   }
@@ -11682,6 +11865,69 @@ export function createApiApp(): express.Express {
       }
     }
     return readStaffPermissionsFallbackFile();
+  }
+
+  async function loadCurrentAdminPermissionsConfig(): Promise<AdminPermissionsConfig> {
+    if (supabaseAdmin) {
+      try {
+        const settingsRow = await getCachedAdminSettingsRow();
+        return extractAdminPermissionsFromSettingsRow(settingsRow);
+      } catch {
+        // fall back to local cache/file
+      }
+    }
+    return readAdminPermissionsFallbackFile();
+  }
+
+  async function persistAdminPermissionsConfig(nextConfig: AdminPermissionsConfig): Promise<AdminPermissionsConfig> {
+    const clean = sanitizeAdminPermissionsConfig(nextConfig);
+    writeAdminPermissionsFallbackFile(clean);
+    if (!supabaseAdmin) {
+      adminVersion += 1;
+      adminBootstrapCache = null;
+      broadcastSse(adminSseClients, {
+        type: 'admin-permissions-updated',
+        storeVersion,
+        adminVersion,
+      });
+      return clean;
+    }
+
+    const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin, 'admin')) as Record<string, unknown>;
+    const existingMap =
+      currentSettings.delivery_state_prices && typeof currentSettings.delivery_state_prices === 'object'
+        ? (currentSettings.delivery_state_prices as Record<string, unknown>)
+        : {};
+    const cleanStatePrices = extractCleanStatePrices(existingMap);
+    const preservedMeta = extractInternalStatePriceMeta(existingMap);
+    const nextStateMap: Record<string, unknown> = {
+      ...preservedMeta,
+      ...cleanStatePrices,
+      __adminPermissions: clean,
+    };
+
+    const { error } = await supabaseAdmin
+      .from('store_settings')
+      .update({ delivery_state_prices: nextStateMap })
+      .eq('id', 'default');
+    if (error) throw error;
+
+    rawSettingsCache = {
+      row: {
+        ...currentSettings,
+        delivery_state_prices: nextStateMap,
+      },
+      cachedAt: Date.now(),
+    };
+    adminVersion += 1;
+    adminBootstrapCache = null;
+    adminFpNeedsReseed = true;
+    broadcastSse(adminSseClients, {
+      type: 'admin-permissions-updated',
+      storeVersion,
+      adminVersion,
+    });
+    return clean;
   }
 
   async function persistStaffPermissionsConfig(nextConfig: StaffPermissionsConfig): Promise<StaffPermissionsConfig> {
@@ -11774,17 +12020,23 @@ export function createApiApp(): express.Express {
   }
 
   async function getAuthenticatedConsoleActor(req: express.Request): Promise<ConsoleActor | null> {
-    const config = await loadCurrentStaffPermissionsConfig();
+    const [config, adminConfig] = await Promise.all([
+      loadCurrentStaffPermissionsConfig(),
+      loadCurrentAdminPermissionsConfig(),
+    ]);
     const admin = await getAuthenticatedAdmin(req);
     if (admin) {
+      const isPermanent = Boolean(admin.isPermanent);
+      const effective = resolveEffectiveAdminPermissions(admin.id, isPermanent, adminConfig);
       return {
         role: 'admin',
         actorId: admin.id,
         username: admin.username,
         displayName: admin.username,
-        isPermanent: Boolean(admin.isPermanent),
-        permissions: FULL_ADMIN_FEATURE_PERMISSIONS,
+        isPermanent,
+        permissions: effective,
         staffPermissionsConfig: config,
+        ...(isPermanent ? { adminPermissionsConfig: adminConfig } : {}),
         adminUser: admin,
       };
     }
@@ -11831,6 +12083,35 @@ export function createApiApp(): express.Express {
     }
   }
 
+  async function requirePermanentAdmin(
+    req: express.Request,
+    res: express.Response,
+    next: express.NextFunction
+  ): Promise<void> {
+    try {
+      const admin = await getAuthenticatedAdmin(req);
+      if (!admin) {
+        const staff = await getAuthenticatedStaff(req);
+        if (staff) {
+          res.status(403).json({ error: 'Only the permanent administrator can perform this action.' });
+          return;
+        }
+        res.status(401).json({ error: 'Admin sign-in required.' });
+        return;
+      }
+      if (!admin.isPermanent) {
+        res.status(403).json({ error: 'Only the permanent administrator can perform this action.' });
+        return;
+      }
+      (req as express.Request & { adminUser?: AdminUserRecord }).adminUser = admin;
+      next();
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Permanent admin auth middleware error: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Authentication verification failed.' });
+    }
+  }
+
   async function requireConsoleActor(
     req: express.Request,
     res: express.Response,
@@ -11852,7 +12133,7 @@ export function createApiApp(): express.Express {
   }
 
   function requireConsoleAccess(
-    features: StaffFeatureKey | StaffFeatureKey[],
+    features: ConsoleFeatureKey | ConsoleFeatureKey[],
     mode: 'view' | 'write'
   ): express.RequestHandler {
     return async (req, res, next) => {
@@ -11862,9 +12143,9 @@ export function createApiApp(): express.Express {
           res.status(401).json({ error: 'Console sign-in required.' });
           return;
         }
-        if (actor.role !== 'admin' && !hasFeatureAccess(actor.permissions, features, mode)) {
+        if (!actor.isPermanent && !hasFeatureAccess(actor.permissions, features, mode)) {
           res.status(403).json({
-            error: `Your staff account does not have ${mode === 'write' ? 'edit' : 'view'} permission for this section.`,
+            error: `Your ${actor.role === 'admin' ? 'admin' : 'staff'} account does not have ${mode === 'write' ? 'edit' : 'view'} permission for this section.`,
           });
           return;
         }
@@ -11902,7 +12183,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.get('/api/admin/staff-permissions', requireAdmin, async (_req, res) => {
+  app.get('/api/admin/staff-permissions', requireConsoleAccess('staff_permissions', 'view'), async (_req, res) => {
     try {
       const [config, staffStore] = await Promise.all([
         loadCurrentStaffPermissionsConfig(),
@@ -11926,7 +12207,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.put('/api/admin/staff-permissions', requireAdmin, async (req, res) => {
+  app.put('/api/admin/staff-permissions', requireConsoleAccess('staff_permissions', 'write'), async (req, res) => {
     try {
       const incoming = req.body?.permissionsConfig ?? req.body;
       const saved = await persistStaffPermissionsConfig(incoming);
@@ -11938,7 +12219,41 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.get('/api/admin/accounts', requireAdmin, async (req, res) => {
+  app.get('/api/admin/admin-permissions', requirePermanentAdmin, async (_req, res) => {
+    try {
+      const [config, authStore] = await Promise.all([
+        loadCurrentAdminPermissionsConfig(),
+        readAuthStore({ forceRefresh: true }),
+      ]);
+      const otherAdmins = (authStore.admins || [])
+        .filter((a) => !a.isPermanent)
+        .map((a) => sanitizeAdminForClient(a));
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        permissionsConfig: config,
+        admins: otherAdmins,
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Fetch admin permissions failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not load admin permissions.' });
+    }
+  });
+
+  app.put('/api/admin/admin-permissions', requirePermanentAdmin, async (req, res) => {
+    try {
+      const incoming = req.body?.permissionsConfig ?? req.body;
+      const saved = await persistAdminPermissionsConfig(incoming);
+      res.json({ ok: true, permissionsConfig: saved, adminVersion });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Save admin permissions failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not save admin permissions.' });
+    }
+  });
+
+  app.get('/api/admin/accounts', requirePermanentAdmin, async (req, res) => {
     try {
       const adminUser = (req as express.Request & { adminUser?: AdminUserRecord }).adminUser!;
       const store = await readAuthStore({ forceRefresh: req.query.fresh === '1' });
@@ -11962,7 +12277,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.post('/api/admin/accounts', requireAdmin, async (req, res) => {
+  app.post('/api/admin/accounts', requirePermanentAdmin, async (req, res) => {
     try {
       const username = normalizeUsername(req.body?.username);
       const password = typeof req.body?.password === 'string' ? req.body.password : '';
@@ -12072,7 +12387,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.patch('/api/admin/accounts/:id', requireAdmin, async (req, res) => {
+  app.patch('/api/admin/accounts/:id', requirePermanentAdmin, async (req, res) => {
     try {
       const targetId = String(req.params.id || '').trim();
       const store = await readAuthStore({ forceRefresh: true });
@@ -12209,7 +12524,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.delete('/api/admin/accounts/:id', requireAdmin, async (req, res) => {
+  app.delete('/api/admin/accounts/:id', requirePermanentAdmin, async (req, res) => {
     try {
       const adminUser = (req as express.Request & { adminUser?: AdminUserRecord }).adminUser!;
       const targetId = String(req.params.id || '');
@@ -12241,6 +12556,16 @@ export function createApiApp(): express.Express {
         writeLocalAuthStore(store);
       }
 
+      try {
+        const permCfg = await loadCurrentAdminPermissionsConfig();
+        if (permCfg.adminOverrides && permCfg.adminOverrides[targetId]) {
+          delete permCfg.adminOverrides[targetId];
+          await persistAdminPermissionsConfig(permCfg);
+        }
+      } catch {
+        // ignore cleanup error
+      }
+
       res.json({ ok: true, removedUsername: target.username });
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
@@ -12257,7 +12582,7 @@ export function createApiApp(): express.Express {
       const actor = (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor!;
       const store = await readStaffAuthStore({ forceRefresh: req.query.fresh === '1' });
       const canSeeLedgerDetails =
-        actor.role === 'admin' || hasFeatureAccess(actor.permissions, 'ledger_staffs', 'view');
+        actor.isPermanent || hasFeatureAccess(actor.permissions, 'ledger_staffs', 'view');
       res.setHeader('Cache-Control', 'no-store');
       res.json({
         ok: true,
@@ -15289,7 +15614,7 @@ export function createApiApp(): express.Express {
     res.json({ ok: true, role: 'customer_pending', pendingToken: entry.token });
   });
 
-  app.put('/api/admin/reset-passcode', requireAdmin, async (req, res) => {
+  app.put('/api/admin/reset-passcode', requirePermanentAdmin, async (req, res) => {
     try {
       const resetPasscode =
         typeof req.body?.resetPasscode === 'string' ? req.body.resetPasscode.trim() : '';
@@ -15332,7 +15657,7 @@ export function createApiApp(): express.Express {
   // =========================================================================
   // PROTECTED ADMIN STORE & SUPABASE MANAGEMENT ROUTES
   // =========================================================================
-  app.get('/api/admin/supabase/schema.sql', requireAdmin, (_req, res) => {
+  app.get('/api/admin/supabase/schema.sql', requireConsoleAccess('settings_system', 'view'), (_req, res) => {
     const candidates = [SCHEMA_SQL_FILE, path.resolve(process.cwd(), 'supabase', 'schema.sql')];
     const resolvedSchema = candidates.find((candidate) => fs.existsSync(candidate));
     if (!resolvedSchema) {
@@ -15404,10 +15729,18 @@ export function createApiApp(): express.Express {
         actorId: actor.actorId,
         actorUsername: actor.username,
         actorDisplayName: actor.displayName,
+        isPermanent: actor.isPermanent,
         actorPermissions: actor.permissions,
         staffBucketMembers:
-          actor.role === 'admin' || actor.permissions.staff_buckets.view ? staffBucketMembers : [],
-        ...(actor.role === 'admin' ? { staffPermissions: actor.staffPermissionsConfig } : {}),
+          actor.isPermanent || actor.permissions.staff_buckets.view ? staffBucketMembers : [],
+        ...(actor.isPermanent
+          ? {
+              staffPermissions: actor.staffPermissionsConfig,
+              adminPermissions: actor.adminPermissionsConfig,
+            }
+          : actor.role === 'admin' && actor.permissions.staff_permissions.view
+            ? { staffPermissions: actor.staffPermissionsConfig }
+            : {}),
         ...(supabaseInitIssue ? { supabaseWarning: supabaseInitIssue } : {}),
       });
       return;
@@ -15419,15 +15752,17 @@ export function createApiApp(): express.Express {
       const baseData = entry.data;
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
 
-      if (actor.role === 'admin') {
+      if (actor.isPermanent) {
         res.json({
           ...baseData,
           staffBucketMembers,
           staffPermissions: actor.staffPermissionsConfig,
+          adminPermissions: actor.adminPermissionsConfig,
           actorRole: 'admin',
           actorId: actor.actorId,
           actorUsername: actor.username,
           actorDisplayName: actor.displayName,
+          isPermanent: true,
           actorPermissions: actor.permissions,
         });
         return;
@@ -15441,6 +15776,7 @@ export function createApiApp(): express.Express {
       const canViewCouriers = perms.settings_delivery.view || perms.staff_buckets.view;
       const canViewBanners = perms.settings_banners.view;
       const canViewDelivery = perms.settings_delivery.view;
+      const canViewOrderDeleteLock = perms.order_deletion.view;
 
       res.json({
         ...baseData,
@@ -15463,16 +15799,20 @@ export function createApiApp(): express.Express {
           youtubeShorts: canViewBanners ? baseData.settings.youtubeShorts : [],
           homeBanners: canViewBanners ? baseData.settings.homeBanners : [],
           hiddenCategories: canViewCatalog ? baseData.settings.hiddenCategories : [],
-          orderDeletionLocked: true,
+          orderDeletionLocked: canViewOrderDeleteLock ? baseData.settings.orderDeletionLocked : true,
           deliveryCharges: canViewDelivery
             ? baseData.settings.deliveryCharges
             : { defaultPrice: 0, statePrices: {} },
         },
         staffBucketMembers: perms.staff_buckets.view ? staffBucketMembers : [],
-        actorRole: 'staff',
+        ...(actor.role === 'admin' && perms.staff_permissions.view
+          ? { staffPermissions: actor.staffPermissionsConfig }
+          : {}),
+        actorRole: actor.role,
         actorId: actor.actorId,
         actorUsername: actor.username,
         actorDisplayName: actor.displayName,
+        isPermanent: false,
         actorPermissions: perms,
       });
     } catch (err) {
@@ -15486,6 +15826,7 @@ export function createApiApp(): express.Express {
         actorId: actor.actorId,
         actorUsername: actor.username,
         actorDisplayName: actor.displayName,
+        isPermanent: actor.isPermanent,
         actorPermissions: actor.permissions,
       });
     }
@@ -15658,6 +15999,35 @@ export function createApiApp(): express.Express {
       res.status(500).json({ error: 'Could not load orders from Supabase.' });
     }
   });
+
+  app.get(
+    '/api/admin/customers',
+    requireConsoleAccess('analytics', 'view'),
+    async (_req, res) => {
+      try {
+        const store = await readCustomerAuthStore();
+        const customers = (store.customers || []).map((c) => ({
+          id: String(c.id || ''),
+          fullName: String(c.fullName || '').trim(),
+          email: String(c.email || c.googleEmail || '').trim().toLowerCase(),
+          whatsappNumber: normalizePhoneDigits(c.whatsappNumber),
+          bagItems: sanitizeCustomerBagItems(c.bagItems),
+          savedAddressesCount: Array.isArray(c.savedAddresses) ? c.savedAddresses.length : 0,
+          createdAt: String(c.createdAt || ''),
+          updatedAt: String(c.updatedAt || ''),
+        }));
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        res.json({
+          ok: true,
+          customers,
+          source: store.source || (supabaseAdmin ? 'supabase' : 'local'),
+        });
+      } catch (err) {
+        console.error('Admin customers query failed:', err);
+        res.status(500).json({ error: 'Could not load customer accounts.' });
+      }
+    }
+  );
 
   // Products CRUD
   app.post('/api/admin/products', requireConsoleAccess('inventory', 'write'), async (req, res) => {
@@ -17700,7 +18070,7 @@ export function createApiApp(): express.Express {
     }
   );
 
-  app.delete('/api/admin/orders/:id', requireAdmin, async (req, res) => {
+  app.delete('/api/admin/orders/:id', requireConsoleAccess('order_deletion', 'write'), async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -17789,13 +18159,18 @@ export function createApiApp(): express.Express {
   // Store Settings
   app.put(
     '/api/admin/settings',
-    requireConsoleAccess(['settings_banners', 'settings_delivery'], 'write'),
+    requireConsoleAccess(['settings_banners', 'settings_delivery', 'order_deletion'], 'write'),
     async (req, res) => {
     const actor = (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor!;
     const body = req.body || {};
-    if (actor.role !== 'admin') {
-      if (body.orderDeletionLocked !== undefined) {
-        res.status(403).json({ error: 'Only an administrator can change order deletion lock settings.' });
+    if (!actor.isPermanent) {
+      if (
+        body.orderDeletionLocked !== undefined &&
+        !hasFeatureAccess(actor.permissions, 'order_deletion', 'write')
+      ) {
+        res.status(403).json({
+          error: 'Your account does not have edit permission for Order Deletion Control settings.',
+        });
         return;
       }
       const hasBannerKeys =
@@ -17805,13 +18180,13 @@ export function createApiApp(): express.Express {
         body.whatsappNumber !== undefined;
       if (hasBannerKeys && !hasFeatureAccess(actor.permissions, 'settings_banners', 'write')) {
         res.status(403).json({
-          error: 'Your staff account does not have edit permission for Banners, Shorts & Social settings.',
+          error: 'Your account does not have edit permission for Banners, Shorts & Social settings.',
         });
         return;
       }
       if (body.deliveryCharges !== undefined && !hasFeatureAccess(actor.permissions, 'settings_delivery', 'write')) {
         res.status(403).json({
-          error: 'Your staff account does not have edit permission for Delivery & Payment settings.',
+          error: 'Your account does not have edit permission for Delivery & Payment settings.',
         });
         return;
       }
@@ -18139,7 +18514,7 @@ export function createApiApp(): express.Express {
   });
 
   // One-Time Local Data -> Supabase Push Helper
-  app.post('/api/admin/migrate-local', requireAdmin, async (req, res) => {
+  app.post('/api/admin/migrate-local', requireConsoleAccess('settings_system', 'write'), async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -18666,7 +19041,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.post('/api/admin/r2/migrate-existing', requireAdmin, async (_req, res) => {
+  app.post('/api/admin/r2/migrate-existing', requireConsoleAccess('settings_system', 'write'), async (_req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -18996,6 +19371,21 @@ export function createApiApp(): express.Express {
     const qsIndex = req.originalUrl.indexOf('?');
     const qs = qsIndex >= 0 ? req.originalUrl.slice(qsIndex) : '';
     res.redirect(301, `/search.html${qs}`);
+  });
+
+  app.use('/api', (err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+    const errObj = err as { status?: number; statusCode?: number; message?: string } | null;
+    const rawStatus = errObj?.status ?? errObj?.statusCode;
+    const status = typeof rawStatus === 'number' && rawStatus >= 400 && rawStatus < 600 ? rawStatus : 500;
+    const message =
+      err instanceof Error && err.message
+        ? err.message
+        : 'Server could not process this API request.';
+    res.status(status).json({ error: message });
   });
 
   return app;

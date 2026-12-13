@@ -97,7 +97,11 @@
     <!-- Supabase JS Client v2 CDN -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Razorpay Checkout SDK -->
-    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script
+      src="https://checkout.razorpay.com/v1/checkout.js"
+      onload="this.dataset.rzpLoaded='1'"
+      onerror="this.dataset.rzpFailed='1'"
+    ></script>
 
     <style>
       body {
@@ -2135,16 +2139,25 @@
         function ensureRazorpaySdkLoaded() {
           if (typeof window.Razorpay === 'function') return Promise.resolve();
           return new Promise((resolve, reject) => {
-            const existing = document.querySelector('script[src*="checkout.razorpay.com/v1/checkout.js"]');
+            let existing = document.querySelector('script[src*="checkout.razorpay.com/v1/checkout.js"]');
+            if (existing && (existing.dataset.rzpFailed === '1' || existing.dataset.rzpLoaded === '1')) {
+              existing.remove();
+              existing = null;
+            }
             const script = existing || document.createElement('script');
-            const timer = setTimeout(() => reject(new Error('Razorpay checkout failed to load. Please check your connection.')), 12000);
+            const timer = setTimeout(() => {
+              script.dataset.rzpFailed = '1';
+              reject(new Error('Razorpay checkout failed to load. Please check your connection.'));
+            }, 12000);
             const onReady = () => {
               clearTimeout(timer);
+              script.dataset.rzpLoaded = '1';
               if (typeof window.Razorpay === 'function') resolve();
               else reject(new Error('Razorpay checkout SDK is unavailable.'));
             };
             const onErr = () => {
               clearTimeout(timer);
+              script.dataset.rzpFailed = '1';
               reject(new Error('Could not load Razorpay checkout. Please check your network.'));
             };
             script.addEventListener('load', onReady, { once: true });
@@ -2314,11 +2327,14 @@
           try {
             await ensureRazorpaySdkLoaded();
 
-            const custAuthHeaders = getCustomerAuthHeaders();
+            const custAuthHeaders = getCustomerAuthHeaders({
+              'Content-Type': 'application/json',
+              'X-Requested-With': 'XMLHttpRequest',
+            });
             const resp = await fetch('/api/store/payments/razorpay/create-order', {
               method: 'POST',
               credentials: 'include',
-              headers: { 'Content-Type': 'application/json', ...custAuthHeaders },
+              headers: custAuthHeaders,
               body: JSON.stringify({
                 customerName: name,
                 customerPhone: rawPhone,
@@ -2333,7 +2349,16 @@
                 items: state.pendingCheckout.items,
               }),
             });
-            createdPayload = await resp.json().catch(() => ({}));
+            const rawCreateText = await resp.text().catch(() => '');
+            if (rawCreateText) {
+              try {
+                createdPayload = JSON.parse(rawCreateText);
+              } catch (_) {
+                createdPayload = {};
+              }
+            } else {
+              createdPayload = {};
+            }
             if (!resp.ok || !createdPayload.order || !createdPayload.razorpayOrder || !createdPayload.keyId) {
               if (resp.status === 401 || createdPayload.code === 'CUSTOMER_SIGNIN_REQUIRED') {
                 state.authenticatedCustomer = null;
@@ -2343,7 +2368,21 @@
                 writeStoreCacheTimestamp(0);
                 loadProducts(true);
               }
-              showToast(createdPayload.error || 'Could not start Razorpay checkout. Please try again.');
+              let fallbackErr = 'Could not start Razorpay checkout. Please try again.';
+              if (!createdPayload.error) {
+                if (resp.status === 401) {
+                  fallbackErr = 'Please sign in to your account before placing an order.';
+                } else if (resp.status === 403) {
+                  fallbackErr = 'Checkout request was blocked (403). Please refresh the page and try again.';
+                } else if (resp.status === 502 || resp.status === 503 || resp.status === 504) {
+                  fallbackErr = 'Payment service is temporarily unavailable. Please try again shortly.';
+                } else if (!resp.ok) {
+                  fallbackErr = `Could not start Razorpay checkout (HTTP ${resp.status}). Please try again.`;
+                } else {
+                  fallbackErr = 'Unexpected server response during checkout. Please refresh and try again.';
+                }
+              }
+              showToast(createdPayload.error || fallbackErr);
               state.isSubmittingOrder = false;
               setOrderSubmitLoading(false);
               return;
@@ -2372,7 +2411,10 @@
               const cancelResp = await fetch('/api/store/payments/razorpay/cancel-pending', {
                 method: 'POST',
                 credentials: 'include',
-                headers: { 'Content-Type': 'application/json', ...getCustomerAuthHeaders() },
+                headers: getCustomerAuthHeaders({
+                  'Content-Type': 'application/json',
+                  'X-Requested-With': 'XMLHttpRequest',
+                }),
                 body: JSON.stringify({
                   orderId: pendingOrder.id,
                   razorpayOrderId: rzpOrder.id,
@@ -2425,7 +2467,10 @@
                 const verifyResp = await fetch('/api/store/payments/razorpay/verify', {
                   method: 'POST',
                   credentials: 'include',
-                  headers: { 'Content-Type': 'application/json', ...getCustomerAuthHeaders() },
+                  headers: getCustomerAuthHeaders({
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                  }),
                   body: JSON.stringify({
                     orderId: pendingOrder.id,
                     razorpay_order_id: rzpResponse.razorpay_order_id,
@@ -2433,9 +2478,22 @@
                     razorpay_signature: rzpResponse.razorpay_signature,
                   }),
                 });
-                const verifyData = await verifyResp.json().catch(() => ({}));
+                const rawVerifyText = await verifyResp.text().catch(() => '');
+                let verifyData = {};
+                if (rawVerifyText) {
+                  try {
+                    verifyData = JSON.parse(rawVerifyText);
+                  } catch (_) {
+                    verifyData = {};
+                  }
+                }
                 if (!verifyResp.ok || !verifyData.order) {
-                  showToast(verifyData.error || 'Payment verification failed. Contact support with your payment ID.');
+                  showToast(
+                    verifyData.error ||
+                      (verifyResp.ok
+                        ? 'Payment verification returned an unexpected response. Check My Orders shortly.'
+                        : `Payment verification failed (HTTP ${verifyResp.status}). Contact support with your payment ID.`)
+                  );
                   state.isSubmittingOrder = false;
                   setOrderSubmitLoading(false);
                   return;
@@ -3290,12 +3348,13 @@
           }
         }
 
-        function getCustomerAuthHeaders() {
+        function getCustomerAuthHeaders(extraHeaders) {
+          const base = extraHeaders && typeof extraHeaders === 'object' ? { ...extraHeaders } : {};
           try {
             const token = sessionStorage.getItem('nc_cust_bearer_v1');
-            return token ? { Authorization: `Bearer ${token}` } : {};
+            return token ? { ...base, Authorization: `Bearer ${token}` } : base;
           } catch (_) {
-            return {};
+            return base;
           }
         }
 
