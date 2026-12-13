@@ -12213,6 +12213,7 @@
           const storeName = DEFAULT_STORE_NAME;
           const storeUrl = getStoreWebsiteUrl();
           const orderNum = order.orderNumber || 'NC-ORD';
+          const myOrdersTrackUrl = `${storeUrl}/my-orders.html?order=${encodeURIComponent(orderNum)}`;
           const status = getEffectiveOrderStatus(order);
           const statusLabel = getOrderStatusDisplayLabel(order);
           const fullAddressLine = formatOrderFullAddress(order);
@@ -12245,32 +12246,19 @@
             `*Total Amount:* ₹${formatInr(order.subtotal)}`,
           ];
 
-          if (
-            order.paymentStatus === 'Paid' ||
-            order.paymentMode ||
-            order.paymentUtr ||
-            order.razorpayPaymentId ||
-            order.razorpayOrderId
-          ) {
-            lines.push('');
-            lines.push('*Payment Details:*');
-            lines.push(`Payment Status: ${order.paymentStatus || 'Pending'}`);
-            if (order.paymentMode) lines.push(`Mode of Payment: ${order.paymentMode}`);
-            const paymentRef = order.razorpayPaymentId || order.paymentUtr;
-            if (paymentRef) lines.push(`Payment ID / Ref: ${paymentRef}`);
-            if (order.razorpayOrderId) lines.push(`Razorpay Order ID: ${order.razorpayOrderId}`);
-          }
-
           if (status === 'Dispatched' && order.dispatchDetails) {
             const d = order.dispatchDetails;
-            const resolvedTrackUrl = resolveCourierPortalTrackingUrl(d.trackingLink, d.awbNumber);
             lines.push('');
             lines.push('*Dispatch & Tracking Details:*');
             if (d.courierName) lines.push(`Courier Partner: ${d.courierName}`);
             if (d.awbNumber) lines.push(`AWB / Tracking Number: ${d.awbNumber}`);
-            if (resolvedTrackUrl) lines.push(`Tracking Link: ${resolvedTrackUrl}`);
+            lines.push(`Track Your Order: ${myOrdersTrackUrl}`);
             if (d.courierAddress) lines.push(`Courier Address: ${d.courierAddress}`);
             if (d.customerCarePhone) lines.push(`Courier Customer Care: ${d.customerCarePhone}`);
+          } else if (status !== 'Cancelled' && status !== 'Refunded') {
+            lines.push('');
+            lines.push('*Order Tracking:*');
+            lines.push(`Track Your Order: ${myOrdersTrackUrl}`);
           }
 
           if (status === 'Cancelled' || status === 'Refunded') {
@@ -12302,11 +12290,11 @@
                 : 'Your order has been cancelled. Please reach out if you have any questions or would like to place a new order.'
             );
           } else if (status === 'Dispatched') {
-            lines.push('Your order has been dispatched! You can track your shipment using the AWB number and live tracking link above.');
+            lines.push('Your order has been dispatched! Visit the My Orders link above to track your shipment and access courier tracking.');
           } else if (order.paymentStatus === 'Paid') {
-            lines.push('Thank you for your payment! Your order is confirmed and will be dispatched shortly.');
+            lines.push('Thank you for your payment! Your order is confirmed and will be dispatched shortly. You can track your order anytime using the My Orders link above.');
           } else {
-            lines.push('Please let us know if you have any sizing or delivery preferences.');
+            lines.push('Please let us know if you have any sizing or delivery preferences. You can track your order anytime using the My Orders link above.');
           }
 
           return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`;

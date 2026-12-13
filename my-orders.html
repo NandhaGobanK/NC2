@@ -463,10 +463,19 @@
           </p>
           <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
             <a
-              href="search.html"
-              class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors"
+              id="orders-signin-btn"
+              href="customer-login.html?next=%2Fmy-orders.html"
+              class="hidden inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors"
             >
-              <i class="fa-solid fa-magnifying-glass text-xs text-gold-soft" aria-hidden="true"></i>
+              <i class="fa-regular fa-user text-xs text-gold-soft" aria-hidden="true"></i>
+              <span>Sign In to My Account</span>
+            </a>
+            <a
+              id="orders-search-btn"
+              href="search.html"
+              class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg shadow-sm transition-colors"
+            >
+              <i class="fa-solid fa-magnifying-glass text-xs" aria-hidden="true"></i>
               <span>Search Collection</span>
             </a>
           </div>
@@ -745,7 +754,6 @@
           NOTICES: 'ananta_couture_notices_v1',
           BAG: 'ananta_couture_bag_v1',
           PENDING_CHECKOUT: 'ananta_couture_pending_checkout_v1',
-          ORDERS: 'ananta_couture_orders_v1',
           MY_ORDERS: 'neydhal_customer_orders_v1',
           WHATSAPP: 'ananta_couture_whatsapp_v1',
           SOCIAL_LINKS: 'ananta_couture_social_links_v1',
@@ -760,6 +768,10 @@
           orders: [],
           filter: 'ALL',
           expandedOrderNumbers: new Set(),
+          manualLookupOrderNumbers: new Set(),
+          authChecked: false,
+          isAuthenticated: false,
+          authenticatedCustomerId: '',
           isRefreshing: false,
           products: [],
           bag: [],
@@ -772,6 +784,15 @@
             whatsapp: DEFAULT_WHATSAPP_NUMBER,
           },
           lastSyncAt: 0,
+          requestedOrderNumber: (() => {
+            try {
+              const params = new URLSearchParams(window.location.search || '');
+              return String(params.get('order') || params.get('orderNumber') || '').trim().toUpperCase();
+            } catch (_) {
+              return '';
+            }
+          })(),
+          handledDeepLink: false,
         };
 
         const els = {
@@ -779,6 +800,7 @@
           ordersEmptyState: document.getElementById('orders-empty-state'),
           ordersEmptyTitle: document.getElementById('orders-empty-title'),
           ordersEmptyDesc: document.getElementById('orders-empty-desc'),
+          ordersSignInBtn: document.getElementById('orders-signin-btn'),
           ordersCountPill: document.getElementById('orders-count-pill'),
           ordersFilterBar: document.getElementById('orders-filter-bar'),
           orderFilterBtns: document.querySelectorAll('.order-filter-btn'),
@@ -899,44 +921,51 @@
           }
         }
 
-        function readStoredOrders() {
+        function readStoredOrders(expectedCustomerId) {
+          const cid = String(expectedCustomerId || '').trim();
+          if (!cid) return [];
           const mergedByOrderNumber = new Map();
-          const ingestList = (rawJson) => {
-            if (!rawJson) return;
-            try {
-              const parsed = JSON.parse(rawJson);
-              if (!Array.isArray(parsed)) return;
-              parsed.forEach((o) => {
-                if (!o || !o.orderNumber) return;
-                const key = String(o.orderNumber).trim().toUpperCase();
-                if (!key) return;
-                const prev = mergedByOrderNumber.get(key);
-                if (!prev) {
-                  mergedByOrderNumber.set(key, { ...o, orderNumber: key });
-                } else {
-                  mergedByOrderNumber.set(key, { ...prev, ...o, orderNumber: key });
-                }
-              });
-            } catch (_) {}
-          };
-
           try {
-            ingestList(localStorage.getItem(STORAGE_KEYS.ORDERS));
-            ingestList(localStorage.getItem(STORAGE_KEYS.MY_ORDERS));
+            const rawJson = localStorage.getItem(STORAGE_KEYS.MY_ORDERS);
+            if (!rawJson) return [];
+            const parsed = JSON.parse(rawJson);
+            let list = [];
+            if (Array.isArray(parsed)) {
+              list = parsed.filter((o) => o && String(o.customerId || '').trim() === cid);
+            } else if (parsed && typeof parsed === 'object' && String(parsed.customerId || '').trim() === cid && Array.isArray(parsed.orders)) {
+              list = parsed.orders;
+            }
+            list.forEach((o) => {
+              if (!o || !o.orderNumber) return;
+              const key = String(o.orderNumber).trim().toUpperCase();
+              if (!key) return;
+              const prev = mergedByOrderNumber.get(key);
+              mergedByOrderNumber.set(key, prev ? { ...prev, ...o, orderNumber: key } : { ...o, orderNumber: key });
+            });
           } catch (_) {}
 
-          const list = Array.from(mergedByOrderNumber.values());
-          list.sort((a, b) => {
+          const result = Array.from(mergedByOrderNumber.values());
+          result.sort((a, b) => {
             const ta = new Date(a.createdAt || a.savedAt || 0).getTime() || 0;
             const tb = new Date(b.createdAt || b.savedAt || 0).getTime() || 0;
             return tb - ta;
           });
-          return list;
+          return result;
         }
 
         function writeMyOrders(orders) {
           try {
-            localStorage.setItem(STORAGE_KEYS.MY_ORDERS, JSON.stringify((orders || []).slice(0, 50)));
+            if (!state.isAuthenticated || !state.authenticatedCustomerId) {
+              localStorage.removeItem(STORAGE_KEYS.MY_ORDERS);
+              return;
+            }
+            localStorage.setItem(
+              STORAGE_KEYS.MY_ORDERS,
+              JSON.stringify({
+                customerId: state.authenticatedCustomerId,
+                orders: (orders || []).slice(0, 50),
+              })
+            );
           } catch (_) {}
         }
 
@@ -979,22 +1008,11 @@
         function removeLocalOrderRecord(orderNumber) {
           const target = String(orderNumber || '').trim().toUpperCase();
           if (!target) return;
+          state.manualLookupOrderNumbers.delete(target);
           state.orders = state.orders.filter((o) => String(o.orderNumber || '').trim().toUpperCase() !== target);
           writeMyOrders(state.orders);
-          try {
-            const rawLocalOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
-            if (rawLocalOrders) {
-              const parsed = JSON.parse(rawLocalOrders);
-              if (Array.isArray(parsed)) {
-                localStorage.setItem(
-                  STORAGE_KEYS.ORDERS,
-                  JSON.stringify(parsed.filter((o) => String((o && o.orderNumber) || '').trim().toUpperCase() !== target))
-                );
-              }
-            }
-          } catch (_) {}
           renderOrders();
-          showToast(`Removed ${target} from this device`);
+          showToast(`Removed ${target} from this view`);
         }
 
         function isOrderPaidFlag(order) {
@@ -1125,7 +1143,11 @@
 
         function createOrderCard(order) {
           const card = document.createElement('article');
+          const rawOrderKey = String((order && order.orderNumber) || '').trim().toUpperCase();
           card.className = 'bg-white border border-stonewarm rounded-2xl shadow-sm overflow-hidden';
+          if (rawOrderKey) {
+            card.setAttribute('data-order-number', rawOrderKey);
+          }
 
           const st = getNormalizedOrderStatus(order);
           const isPaid = isOrderPaidFlag(order);
@@ -1619,14 +1641,30 @@
             els.ordersList.classList.add('hidden');
             if (els.ordersEmptyState) {
               els.ordersEmptyState.classList.remove('hidden');
-              if (allCount > 0 && state.filter !== 'ALL') {
+              if (els.ordersSignInBtn) {
+                const currentPath = `${window.location.pathname || '/my-orders.html'}${window.location.search || ''}`;
+                els.ordersSignInBtn.href = `customer-login.html?next=${encodeURIComponent(currentPath)}`;
+                els.ordersSignInBtn.classList.toggle('hidden', !state.authChecked || state.isAuthenticated || allCount > 0);
+              }
+              if (!state.authChecked) {
+                if (els.ordersEmptyTitle) els.ordersEmptyTitle.textContent = 'Checking your orders...';
+                if (els.ordersEmptyDesc) {
+                  els.ordersEmptyDesc.textContent = 'Verifying your customer account session.';
+                }
+              } else if (allCount > 0 && state.filter !== 'ALL') {
                 if (els.ordersEmptyTitle) els.ordersEmptyTitle.textContent = 'No orders in this filter';
                 if (els.ordersEmptyDesc) els.ordersEmptyDesc.textContent = 'Switch back to All Orders above to view your saved order history.';
-              } else {
-                if (els.ordersEmptyTitle) els.ordersEmptyTitle.textContent = 'No orders saved on this device yet';
+              } else if (!state.isAuthenticated) {
+                if (els.ordersEmptyTitle) els.ordersEmptyTitle.textContent = 'Sign in to view your orders';
                 if (els.ordersEmptyDesc) {
                   els.ordersEmptyDesc.textContent =
-                    'Orders you place here appear automatically with live courier & payment updates. You can also load an existing order above using its Order ID and 10-digit mobile number.';
+                    'Sign in to your Neydhal Clothing account to load your orders automatically, or use Find Order above with your Order ID and 10-digit mobile number.';
+                }
+              } else {
+                if (els.ordersEmptyTitle) els.ordersEmptyTitle.textContent = 'No orders on your account yet';
+                if (els.ordersEmptyDesc) {
+                  els.ordersEmptyDesc.textContent =
+                    'Orders you place while signed in appear here automatically with live courier & payment updates. You can also load an existing order above using its Order ID and 10-digit mobile number.';
                 }
               }
             }
@@ -1662,12 +1700,25 @@
               });
               if (acctResp.ok) {
                 const acctData = await acctResp.json().catch(() => null);
+                const custId = String((acctData && acctData.customer && acctData.customer.id) || '').trim();
+                state.authChecked = true;
+                state.isAuthenticated = Boolean(custId);
+                state.authenticatedCustomerId = custId;
+
                 if (acctData && Array.isArray(acctData.orders)) {
                   syncedFromAccount = true;
                   const mergedByNo = new Map();
-                  state.orders.forEach((existing) => {
+                  // Keep only orders belonging to this signed-in customer or explicitly looked up in this session
+                  const sameCustomerCached = readStoredOrders(custId);
+                  sameCustomerCached.forEach((existing) => {
                     const key = String((existing && existing.orderNumber) || '').trim().toUpperCase();
                     if (key) mergedByNo.set(key, { ...existing, orderNumber: key });
+                  });
+                  state.orders.forEach((existing) => {
+                    const key = String((existing && existing.orderNumber) || '').trim().toUpperCase();
+                    if (key && state.manualLookupOrderNumbers.has(key)) {
+                      mergedByNo.set(key, { ...existing, orderNumber: key });
+                    }
                   });
                   acctData.orders.forEach((live) => {
                     const key = String((live && live.orderNumber) || '').trim().toUpperCase();
@@ -1688,11 +1739,24 @@
                   state.lastSyncAt = Date.now();
                 }
               } else if (acctResp.status === 401) {
+                state.authChecked = true;
+                state.isAuthenticated = false;
+                state.authenticatedCustomerId = '';
                 try {
                   sessionStorage.removeItem('nc_cust_bearer_v1');
                 } catch (_) {}
+                try {
+                  localStorage.removeItem(STORAGE_KEYS.MY_ORDERS);
+                } catch (_) {}
+                state.orders = state.orders.filter((o) => {
+                  const key = String((o && o.orderNumber) || '').trim().toUpperCase();
+                  return key && state.manualLookupOrderNumbers.has(key);
+                });
+                renderOrders();
               }
-            } catch (_) {}
+            } catch (_) {
+              state.authChecked = true;
+            }
 
             const lookups = state.orders
               .map((o) => ({
@@ -1706,7 +1770,7 @@
                 if (syncedFromAccount || state.orders.length > 0) {
                   showToast('Order statuses refreshed');
                 } else {
-                  showToast('No saved orders to refresh');
+                  showToast(state.isAuthenticated ? 'No orders found on your account yet' : 'Sign in or use Find Order to check an order');
                 }
               }
               return;
@@ -1718,7 +1782,7 @@
               body: JSON.stringify({ lookups }),
             });
             if (!resp.ok) {
-              if (showFeedback) showToast(syncedFromAccount ? 'Order statuses refreshed' : 'Using saved local order details');
+              if (showFeedback) showToast(syncedFromAccount ? 'Order statuses refreshed' : 'Could not refresh order details');
               return;
             }
             const data = await resp.json();
@@ -1740,8 +1804,9 @@
               if (showFeedback) showToast('Order statuses refreshed');
             }
           } catch (_) {
-            if (showFeedback) showToast('Could not reach server; showing saved details');
+            if (showFeedback) showToast('Could not reach server; please try again');
           } finally {
+            state.authChecked = true;
             state.isRefreshing = false;
             if (els.refreshOrdersIcon) els.refreshOrdersIcon.classList.remove('animate-spin');
           }
@@ -1777,27 +1842,15 @@
               const found = data.orders[0];
               const key = String(found.orderNumber || orderNumber).trim().toUpperCase();
               const rest = state.orders.filter((o) => String(o.orderNumber || '').trim().toUpperCase() !== key);
+              state.manualLookupOrderNumbers.add(key);
               state.orders = [{ ...found, orderNumber: key, savedAt: new Date().toISOString() }, ...rest];
               writeMyOrders(state.orders);
               state.filter = 'ALL';
+              state.expandedOrderNumbers.add(key);
               renderOrders();
+              scrollToOrderCard(key);
               setLookupFeedback(`Loaded live details for Order ${key}.`, false);
-              showToast(`Order ${key} added to My Orders`);
-              return;
-            }
-
-            // Fallback check in local orders storage when backend DB isn't active
-            const localOrders = readStoredOrders();
-            const localMatch = localOrders.find((o) => {
-              const noMatch = String(o.orderNumber || '').trim().toUpperCase() === orderNumber;
-              const phMatch =
-                normalizeLast10(o.customerPhone) === phoneLast10 ||
-                normalizeLast10(o.customerPhoneWa) === phoneLast10;
-              return noMatch && phMatch;
-            });
-            if (localMatch) {
-              setLookupFeedback(`Order ${orderNumber} is already saved on this device.`, false);
-              renderOrders();
+              showToast(`Order ${key} loaded`);
               return;
             }
 
@@ -2182,9 +2235,13 @@
           });
           window.addEventListener('storage', (e) => {
             if (!e) return;
-            if (e.key === STORAGE_KEYS.MY_ORDERS || e.key === STORAGE_KEYS.ORDERS) {
-              state.orders = readStoredOrders();
-              renderOrders();
+            if (e.key === STORAGE_KEYS.MY_ORDERS) {
+              if (state.isAuthenticated && state.authenticatedCustomerId) {
+                state.orders = readStoredOrders(state.authenticatedCustomerId);
+                renderOrders();
+              } else {
+                syncStoredOrdersFromServer(false);
+              }
             } else if (e.key === STORAGE_KEYS.BAG) {
               hydrateLocalMetaAndBag();
             }
@@ -2214,15 +2271,75 @@
           window.addEventListener('neydhal:shipment-tracker-ready', mountPendingShipmentTrackers);
         }
 
-        function init() {
+        function scrollToOrderCard(orderNumber) {
+          const key = String(orderNumber || '').trim().toUpperCase();
+          if (!key || !els.ordersList) return;
+          const cardEl = Array.from(els.ordersList.children).find(
+            (el) => el && el.getAttribute && el.getAttribute('data-order-number') === key
+          );
+          if (cardEl) {
+            cardEl.classList.add('ring-2', 'ring-[#431067]/35');
+            window.requestAnimationFrame(() => {
+              cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+            window.setTimeout(() => {
+              cardEl.classList.remove('ring-2', 'ring-[#431067]/35');
+            }, 2600);
+          }
+        }
+
+        function handleRequestedOrderDeepLink(syncComplete) {
+          const target = state.requestedOrderNumber;
+          if (!target || state.handledDeepLink) return;
+
+          const matched = state.orders.find(
+            (o) => String((o && o.orderNumber) || '').trim().toUpperCase() === target
+          );
+          if (matched) {
+            state.filter = 'ALL';
+            state.expandedOrderNumbers.add(target);
+            renderOrders();
+            scrollToOrderCard(target);
+            state.handledDeepLink = true;
+            return;
+          }
+
+          if (!syncComplete) return;
+
+          if (els.lookupCard) {
+            els.lookupCard.classList.remove('hidden');
+          }
+          if (els.toggleLookupBtn) {
+            els.toggleLookupBtn.setAttribute('aria-expanded', 'true');
+          }
+          if (els.lookupOrderIdInput) {
+            els.lookupOrderIdInput.value = target;
+          }
+          setLookupFeedback(
+            `Order ${target} is pre-filled below. Enter your 10-digit mobile number to view live order & courier tracking.`,
+            false
+          );
+          els.lookupPhoneInput?.focus();
+          state.handledDeepLink = true;
+        }
+
+        async function init() {
           renderNoticeBoard();
           hydrateLocalMetaAndBag();
-          state.orders = readStoredOrders();
+          state.orders = [];
+          if (state.requestedOrderNumber) {
+            state.expandedOrderNumbers.add(state.requestedOrderNumber);
+            if (els.lookupOrderIdInput && !els.lookupOrderIdInput.value) {
+              els.lookupOrderIdInput.value = state.requestedOrderNumber;
+            }
+          }
           renderOrders();
           initNoticeBoardAndTopBtn();
           bindEvents();
           hydrateBootstrapNoticesAndProducts();
-          syncStoredOrdersFromServer(false);
+          await syncStoredOrdersFromServer(false);
+          renderOrders();
+          handleRequestedOrderDeepLink(true);
         }
 
         document.addEventListener('DOMContentLoaded', init);

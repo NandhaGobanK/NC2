@@ -788,6 +788,7 @@
     try {
       window.localStorage.removeItem(BAG_SYNCED_CUSTOMER_KEY);
       window.localStorage.removeItem(GUEST_BAG_DIRTY_KEY);
+      window.localStorage.removeItem('neydhal_customer_orders_v1');
     } catch {
       // ignore
     }

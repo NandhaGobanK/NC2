@@ -1429,6 +1429,9 @@
             headers: getCustomerAuthHeaders({ 'X-Requested-With': 'XMLHttpRequest' }),
           }).catch(() => {});
           clearCustomerBearer();
+          try {
+            localStorage.removeItem('neydhal_customer_orders_v1');
+          } catch (_) {}
           if (window.NeydhalAccountBag && typeof window.NeydhalAccountBag.clearLocalOnLogout === 'function') {
             window.NeydhalAccountBag.clearLocalOnLogout();
           }

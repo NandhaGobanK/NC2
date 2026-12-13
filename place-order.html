@@ -2174,16 +2174,34 @@
           const { name, rawPhone, customerEmail, customerPhoneWa, formattedAddress, notes, deliveryState, finalItemsSubtotal, finalDeliveryCharge, finalTotalPayable, finalOrderNumber } = details;
           if (orderRecord) {
             try {
-              const rawMyOrders = localStorage.getItem(STORAGE_KEYS.MY_ORDERS);
-              const prevList = rawMyOrders ? JSON.parse(rawMyOrders) : [];
-              const cleanedList = Array.isArray(prevList)
-                ? prevList.filter((o) => o && o.orderNumber !== orderRecord.orderNumber)
-                : [];
-              cleanedList.unshift({
-                ...orderRecord,
-                savedAt: new Date().toISOString(),
-              });
-              localStorage.setItem(STORAGE_KEYS.MY_ORDERS, JSON.stringify(cleanedList.slice(0, 50)));
+              const custId = String(
+                (state.authenticatedCustomer && state.authenticatedCustomer.id) ||
+                  orderRecord.customerId ||
+                  ''
+              ).trim();
+              if (custId) {
+                const rawMyOrders = localStorage.getItem(STORAGE_KEYS.MY_ORDERS);
+                const parsed = rawMyOrders ? JSON.parse(rawMyOrders) : null;
+                let prevList = [];
+                if (Array.isArray(parsed)) {
+                  prevList = parsed.filter((o) => o && String(o.customerId || '').trim() === custId);
+                } else if (parsed && typeof parsed === 'object' && String(parsed.customerId || '').trim() === custId && Array.isArray(parsed.orders)) {
+                  prevList = parsed.orders;
+                }
+                const cleanedList = prevList.filter((o) => o && o.orderNumber !== orderRecord.orderNumber);
+                cleanedList.unshift({
+                  ...orderRecord,
+                  customerId: custId,
+                  savedAt: new Date().toISOString(),
+                });
+                localStorage.setItem(
+                  STORAGE_KEYS.MY_ORDERS,
+                  JSON.stringify({
+                    customerId: custId,
+                    orders: cleanedList.slice(0, 50),
+                  })
+                );
+              }
             } catch (_) {}
           }
 
