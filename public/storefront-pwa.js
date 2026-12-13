@@ -938,6 +938,35 @@
       }
     }
 
+    if (typeof EventSource !== 'undefined' && !window.__ncStoreEventSource) {
+      try {
+        var es = new EventSource('/api/store/events');
+        window.__ncStoreEventSource = es;
+        es.onmessage = function (ev) {
+          if (!ev || !ev.data) return;
+          var parsed = null;
+          try {
+            parsed = JSON.parse(ev.data);
+          } catch {
+            return;
+          }
+          if (!parsed || typeof parsed !== 'object' || parsed.type === 'connected') return;
+          try {
+            window.dispatchEvent(new CustomEvent('nc:store-event', { detail: parsed }));
+          } catch {
+            // ignore dispatch errors
+          }
+          if (parsed.type === 'customer-notification') {
+            fetchLatestNotifications(true, true);
+          } else if (parsed.type === 'notices-updated' || parsed.type === 'catalog-updated') {
+            fetchLatestNotifications(true, false);
+          }
+        };
+      } catch {
+        // ignore unsupported SSE
+      }
+    }
+
     var noticeBtn = document.getElementById('notice-trigger-btn');
     if (noticeBtn) {
       noticeBtn.addEventListener('click', function () {

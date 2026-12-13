@@ -1,1 +1,18 @@
 @import "tailwindcss";
+
+@theme {
+  --color-ivory: #FAF7FC;
+  --color-ivory-warm: #FDFBF7;
+  --color-sand: #F3ECF8;
+  --color-stonewarm: #E2D6EC;
+  --color-champagne: #FAF4E8;
+  --color-champagne-soft: #F6EBD8;
+  --color-champagne-border: #E6D3B3;
+  --color-rosewood: #431067;
+  --color-rosewood-dark: #2F094B;
+  --color-rosewood-light: #5D1B8C;
+  --color-gold: #B8863B;
+  --color-gold-soft: #E3C17D;
+  --color-gold-deep: #8F621E;
+  --color-gold-muted: #FAF4E8;
+}
