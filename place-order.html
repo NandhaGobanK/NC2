@@ -228,12 +228,14 @@
             title="New Stock, Restock &amp; Notice Board Alerts"
             class="relative inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
           >
-            <i class="fa-solid fa-bell text-gold-soft text-xs" aria-hidden="true"></i>
-            <span class="hidden md:inline ml-1.5">Updates</span>
-            <span
-              id="nc-header-notif-badge"
-              class="hidden ml-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[18px] text-center tabular-nums"
-            >0</span>
+            <span class="relative inline-flex items-center justify-center">
+              <i class="fa-solid fa-bell text-gold-soft text-xs" aria-hidden="true"></i>
+              <span
+                id="nc-header-notif-badge"
+                class="hidden absolute -top-2 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[16px] text-center tabular-nums shadow-sm ring-1 ring-[#431067] pointer-events-none"
+              >0</span>
+            </span>
+            <span class="hidden md:inline ml-2.5">Updates</span>
           </button>
           <a
             id="header-back-btn"
@@ -937,6 +939,8 @@
             discount_price: 12760,
             sizes: ['Standard'],
             size_stock: { Standard: 6 },
+            saree_length: '6.2m',
+            with_blouse: true,
             image_url: '/src/assets/images/saree_kanjivaram_plum_gold_1796205997384.jpg',
           },
           {
@@ -963,6 +967,8 @@
             discount_price: null,
             sizes: ['Standard'],
             size_stock: { Standard: 3 },
+            saree_length: '6.2m',
+            with_blouse: true,
             image_url: '/src/assets/images/saree_banarasi_crimson_1796205997451.jpg',
           },
           {
@@ -989,6 +995,8 @@
             discount_price: 8330,
             sizes: ['Standard'],
             size_stock: { Standard: 6 },
+            saree_length: '5.5m',
+            with_blouse: false,
             image_url: '/src/assets/images/saree_pastel_organza_1796205997567.jpg',
           },
           {
@@ -1028,6 +1036,8 @@
             discount_price: null,
             sizes: ['Standard'],
             size_stock: { Standard: 0 },
+            saree_length: '6.2m',
+            with_blouse: true,
             image_url: createTextileSvgUri('#431067', '#E3C17D', '#F3D8A4', 'PAITHANI SAREE'),
           },
           {
@@ -1325,6 +1335,23 @@
           return `NC-BLS-${200 + num}`;
         }
 
+        function parseSareeWithBlouse(rawVal, fallback = true) {
+          if (typeof rawVal === 'boolean') return rawVal;
+          if (typeof rawVal === 'number') return rawVal !== 0;
+          if (typeof rawVal === 'string') {
+            const clean = rawVal.trim().toLowerCase();
+            if (['false', '0', 'no', 'without', 'without blouse', 'without_blouse', 'n'].includes(clean)) return false;
+            if (['true', '1', 'yes', 'with', 'with blouse', 'with_blouse', 'y'].includes(clean)) return true;
+          }
+          return fallback;
+        }
+
+        function normalizeSareeLength(rawVal, withBlouse = true) {
+          const clean = String(rawVal || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+          if (clean && !/^(standard|free\s*size)$/i.test(clean)) return clean;
+          return withBlouse ? '6.2m' : '5.5m';
+        }
+
         function normalizeProduct(raw) {
           const category = normalizeCategory(raw.category, raw.title);
           const subcategory = String(raw.subcategory || '').trim() || inferSubcategory(category, raw.title, raw.fabric);
@@ -1334,6 +1361,14 @@
           const size_stock = normalizeSizeStock(raw.size_stock, sizes, raw.stock_quantity, category);
           const size_prices = category === 'blouse' ? normalizeSizePrices(raw.size_prices, sizes) : {};
           const stock_quantity = sizes.reduce((sum, sz) => sum + (size_stock[sz] || 0), 0);
+          const with_blouse =
+            category === 'saree'
+              ? parseSareeWithBlouse(raw.with_blouse ?? raw.withBlouse ?? raw.saree_blouse, true)
+              : false;
+          const saree_length =
+            category === 'saree'
+              ? normalizeSareeLength(raw.saree_length ?? raw.sareeLength, with_blouse)
+              : '';
 
           const price = Math.max(0, Number(raw.price) || 0);
           const rawDiscount = raw.discount_price !== undefined && raw.discount_price !== null && raw.discount_price !== ''
@@ -1363,6 +1398,8 @@
             sizes,
             size_stock,
             size_prices,
+            saree_length,
+            with_blouse,
             stock_quantity,
             out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
             hidden: Boolean(raw.hidden),
@@ -1822,6 +1859,8 @@
                 title: prod.title,
                 category: prod.category,
                 size: effectiveSize,
+                saree_length: prod.saree_length || '',
+                with_blouse: prod.with_blouse !== false,
                 quantity: qty,
                 unitPrice: pricing.finalPrice,
                 originalPrice: pricing.originalPrice,
@@ -1890,8 +1929,9 @@
 
               const meta = document.createElement('div');
               meta.className = 'min-w-0';
+              const sareeLen = it.saree_length || (it.with_blouse === false ? '5.5m' : '6.2m');
               const metaText = it.category === 'saree'
-                ? `${escapeHtml(it.sku)} · Qty: ${it.quantity} × ₹${formatInr(it.unitPrice)}`
+                ? `${escapeHtml(it.sku)} · Length: ${escapeHtml(sareeLen)} · ${it.with_blouse !== false ? 'With Blouse' : 'Without Blouse'} · Qty: ${it.quantity} × ₹${formatInr(it.unitPrice)}`
                 : `${escapeHtml(it.sku)} · Size ${escapeHtml(it.size)} · Qty: ${it.quantity} × ₹${formatInr(it.unitPrice)}`;
               meta.innerHTML = `
                 <p class="font-display text-sm font-semibold text-stone-900 truncate">${escapeHtml(it.title)}</p>

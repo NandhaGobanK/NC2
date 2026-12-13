@@ -183,7 +183,7 @@
         </section>
 
         <!-- Quick Shortcuts -->
-        <section class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <section class="grid grid-cols-1 gap-3.5">
           <a href="my-orders.html" class="bg-white hover:bg-sand/40 border border-stonewarm rounded-xl p-4 shadow-sm flex items-center gap-3.5 transition-colors">
             <div class="w-10 h-10 rounded-lg bg-sand text-[#431067] flex items-center justify-center shrink-0">
               <i class="fa-solid fa-box-open" aria-hidden="true"></i>
@@ -191,24 +191,6 @@
             <div>
               <p class="text-sm font-semibold text-stone-900">My Orders</p>
               <p class="text-xs text-stone-500">Track status &amp; invoices</p>
-            </div>
-          </a>
-          <a href="wishlist.html" class="bg-white hover:bg-sand/40 border border-stonewarm rounded-xl p-4 shadow-sm flex items-center gap-3.5 transition-colors">
-            <div class="w-10 h-10 rounded-lg bg-sand text-[#431067] flex items-center justify-center shrink-0">
-              <i class="fa-solid fa-heart" aria-hidden="true"></i>
-            </div>
-            <div>
-              <p class="text-sm font-semibold text-stone-900">Saved Wishlist</p>
-              <p class="text-xs text-stone-500">View favorite sarees &amp; blouses</p>
-            </div>
-          </a>
-          <a href="index.html" class="bg-white hover:bg-sand/40 border border-stonewarm rounded-xl p-4 shadow-sm flex items-center gap-3.5 transition-colors">
-            <div class="w-10 h-10 rounded-lg bg-sand text-[#431067] flex items-center justify-center shrink-0">
-              <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
-            </div>
-            <div>
-              <p class="text-sm font-semibold text-stone-900">Explore Store</p>
-              <p class="text-xs text-stone-500">Browse new arrivals</p>
             </div>
           </a>
         </section>
@@ -279,6 +261,76 @@
                 class="px-5 py-2.5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors cursor-pointer"
               >
                 Save Account Details
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Account Recovery PIN -->
+        <section class="bg-white border border-stonewarm rounded-2xl p-5 sm:p-7 shadow-sm space-y-4">
+          <div class="border-b border-stonewarm/70 pb-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-display text-xl font-semibold text-stone-900">Account Recovery PIN</h2>
+              <p class="text-xs text-stone-500 mt-1">
+                If your Google account is ever deleted, this 6-digit PIN lets you automatically verify and switch to a new Google account with your mobile number.
+              </p>
+            </div>
+            <span
+              id="recovery-pin-status-badge"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold border border-stonewarm bg-sand text-stone-700"
+            >
+              Checking...
+            </span>
+          </div>
+
+          <p id="recovery-pin-error-msg" class="hidden text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3.5 py-2.5"></p>
+          <p id="recovery-pin-success-msg" class="hidden text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3.5 py-2.5"></p>
+
+          <form id="acct-recovery-pin-form" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="acct-recovery-pin-input" class="block text-xs font-semibold text-stone-800 mb-1">New 6-Digit Recovery PIN *</label>
+                <div class="relative">
+                  <input
+                    id="acct-recovery-pin-input"
+                    type="password"
+                    inputmode="numeric"
+                    maxlength="6"
+                    required
+                    autocomplete="new-password"
+                    placeholder="Enter 6-digit PIN"
+                    class="w-full px-3.5 py-2.5 pr-14 text-sm tracking-[0.2em] font-mono tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                  <button
+                    id="acct-recovery-pin-toggle"
+                    type="button"
+                    class="absolute inset-y-0 right-2.5 my-auto px-2 py-1 text-[11px] font-semibold text-[#431067] hover:underline cursor-pointer"
+                  >
+                    Show
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label for="acct-recovery-pin-confirm" class="block text-xs font-semibold text-stone-800 mb-1">Confirm 6-Digit Recovery PIN *</label>
+                <input
+                  id="acct-recovery-pin-confirm"
+                  type="password"
+                  inputmode="numeric"
+                  maxlength="6"
+                  required
+                  autocomplete="new-password"
+                  placeholder="Re-enter 6-digit PIN"
+                  class="w-full px-3.5 py-2.5 text-sm tracking-[0.2em] font-mono tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <button
+                id="acct-recovery-pin-save-btn"
+                type="submit"
+                class="px-5 py-2.5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors cursor-pointer"
+              >
+                Save Recovery PIN
               </button>
             </div>
           </form>
@@ -612,6 +664,15 @@
         const profErr = document.getElementById('profile-error-msg');
         const profOk = document.getElementById('profile-success-msg');
 
+        const recoveryPinStatusBadge = document.getElementById('recovery-pin-status-badge');
+        const recoveryPinForm = document.getElementById('acct-recovery-pin-form');
+        const recoveryPinInput = document.getElementById('acct-recovery-pin-input');
+        const recoveryPinConfirm = document.getElementById('acct-recovery-pin-confirm');
+        const recoveryPinToggle = document.getElementById('acct-recovery-pin-toggle');
+        const recoveryPinSaveBtn = document.getElementById('acct-recovery-pin-save-btn');
+        const recoveryPinErr = document.getElementById('recovery-pin-error-msg');
+        const recoveryPinOk = document.getElementById('recovery-pin-success-msg');
+
         const addrAddNewBtn = document.getElementById('addr-add-new-btn');
         const addrListEl = document.getElementById('acct-address-list');
         const addrForm = document.getElementById('acct-address-form');
@@ -887,6 +948,20 @@
           profUpi.readOnly = sameAsWa;
           profUpi.classList.toggle('bg-sand/60', sameAsWa);
 
+          if (recoveryPinStatusBadge) {
+            if (customer.hasRecoveryPin) {
+              recoveryPinStatusBadge.textContent = 'PIN Configured';
+              recoveryPinStatusBadge.className =
+                'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold border border-emerald-200 bg-emerald-50 text-emerald-800';
+              if (recoveryPinSaveBtn) recoveryPinSaveBtn.textContent = 'Update Recovery PIN';
+            } else {
+              recoveryPinStatusBadge.textContent = 'Not Set Yet';
+              recoveryPinStatusBadge.className =
+                'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold border border-amber-300 bg-amber-50 text-amber-900';
+              if (recoveryPinSaveBtn) recoveryPinSaveBtn.textContent = 'Save Recovery PIN';
+            }
+          }
+
           renderSavedAddresses(customer.savedAddresses || []);
         }
 
@@ -938,6 +1013,66 @@
             profErr.classList.remove('hidden');
           } finally {
             profSaveBtn.disabled = false;
+          }
+        });
+
+        [recoveryPinInput, recoveryPinConfirm].forEach((input) => {
+          input?.addEventListener('input', () => {
+            const digits = input.value.replace(/\D+/g, '').slice(0, 6);
+            if (input.value !== digits) input.value = digits;
+          });
+        });
+
+        recoveryPinToggle?.addEventListener('click', () => {
+          if (!recoveryPinInput || !recoveryPinToggle) return;
+          const isPwd = recoveryPinInput.type === 'password';
+          recoveryPinInput.type = isPwd ? 'text' : 'password';
+          recoveryPinToggle.textContent = isPwd ? 'Hide' : 'Show';
+        });
+
+        recoveryPinForm?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          recoveryPinErr.classList.add('hidden');
+          recoveryPinOk.classList.add('hidden');
+
+          const pin = recoveryPinInput.value.trim();
+          const confirmPin = recoveryPinConfirm.value.trim();
+          if (!/^\d{6}$/.test(pin)) {
+            recoveryPinErr.textContent = 'Please enter a valid 6-digit numeric Recovery PIN.';
+            recoveryPinErr.classList.remove('hidden');
+            recoveryPinInput.focus();
+            return;
+          }
+          if (pin !== confirmPin) {
+            recoveryPinErr.textContent = 'Both 6-digit Recovery PIN entries must match.';
+            recoveryPinErr.classList.remove('hidden');
+            recoveryPinConfirm.focus();
+            return;
+          }
+
+          recoveryPinSaveBtn.disabled = true;
+          try {
+            const res = await fetch('/api/customer/recovery-pin', {
+              method: 'POST',
+              credentials: 'include',
+              headers: getCustomerAuthHeaders({
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+              }),
+              body: JSON.stringify({ recoveryPin: pin }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || 'Could not save Recovery PIN.');
+            recoveryPinInput.value = '';
+            recoveryPinConfirm.value = '';
+            renderCustomer(data.customer);
+            recoveryPinOk.textContent = 'Account Recovery PIN saved securely.';
+            recoveryPinOk.classList.remove('hidden');
+          } catch (err) {
+            recoveryPinErr.textContent = err.message || 'Could not save Recovery PIN.';
+            recoveryPinErr.classList.remove('hidden');
+          } finally {
+            recoveryPinSaveBtn.disabled = false;
           }
         });
 

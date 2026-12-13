@@ -198,6 +198,180 @@ function isGoogleOAuthConfigured(): boolean {
   return Boolean(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET);
 }
 
+const GOOGLE_JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
+
+interface GoogleJwkKey {
+  kid?: string;
+  kty?: string;
+  alg?: string;
+  use?: string;
+  n?: string;
+  e?: string;
+}
+
+interface VerifiedGoogleIdTokenPayload {
+  sub: string;
+  email: string;
+  name: string;
+  picture: string;
+  emailVerified: boolean;
+}
+
+let googleJwksCache: { keys: GoogleJwkKey[]; expiresAt: number; lastFetchAt: number } | null = null;
+let googleJwksFetchInFlight: Promise<GoogleJwkKey[]> | null = null;
+
+function parseMaxAgeSeconds(cacheControl: string | null): number {
+  if (!cacheControl) return 3600;
+  const match = cacheControl.match(/max-age=(\d+)/i);
+  if (!match) return 3600;
+  const parsed = Number.parseInt(match[1], 10);
+  if (!Number.isFinite(parsed) || parsed < 60) return 60;
+  return Math.min(parsed, 86400);
+}
+
+async function fetchGooglePublicKeys(forceRefresh = false): Promise<GoogleJwkKey[]> {
+  const now = Date.now();
+  if (!forceRefresh && googleJwksCache && googleJwksCache.expiresAt > now && googleJwksCache.keys.length > 0) {
+    return googleJwksCache.keys;
+  }
+  if (forceRefresh && googleJwksCache && now - googleJwksCache.lastFetchAt < 5000 && googleJwksCache.keys.length > 0) {
+    return googleJwksCache.keys;
+  }
+  if (googleJwksFetchInFlight) {
+    return googleJwksFetchInFlight;
+  }
+
+  const run = (async () => {
+    const resp = await fetch(GOOGLE_JWKS_URL, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    if (!resp.ok) {
+      throw new Error(`Failed to fetch Google OAuth 2.0 public keys (${resp.status})`);
+    }
+    const json = (await resp.json().catch(() => null)) as { keys?: GoogleJwkKey[] } | null;
+    const keys = Array.isArray(json?.keys) ? json.keys.filter((k) => Boolean(k && k.kid && k.kty)) : [];
+    if (keys.length === 0) {
+      throw new Error('Google OAuth 2.0 public keys response contained no usable keys');
+    }
+    const ttlMs = parseMaxAgeSeconds(resp.headers.get('cache-control')) * 1000;
+    const fetchedAt = Date.now();
+    googleJwksCache = {
+      keys,
+      lastFetchAt: fetchedAt,
+      expiresAt: fetchedAt + ttlMs,
+    };
+    return keys;
+  })();
+
+  googleJwksFetchInFlight = run;
+  try {
+    return await run;
+  } finally {
+    if (googleJwksFetchInFlight === run) {
+      googleJwksFetchInFlight = null;
+    }
+  }
+}
+
+async function verifyGoogleIdToken(idToken: string): Promise<VerifiedGoogleIdTokenPayload | null> {
+  const cleanToken = typeof idToken === 'string' ? idToken.trim() : '';
+  if (!cleanToken || !GOOGLE_CLIENT_ID) return null;
+  const parts = cleanToken.split('.');
+  if (parts.length !== 3) return null;
+  const [headerB64, payloadB64, sigB64] = parts;
+  if (!headerB64 || !payloadB64 || !sigB64) return null;
+
+  let header: { alg?: string; kid?: string } | null = null;
+  let payload: {
+    iss?: string;
+    aud?: string | string[];
+    azp?: string;
+    sub?: string;
+    email?: string;
+    email_verified?: boolean | string;
+    name?: string;
+    picture?: string;
+    exp?: number;
+    nbf?: number;
+  } | null = null;
+
+  try {
+    header = JSON.parse(Buffer.from(headerB64, 'base64url').toString('utf8')) as { alg?: string; kid?: string };
+    payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+  } catch {
+    return null;
+  }
+
+  if (!header || header.alg !== 'RS256' || !header.kid) return null;
+  if (!payload || typeof payload !== 'object') return null;
+
+  let keys: GoogleJwkKey[];
+  try {
+    keys = await fetchGooglePublicKeys(false);
+    if (!keys.some((k) => k.kid === header!.kid)) {
+      keys = await fetchGooglePublicKeys(true);
+    }
+  } catch (err) {
+    console.error('[Google JWKS] Public key lookup failed:', err instanceof Error ? err.message : err);
+    return null;
+  }
+
+  const matchedKey = keys.find(
+    (k) => k.kid === header!.kid && k.kty === 'RSA' && (!k.use || k.use === 'sig')
+  );
+  if (!matchedKey) return null;
+
+  try {
+    const publicKey = crypto.createPublicKey({
+      key: matchedKey as unknown as crypto.JsonWebKey,
+      format: 'jwk',
+    });
+    const signedContent = Buffer.from(`${headerB64}.${payloadB64}`, 'utf8');
+    const signatureBuf = Buffer.from(sigB64, 'base64url');
+    const sigValid = crypto.verify('RSA-SHA256', signedContent, publicKey, signatureBuf);
+    if (!sigValid) return null;
+  } catch {
+    return null;
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const validIssuer =
+    payload.iss === 'https://accounts.google.com' || payload.iss === 'accounts.google.com';
+  const audList = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+  const validAudience = audList.includes(GOOGLE_CLIENT_ID);
+  const validExp = typeof payload.exp === 'number' && payload.exp > nowSec - 60;
+  const validNbf = payload.nbf === undefined || (typeof payload.nbf === 'number' && payload.nbf <= nowSec + 60);
+  const sub = String(payload.sub || '').trim();
+  const email = String(payload.email || '').trim().toLowerCase();
+  const emailVerified = payload.email_verified === true || payload.email_verified === 'true';
+
+  if (!validIssuer || !validAudience || !validExp || !validNbf || !sub || !email || !emailVerified) {
+    return null;
+  }
+
+  return {
+    sub,
+    email,
+    name: String(payload.name || '').trim().slice(0, 100),
+    picture: String(payload.picture || '').trim(),
+    emailVerified: true,
+  };
+}
+
+function maskEmailForDisplay(rawEmail: unknown): string {
+  const email = String(rawEmail || '').trim().toLowerCase();
+  const atIdx = email.indexOf('@');
+  if (atIdx <= 0) return '';
+  const local = email.slice(0, atIdx);
+  const domain = email.slice(atIdx + 1);
+  if (!domain) return '';
+  if (local.length <= 2) {
+    return `${local[0]}***@${domain}`;
+  }
+  return `${local.slice(0, 2)}***${local.slice(-1)}@${domain}`;
+}
+
 function getRazorpayConfigStatus() {
   const configured = Boolean(RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET);
   const webhookConfigured = Boolean(RAZORPAY_WEBHOOK_SECRET);
@@ -1006,6 +1180,8 @@ interface CustomerUserRecord {
   useBothForCheckout: boolean;
   passwordHash: string;
   salt: string;
+  recoveryPinHash: string;
+  recoveryPinSalt: string;
   googleSub: string;
   googleEmail: string;
   avatarUrl: string;
@@ -1072,8 +1248,10 @@ let customerStoreCache: { expiresAt: number; store: CustomerAuthStore } | null =
 let customerStoreFetchInFlight: Promise<CustomerAuthStore> | null = null;
 let customerAddressColSupported = true;
 let customerSessionVersionColSupported = true;
+let customerRecoveryPinColsSupported = true;
 let customerSessionsTableSupported = true;
 let customerRebindRpcSupported = true;
+let customerRebind10ParamRpcSupported = true;
 
 function invalidateAuthStoreCache(): void {
   authStoreCache = null;
@@ -1461,6 +1639,8 @@ function readLocalCustomerAuthStore(): CustomerAuthStore {
           useBothForCheckout: c.useBothForCheckout !== false,
           passwordHash: String(c.passwordHash || ''),
           salt: String(c.salt || ''),
+          recoveryPinHash: String(c.recoveryPinHash || ''),
+          recoveryPinSalt: String(c.recoveryPinSalt || ''),
           googleSub: String(c.googleSub || '').trim(),
           googleEmail: normalizeGoogleEmail(c.googleEmail),
           avatarUrl: String(c.avatarUrl || '').trim(),
@@ -1526,12 +1706,37 @@ function writeLocalCustomerSessions(sessions: CustomerSessionRecord[]): void {
   fs.renameSync(tempFile, CUSTOMER_SESSIONS_STORE_FILE);
 }
 
+const RECOVERY_PIN_FALLBACK_PREFIX = 'recovery_pin_v1:';
+
+function isValidRecoveryPin(pin: string): boolean {
+  return /^\d{6}$/.test(pin);
+}
+
+function customerHasRecoveryPin(c: CustomerUserRecord): boolean {
+  return Boolean(c.recoveryPinHash && c.recoveryPinSalt);
+}
+
 function mapSupabaseCustomerRowToRecord(
   row: Record<string, unknown>,
   localMatch?: CustomerUserRecord
 ): CustomerUserRecord {
   const id = String(row.id);
   const rawSv = Number(row.session_version);
+  const rawPwdHash = String(row.password_hash || '');
+  const rawSalt = String(row.salt || '');
+  const isFallbackRecoveryPin = rawPwdHash.startsWith(RECOVERY_PIN_FALLBACK_PREFIX);
+  const directPinHash = customerRecoveryPinColsSupported ? String(row.recovery_pin_hash || '') : '';
+  const directPinSalt = customerRecoveryPinColsSupported ? String(row.recovery_pin_salt || '') : '';
+
+  const recoveryPinHash =
+    directPinHash ||
+    (isFallbackRecoveryPin ? rawPwdHash.slice(RECOVERY_PIN_FALLBACK_PREFIX.length) : '') ||
+    String(localMatch?.recoveryPinHash || '');
+  const recoveryPinSalt =
+    (directPinHash ? directPinSalt : '') ||
+    (isFallbackRecoveryPin ? rawSalt : '') ||
+    String(localMatch?.recoveryPinSalt || '');
+
   return {
     id,
     fullName: String(row.full_name || ''),
@@ -1539,8 +1744,10 @@ function mapSupabaseCustomerRowToRecord(
     whatsappNumber: normalizePhoneDigits(row.whatsapp_number),
     upiNumber: String(row.upi_number || '').trim(),
     useBothForCheckout: row.use_both_for_checkout !== false,
-    passwordHash: String(row.password_hash || ''),
-    salt: String(row.salt || ''),
+    passwordHash: isFallbackRecoveryPin ? '' : rawPwdHash,
+    salt: isFallbackRecoveryPin ? '' : rawSalt,
+    recoveryPinHash,
+    recoveryPinSalt,
     googleSub: String(row.google_sub || '').trim(),
     googleEmail: normalizeGoogleEmail(row.google_email),
     avatarUrl: String(row.avatar_url || '').trim(),
@@ -1581,6 +1788,9 @@ async function readCustomerAuthStore(options?: { forceRefresh?: boolean }): Prom
           'google_email',
           'avatar_url',
         ];
+        if (customerRecoveryPinColsSupported) {
+          cols.push('recovery_pin_hash', 'recovery_pin_salt');
+        }
         if (customerAddressColSupported) cols.push('saved_addresses');
         if (customerSessionVersionColSupported) cols.push('session_version');
         cols.push('created_at', 'updated_at');
@@ -1592,8 +1802,16 @@ async function readCustomerAuthStore(options?: { forceRefresh?: boolean }): Prom
         .select(buildSelectCols())
         .order('created_at', { ascending: true });
 
-      for (let attempt = 0; attempt < 2 && res.error; attempt += 1) {
+      for (let attempt = 0; attempt < 3 && res.error; attempt += 1) {
         let changed = false;
+        if (
+          customerRecoveryPinColsSupported &&
+          (isMissingColumnNamedError(res.error, 'recovery_pin_hash') ||
+            isMissingColumnNamedError(res.error, 'recovery_pin_salt'))
+        ) {
+          customerRecoveryPinColsSupported = false;
+          changed = true;
+        }
         if (customerAddressColSupported && isMissingColumnNamedError(res.error, 'saved_addresses')) {
           customerAddressColSupported = false;
           changed = true;
@@ -1613,7 +1831,10 @@ async function readCustomerAuthStore(options?: { forceRefresh?: boolean }): Prom
       }
 
       if (res.error) throw res.error;
-      const localFallback = !customerAddressColSupported ? readLocalCustomerAuthStore() : null;
+      const localFallback =
+        !customerAddressColSupported || !customerRecoveryPinColsSupported
+          ? readLocalCustomerAuthStore()
+          : null;
       const localById = new Map((localFallback?.customers || []).map((c) => [c.id, c]));
 
       const customers: CustomerUserRecord[] = ((res.data || []) as Array<Record<string, unknown>>).map(
@@ -1869,6 +2090,97 @@ function getPendingGoogleCustomerProfile(req: express.Request): PendingGoogleCus
   return null;
 }
 
+type VerifiedOwnerProof =
+  | {
+      kind: 'google';
+      nonce: string;
+      sub: string;
+      email: string;
+      exp?: number;
+    }
+  | {
+      kind: 'recovery';
+      nonce: string;
+      customerId: string;
+      whatsappNumber: string;
+      forGoogleSub: string;
+      verifiedBy: 'recovery_pin' | 'order_details';
+      exp?: number;
+    };
+
+function getVerifiedOwnerProof(req: express.Request, rawBodyToken?: unknown): VerifiedOwnerProof | null {
+  const candidates = [
+    typeof rawBodyToken === 'string' ? rawBodyToken.trim() : '',
+    String(req.get('x-customer-owner-verify') || '').trim(),
+  ].filter(Boolean);
+
+  for (const token of candidates) {
+    const verified = verifyPayloadToken<{
+      purpose?: string;
+      nonce?: string;
+      sub?: string;
+      email?: string;
+      customerId?: string;
+      whatsappNumber?: string;
+      forGoogleSub?: string;
+      verifiedBy?: string;
+      exp?: number;
+    }>(token);
+    if (
+      verified &&
+      verified.purpose === 'customer_owner_google_verify' &&
+      verified.nonce &&
+      verified.sub &&
+      verified.email
+    ) {
+      return {
+        kind: 'google',
+        nonce: String(verified.nonce),
+        sub: String(verified.sub),
+        email: normalizeGoogleEmail(verified.email),
+        exp: verified.exp,
+      };
+    }
+    if (
+      verified &&
+      verified.purpose === 'customer_owner_recovery_verify' &&
+      verified.nonce &&
+      verified.customerId &&
+      verified.whatsappNumber &&
+      verified.forGoogleSub &&
+      (verified.verifiedBy === 'recovery_pin' || verified.verifiedBy === 'order_details')
+    ) {
+      return {
+        kind: 'recovery',
+        nonce: String(verified.nonce),
+        customerId: String(verified.customerId),
+        whatsappNumber: normalizePhoneDigits(verified.whatsappNumber),
+        forGoogleSub: String(verified.forGoogleSub),
+        verifiedBy: verified.verifiedBy,
+        exp: verified.exp,
+      };
+    }
+  }
+  return null;
+}
+
+function doesGoogleIdentityOwnCustomer(
+  customer: CustomerUserRecord,
+  googleSub: string,
+  googleEmail: string
+): boolean {
+  if (!customer || !googleSub) return false;
+  if (customer.googleSub) {
+    return customer.googleSub === googleSub;
+  }
+  const cleanEmail = normalizeGoogleEmail(googleEmail);
+  if (!cleanEmail) return false;
+  return Boolean(
+    (customer.googleEmail && normalizeGoogleEmail(customer.googleEmail) === cleanEmail) ||
+      (customer.email && normalizeGoogleEmail(customer.email) === cleanEmail)
+  );
+}
+
 function isHttpsRequest(req: express.Request): boolean {
   const proto = req.get('x-forwarded-proto');
   if (proto) {
@@ -2087,7 +2399,7 @@ async function revokeSingleCustomerSession(req: express.Request): Promise<void> 
 }
 
 type OAuthRole = 'customer' | 'staff' | 'admin';
-type OAuthIntent = 'login' | 'register';
+type OAuthIntent = 'login' | 'register' | 'verify_owner';
 
 interface PendingOAuthStateEntry {
   role: OAuthRole;
@@ -2098,7 +2410,7 @@ interface PendingOAuthStateEntry {
 }
 
 interface PendingOAuthHandoffEntry {
-  role: 'admin' | 'staff' | 'customer' | 'customer_pending';
+  role: 'admin' | 'staff' | 'customer' | 'customer_pending' | 'customer_owner_verify';
   token: string;
   expiresAt: number;
 }
@@ -2712,7 +3024,23 @@ function normalizeServerProduct(raw: Record<string, unknown>, usedSkus?: Set<str
   const image_url = images[0] || '';
   const color_variants = sanitizeColorVariantsList(raw.color_variants ?? raw.colorVariants, id);
   const offer_zone = Boolean(raw.offer_zone ?? raw.offerZone);
+  const with_blouse =
+    category === 'saree'
+      ? parseSareeWithBlouse(raw.with_blouse ?? raw.withBlouse ?? raw.saree_blouse, true)
+      : false;
+  const saree_length =
+    category === 'saree'
+      ? normalizeSareeLength(raw.saree_length ?? raw.sareeLength, with_blouse)
+      : '';
   const createdAt = raw.created_at ? String(raw.created_at) : raw.createdAt ? String(raw.createdAt) : '';
+
+  const rawReviewAvg = Number(raw.review_average ?? raw.reviewAverage);
+  const rawReviewCnt = parseInt(String(raw.review_count ?? raw.reviewCount ?? '0'), 10);
+  const review_count = Number.isFinite(rawReviewCnt) && rawReviewCnt > 0 ? rawReviewCnt : 0;
+  const review_average =
+    review_count > 0 && Number.isFinite(rawReviewAvg) && rawReviewAvg >= 0 && rawReviewAvg <= 5
+      ? Math.round(rawReviewAvg * 10) / 10
+      : 0;
 
   return {
     id,
@@ -2733,9 +3061,34 @@ function normalizeServerProduct(raw: Record<string, unknown>, usedSkus?: Set<str
     images,
     color_variants,
     offer_zone,
+    saree_length,
+    with_blouse,
+    review_average,
+    review_count,
     out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
     ...(createdAt ? { createdAt } : {}),
   };
+}
+
+function parseSareeWithBlouse(rawVal: unknown, fallback = true): boolean {
+  if (typeof rawVal === 'boolean') return rawVal;
+  if (typeof rawVal === 'number') return rawVal !== 0;
+  if (typeof rawVal === 'string') {
+    const clean = rawVal.trim().toLowerCase();
+    if (clean === 'false' || clean === '0' || clean === 'no' || clean === 'without' || clean === 'without blouse') {
+      return false;
+    }
+    if (clean === 'true' || clean === '1' || clean === 'yes' || clean === 'with' || clean === 'with blouse') {
+      return true;
+    }
+  }
+  return fallback;
+}
+
+function normalizeSareeLength(rawVal: unknown, withBlouse: boolean): string {
+  const clean = String(rawVal ?? '').trim().slice(0, 40);
+  if (clean) return clean;
+  return withBlouse ? '6.2m' : '5.5m';
 }
 
 function sanitizeColorVariantsList(rawVal: unknown, selfId?: string): string[] {
@@ -5125,6 +5478,8 @@ const CATEGORY_COLUMNS = 'id, type, name, image_url, sort_order';
 let productsImagesColumnSupported = true;
 let productsColorVariantsColumnSupported = true;
 let productsOfferZoneColumnSupported = true;
+let productsSareeLengthColumnSupported = true;
+let productsWithBlouseColumnSupported = true;
 
 function getProductColumns(kind: 'list' | 'detail'): '*' {
   const cols: string[] = [
@@ -5133,6 +5488,8 @@ function getProductColumns(kind: 'list' | 'detail'): '*' {
   if (productsImagesColumnSupported) cols.push('images');
   if (productsColorVariantsColumnSupported) cols.push('color_variants');
   if (productsOfferZoneColumnSupported) cols.push('offer_zone');
+  if (productsSareeLengthColumnSupported) cols.push('saree_length');
+  if (productsWithBlouseColumnSupported) cols.push('with_blouse');
   return cols.join(', ') as '*';
 }
 
@@ -5192,6 +5549,14 @@ function isMissingOfferZoneColumnError(err: unknown): boolean {
   return isMissingColumnNamedError(err, 'offer_zone');
 }
 
+function isMissingSareeLengthColumnError(err: unknown): boolean {
+  return isMissingColumnNamedError(err, 'saree_length');
+}
+
+function isMissingWithBlouseColumnError(err: unknown): boolean {
+  return isMissingColumnNamedError(err, 'with_blouse');
+}
+
 function detectAndDisableUnsupportedProductColumn(err: unknown): boolean {
   let changed = false;
   if (productsImagesColumnSupported && isMissingImagesColumnError(err)) {
@@ -5204,6 +5569,14 @@ function detectAndDisableUnsupportedProductColumn(err: unknown): boolean {
   }
   if (productsOfferZoneColumnSupported && isMissingOfferZoneColumnError(err)) {
     productsOfferZoneColumnSupported = false;
+    changed = true;
+  }
+  if (productsSareeLengthColumnSupported && isMissingSareeLengthColumnError(err)) {
+    productsSareeLengthColumnSupported = false;
+    changed = true;
+  }
+  if (productsWithBlouseColumnSupported && isMissingWithBlouseColumnError(err)) {
+    productsWithBlouseColumnSupported = false;
     changed = true;
   }
   return changed;
@@ -5219,6 +5592,12 @@ function stripUnsupportedProductFields<T extends Record<string, unknown>>(row: T
   }
   if (!productsOfferZoneColumnSupported) {
     delete next.offer_zone;
+  }
+  if (!productsSareeLengthColumnSupported) {
+    delete next.saree_length;
+  }
+  if (!productsWithBlouseColumnSupported) {
+    delete next.with_blouse;
   }
   return next;
 }
@@ -5272,11 +5651,37 @@ function extractFallbackOfferZoneSet(settingsRow: Record<string, unknown> | null
   return out;
 }
 
+function extractFallbackSareeAttrsMap(
+  settingsRow: Record<string, unknown> | null | undefined
+): Record<string, { saree_length?: string; with_blouse?: boolean }> {
+  const out: Record<string, { saree_length?: string; with_blouse?: boolean }> = {};
+  const stateMap =
+    settingsRow && settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+      ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+      : {};
+  const rawMap = stateMap.__sareeAttrs;
+  if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) return out;
+  Object.entries(rawMap as Record<string, unknown>).forEach(([pid, val]) => {
+    if (!pid || !val || typeof val !== 'object' || Array.isArray(val)) return;
+    const rec = val as Record<string, unknown>;
+    const len = typeof rec.saree_length === 'string' ? rec.saree_length.trim().slice(0, 40) : '';
+    const wb = typeof rec.with_blouse === 'boolean' ? rec.with_blouse : undefined;
+    if (len || wb !== undefined) {
+      out[pid] = {
+        ...(len ? { saree_length: len } : {}),
+        ...(wb !== undefined ? { with_blouse: wb } : {}),
+      };
+    }
+  });
+  return out;
+}
+
 function mergeFallbackProductImagesRow(
   row: Record<string, unknown>,
   fallbackMap: Record<string, string[]>,
   fallbackColorVariantsMap?: Record<string, string[]>,
-  fallbackOfferZoneSet?: Set<string>
+  fallbackOfferZoneSet?: Set<string>,
+  fallbackSareeAttrsMap?: Record<string, { saree_length?: string; with_blouse?: boolean }>
 ): Record<string, unknown> {
   const pid = String(row.id || '').trim();
   const primary = String(row.image_url || '').trim();
@@ -5309,6 +5714,15 @@ function mergeFallbackProductImagesRow(
   }
   if (fallbackOfferZoneSet && pid && nextRow.offer_zone === undefined && fallbackOfferZoneSet.has(pid)) {
     nextRow = { ...nextRow, offer_zone: true };
+  }
+  if (fallbackSareeAttrsMap && pid && fallbackSareeAttrsMap[pid]) {
+    const fbAttrs = fallbackSareeAttrsMap[pid];
+    if ((!nextRow.saree_length || String(nextRow.saree_length).trim() === '') && fbAttrs.saree_length) {
+      nextRow = { ...nextRow, saree_length: fbAttrs.saree_length };
+    }
+    if (nextRow.with_blouse === undefined && fbAttrs.with_blouse !== undefined) {
+      nextRow = { ...nextRow, with_blouse: fbAttrs.with_blouse };
+    }
   }
   return nextRow;
 }
@@ -5448,6 +5862,60 @@ async function persistFallbackOfferZoneUpdates(updates: Record<string, boolean>)
   }
 }
 
+async function persistFallbackSareeAttrsUpdates(
+  updates: Record<string, { saree_length?: string; with_blouse?: boolean } | null>
+): Promise<void> {
+  if (!supabaseAdmin) return;
+  const entries = Object.entries(updates);
+  if (entries.length === 0) return;
+  try {
+    const settingsRow = await fetchStoreSettingsRow(supabaseAdmin, 'admin');
+    const existingMap =
+      settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+        ? { ...(settingsRow.delivery_state_prices as Record<string, unknown>) }
+        : {};
+    const nextFb = { ...extractFallbackSareeAttrsMap(settingsRow) };
+    let changed = false;
+    for (const [pid, attrs] of entries) {
+      const cleanPid = String(pid || '').trim();
+      if (!cleanPid) continue;
+      if (attrs && (attrs.saree_length || attrs.with_blouse !== undefined)) {
+        const nextVal = {
+          ...(attrs.saree_length ? { saree_length: String(attrs.saree_length).trim().slice(0, 40) } : {}),
+          ...(attrs.with_blouse !== undefined ? { with_blouse: Boolean(attrs.with_blouse) } : {}),
+        };
+        const prev = nextFb[cleanPid];
+        if (
+          !prev ||
+          prev.saree_length !== nextVal.saree_length ||
+          prev.with_blouse !== nextVal.with_blouse
+        ) {
+          nextFb[cleanPid] = nextVal;
+          changed = true;
+        }
+      } else if (nextFb[cleanPid]) {
+        delete nextFb[cleanPid];
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    if (Object.keys(nextFb).length > 0) {
+      existingMap.__sareeAttrs = nextFb;
+    } else {
+      delete existingMap.__sareeAttrs;
+    }
+    const { error: fbUpdateErr } = await supabaseAdmin
+      .from('store_settings')
+      .update({ delivery_state_prices: existingMap, updated_at: new Date().toISOString() })
+      .eq('id', 'default');
+    if (fbUpdateErr) {
+      console.warn('[Products] Fallback saree attrs update skipped:', fbUpdateErr.message);
+    }
+  } catch (err) {
+    console.warn('[Products] Fallback saree attrs update skipped:', err instanceof Error ? err.message : err);
+  }
+}
+
 let productImagesTableSupported = true;
 
 function isMissingProductImagesTableError(err: unknown): boolean {
@@ -5507,6 +5975,524 @@ async function syncProductImagesTable(productId: string, images: string[]): Prom
     }
     console.warn('[Products] syncProductImagesTable skipped:', err instanceof Error ? err.message : err);
   }
+}
+
+interface StoredProductReview {
+  id: string;
+  product_id: string;
+  reviewer_name: string;
+  rating: number;
+  title: string;
+  comment: string;
+  verified_purchase: boolean;
+  created_at: string;
+}
+
+interface ProductReviewSummary {
+  average: number;
+  count: number;
+  distribution: Record<1 | 2 | 3 | 4 | 5, number>;
+}
+
+const PRODUCT_REVIEWS_STORE_FILE = path.resolve(DATA_DIR, 'product-reviews.json');
+const PRODUCT_REVIEWS_RETRY_MS = 15_000;
+let productReviewsTableSupported = true;
+let productReviewsTableMissingAt = 0;
+let hasPendingFallbackProductReviews = true;
+let productReviewsSyncInFlight: Promise<boolean> | null = null;
+
+function canAttemptProductReviewsTable(): boolean {
+  if (productReviewsTableSupported) return true;
+  if (Date.now() - productReviewsTableMissingAt >= PRODUCT_REVIEWS_RETRY_MS) {
+    productReviewsTableSupported = true;
+    return true;
+  }
+  return false;
+}
+
+function markProductReviewsTableMissing(): void {
+  productReviewsTableSupported = false;
+  productReviewsTableMissingAt = Date.now();
+}
+
+function isMissingProductReviewsTableError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as Record<string, unknown>;
+  const code = String(e.code || '').toUpperCase();
+  const msg = String(e.message || e.details || e.hint || '').toLowerCase();
+  return (
+    msg.includes('product_reviews') &&
+    (code === '42P01' ||
+      code === 'PGRST205' ||
+      msg.includes('does not exist') ||
+      msg.includes('schema cache') ||
+      msg.includes('could not find'))
+  );
+}
+
+function sanitizeProductReviewRecord(
+  raw: unknown,
+  fallbackProductId = ''
+): StoredProductReview | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const rec = raw as Record<string, unknown>;
+  const product_id = String(rec.product_id || rec.productId || fallbackProductId || '').trim().slice(0, 100);
+  const reviewer_name = String(rec.reviewer_name || rec.reviewerName || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+  const comment = String(rec.comment || '').trim().slice(0, 1200);
+  const title = String(rec.title || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+  const ratingNum = Math.round(Number(rec.rating));
+  if (!product_id || !reviewer_name || !comment || !Number.isFinite(ratingNum) || ratingNum < 1 || ratingNum > 5) {
+    return null;
+  }
+  const id = String(rec.id || '').trim().slice(0, 100) || `rev-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+  const rawDate = String(rec.created_at || rec.createdAt || '').trim();
+  const parsedTime = rawDate ? new Date(rawDate).getTime() : NaN;
+  const created_at = Number.isFinite(parsedTime) ? new Date(parsedTime).toISOString() : new Date().toISOString();
+  return {
+    id,
+    product_id,
+    reviewer_name,
+    rating: ratingNum,
+    title,
+    comment,
+    verified_purchase: Boolean(rec.verified_purchase ?? rec.verifiedPurchase),
+    created_at,
+  };
+}
+
+function computeProductReviewSummary(reviews: StoredProductReview[]): ProductReviewSummary {
+  const distribution: Record<1 | 2 | 3 | 4 | 5, number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+  if (!Array.isArray(reviews) || reviews.length === 0) {
+    return { average: 0, count: 0, distribution };
+  }
+  let sum = 0;
+  let validCount = 0;
+  for (const rev of reviews) {
+    const r = Math.round(Number(rev?.rating));
+    if (r >= 1 && r <= 5) {
+      sum += r;
+      validCount += 1;
+      distribution[r as 1 | 2 | 3 | 4 | 5] += 1;
+    }
+  }
+  const average = validCount > 0 ? Math.round((sum / validCount) * 10) / 10 : 0;
+  return { average, count: validCount, distribution };
+}
+
+function readLocalProductReviewsMap(): Record<string, StoredProductReview[]> {
+  try {
+    if (!fs.existsSync(PRODUCT_REVIEWS_STORE_FILE)) return {};
+    const parsed = JSON.parse(fs.readFileSync(PRODUCT_REVIEWS_STORE_FILE, 'utf8')) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const out: Record<string, StoredProductReview[]> = {};
+    for (const [pid, arr] of Object.entries(parsed)) {
+      if (!Array.isArray(arr)) continue;
+      const clean = arr
+        .map((item) => sanitizeProductReviewRecord(item, pid))
+        .filter((x): x is StoredProductReview => Boolean(x))
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+        .slice(0, 200);
+      if (clean.length > 0) out[pid] = clean;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function writeLocalProductReviewsMap(map: Record<string, StoredProductReview[]>): void {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    const tmp = `${PRODUCT_REVIEWS_STORE_FILE}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(map, null, 2), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmp, PRODUCT_REVIEWS_STORE_FILE);
+  } catch {
+    // ignore local write failure in read-only environments
+  }
+}
+
+function extractFallbackProductReviewsMap(
+  settingsRow?: Record<string, unknown> | null
+): Record<string, StoredProductReview[]> {
+  const out: Record<string, StoredProductReview[]> = {};
+  if (!settingsRow || typeof settingsRow !== 'object') return out;
+  const rawMap =
+    settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+      ? (settingsRow.delivery_state_prices as Record<string, unknown>).__productReviews
+      : null;
+  if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) return out;
+  for (const [pid, arr] of Object.entries(rawMap as Record<string, unknown>)) {
+    const cleanPid = String(pid || '').trim();
+    if (!cleanPid || !Array.isArray(arr)) continue;
+    const cleanList = arr
+      .map((item) => sanitizeProductReviewRecord(item, cleanPid))
+      .filter((x): x is StoredProductReview => Boolean(x))
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+      .slice(0, 200);
+    if (cleanList.length > 0) out[cleanPid] = cleanList;
+  }
+  return out;
+}
+
+async function syncFallbackProductReviewsToTable(
+  settingsRowInput?: Record<string, unknown> | null
+): Promise<boolean> {
+  if (!supabaseAdmin || !canAttemptProductReviewsTable()) return false;
+  if (productReviewsSyncInFlight) return productReviewsSyncInFlight;
+
+  productReviewsSyncInFlight = (async () => {
+    try {
+      const settingsRow =
+        settingsRowInput &&
+        settingsRowInput.delivery_state_prices &&
+        typeof settingsRowInput.delivery_state_prices === 'object'
+          ? settingsRowInput
+          : await fetchStoreSettingsRow(supabaseAdmin!, 'admin').catch(() => null);
+      if (!settingsRow || typeof settingsRow !== 'object') return false;
+
+      const fbMap = extractFallbackProductReviewsMap(settingsRow);
+      const fbEntries = Object.entries(fbMap);
+      if (fbEntries.length === 0) {
+        hasPendingFallbackProductReviews = false;
+        return true;
+      }
+
+      const candidatePids = fbEntries.map(([pid]) => pid).filter(Boolean);
+      const { data: validProdRows, error: prodErr } = await supabaseAdmin!
+        .from('products')
+        .select('id')
+        .in('id', candidatePids);
+      if (prodErr) {
+        console.warn('[Reviews] Fallback migration product lookup skipped:', prodErr.message);
+        return false;
+      }
+      const validPidSet = new Set(
+        (validProdRows || []).map((r) => String((r as Record<string, unknown>).id || '').trim()).filter(Boolean)
+      );
+
+      const rowsToUpsert: Array<Record<string, unknown>> = [];
+      for (const [pid, list] of fbEntries) {
+        if (!validPidSet.has(pid)) continue;
+        for (const rev of list) {
+          rowsToUpsert.push({
+            id: rev.id,
+            product_id: rev.product_id,
+            customer_id: '',
+            reviewer_name: rev.reviewer_name,
+            rating: rev.rating,
+            title: rev.title,
+            comment: rev.comment,
+            verified_purchase: rev.verified_purchase,
+            created_at: rev.created_at,
+          });
+        }
+      }
+
+      if (rowsToUpsert.length > 0) {
+        const { error: upsertErr } = await supabaseAdmin!
+          .from('product_reviews')
+          .upsert(rowsToUpsert, { onConflict: 'id' });
+        if (upsertErr) {
+          if (isMissingProductReviewsTableError(upsertErr)) {
+            markProductReviewsTableMissing();
+          } else {
+            console.warn('[Reviews] Fallback migration into product_reviews failed:', upsertErr.message);
+          }
+          return false;
+        }
+        console.info(`[Reviews] Migrated ${rowsToUpsert.length} fallback review(s) into public.product_reviews.`);
+      }
+
+      // Clean up __productReviews inside store_settings once migrated
+      const latestSettings = await fetchStoreSettingsRow(supabaseAdmin!, 'admin').catch(() => settingsRow);
+      const existingMap =
+        latestSettings?.delivery_state_prices && typeof latestSettings.delivery_state_prices === 'object'
+          ? { ...(latestSettings.delivery_state_prices as Record<string, unknown>) }
+          : {};
+      if ('__productReviews' in existingMap) {
+        delete existingMap.__productReviews;
+        const { error: cleanErr } = await supabaseAdmin!
+          .from('store_settings')
+          .update({ delivery_state_prices: existingMap, updated_at: new Date().toISOString() })
+          .eq('id', 'default');
+        if (cleanErr) {
+          console.warn('[Reviews] Cleanup of fallback __productReviews skipped:', cleanErr.message);
+        }
+      }
+      if (
+        settingsRow.delivery_state_prices &&
+        typeof settingsRow.delivery_state_prices === 'object' &&
+        '__productReviews' in (settingsRow.delivery_state_prices as Record<string, unknown>)
+      ) {
+        delete (settingsRow.delivery_state_prices as Record<string, unknown>).__productReviews;
+      }
+      hasPendingFallbackProductReviews = false;
+      return true;
+    } catch (err) {
+      if (isMissingProductReviewsTableError(err)) {
+        markProductReviewsTableMissing();
+      } else {
+        console.warn('[Reviews] Fallback migration skipped:', err instanceof Error ? err.message : err);
+      }
+      return false;
+    } finally {
+      productReviewsSyncInFlight = null;
+    }
+  })();
+
+  return productReviewsSyncInFlight;
+}
+
+async function readAllProductReviewStatsMap(
+  settingsRow?: Record<string, unknown> | null
+): Promise<Map<string, { average: number; count: number }>> {
+  const stats = new Map<string, { average: number; count: number }>();
+  const addFromMap = (revMap: Record<string, StoredProductReview[]>) => {
+    for (const [pid, list] of Object.entries(revMap)) {
+      const summary = computeProductReviewSummary(list);
+      if (summary.count > 0) {
+        stats.set(pid, { average: summary.average, count: summary.count });
+      }
+    }
+  };
+
+  if (!supabaseAdmin) {
+    addFromMap(readLocalProductReviewsMap());
+    return stats;
+  }
+
+  if (canAttemptProductReviewsTable()) {
+    const fbBefore = extractFallbackProductReviewsMap(settingsRow);
+    if (Object.keys(fbBefore).length > 0) {
+      await syncFallbackProductReviewsToTable(settingsRow);
+    }
+
+    try {
+      const { data, error } = await supabaseAdmin
+        .from('product_reviews')
+        .select('product_id, rating')
+        .limit(10000);
+      if (!error && Array.isArray(data)) {
+        const agg = new Map<string, { sum: number; count: number }>();
+        for (const row of data as Array<Record<string, unknown>>) {
+          const pid = String(row.product_id || '').trim();
+          const rating = Math.round(Number(row.rating));
+          if (!pid || !Number.isFinite(rating) || rating < 1 || rating > 5) continue;
+          const prev = agg.get(pid) || { sum: 0, count: 0 };
+          prev.sum += rating;
+          prev.count += 1;
+          agg.set(pid, prev);
+        }
+        agg.forEach((v, pid) => {
+          stats.set(pid, {
+            average: v.count > 0 ? Math.round((v.sum / v.count) * 10) / 10 : 0,
+            count: v.count,
+          });
+        });
+      } else if (error) {
+        if (isMissingProductReviewsTableError(error)) {
+          markProductReviewsTableMissing();
+        } else {
+          console.warn('[Reviews] Stats read skipped:', error.message);
+        }
+      }
+    } catch (err) {
+      if (isMissingProductReviewsTableError(err)) {
+        markProductReviewsTableMissing();
+      }
+    }
+  }
+
+  // Merge any unmigrated fallback reviews stored inside store_settings when table is absent
+  const fbMap = extractFallbackProductReviewsMap(settingsRow);
+  for (const [pid, list] of Object.entries(fbMap)) {
+    if (!stats.has(pid)) {
+      const summary = computeProductReviewSummary(list);
+      if (summary.count > 0) {
+        stats.set(pid, { average: summary.average, count: summary.count });
+      }
+    }
+  }
+  return stats;
+}
+
+async function fetchReviewsForProduct(
+  productId: string,
+  settingsRowInput?: Record<string, unknown> | null
+): Promise<{ reviews: StoredProductReview[]; summary: ProductReviewSummary }> {
+  const cleanPid = String(productId || '').trim();
+  if (!cleanPid) {
+    return { reviews: [], summary: computeProductReviewSummary([]) };
+  }
+  if (!supabaseAdmin) {
+    const localMap = readLocalProductReviewsMap();
+    const list = localMap[cleanPid] || [];
+    return { reviews: list, summary: computeProductReviewSummary(list) };
+  }
+
+  if (canAttemptProductReviewsTable() && hasPendingFallbackProductReviews) {
+    await syncFallbackProductReviewsToTable(settingsRowInput);
+  }
+
+  let tableList: StoredProductReview[] = [];
+  if (canAttemptProductReviewsTable()) {
+    try {
+      const { data, error } = await supabaseAdmin
+        .from('product_reviews')
+        .select('id, product_id, reviewer_name, rating, title, comment, verified_purchase, created_at')
+        .eq('product_id', cleanPid)
+        .order('created_at', { ascending: false })
+        .limit(200);
+      if (!error && Array.isArray(data)) {
+        tableList = data
+          .map((row) => sanitizeProductReviewRecord(row, cleanPid))
+          .filter((x): x is StoredProductReview => Boolean(x));
+      } else if (error && isMissingProductReviewsTableError(error)) {
+        markProductReviewsTableMissing();
+      } else if (error) {
+        console.warn('[Reviews] Product review read skipped:', error.message);
+      }
+    } catch (err) {
+      if (isMissingProductReviewsTableError(err)) {
+        markProductReviewsTableMissing();
+      }
+    }
+  }
+
+  if (!hasPendingFallbackProductReviews && tableList.length > 0) {
+    return { reviews: tableList, summary: computeProductReviewSummary(tableList) };
+  }
+
+  const settingsRow = settingsRowInput || (await fetchStoreSettingsRow(supabaseAdmin, 'public').catch(() => null));
+  const fbMap = extractFallbackProductReviewsMap(settingsRow);
+  const fbList = fbMap[cleanPid] || [];
+  if (fbList.length === 0) {
+    return { reviews: tableList, summary: computeProductReviewSummary(tableList) };
+  }
+  const mergedById = new Map<string, StoredProductReview>();
+  for (const rev of [...tableList, ...fbList]) {
+    if (!mergedById.has(rev.id)) mergedById.set(rev.id, rev);
+  }
+  const mergedList = Array.from(mergedById.values())
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    .slice(0, 200);
+  return { reviews: mergedList, summary: computeProductReviewSummary(mergedList) };
+}
+
+async function checkCustomerVerifiedPurchaseForProduct(
+  customer: CustomerUserRecord | null,
+  productId: string
+): Promise<boolean> {
+  if (!customer || !supabaseAdmin || !productId) return false;
+  try {
+    const orFilters: string[] = [];
+    if (customer.id && ordersCustomerColumnsSupported) {
+      orFilters.push(`customer_id.eq."${customer.id.replace(/"/g, '')}"`);
+    }
+    if (customer.whatsappNumber) {
+      orFilters.push(`customer_phone_wa.eq."${customer.whatsappNumber.replace(/"/g, '')}"`);
+    }
+    if (customer.email && ordersCustomerColumnsSupported) {
+      orFilters.push(`customer_email.ilike."${customer.email.replace(/"/g, '')}"`);
+    }
+    if (orFilters.length === 0) return false;
+    const { data, error } = await supabaseAdmin
+      .from('orders')
+      .select('items, order_status')
+      .or(orFilters.join(','))
+      .limit(50);
+    if (error || !Array.isArray(data)) return false;
+    for (const orderRow of data as Array<Record<string, unknown>>) {
+      const status = String(orderRow.order_status || '');
+      if (status === 'Cancelled' || status === 'Refunded') continue;
+      const items = Array.isArray(orderRow.items) ? orderRow.items : [];
+      for (const item of items) {
+        if (!item || typeof item !== 'object') continue;
+        const rec = item as Record<string, unknown>;
+        const pid = String(rec.productId || rec.id || '').trim();
+        if (pid === productId) return true;
+      }
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+async function insertProductReviewRecord(
+  review: StoredProductReview,
+  customerId = ''
+): Promise<{ reviews: StoredProductReview[]; summary: ProductReviewSummary; updatedSettingsRow?: Record<string, unknown> }> {
+  if (!supabaseAdmin) {
+    const localMap = readLocalProductReviewsMap();
+    const existing = localMap[review.product_id] || [];
+    const nextList = [review, ...existing].slice(0, 200);
+    localMap[review.product_id] = nextList;
+    writeLocalProductReviewsMap(localMap);
+    return { reviews: nextList, summary: computeProductReviewSummary(nextList) };
+  }
+
+  let savedToTable = false;
+  if (canAttemptProductReviewsTable()) {
+    try {
+      const { error } = await supabaseAdmin.from('product_reviews').insert({
+        id: review.id,
+        product_id: review.product_id,
+        customer_id: String(customerId || '').trim().slice(0, 100),
+        reviewer_name: review.reviewer_name,
+        rating: review.rating,
+        title: review.title,
+        comment: review.comment,
+        verified_purchase: review.verified_purchase,
+        created_at: review.created_at,
+      });
+      if (!error) {
+        savedToTable = true;
+      } else if (isMissingProductReviewsTableError(error)) {
+        markProductReviewsTableMissing();
+      } else {
+        console.error('[Reviews] Insert into public.product_reviews failed:', error.message);
+        throw error;
+      }
+    } catch (err) {
+      if (isMissingProductReviewsTableError(err)) {
+        markProductReviewsTableMissing();
+      } else {
+        throw err;
+      }
+    }
+  }
+
+  if (!savedToTable) {
+    const settingsRow = await fetchStoreSettingsRow(supabaseAdmin, 'admin');
+    const existingMap =
+      settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+        ? { ...(settingsRow.delivery_state_prices as Record<string, unknown>) }
+        : {};
+    const fbReviews = extractFallbackProductReviewsMap(settingsRow);
+    const prevList = fbReviews[review.product_id] || [];
+    const nextList = [review, ...prevList].slice(0, 200);
+    fbReviews[review.product_id] = nextList;
+    existingMap.__productReviews = fbReviews;
+    const { error: fbErr } = await supabaseAdmin
+      .from('store_settings')
+      .update({ delivery_state_prices: existingMap, updated_at: new Date().toISOString() })
+      .eq('id', 'default');
+    if (fbErr) throw fbErr;
+    hasPendingFallbackProductReviews = true;
+    return {
+      reviews: nextList,
+      summary: computeProductReviewSummary(nextList),
+      updatedSettingsRow: { ...settingsRow, delivery_state_prices: existingMap },
+    };
+  }
+
+  if (hasPendingFallbackProductReviews) {
+    await syncFallbackProductReviewsToTable();
+  }
+  return fetchReviewsForProduct(review.product_id);
 }
 const NOTICE_COLUMNS = 'id, message, sort_order, is_active';
 const STORE_SETTINGS_PUBLIC_COLUMNS_BASE =
@@ -7068,7 +8054,7 @@ export function createApiApp(): express.Express {
           .select(getProductColumns('list'), { count: 'exact' })
           .order('created_at', { ascending: false })
           .range(0, MAX_PAGE_LIMIT - 1);
-        for (let attempt = 0; attempt < 3 && res.error && detectAndDisableUnsupportedProductColumn(res.error); attempt++) {
+        for (let attempt = 0; attempt < 5 && res.error && detectAndDisableUnsupportedProductColumn(res.error); attempt++) {
           res = await supabaseAdmin!
             .from('products')
             .select(getProductColumns('list'), { count: 'exact' })
@@ -7117,6 +8103,7 @@ export function createApiApp(): express.Express {
       const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
       const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
       const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
+      const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(settingsRow as Record<string, unknown>);
       const youtubeShorts = extractYoutubeShortsFromSettingsRow(settingsRow as Record<string, unknown>);
       const homeBanners = extractHomeBannersFromSettingsRow(settingsRow as Record<string, unknown>);
       const prodRows = (productsRes.data || []) as Array<Record<string, unknown>>;
@@ -7170,7 +8157,7 @@ export function createApiApp(): express.Express {
                 .in('id', referencedIds.slice(0, 80));
               for (
                 let attempt = 0;
-                attempt < 3 && extraRes.error && detectAndDisableUnsupportedProductColumn(extraRes.error);
+                attempt < 5 && extraRes.error && detectAndDisableUnsupportedProductColumn(extraRes.error);
                 attempt++
               ) {
                 extraRes = await supabaseAdmin!
@@ -7193,7 +8180,7 @@ export function createApiApp(): express.Express {
                 .limit(60);
               for (
                 let attempt = 0;
-                attempt < 3 && ozRes.error && detectAndDisableUnsupportedProductColumn(ozRes.error);
+                attempt < 5 && ozRes.error && detectAndDisableUnsupportedProductColumn(ozRes.error);
                 attempt++
               ) {
                 if (!productsOfferZoneColumnSupported) return [] as Array<Record<string, unknown>>;
@@ -7221,10 +8208,15 @@ export function createApiApp(): express.Express {
         }
       });
 
+      const reviewStatsMap = await readAllProductReviewStatsMap(settingsRow as Record<string, unknown>);
       const products: StoreListProduct[] = Array.from(mergedRowMap.values()).map((row) => {
-        const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet));
+        const mergedRow = mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap);
+        const norm = toStoreListProduct(mergedRow);
+        const rStats = reviewStatsMap.get(norm.id);
         return {
           ...norm,
+          review_average: rStats ? rStats.average : 0,
+          review_count: rStats ? rStats.count : 0,
           hidden: hiddenProdSet.has(norm.id),
         };
       });
@@ -7327,7 +8319,7 @@ export function createApiApp(): express.Express {
           .select(getProductColumns('list'), { count: 'exact' })
           .order('created_at', { ascending: false })
           .range(0, MAX_PAGE_LIMIT - 1);
-        for (let attempt = 0; attempt < 3 && res.error && detectAndDisableUnsupportedProductColumn(res.error); attempt++) {
+        for (let attempt = 0; attempt < 5 && res.error && detectAndDisableUnsupportedProductColumn(res.error); attempt++) {
           res = await supabaseAdmin!
             .from('products')
             .select(getProductColumns('list'), { count: 'exact' })
@@ -7390,6 +8382,7 @@ export function createApiApp(): express.Express {
       const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
       const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
       const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
+      const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(settingsRow as Record<string, unknown>);
       const prodRows = (productsRes.data || []) as Array<Record<string, unknown>>;
       const orderRows = (ordersRes.data || []) as Array<Record<string, unknown>>;
       const prodTotal = productsRes.count ?? prodRows.length;
@@ -7406,15 +8399,19 @@ export function createApiApp(): express.Express {
       };
       adminFpNeedsReseed = false;
 
+      const reviewStatsMap = await readAllProductReviewStatsMap(settingsRow as Record<string, unknown>);
       const dataObj: AdminBootstrapData = {
         supabaseConfigured: true,
         r2Configured: isR2Configured(),
         version: adminVersion,
         dbToken: formatAdminDbToken(lastAdminDbFp),
         products: prodRows.map((row) => {
-          const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet));
+          const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap));
+          const rStats = reviewStatsMap.get(norm.id);
           return {
             ...norm,
+            review_average: rStats ? rStats.average : 0,
+            review_count: rStats ? rStats.count : 0,
             hidden: hiddenProdSet.has(norm.id),
           };
         }),
@@ -7926,6 +8923,7 @@ export function createApiApp(): express.Express {
       const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
       const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
       const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
+      const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(settingsRow as Record<string, unknown>);
       const fallbackOfferIds = Array.from(fallbackOfferZoneSet);
       const hiddenProdSet = new Set(visibility.hiddenProducts);
 
@@ -7958,16 +8956,23 @@ export function createApiApp(): express.Express {
       };
 
       let prodRes = await runStoreProductsQuery(getProductColumns('list'));
-      for (let attempt = 0; attempt < 3 && prodRes.error && detectAndDisableUnsupportedProductColumn(prodRes.error); attempt++) {
+      for (let attempt = 0; attempt < 5 && prodRes.error && detectAndDisableUnsupportedProductColumn(prodRes.error); attempt++) {
         prodRes = await runStoreProductsQuery(getProductColumns('list'));
       }
       if (prodRes.error) throw prodRes.error;
 
       const rows = (prodRes.data || []) as Array<Record<string, unknown>>;
       const total = prodRes.count ?? rows.length;
+      const reviewStatsMap = await readAllProductReviewStatsMap(settingsRow as Record<string, unknown>);
       const products = rows.map((row) => {
-        const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet));
-        return { ...norm, hidden: hiddenProdSet.has(norm.id) };
+        const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap));
+        const rStats = reviewStatsMap.get(norm.id);
+        return {
+          ...norm,
+          review_average: rStats ? rStats.average : 0,
+          review_count: rStats ? rStats.count : 0,
+          hidden: hiddenProdSet.has(norm.id),
+        };
       });
       const payloadJson = JSON.stringify({
         supabaseConfigured: true,
@@ -8044,7 +9049,7 @@ export function createApiApp(): express.Express {
           .limit(1),
         warmSettings ? Promise.resolve(warmSettings) : fetchStoreSettingsRow(supabaseAdmin, 'public'),
       ]);
-      for (let attempt = 0; attempt < 3 && byIdRes.error && detectAndDisableUnsupportedProductColumn(byIdRes.error); attempt++) {
+      for (let attempt = 0; attempt < 5 && byIdRes.error && detectAndDisableUnsupportedProductColumn(byIdRes.error); attempt++) {
         byIdRes = await supabaseAdmin
           .from('products')
           .select(getProductColumns('detail'))
@@ -8063,7 +9068,7 @@ export function createApiApp(): express.Express {
           .select(getProductColumns('detail'))
           .ilike('sku', idOrSku)
           .limit(1);
-        for (let attempt = 0; attempt < 3 && bySkuRes.error && detectAndDisableUnsupportedProductColumn(bySkuRes.error); attempt++) {
+        for (let attempt = 0; attempt < 5 && bySkuRes.error && detectAndDisableUnsupportedProductColumn(bySkuRes.error); attempt++) {
           bySkuRes = await supabaseAdmin
             .from('products')
             .select(getProductColumns('detail'))
@@ -8082,8 +9087,15 @@ export function createApiApp(): express.Express {
       const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
       const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
       const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
-      const norm = normalizeServerProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet));
-      const product = { ...norm, hidden: visibility.hiddenProducts.includes(norm.id) };
+      const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(settingsRow as Record<string, unknown>);
+      const norm = normalizeServerProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap));
+      const { summary: revSummary } = await fetchReviewsForProduct(norm.id, settingsRow as Record<string, unknown>);
+      const product = {
+        ...norm,
+        review_average: revSummary.average,
+        review_count: revSummary.count,
+        hidden: visibility.hiddenProducts.includes(norm.id),
+      };
       const payloadJson = JSON.stringify({ supabaseConfigured: true, version: storeVersion, product });
       const etag = `W/"store-prod-${storeVersion}-${norm.id}-${computeShortPayloadHash(payloadJson)}"`;
       if (storeProductDetailCache.size >= 80) {
@@ -8107,6 +9119,174 @@ export function createApiApp(): express.Express {
       const diag = getSupabaseDiagnostic(err);
       console.warn(`[Storefront Product Detail] Query error: ${diag.friendlyMessage}`);
       res.status(500).json({ error: 'Could not load product.' });
+    }
+  });
+
+  async function resolveStoreProductCanonicalId(idOrSku: string): Promise<string | null> {
+    const clean = String(idOrSku || '').trim().slice(0, 100);
+    if (!clean) return null;
+    if (!supabaseAdmin) {
+      return /^[a-zA-Z0-9_-]{1,100}$/.test(clean) ? clean : null;
+    }
+    const { data: byId, error: idErr } = await supabaseAdmin
+      .from('products')
+      .select('id')
+      .eq('id', clean)
+      .limit(1);
+    if (idErr) throw idErr;
+    if (byId && byId[0]?.id) return String(byId[0].id);
+    const { data: bySku, error: skuErr } = await supabaseAdmin
+      .from('products')
+      .select('id')
+      .ilike('sku', clean)
+      .limit(1);
+    if (skuErr) throw skuErr;
+    if (bySku && bySku[0]?.id) return String(bySku[0].id);
+    return null;
+  }
+
+  function applyReviewStatsToStoreCaches(productId: string, summary: ProductReviewSummary): void {
+    storeVersion += 1;
+    storeQueryCache.clear();
+    storeProductDetailCache.clear();
+    if (isR2Configured()) {
+      r2CatalogDirty = true;
+    }
+    if (storeBootstrapCache) {
+      const nextProducts = storeBootstrapCache.data.products.map((p) =>
+        p.id === productId
+          ? { ...p, review_average: summary.average, review_count: summary.count }
+          : p
+      );
+      rebuildStoreCacheFromData({
+        ...storeBootstrapCache.data,
+        products: nextProducts,
+      });
+    }
+    if (adminBootstrapCache) {
+      const nextProducts = adminBootstrapCache.data.products.map((p) =>
+        p.id === productId
+          ? { ...p, review_average: summary.average, review_count: summary.count }
+          : p
+      );
+      rebuildAdminCacheFromData({
+        ...adminBootstrapCache.data,
+        products: nextProducts,
+      });
+    }
+    const updatedProduct = storeBootstrapCache?.data.products.find((p) => p.id === productId);
+    if (updatedProduct) {
+      broadcastSse(storeSseClients, {
+        type: 'product-updated',
+        storeVersion,
+        adminVersion,
+        product: updatedProduct,
+      });
+    } else {
+      broadcastSse(storeSseClients, { type: 'catalog-updated', storeVersion, adminVersion });
+    }
+    if (isR2Configured() && supabaseAdmin) {
+      void scheduleR2CatalogRefresh(storeBootstrapCache?.data);
+    }
+  }
+
+  app.get('/api/store/products/:idOrSku/reviews', async (req, res) => {
+    try {
+      const idOrSku = String(req.params.idOrSku || '').trim().slice(0, 100);
+      if (!idOrSku) {
+        res.status(400).json({ error: 'Product ID or SKU is required.' });
+        return;
+      }
+      const productId = await resolveStoreProductCanonicalId(idOrSku);
+      if (!productId) {
+        res.status(404).json({ error: 'Product not found.' });
+        return;
+      }
+      const { reviews, summary } = await fetchReviewsForProduct(productId);
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      res.json({
+        ok: true,
+        productId,
+        reviews,
+        summary,
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.warn(`[Reviews] GET error: ${diag.friendlyMessage}`);
+      res.status(500).json({ error: 'Could not load reviews.' });
+    }
+  });
+
+  app.post('/api/store/products/:idOrSku/reviews', async (req, res) => {
+    try {
+      const idOrSku = String(req.params.idOrSku || '').trim().slice(0, 100);
+      if (!idOrSku) {
+        res.status(400).json({ error: 'Product ID or SKU is required.' });
+        return;
+      }
+      const productId = await resolveStoreProductCanonicalId(idOrSku);
+      if (!productId) {
+        res.status(404).json({ error: 'Product not found.' });
+        return;
+      }
+
+      const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+      const rawRating = Number(body.rating);
+      const rating = Number.isInteger(rawRating) ? rawRating : Math.round(rawRating);
+      if (!Number.isFinite(rawRating) || rating < 1 || rating > 5) {
+        res.status(400).json({ error: 'Please select a star rating between 1 and 5.' });
+        return;
+      }
+
+      const authCustomer = await getAuthenticatedCustomer(req).catch(() => null);
+      const rawName = String(body.reviewerName ?? body.reviewer_name ?? body.name ?? '')
+        .trim()
+        .replace(/\s+/g, ' ');
+      const reviewerName = (rawName || (authCustomer ? authCustomer.fullName : '')).trim().slice(0, 80);
+      if (reviewerName.length < 1) {
+        res.status(400).json({ error: 'Please enter your name.' });
+        return;
+      }
+
+      const title = String(body.title ?? '').trim().replace(/\s+/g, ' ').slice(0, 120);
+      const comment = String(body.comment ?? '').trim().slice(0, 1200);
+      if (comment.length < 3) {
+        res.status(400).json({ error: 'Please write at least a short review comment.' });
+        return;
+      }
+
+      const verifiedPurchase = await checkCustomerVerifiedPurchaseForProduct(authCustomer, productId);
+      const newReview: StoredProductReview = {
+        id: `rev-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+        product_id: productId,
+        reviewer_name: reviewerName,
+        rating,
+        title,
+        comment,
+        verified_purchase: verifiedPurchase,
+        created_at: new Date().toISOString(),
+      };
+
+      const { reviews, summary, updatedSettingsRow } = await insertProductReviewRecord(
+        newReview,
+        authCustomer ? authCustomer.id : ''
+      );
+      if (updatedSettingsRow) {
+        rawSettingsCache = { row: updatedSettingsRow, cachedAt: Date.now() };
+      }
+      applyReviewStatsToStoreCaches(productId, summary);
+
+      res.status(201).json({
+        ok: true,
+        productId,
+        review: newReview,
+        reviews,
+        summary,
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.warn(`[Reviews] POST error: ${diag.friendlyMessage}`);
+      res.status(500).json({ error: 'Could not save your review right now.' });
     }
   });
 
@@ -8147,7 +9327,7 @@ export function createApiApp(): express.Express {
       .select(getProductColumns('list'))
       .in('id', productIds)
       .limit(MAX_PAGE_LIMIT);
-    for (let attempt = 0; attempt < 3 && productsRes.error && detectAndDisableUnsupportedProductColumn(productsRes.error); attempt++) {
+    for (let attempt = 0; attempt < 5 && productsRes.error && detectAndDisableUnsupportedProductColumn(productsRes.error); attempt++) {
       productsRes = await supabaseAdmin
         .from('products')
         .select(getProductColumns('list'))
@@ -8161,6 +9341,7 @@ export function createApiApp(): express.Express {
     const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow);
     const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow);
     const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow);
+    const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(settingsRow);
 
     const byProd = new Map<string, Array<{ sizeKey: string; qty: number }>>();
     for (const item of qtyByProdAndSize.values()) {
@@ -8172,7 +9353,7 @@ export function createApiApp(): express.Express {
     const restoredList: Array<ReturnType<typeof normalizeServerProduct> & { hidden: boolean }> = [];
     const nowIso = new Date().toISOString();
     for (const row of (productsRes.data || []) as Record<string, unknown>[]) {
-      const merged = mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet);
+      const merged = mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap);
       const norm = normalizeServerProduct(merged);
       const additions = byProd.get(norm.id);
       if (!additions || additions.length === 0) continue;
@@ -8206,7 +9387,8 @@ export function createApiApp(): express.Express {
           savedRow as Record<string, unknown>,
           fallbackImagesMap,
           fallbackColorVariantsMap,
-          fallbackOfferZoneSet
+          fallbackOfferZoneSet,
+          fallbackSareeAttrsMap
         );
         const normSaved = normalizeServerProduct(mergedSaved);
         const hidden =
@@ -8624,7 +9806,7 @@ export function createApiApp(): express.Express {
           .select(getProductColumns('list'))
           .in('id', requestedProductIds)
           .limit(MAX_PAGE_LIMIT);
-        for (let attempt = 0; attempt < 3 && productsRes.error && detectAndDisableUnsupportedProductColumn(productsRes.error); attempt++) {
+        for (let attempt = 0; attempt < 5 && productsRes.error && detectAndDisableUnsupportedProductColumn(productsRes.error); attempt++) {
           productsRes = await supabaseAdmin!
             .from('products')
             .select(getProductColumns('list'))
@@ -8661,6 +9843,7 @@ export function createApiApp(): express.Express {
       const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow);
       const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow);
       const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow);
+      const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(settingsRow);
       const cachedProductById = new Map<string, StoreListProduct>();
       (storeBootstrapCache?.data.products || adminBootstrapCache?.data.products || []).forEach((p) => {
         cachedProductById.set(p.id, p);
@@ -8668,7 +9851,7 @@ export function createApiApp(): express.Express {
 
       const productMap = new Map<string, ReturnType<typeof normalizeServerProduct> & { hidden: boolean }>();
       freshProductRows.forEach((row) => {
-        const mergedRow = mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet);
+        const mergedRow = mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap);
         const norm = normalizeServerProduct(mergedRow);
         const cached = cachedProductById.get(norm.id);
         if (norm.images.length === 0 && cached && Array.isArray(cached.images) && cached.images.length > 0) {
@@ -8846,7 +10029,7 @@ export function createApiApp(): express.Express {
           .select(getProductColumns('list'))
           .maybeSingle();
 
-        for (let attempt = 0; attempt < 3 && stockUpdateRes.error && detectAndDisableUnsupportedProductColumn(stockUpdateRes.error); attempt++) {
+        for (let attempt = 0; attempt < 5 && stockUpdateRes.error && detectAndDisableUnsupportedProductColumn(stockUpdateRes.error); attempt++) {
           stockUpdateRes = await supabaseAdmin
             .from('products')
             .update(updatePayload)
@@ -8873,7 +10056,8 @@ export function createApiApp(): express.Express {
           stockUpdateRes.data as Record<string, unknown>,
           fallbackImagesMap,
           fallbackColorVariantsMap,
-          fallbackOfferZoneSet
+          fallbackOfferZoneSet,
+          fallbackSareeAttrsMap
         );
         const normSaved = normalizeServerProduct(rawSaved);
         if (normSaved.images.length === 0 && plan.prod.images.length > 0) {
@@ -9776,6 +10960,7 @@ export function createApiApp(): express.Express {
       googleLinked: Boolean(c.googleSub || c.googleEmail),
       googleEmail: c.googleEmail || '',
       avatarUrl: c.avatarUrl || '',
+      hasRecoveryPin: customerHasRecoveryPin(c),
       savedAddresses: sanitizeCustomerSavedAddresses(c.savedAddresses),
       createdAt: c.createdAt,
       updatedAt: c.updatedAt,
@@ -11058,7 +12243,7 @@ export function createApiApp(): express.Express {
       }
       for (
         let attempt = 0;
-        attempt < 3 && productsRes.error && detectAndDisableUnsupportedProductColumn(productsRes.error);
+        attempt < 5 && productsRes.error && detectAndDisableUnsupportedProductColumn(productsRes.error);
         attempt++
       ) {
         productsRes = await runProductsQuery();
@@ -11233,6 +12418,7 @@ export function createApiApp(): express.Express {
         customer: customer ? sanitizeCustomerForClient(customer) : null,
         pendingGoogle,
         googleOAuthConfigured: isGoogleOAuthConfigured(),
+        googleClientId: GOOGLE_CLIENT_ID || '',
       });
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
@@ -11243,8 +12429,141 @@ export function createApiApp(): express.Express {
 
   app.get('/api/customer/auth/google/url', (req, res) => {
     const rawIntent = String(req.query.intent || '').trim().toLowerCase();
-    const intent: OAuthIntent = rawIntent === 'register' ? 'register' : 'login';
+    const intent: OAuthIntent =
+      rawIntent === 'register'
+        ? 'register'
+        : rawIntent === 'verify_owner'
+          ? 'verify_owner'
+          : 'login';
     buildGoogleAuthUrlResponse(req, res, 'customer', intent);
+  });
+
+  app.post('/api/customer/auth/google/verify-id-token', async (req, res) => {
+    try {
+      const clientIp = req.ip || 'unknown';
+      if (!checkRateLimit(`cust-idtok:${clientIp}`)) {
+        res.status(429).json({ error: 'Too many Google verification attempts. Please wait a moment and try again.' });
+        return;
+      }
+
+      if (!GOOGLE_CLIENT_ID) {
+        res.status(500).json({
+          error: 'Google Sign-In is not configured yet. Please add GOOGLE_CLIENT_ID in Settings > Secrets.',
+        });
+        return;
+      }
+
+      const rawIdToken =
+        typeof req.body?.credential === 'string'
+          ? req.body.credential.trim()
+          : typeof req.body?.idToken === 'string'
+            ? req.body.idToken.trim()
+            : '';
+      const rawIntent = typeof req.body?.intent === 'string' ? req.body.intent.trim().toLowerCase() : 'login';
+      const intent: OAuthIntent =
+        rawIntent === 'register'
+          ? 'register'
+          : rawIntent === 'verify_owner'
+            ? 'verify_owner'
+            : 'login';
+
+      const verified = await verifyGoogleIdToken(rawIdToken);
+      if (!verified) {
+        res.status(401).json({ error: 'Invalid or expired Google ID token. Please sign in with Google again.' });
+        return;
+      }
+
+      if (intent === 'verify_owner') {
+        const ownerVerifyToken = signPayloadToken(
+          {
+            purpose: 'customer_owner_google_verify',
+            nonce: crypto.randomBytes(16).toString('hex'),
+            sub: verified.sub,
+            email: verified.email,
+          },
+          300
+        );
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({
+          ok: true,
+          role: 'customer_owner_verify',
+          ownerVerifyToken,
+          profile: { email: verified.email, name: verified.name, picture: verified.picture },
+        });
+        return;
+      }
+
+      const custStore = await readCustomerAuthStore({ forceRefresh: true });
+      const custMatch =
+        custStore.customers.find((c) => c.googleSub && c.googleSub === verified.sub) ||
+        custStore.customers.find(
+          (c) =>
+            !c.googleSub &&
+            ((c.googleEmail && normalizeGoogleEmail(c.googleEmail) === verified.email) ||
+              (c.email && normalizeGoogleEmail(c.email) === verified.email))
+        );
+
+      if (custMatch && intent !== 'register') {
+        if (!custMatch.googleSub || !custMatch.googleEmail || (!custMatch.avatarUrl && verified.picture)) {
+          const now = new Date().toISOString();
+          const nextEmail = custMatch.googleEmail || verified.email;
+          const nextPic = custMatch.avatarUrl || verified.picture;
+          if (supabaseAdmin && custStore.source === 'supabase') {
+            await supabaseAdmin
+              .from('customer_users')
+              .update({
+                google_sub: verified.sub,
+                google_email: nextEmail,
+                avatar_url: nextPic,
+                updated_at: now,
+              })
+              .eq('id', custMatch.id);
+            invalidateCustomerStoreCache();
+          } else {
+            custStore.customers = custStore.customers.map((c) =>
+              c.id === custMatch.id
+                ? { ...c, googleSub: verified.sub, googleEmail: nextEmail, avatarUrl: nextPic, updatedAt: now }
+                : c
+            );
+            writeLocalCustomerAuthStore(custStore);
+          }
+        }
+        clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
+        const token = await issueCustomerSession(req, res, custMatch);
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({
+          ok: true,
+          authenticated: true,
+          customer: sanitizeCustomerForClient(custMatch),
+          token,
+        });
+        return;
+      }
+
+      const pendingToken = signPayloadToken(
+        {
+          purpose: 'customer_google_register',
+          sub: verified.sub,
+          email: verified.email,
+          name: verified.name,
+          picture: verified.picture,
+        },
+        900
+      );
+      setSignedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, pendingToken, 900, '/');
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        authenticated: false,
+        needsRegister: true,
+        pendingToken,
+        profile: { email: verified.email, name: verified.name, picture: verified.picture },
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Google ID token verification failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not verify Google sign-in token.' });
+    }
   });
 
   app.post('/api/customer/auth/login', async (req, res) => {
@@ -11287,7 +12606,7 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      if (!customer.passwordHash || !customer.salt) {
+      if (!customer.passwordHash || customer.passwordHash.startsWith(RECOVERY_PIN_FALLBACK_PREFIX) || !customer.salt) {
         res.status(400).json({
           error: 'This account was registered with Google. Please use "Sign in with Google".',
           code: 'USE_GOOGLE',
@@ -11310,6 +12629,298 @@ export function createApiApp(): express.Express {
     }
   });
 
+  interface CustomerRecoveryOrderRow {
+    id: string;
+    orderNumber: string;
+    pincode: string;
+    paymentUtr: string;
+  }
+
+  async function fetchOrdersForCustomerRecovery(
+    customer: CustomerUserRecord
+  ): Promise<CustomerRecoveryOrderRow[]> {
+    if (!supabaseAdmin) return [];
+    const wa10 = normalizePhoneDigits(customer.whatsappNumber);
+    const waVariants = Array.from(
+      new Set(
+        [
+          customer.whatsappNumber,
+          wa10,
+          wa10.length === 10 ? `91${wa10}` : '',
+          wa10.length === 10 ? `+91${wa10}` : '',
+        ].filter(Boolean)
+      )
+    );
+
+    const run = async (): Promise<CustomerRecoveryOrderRow[]> => {
+      const queries: Array<PromiseLike<{ data: unknown[] | null; error: unknown }>> = [];
+      const cols = ordersCustomerColumnsSupported
+        ? ('id, order_number, pincode, payment_utr, customer_id, customer_phone, customer_phone_wa' as '*')
+        : ('id, order_number, pincode, payment_utr, customer_phone, customer_phone_wa' as '*');
+
+      if (ordersCustomerColumnsSupported && customer.id) {
+        queries.push(
+          supabaseAdmin!
+            .from('orders')
+            .select(cols)
+            .eq('customer_id', customer.id)
+            .order('created_at', { ascending: false })
+            .limit(100)
+        );
+      }
+      if (waVariants.length > 0) {
+        queries.push(
+          supabaseAdmin!
+            .from('orders')
+            .select(cols)
+            .in('customer_phone_wa', waVariants)
+            .order('created_at', { ascending: false })
+            .limit(100)
+        );
+        queries.push(
+          supabaseAdmin!
+            .from('orders')
+            .select(cols)
+            .in('customer_phone', waVariants)
+            .order('created_at', { ascending: false })
+            .limit(100)
+        );
+      }
+
+      if (queries.length === 0) return [];
+      const results = await Promise.all(queries);
+      for (const r of results) {
+        if (r.error && detectAndDisableUnsupportedOrderColumn(r.error)) {
+          return run();
+        }
+        if (r.error) throw r.error;
+      }
+
+      const byId = new Map<string, CustomerRecoveryOrderRow>();
+      for (const r of results) {
+        (r.data || []).forEach((row) => {
+          const rec = row as Record<string, unknown>;
+          const id = String(rec.id || '').trim();
+          const orderNumber = String(rec.order_number || '').trim().toUpperCase();
+          const pincode = String(rec.pincode || '').replace(/\D+/g, '');
+          const paymentUtr = String(rec.payment_utr || '').trim();
+          if (id && !byId.has(id)) {
+            byId.set(id, { id, orderNumber, pincode, paymentUtr });
+          }
+        });
+      }
+      return Array.from(byId.values());
+    };
+
+    try {
+      return await run();
+    } catch (err) {
+      console.warn(
+        '[Customer Recovery] Failed to inspect customer orders:',
+        err instanceof Error ? err.message : err
+      );
+      return [];
+    }
+  }
+
+  async function doesCustomerHaveRecoveryOrders(customer: CustomerUserRecord): Promise<boolean> {
+    const orders = await fetchOrdersForCustomerRecovery(customer);
+    return orders.some((o) => o.orderNumber.length >= 3 && o.pincode.length === 6);
+  }
+
+  async function persistCustomerRecoveryPinToSupabase(
+    customerId: string,
+    pinHash: string,
+    pinSalt: string,
+    nowIso: string
+  ): Promise<void> {
+    if (!supabaseAdmin) return;
+    if (customerRecoveryPinColsSupported) {
+      const res = await supabaseAdmin
+        .from('customer_users')
+        .update({
+          recovery_pin_hash: pinHash,
+          recovery_pin_salt: pinSalt,
+          updated_at: nowIso,
+        })
+        .eq('id', customerId);
+      if (!res.error) return;
+      if (
+        !isMissingColumnNamedError(res.error, 'recovery_pin_hash') &&
+        !isMissingColumnNamedError(res.error, 'recovery_pin_salt')
+      ) {
+        throw res.error;
+      }
+      customerRecoveryPinColsSupported = false;
+    }
+
+    // Fallback when recovery_pin_hash/recovery_pin_salt columns are not yet applied in Supabase
+    const fallbackRes = await supabaseAdmin
+      .from('customer_users')
+      .update({
+        password_hash: pinHash ? `${RECOVERY_PIN_FALLBACK_PREFIX}${pinHash}` : '',
+        salt: pinHash ? pinSalt : '',
+        updated_at: nowIso,
+      })
+      .eq('id', customerId);
+    if (fallbackRes.error) throw fallbackRes.error;
+  }
+
+  app.post('/api/customer/auth/verify-phone-owner-recovery', async (req, res) => {
+    try {
+      if (!isSameOriginStateChange(req)) {
+        res.status(403).json({ error: 'Cross-origin recovery requests are not allowed.' });
+        return;
+      }
+
+      const clientIp = req.ip || 'unknown';
+      if (!checkRateLimit(`cust-rec-ip:${clientIp}`, 12, 15 * 60 * 1000)) {
+        res.status(429).json({
+          error: 'Too many recovery verification attempts. Please wait 15 minutes and try again.',
+        });
+        return;
+      }
+
+      const directIdToken =
+        typeof req.body?.googleIdToken === 'string'
+          ? req.body.googleIdToken.trim()
+          : typeof req.body?.credential === 'string'
+            ? req.body.credential.trim()
+            : '';
+
+      let pendingGoogle = directIdToken ? null : getPendingGoogleCustomerProfile(req);
+      if (directIdToken) {
+        const verifiedDirect = await verifyGoogleIdToken(directIdToken);
+        if (!verifiedDirect) {
+          res.status(401).json({
+            error: 'Your Google ID token is invalid or expired. Please sign in with Google again.',
+          });
+          return;
+        }
+        pendingGoogle = {
+          sub: verifiedDirect.sub,
+          email: verifiedDirect.email,
+          name: verifiedDirect.name,
+          picture: verifiedDirect.picture,
+        };
+      }
+
+      if (!pendingGoogle) {
+        res.status(401).json({
+          error: 'Please sign in with your new Google account before verifying account ownership.',
+        });
+        return;
+      }
+
+      const whatsappNumber = normalizePhoneDigits(req.body?.whatsappNumber ?? req.body?.phoneNumber);
+      if (whatsappNumber.length < 10 || whatsappNumber.length > 15) {
+        res.status(400).json({ error: 'Please enter a valid 10-digit mobile number.' });
+        return;
+      }
+
+      if (!checkRateLimit(`cust-rec-acct:${clientIp}:${whatsappNumber}`, 5, 15 * 60 * 1000)) {
+        res.status(429).json({
+          error:
+            'Too many recovery attempts for this mobile number. Please wait 15 minutes before trying again.',
+        });
+        return;
+      }
+
+      const method = typeof req.body?.method === 'string' ? req.body.method.trim().toLowerCase() : '';
+      const store = await readCustomerAuthStore({ forceRefresh: true });
+      const existingByWhatsapp = store.customers.find((c) => c.whatsappNumber === whatsappNumber);
+
+      if (!existingByWhatsapp) {
+        res.status(404).json({
+          error: 'No existing account matched that mobile number. Please submit registration normally.',
+        });
+        return;
+      }
+
+      let verifiedBy: 'recovery_pin' | 'order_details' | null = null;
+      if (method === 'pin') {
+        const pin = typeof req.body?.recoveryPin === 'string' ? req.body.recoveryPin.trim() : '';
+        if (!isValidRecoveryPin(pin)) {
+          res.status(400).json({ error: 'Please enter a valid 6-digit Recovery PIN.' });
+          return;
+        }
+        if (!customerHasRecoveryPin(existingByWhatsapp)) {
+          res.status(400).json({
+            error:
+              'This account does not have a Recovery PIN set. Please verify using Past Order Details or your original Google account.',
+          });
+          return;
+        }
+        if (!verifySecret(pin, existingByWhatsapp.recoveryPinHash, existingByWhatsapp.recoveryPinSalt)) {
+          res.status(403).json({
+            error: 'Incorrect 6-digit Account Recovery PIN. Please check and try again.',
+          });
+          return;
+        }
+        verifiedBy = 'recovery_pin';
+      } else if (method === 'order') {
+        const orderNumberInput =
+          typeof req.body?.orderNumber === 'string' ? req.body.orderNumber.trim().toUpperCase() : '';
+        const pincodeInput = String(req.body?.pincode || '').replace(/\D+/g, '');
+        if (orderNumberInput.length < 3 || pincodeInput.length !== 6) {
+          res.status(400).json({
+            error: 'Please enter a valid Order Number and 6-digit Delivery Pincode.',
+          });
+          return;
+        }
+        const orders = await fetchOrdersForCustomerRecovery(existingByWhatsapp);
+        if (orders.length === 0) {
+          res.status(400).json({
+            error:
+              'No past orders were found on this account. Please verify with your Recovery PIN or original Google account.',
+          });
+          return;
+        }
+        const matchedOrder = orders.find(
+          (o) =>
+            o.orderNumber &&
+            o.orderNumber === orderNumberInput &&
+            o.pincode &&
+            o.pincode === pincodeInput
+        );
+        if (!matchedOrder) {
+          res.status(403).json({
+            error:
+              'Order Number and Delivery Pincode did not match any order on this account. Please check and try again.',
+          });
+          return;
+        }
+        verifiedBy = 'order_details';
+      } else {
+        res.status(400).json({ error: 'Unsupported recovery verification method.' });
+        return;
+      }
+
+      const ownerVerifyToken = signPayloadToken(
+        {
+          purpose: 'customer_owner_recovery_verify',
+          nonce: crypto.randomBytes(16).toString('hex'),
+          customerId: existingByWhatsapp.id,
+          whatsappNumber,
+          forGoogleSub: pendingGoogle.sub,
+          verifiedBy,
+        },
+        300
+      );
+
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        verifiedBy,
+        ownerVerifyToken,
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Customer recovery verification failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not verify recovery details. Please try again.' });
+    }
+  });
+
   app.post('/api/customer/auth/register', async (req, res) => {
     try {
       const clientIp = req.ip || 'unknown';
@@ -11318,72 +12929,167 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      const usePendingGoogle = Boolean(req.body?.usePendingGoogle);
-      const pendingGoogle = usePendingGoogle ? getPendingGoogleCustomerProfile(req) : null;
-      if (usePendingGoogle && !pendingGoogle) {
-        res.status(400).json({
-          error: 'Your Google verification expired. Please click "Sign up with Google" again.',
+      const directIdToken =
+        typeof req.body?.googleIdToken === 'string'
+          ? req.body.googleIdToken.trim()
+          : typeof req.body?.credential === 'string'
+            ? req.body.credential.trim()
+            : '';
+
+      let pendingGoogle = directIdToken ? null : getPendingGoogleCustomerProfile(req);
+      if (directIdToken) {
+        const verifiedDirect = await verifyGoogleIdToken(directIdToken);
+        if (!verifiedDirect) {
+          res.status(401).json({
+            error: 'Your Google ID token is invalid or expired. Please click "Sign up with Google" again.',
+          });
+          return;
+        }
+        pendingGoogle = {
+          sub: verifiedDirect.sub,
+          email: verifiedDirect.email,
+          name: verifiedDirect.name,
+          picture: verifiedDirect.picture,
+        };
+      }
+
+      if (!pendingGoogle) {
+        res.status(401).json({
+          error: 'Google Sign-In verification is required. Please sign in with Google first.',
         });
         return;
       }
 
       const fullNameRaw = typeof req.body?.fullName === 'string' ? req.body.fullName.trim() : '';
-      const fullName = (fullNameRaw || pendingGoogle?.name || '').slice(0, 100);
-      const whatsappNumber = normalizePhoneDigits(req.body?.whatsappNumber);
+      const fullName = (fullNameRaw || pendingGoogle.name || '').slice(0, 100);
+      const whatsappNumber = normalizePhoneDigits(req.body?.whatsappNumber ?? req.body?.phoneNumber);
       const upiNumberRaw = typeof req.body?.upiNumber === 'string' ? req.body.upiNumber.trim() : '';
       const upiNumber = upiNumberRaw.slice(0, 100);
+      const recoveryPin = typeof req.body?.recoveryPin === 'string' ? req.body.recoveryPin.trim() : '';
       const useBothForCheckout = req.body?.useBothForCheckout !== false;
-      const emailRaw = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
-      const email = pendingGoogle?.email || emailRaw || '';
-      const password = typeof req.body?.password === 'string' ? req.body.password : '';
+      const email = normalizeGoogleEmail(pendingGoogle.email);
 
       if (fullName.length < 2) {
         res.status(400).json({ error: 'Please enter your full name.' });
         return;
       }
       if (whatsappNumber.length < 10 || whatsappNumber.length > 15) {
-        res.status(400).json({ error: 'Please enter a valid 10-digit WhatsApp number.' });
+        res.status(400).json({ error: 'Please enter a valid 10-digit mobile number.' });
         return;
       }
       if (!upiNumber || upiNumber.length < 5) {
         res.status(400).json({ error: 'Please enter a valid UPI number or UPI ID.' });
         return;
       }
-      if (email && !isValidEmailAddress(email)) {
-        res.status(400).json({ error: 'Please enter a valid email address.' });
+      if (!isValidRecoveryPin(recoveryPin)) {
+        res.status(400).json({
+          error: 'Please set a 6-digit Account Recovery PIN (numbers only) for future account recovery.',
+        });
         return;
       }
-      if (!pendingGoogle && (password.length < 6 || password.length > 128)) {
-        res.status(400).json({ error: 'Please create a password (at least 6 characters) or sign up with Google.' });
-        return;
-      }
-      if (pendingGoogle && password && (password.length < 6 || password.length > 128)) {
-        res.status(400).json({ error: 'Password must be at least 6 characters if provided.' });
+      if (!email || !isValidEmailAddress(email)) {
+        res.status(400).json({ error: 'A verified Google email address is required.' });
         return;
       }
 
       const store = await readCustomerAuthStore({ forceRefresh: true });
       const existingByWhatsapp = store.customers.find((c) => c.whatsappNumber === whatsappNumber);
-      const existingByGoogleSub = pendingGoogle
-        ? store.customers.find((c) => c.googleSub && c.googleSub === pendingGoogle.sub)
-        : undefined;
-      const existingByEmail = email
+      const existingByGoogleSub = store.customers.find(
+        (c) => c.googleSub && c.googleSub === pendingGoogle!.sub
+      );
+      const existingByLegacyEmail = !existingByGoogleSub
         ? store.customers.find(
             (c) =>
-              (c.email && c.email.toLowerCase() === email) ||
-              (c.googleEmail && c.googleEmail.toLowerCase() === email)
+              !c.googleSub &&
+              ((c.googleEmail && normalizeGoogleEmail(c.googleEmail) === email) ||
+                (c.email && normalizeGoogleEmail(c.email) === email))
           )
         : undefined;
-      const existingByGoogle = existingByGoogleSub || existingByEmail;
+      const existingByGoogle = existingByGoogleSub || existingByLegacyEmail;
 
       if (existingByWhatsapp || existingByGoogle) {
-        const matchedCustomerIds = Array.from(
-          new Set(
-            [existingByWhatsapp?.id, existingByGoogleSub?.id, existingByEmail?.id].filter(
-              (v): v is string => Boolean(v)
-            )
-          )
+        const matchedCustomers = [existingByGoogle, existingByWhatsapp].filter(
+          (v, idx, arr): v is CustomerUserRecord =>
+            Boolean(v) && arr.findIndex((item) => item?.id === v?.id) === idx
         );
+        const matchedCustomerIds = matchedCustomers.map((c) => c.id);
+
+        // Ownership rule without SMS OTP or staff interaction:
+        // - Verified Google ID token proves ownership of existingByGoogle.
+        // - If existingByWhatsapp exists and is NOT owned by pendingGoogle, verify via:
+        //   (1) original Google account sign-in, OR
+        //   (2) automated 6-digit Account Recovery PIN, OR
+        //   (3) automated Past Order Number + Delivery Pincode verification.
+        const phoneNeedsSeparateOwnerVerification = Boolean(
+          existingByWhatsapp && !doesGoogleIdentityOwnCustomer(existingByWhatsapp, pendingGoogle.sub, email)
+        );
+
+        let verifiedPhoneOwner: VerifiedOwnerProof | null = null;
+        if (phoneNeedsSeparateOwnerVerification && existingByWhatsapp) {
+          const candidateOwnerProof = getVerifiedOwnerProof(req, req.body?.ownerVerifyToken);
+          if (candidateOwnerProof) {
+            let ownershipValid = false;
+            if (candidateOwnerProof.kind === 'google') {
+              ownershipValid = doesGoogleIdentityOwnCustomer(
+                existingByWhatsapp,
+                candidateOwnerProof.sub,
+                candidateOwnerProof.email
+              );
+            } else if (candidateOwnerProof.kind === 'recovery') {
+              ownershipValid =
+                candidateOwnerProof.customerId === existingByWhatsapp.id &&
+                candidateOwnerProof.whatsappNumber === whatsappNumber &&
+                candidateOwnerProof.forGoogleSub === pendingGoogle.sub;
+            }
+            if (!ownershipValid) {
+              res.status(403).json({
+                code: 'PHONE_OWNER_MISMATCH',
+                error:
+                  candidateOwnerProof.kind === 'google'
+                    ? 'The Google account you verified does not match the owner of that mobile number. Verify with the original Google account, your Recovery PIN, or Past Order Details, or use a different mobile number.'
+                    : 'Your recovery verification did not match this mobile number or Google sign-in session. Please verify again.',
+              });
+              return;
+            }
+            verifiedPhoneOwner = candidateOwnerProof;
+          } else {
+            const canVerifyWithExistingGoogle = Boolean(
+              existingByWhatsapp.googleSub || existingByWhatsapp.googleEmail || existingByWhatsapp.email
+            );
+            const canVerifyWithRecoveryPin = customerHasRecoveryPin(existingByWhatsapp);
+            const canVerifyWithOrderDetails = await doesCustomerHaveRecoveryOrders(existingByWhatsapp);
+            const maskedOwnerEmail = maskEmailForDisplay(
+              existingByWhatsapp.googleEmail || existingByWhatsapp.email
+            );
+
+            const methodHints: string[] = [];
+            if (canVerifyWithRecoveryPin) methodHints.push('your 6-digit Recovery PIN');
+            if (canVerifyWithOrderDetails) methodHints.push('past Order Details');
+            if (canVerifyWithExistingGoogle) methodHints.push('your original Google account');
+
+            const guidanceMsg =
+              methodHints.length > 0
+                ? `This mobile number is already registered with another account${maskedOwnerEmail ? ` (${maskedOwnerEmail})` : ''}. Verify ownership automatically using ${methodHints.join(', or ')}, or use a different mobile number.`
+                : 'This mobile number is already registered to an account with no Recovery PIN, past orders, or linked Google account. Please use a different mobile number.';
+
+            res.status(409).json({
+              code: 'PHONE_OWNERSHIP_VERIFICATION_REQUIRED',
+              requiresRebindConfirmation: false,
+              requiresExistingGoogleVerification: canVerifyWithExistingGoogle,
+              canVerifyWithRecoveryPin,
+              canVerifyWithOrderDetails,
+              conflict: {
+                matchedByGoogle: Boolean(existingByGoogle),
+                matchedByPhone: true,
+                distinctAccountCount: matchedCustomerIds.length,
+                ...(maskedOwnerEmail ? { maskedPhoneOwnerEmail: maskedOwnerEmail } : {}),
+              },
+              error: guidanceMsg,
+            });
+            return;
+          }
+        }
+
         const anchorCustomerId = existingByWhatsapp?.id || existingByGoogle!.id;
         const registeredEmail = normalizeGoogleEmail(
           existingByWhatsapp?.googleEmail ||
@@ -11396,39 +13102,57 @@ export function createApiApp(): express.Express {
           existingByGoogle?.whatsappNumber || existingByWhatsapp?.whatsappNumber || ''
         ).trim();
 
+        const hashedRecoveryPin = hashSecret(recoveryPin);
         const rebindNonce = crypto.randomBytes(16).toString('hex');
-        const rebindToken = pendingGoogle
-          ? signPayloadToken(
-              {
-                purpose: 'customer_account_rebind',
-                nonce: rebindNonce,
-                anchorCustomerId,
-                matchedCustomerIds,
-                googleSub: pendingGoogle.sub,
-                googleEmail: pendingGoogle.email,
-                avatarUrl: pendingGoogle.picture || '',
-                fullName,
-                whatsappNumber,
-                upiNumber,
-                useBothForCheckout,
-              },
-              300
-            )
-          : '';
+        const rebindToken = signPayloadToken(
+          {
+            purpose: 'customer_account_rebind',
+            nonce: rebindNonce,
+            anchorCustomerId,
+            matchedCustomerIds,
+            verifiedOwnerAccountIds: matchedCustomerIds,
+            ...(verifiedPhoneOwner && existingByWhatsapp
+              ? verifiedPhoneOwner.kind === 'google'
+                ? {
+                    verifiedPhoneOwnerId: existingByWhatsapp.id,
+                    verifiedPhoneOwnerMethod: 'google',
+                    verifiedPhoneOwnerGoogleSub: verifiedPhoneOwner.sub,
+                    verifiedPhoneOwnerGoogleEmail: verifiedPhoneOwner.email,
+                    ownershipNonce: verifiedPhoneOwner.nonce,
+                  }
+                : {
+                    verifiedPhoneOwnerId: existingByWhatsapp.id,
+                    verifiedPhoneOwnerMethod: verifiedPhoneOwner.verifiedBy,
+                    verifiedPhoneOwnerForGoogleSub: verifiedPhoneOwner.forGoogleSub,
+                    ownershipNonce: verifiedPhoneOwner.nonce,
+                  }
+              : {}),
+            googleSub: pendingGoogle.sub,
+            googleEmail: pendingGoogle.email,
+            avatarUrl: pendingGoogle.picture || '',
+            fullName,
+            whatsappNumber,
+            upiNumber,
+            useBothForCheckout,
+            recoveryPinHash: hashedRecoveryPin.hash,
+            recoveryPinSalt: hashedRecoveryPin.salt,
+          },
+          300
+        );
 
         const primaryConflictMsg =
           existingByGoogle && existingByWhatsapp && existingByGoogle.id !== existingByWhatsapp.id
-            ? 'Both this Google account and WhatsApp number belong to existing accounts.'
+            ? 'Ownership verified. Your Google account and mobile number belong to two existing accounts and will be merged into your new details.'
             : existingByGoogle && registeredWhatsapp
-              ? `Google account has been already registered with the Whatsapp number ${registeredWhatsapp}`
+              ? `Your Google account is already registered with mobile number ${registeredWhatsapp}.`
               : existingByWhatsapp && registeredEmail
-                ? `This WhatsApp number is already registered with ${registeredEmail}.`
-                : 'An account already exists matching your Google account or WhatsApp number.';
+                ? `Ownership verified for mobile number ${whatsappNumber}.`
+                : 'An existing account matches your verified details.';
 
         res.status(409).json({
           code: 'ACCOUNT_CONFLICT_REBIND_REQUIRED',
-          requiresRebindConfirmation: Boolean(rebindToken),
-          ...(rebindToken ? { rebindToken } : {}),
+          requiresRebindConfirmation: true,
+          rebindToken,
           conflict: {
             matchedByGoogle: Boolean(existingByGoogle),
             matchedByPhone: Boolean(existingByWhatsapp),
@@ -11440,8 +13164,8 @@ export function createApiApp(): express.Express {
             fullName,
             whatsappNumber,
             upiNumber,
-            googleEmail: pendingGoogle?.email || email,
-            avatarUrl: pendingGoogle?.picture || '',
+            googleEmail: pendingGoogle.email,
+            avatarUrl: pendingGoogle.picture || '',
           },
           error: primaryConflictMsg,
           ...(registeredEmail ? { registeredEmail } : {}),
@@ -11451,7 +13175,7 @@ export function createApiApp(): express.Express {
       }
 
       const now = new Date().toISOString();
-      const pwHashed = password ? hashSecret(password) : { hash: '', salt: '' };
+      const hashedRecoveryPin = hashSecret(recoveryPin);
       const created: CustomerUserRecord = {
         id: `cus-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
         fullName,
@@ -11459,11 +13183,13 @@ export function createApiApp(): express.Express {
         whatsappNumber,
         upiNumber,
         useBothForCheckout,
-        passwordHash: pwHashed.hash,
-        salt: pwHashed.salt,
-        googleSub: pendingGoogle?.sub || '',
-        googleEmail: pendingGoogle?.email || '',
-        avatarUrl: pendingGoogle?.picture || '',
+        passwordHash: '',
+        salt: '',
+        recoveryPinHash: hashedRecoveryPin.hash,
+        recoveryPinSalt: hashedRecoveryPin.salt,
+        googleSub: pendingGoogle.sub,
+        googleEmail: pendingGoogle.email,
+        avatarUrl: pendingGoogle.picture || '',
         savedAddresses: [],
         sessionVersion: 1,
         createdAt: now,
@@ -11478,8 +13204,16 @@ export function createApiApp(): express.Express {
           whatsapp_number: created.whatsappNumber,
           upi_number: created.upiNumber,
           use_both_for_checkout: created.useBothForCheckout,
-          password_hash: created.passwordHash,
-          salt: created.salt,
+          password_hash: customerRecoveryPinColsSupported
+            ? ''
+            : `${RECOVERY_PIN_FALLBACK_PREFIX}${created.recoveryPinHash}`,
+          salt: customerRecoveryPinColsSupported ? '' : created.recoveryPinSalt,
+          ...(customerRecoveryPinColsSupported
+            ? {
+                recovery_pin_hash: created.recoveryPinHash,
+                recovery_pin_salt: created.recoveryPinSalt,
+              }
+            : {}),
           google_sub: created.googleSub,
           google_email: created.googleEmail,
           avatar_url: created.avatarUrl,
@@ -11489,8 +13223,20 @@ export function createApiApp(): express.Express {
           updated_at: created.updatedAt,
         };
         let insRes = await supabaseAdmin.from('customer_users').insert([insertRow]);
-        for (let attempt = 0; attempt < 2 && insRes.error; attempt += 1) {
+        for (let attempt = 0; attempt < 3 && insRes.error; attempt += 1) {
           let retried = false;
+          if (
+            customerRecoveryPinColsSupported &&
+            (isMissingColumnNamedError(insRes.error, 'recovery_pin_hash') ||
+              isMissingColumnNamedError(insRes.error, 'recovery_pin_salt'))
+          ) {
+            customerRecoveryPinColsSupported = false;
+            delete insertRow.recovery_pin_hash;
+            delete insertRow.recovery_pin_salt;
+            insertRow.password_hash = `${RECOVERY_PIN_FALLBACK_PREFIX}${created.recoveryPinHash}`;
+            insertRow.salt = created.recoveryPinSalt;
+            retried = true;
+          }
           if (customerAddressColSupported && isMissingColumnNamedError(insRes.error, 'saved_addresses')) {
             customerAddressColSupported = false;
             delete insertRow.saved_addresses;
@@ -11537,7 +13283,26 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      const pendingGoogle = getPendingGoogleCustomerProfile(req);
+      const directIdToken =
+        typeof req.body?.googleIdToken === 'string'
+          ? req.body.googleIdToken.trim()
+          : typeof req.body?.credential === 'string'
+            ? req.body.credential.trim()
+            : '';
+
+      let pendingGoogle = directIdToken ? null : getPendingGoogleCustomerProfile(req);
+      if (directIdToken) {
+        const verifiedDirect = await verifyGoogleIdToken(directIdToken);
+        if (verifiedDirect) {
+          pendingGoogle = {
+            sub: verifiedDirect.sub,
+            email: verifiedDirect.email,
+            name: verifiedDirect.name,
+            picture: verifiedDirect.picture,
+          };
+        }
+      }
+
       if (!pendingGoogle) {
         res.status(401).json({
           error: 'Google account ownership verification expired. Please click "Sign up with Google" again.',
@@ -11552,6 +13317,13 @@ export function createApiApp(): express.Express {
         nonce?: string;
         anchorCustomerId?: string;
         matchedCustomerIds?: string[];
+        verifiedOwnerAccountIds?: string[];
+        verifiedPhoneOwnerId?: string;
+        verifiedPhoneOwnerMethod?: string;
+        verifiedPhoneOwnerGoogleSub?: string;
+        verifiedPhoneOwnerGoogleEmail?: string;
+        verifiedPhoneOwnerForGoogleSub?: string;
+        ownershipNonce?: string;
         googleSub?: string;
         googleEmail?: string;
         avatarUrl?: string;
@@ -11559,6 +13331,8 @@ export function createApiApp(): express.Express {
         whatsappNumber?: string;
         upiNumber?: string;
         useBothForCheckout?: boolean;
+        recoveryPinHash?: string;
+        recoveryPinSalt?: string;
         exp?: number;
       }>(rawRebindToken);
 
@@ -11592,10 +13366,19 @@ export function createApiApp(): express.Express {
         return;
       }
 
+      if (verifiedRebind.ownershipNonce && !markRebindNonceConsumed(verifiedRebind.ownershipNonce, verifiedRebind.exp)) {
+        res.status(409).json({
+          error: 'Ownership verification has already been used. Please verify again.',
+        });
+        return;
+      }
+
       const fullName = String(verifiedRebind.fullName || '').trim().slice(0, 100);
       const whatsappNumber = normalizePhoneDigits(verifiedRebind.whatsappNumber);
       const upiNumber = String(verifiedRebind.upiNumber || '').trim().slice(0, 100);
       const useBothForCheckout = verifiedRebind.useBothForCheckout !== false;
+      const recoveryPinHash = String(verifiedRebind.recoveryPinHash || '').trim();
+      const recoveryPinSalt = String(verifiedRebind.recoveryPinSalt || '').trim();
       const googleSub = pendingGoogle.sub;
       const googleEmail = pendingGoogle.email;
       const avatarUrl = String(verifiedRebind.avatarUrl || pendingGoogle.picture || '').trim();
@@ -11611,9 +13394,10 @@ export function createApiApp(): express.Express {
         (c) =>
           (c.googleSub && c.googleSub === googleSub) ||
           c.whatsappNumber === whatsappNumber ||
-          (googleEmail &&
-            ((c.googleEmail && c.googleEmail.toLowerCase() === googleEmail) ||
-              (c.email && c.email.toLowerCase() === googleEmail)))
+          (!c.googleSub &&
+            googleEmail &&
+            ((c.googleEmail && normalizeGoogleEmail(c.googleEmail) === googleEmail) ||
+              (c.email && normalizeGoogleEmail(c.email) === googleEmail)))
       );
 
       if (matchingCustomers.length === 0) {
@@ -11621,6 +13405,48 @@ export function createApiApp(): express.Express {
           error: 'No existing account matched anymore. Please click "Sign up with Google" to register cleanly.',
         });
         return;
+      }
+
+      // Defense-in-depth ownership enforcement on rebind:
+      // Every matched account must either be owned by pendingGoogle (google_sub / unlinked email)
+      // or explicitly authorized by verifiedPhoneOwnerId via original Google sign-in, Recovery PIN, or Past Order details.
+      const authorizedIdSet = new Set(
+        Array.isArray(verifiedRebind.verifiedOwnerAccountIds) ? verifiedRebind.verifiedOwnerAccountIds : []
+      );
+      for (const matched of matchingCustomers) {
+        if (!authorizedIdSet.has(matched.id)) {
+          res.status(409).json({
+            error: 'Account state changed during confirmation. Please re-submit your registration to re-verify.',
+          });
+          return;
+        }
+        const ownedByPrimaryGoogle = doesGoogleIdentityOwnCustomer(matched, googleSub, googleEmail);
+        const ownerMethod = verifiedRebind.verifiedPhoneOwnerMethod || (verifiedRebind.verifiedPhoneOwnerGoogleSub ? 'google' : '');
+        const ownedByVerifiedGoogleOwner = Boolean(
+          ownerMethod === 'google' &&
+            verifiedRebind.verifiedPhoneOwnerId &&
+            verifiedRebind.verifiedPhoneOwnerGoogleSub &&
+            matched.id === verifiedRebind.verifiedPhoneOwnerId &&
+            doesGoogleIdentityOwnCustomer(
+              matched,
+              verifiedRebind.verifiedPhoneOwnerGoogleSub,
+              verifiedRebind.verifiedPhoneOwnerGoogleEmail || ''
+            )
+        );
+        const ownedByVerifiedRecoveryOwner = Boolean(
+          (ownerMethod === 'recovery_pin' || ownerMethod === 'order_details') &&
+            verifiedRebind.verifiedPhoneOwnerId &&
+            matched.id === verifiedRebind.verifiedPhoneOwnerId &&
+            matched.whatsappNumber === whatsappNumber &&
+            verifiedRebind.verifiedPhoneOwnerForGoogleSub === googleSub
+        );
+        if (!ownedByPrimaryGoogle && !ownedByVerifiedGoogleOwner && !ownedByVerifiedRecoveryOwner) {
+          res.status(403).json({
+            error:
+              'Cannot overwrite an account matched only by mobile number without completing ownership verification first.',
+          });
+          return;
+        }
       }
 
       const matchedIds = matchingCustomers.map((c) => c.id);
@@ -11642,6 +13468,8 @@ export function createApiApp(): express.Express {
         useBothForCheckout,
         passwordHash: '',
         salt: '',
+        recoveryPinHash,
+        recoveryPinSalt,
         googleSub,
         googleEmail,
         avatarUrl,
@@ -11654,16 +13482,48 @@ export function createApiApp(): express.Express {
       if (supabaseAdmin && store.source === 'supabase') {
         let handledByRpc = false;
         if (customerRebindRpcSupported) {
-          const rpcRes = await supabaseAdmin.rpc('rebind_customer_account', {
-            p_google_sub: googleSub,
-            p_google_email: googleEmail,
-            p_avatar_url: avatarUrl,
-            p_whatsapp_number: whatsappNumber,
-            p_full_name: fullName,
-            p_upi_number: upiNumber,
-            p_use_both_for_checkout: useBothForCheckout,
-            p_preferred_anchor_id: anchorRecord.id,
-          });
+          let rpcRes = customerRebind10ParamRpcSupported
+            ? await supabaseAdmin.rpc('rebind_customer_account', {
+                p_google_sub: googleSub,
+                p_google_email: googleEmail,
+                p_avatar_url: avatarUrl,
+                p_whatsapp_number: whatsappNumber,
+                p_full_name: fullName,
+                p_upi_number: upiNumber,
+                p_use_both_for_checkout: useBothForCheckout,
+                p_preferred_anchor_id: anchorRecord.id,
+                p_recovery_pin_hash: customerRecoveryPinColsSupported ? recoveryPinHash : '',
+                p_recovery_pin_salt: customerRecoveryPinColsSupported ? recoveryPinSalt : '',
+              })
+            : await supabaseAdmin.rpc('rebind_customer_account', {
+                p_google_sub: googleSub,
+                p_google_email: googleEmail,
+                p_avatar_url: avatarUrl,
+                p_whatsapp_number: whatsappNumber,
+                p_full_name: fullName,
+                p_upi_number: upiNumber,
+                p_use_both_for_checkout: useBothForCheckout,
+                p_preferred_anchor_id: anchorRecord.id,
+              });
+
+          if (
+            rpcRes.error &&
+            customerRebind10ParamRpcSupported &&
+            isMissingFunctionNamedError(rpcRes.error, 'rebind_customer_account')
+          ) {
+            customerRebind10ParamRpcSupported = false;
+            rpcRes = await supabaseAdmin.rpc('rebind_customer_account', {
+              p_google_sub: googleSub,
+              p_google_email: googleEmail,
+              p_avatar_url: avatarUrl,
+              p_whatsapp_number: whatsappNumber,
+              p_full_name: fullName,
+              p_upi_number: upiNumber,
+              p_use_both_for_checkout: useBothForCheckout,
+              p_preferred_anchor_id: anchorRecord.id,
+            });
+          }
+
           if (rpcRes.error) {
             if (isMissingFunctionNamedError(rpcRes.error, 'rebind_customer_account')) {
               customerRebindRpcSupported = false;
@@ -11671,9 +13531,23 @@ export function createApiApp(): express.Express {
               throw rpcRes.error;
             }
           } else if (Array.isArray(rpcRes.data) && rpcRes.data.length > 0) {
+            if (
+              recoveryPinHash &&
+              recoveryPinSalt &&
+              (!customerRebind10ParamRpcSupported || !customerRecoveryPinColsSupported)
+            ) {
+              await persistCustomerRecoveryPinToSupabase(
+                anchorRecord.id,
+                recoveryPinHash,
+                recoveryPinSalt,
+                now
+              );
+            }
             reboundCustomer = mapSupabaseCustomerRowToRecord(
               rpcRes.data[0] as Record<string, unknown>
             );
+            reboundCustomer.recoveryPinHash = recoveryPinHash;
+            reboundCustomer.recoveryPinSalt = recoveryPinSalt;
             handledByRpc = true;
           }
         }
@@ -11683,7 +13557,7 @@ export function createApiApp(): express.Express {
           // 1. Delete all sessions for matched accounts
           await revokeCustomerSessionsForIds(matchedIds);
 
-          // 2. Re-point orders from secondary accounts onto surviving anchor & map contact data
+          // 2. Re-point orders & product_reviews from secondary accounts onto surviving anchor & map contact data
           if (secondaryIds.length > 0 && ordersCustomerColumnsSupported) {
             await supabaseAdmin
               .from('orders')
@@ -11693,6 +13567,12 @@ export function createApiApp(): express.Express {
                 customer_phone: whatsappNumber,
                 customer_phone_wa: formattedPhoneWa,
               })
+              .in('customer_id', secondaryIds);
+          }
+          if (secondaryIds.length > 0 && productReviewsTableSupported) {
+            await supabaseAdmin
+              .from('product_reviews')
+              .update({ customer_id: anchorRecord.id })
               .in('customer_id', secondaryIds);
           }
           if (ordersCustomerColumnsSupported) {
@@ -11722,8 +13602,17 @@ export function createApiApp(): express.Express {
             whatsapp_number: whatsappNumber,
             upi_number: upiNumber,
             use_both_for_checkout: useBothForCheckout,
-            password_hash: '',
-            salt: '',
+            password_hash:
+              !customerRecoveryPinColsSupported && recoveryPinHash
+                ? `${RECOVERY_PIN_FALLBACK_PREFIX}${recoveryPinHash}`
+                : '',
+            salt: !customerRecoveryPinColsSupported && recoveryPinHash ? recoveryPinSalt : '',
+            ...(customerRecoveryPinColsSupported
+              ? {
+                  recovery_pin_hash: recoveryPinHash,
+                  recovery_pin_salt: recoveryPinSalt,
+                }
+              : {}),
             google_sub: googleSub,
             google_email: googleEmail,
             avatar_url: avatarUrl,
@@ -11735,8 +13624,22 @@ export function createApiApp(): express.Express {
             .from('customer_users')
             .update(updateRow)
             .eq('id', anchorRecord.id);
-          for (let attempt = 0; attempt < 2 && updRes.error; attempt += 1) {
+          for (let attempt = 0; attempt < 3 && updRes.error; attempt += 1) {
             let retried = false;
+            if (
+              customerRecoveryPinColsSupported &&
+              (isMissingColumnNamedError(updRes.error, 'recovery_pin_hash') ||
+                isMissingColumnNamedError(updRes.error, 'recovery_pin_salt'))
+            ) {
+              customerRecoveryPinColsSupported = false;
+              delete updateRow.recovery_pin_hash;
+              delete updateRow.recovery_pin_salt;
+              if (recoveryPinHash) {
+                updateRow.password_hash = `${RECOVERY_PIN_FALLBACK_PREFIX}${recoveryPinHash}`;
+                updateRow.salt = recoveryPinSalt;
+              }
+              retried = true;
+            }
             if (
               customerAddressColSupported &&
               isMissingColumnNamedError(updRes.error, 'saved_addresses')
@@ -12080,6 +13983,53 @@ export function createApiApp(): express.Express {
     }
   });
 
+  app.post('/api/customer/recovery-pin', requireCustomer, async (req, res) => {
+    try {
+      if (!isSameOriginStateChange(req)) {
+        res.status(403).json({ error: 'Cross-origin PIN updates are not allowed.' });
+        return;
+      }
+
+      const current = (req as express.Request & { customerUser?: CustomerUserRecord }).customerUser!;
+      const recoveryPin = typeof req.body?.recoveryPin === 'string' ? req.body.recoveryPin.trim() : '';
+      if (!isValidRecoveryPin(recoveryPin)) {
+        res.status(400).json({ error: 'Please enter a valid 6-digit Recovery PIN (numbers only).' });
+        return;
+      }
+
+      const store = await readCustomerAuthStore({ forceRefresh: true });
+      const idx = store.customers.findIndex((c) => c.id === current.id);
+      if (idx === -1) {
+        res.status(404).json({ error: 'Customer account not found.' });
+        return;
+      }
+
+      const hashed = hashSecret(recoveryPin);
+      const now = new Date().toISOString();
+      const updated: CustomerUserRecord = {
+        ...store.customers[idx],
+        recoveryPinHash: hashed.hash,
+        recoveryPinSalt: hashed.salt,
+        updatedAt: now,
+      };
+
+      if (supabaseAdmin && store.source === 'supabase') {
+        await persistCustomerRecoveryPinToSupabase(current.id, hashed.hash, hashed.salt, now);
+        invalidateCustomerStoreCache();
+      } else {
+        store.customers[idx] = updated;
+        writeLocalCustomerAuthStore(store);
+      }
+
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ ok: true, customer: sanitizeCustomerForClient(updated) });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Update customer recovery PIN failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not save Account Recovery PIN. Please try again.' });
+    }
+  });
+
   async function persistCustomerAddresses(
     customerId: string,
     nextAddresses: CustomerSavedAddress[]
@@ -12383,28 +14333,33 @@ export function createApiApp(): express.Express {
         }
       };
 
-      let userJson: GoogleUserInfoPayload | null = await fetchGoogleUserInfo(
-        'https://openidconnect.googleapis.com/v1/userinfo'
-      );
+      let userJson: GoogleUserInfoPayload | null = null;
 
-      if (!userJson?.sub || !userJson?.email) {
-        userJson = await fetchGoogleUserInfo('https://www.googleapis.com/oauth2/v3/userinfo');
-      }
-
-      if ((!userJson?.sub || !userJson?.email) && typeof tokenJson.id_token === 'string') {
-        const parts = tokenJson.id_token.split('.');
-        if (parts.length === 3) {
-          try {
-            const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as GoogleUserInfoPayload;
-            const validIssuer =
-              payload.iss === 'https://accounts.google.com' || payload.iss === 'accounts.google.com';
-            const validAudience = payload.aud === GOOGLE_CLIENT_ID;
-            if (validIssuer && validAudience && payload.sub && payload.email) {
-              userJson = payload;
-            }
-          } catch {
-            // ignore malformed id_token payload
-          }
+      // Primary identity verification: cryptographically verify Google ID token via Google OAuth 2.0 public keys
+      if (typeof tokenJson.id_token === 'string' && tokenJson.id_token.trim()) {
+        const verifiedIdToken = await verifyGoogleIdToken(tokenJson.id_token);
+        if (!verifiedIdToken) {
+          const msg = 'Google ID token signature or claims could not be verified.';
+          res.status(200).type('text/html; charset=utf-8').send(
+            renderGoogleOAuthCallbackHtml(
+              { type: 'OAUTH_AUTH_ERROR', role: stateEntry.role, error: msg },
+              '/',
+              msg
+            )
+          );
+          return;
+        }
+        userJson = {
+          sub: verifiedIdToken.sub,
+          email: verifiedIdToken.email,
+          email_verified: verifiedIdToken.emailVerified,
+          name: verifiedIdToken.name,
+          picture: verifiedIdToken.picture,
+        };
+      } else {
+        userJson = await fetchGoogleUserInfo('https://openidconnect.googleapis.com/v1/userinfo');
+        if (!userJson?.sub || !userJson?.email) {
+          userJson = await fetchGoogleUserInfo('https://www.googleapis.com/oauth2/v3/userinfo');
         }
       }
 
@@ -12531,14 +14486,45 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      // Customer Google Sign-In / Sign-Up
+      // Customer Google Sign-In / Sign-Up / Ownership Verification
+      if (stateEntry.intent === 'verify_owner') {
+        const ownerVerifyToken = signPayloadToken(
+          {
+            purpose: 'customer_owner_google_verify',
+            nonce: crypto.randomBytes(16).toString('hex'),
+            sub: googleSub,
+            email: googleEmail,
+          },
+          300
+        );
+        const handoffCode = createOAuthHandoffCode({
+          role: 'customer_owner_verify',
+          token: ownerVerifyToken,
+        });
+        res.status(200).type('text/html; charset=utf-8').send(
+          renderGoogleOAuthCallbackHtml(
+            {
+              type: 'OAUTH_OWNER_VERIFIED',
+              role: 'customer',
+              handoffCode,
+              profile: { email: googleEmail, name: googleName, picture: googlePicture },
+            },
+            '/customer-login.html?tab=register',
+            'Existing Google account verified. Returning to registration...'
+          )
+        );
+        return;
+      }
+
       const custStore = await readCustomerAuthStore({ forceRefresh: true });
-      const custMatch = custStore.customers.find(
-        (c) =>
-          (c.googleSub && c.googleSub === googleSub) ||
-          (c.googleEmail && normalizeGoogleEmail(c.googleEmail) === googleEmail) ||
-          (c.email && normalizeGoogleEmail(c.email) === googleEmail)
-      );
+      const custMatch =
+        custStore.customers.find((c) => c.googleSub && c.googleSub === googleSub) ||
+        custStore.customers.find(
+          (c) =>
+            !c.googleSub &&
+            ((c.googleEmail && normalizeGoogleEmail(c.googleEmail) === googleEmail) ||
+              (c.email && normalizeGoogleEmail(c.email) === googleEmail))
+        );
 
       if (custMatch && stateEntry.intent !== 'register') {
         if (!custMatch.googleSub || !custMatch.googleEmail || (!custMatch.avatarUrl && googlePicture)) {
@@ -12578,7 +14564,7 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      // Unregistered customer -> save short-lived signed Google profile and route to Register tab
+      // Unregistered customer (or explicit register flow) -> save short-lived signed Google profile and route to Register tab
       const pendingToken = signPayloadToken(
         {
           purpose: 'customer_google_register',
@@ -12714,6 +14700,10 @@ export function createApiApp(): express.Express {
       clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
       setSignedCookie(req, res, CUSTOMER_SESSION_COOKIE_NAME, entry.token, CUSTOMER_SESSION_TTL_SECONDS, '/');
       res.json({ ok: true, role: 'customer', token: entry.token });
+      return;
+    }
+    if (entry.role === 'customer_owner_verify') {
+      res.json({ ok: true, role: 'customer_owner_verify', ownerVerifyToken: entry.token });
       return;
     }
     setSignedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, entry.token, 900, '/');
@@ -12960,7 +14950,7 @@ export function createApiApp(): express.Express {
           ? Promise.resolve(rawSettingsCache.row)
           : fetchStoreSettingsRow(supabaseAdmin, 'admin'),
       ]);
-      for (let attempt = 0; attempt < 3 && prodRes.error && detectAndDisableUnsupportedProductColumn(prodRes.error); attempt++) {
+      for (let attempt = 0; attempt < 5 && prodRes.error && detectAndDisableUnsupportedProductColumn(prodRes.error); attempt++) {
         prodRes = await runAdminProductsQuery(getProductColumns('list'));
       }
       if (prodRes.error) throw prodRes.error;
@@ -12969,11 +14959,12 @@ export function createApiApp(): express.Express {
       const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
       const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
       const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
+      const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(settingsRow as Record<string, unknown>);
       const hiddenProdSet = new Set(vis.hiddenProducts);
       const rows = (prodRes.data || []) as Array<Record<string, unknown>>;
       const total = prodRes.count ?? rows.length;
       const products = rows.map((row) => {
-        const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet));
+        const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap));
         return { ...norm, hidden: hiddenProdSet.has(norm.id) };
       });
       res.setHeader('Cache-Control', PRIVATE_ADMIN_CACHE_CONTROL);
@@ -13009,7 +15000,7 @@ export function createApiApp(): express.Express {
           ? Promise.resolve(rawSettingsCache.row)
           : fetchStoreSettingsRow(supabaseAdmin, 'admin'),
       ]);
-      for (let attempt = 0; attempt < 3 && detailRes.error && detectAndDisableUnsupportedProductColumn(detailRes.error); attempt++) {
+      for (let attempt = 0; attempt < 5 && detailRes.error && detectAndDisableUnsupportedProductColumn(detailRes.error); attempt++) {
         detailRes = await supabaseAdmin
           .from('products')
           .select(getProductColumns('detail'))
@@ -13025,8 +15016,9 @@ export function createApiApp(): express.Express {
       const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
       const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
       const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
+      const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(settingsRow as Record<string, unknown>);
       const norm = normalizeServerProduct(
-        mergeFallbackProductImagesRow(detailRes.data as Record<string, unknown>, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet)
+        mergeFallbackProductImagesRow(detailRes.data as Record<string, unknown>, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap)
       );
       res.setHeader('Cache-Control', PRIVATE_ADMIN_CACHE_CONTROL);
       res.json({
@@ -13166,7 +15158,7 @@ export function createApiApp(): express.Express {
             ])
           )[1];
 
-      for (let attempt = 0; attempt < 3 && productInsertRes.error && detectAndDisableUnsupportedProductColumn(productInsertRes.error); attempt++) {
+      for (let attempt = 0; attempt < 5 && productInsertRes.error && detectAndDisableUnsupportedProductColumn(productInsertRes.error); attempt++) {
         productInsertRes = await supabaseAdmin
           .from('products')
           .insert(buildInsertPayload())
@@ -13186,12 +15178,26 @@ export function createApiApp(): express.Express {
         await persistFallbackOfferZoneUpdates({ [normalized.id]: true });
         rawSettingsCache = null;
       }
+      if (
+        normalized.category === 'saree' &&
+        (!productsSareeLengthColumnSupported || !productsWithBlouseColumnSupported)
+      ) {
+        await persistFallbackSareeAttrsUpdates({
+          [normalized.id]: {
+            saree_length: normalized.saree_length,
+            with_blouse: normalized.with_blouse,
+          },
+        });
+        rawSettingsCache = null;
+      }
       await syncProductImagesTable(normalized.id, normalized.images);
       const savedProduct = normalizeServerProduct({
         ...insertedRec,
         ...(!productsImagesColumnSupported ? { images: normalized.images, image_url: normalized.image_url } : {}),
         ...(!productsColorVariantsColumnSupported ? { color_variants: normalized.color_variants } : {}),
         ...(!productsOfferZoneColumnSupported ? { offer_zone: normalized.offer_zone } : {}),
+        ...(!productsSareeLengthColumnSupported ? { saree_length: normalized.saree_length } : {}),
+        ...(!productsWithBlouseColumnSupported ? { with_blouse: normalized.with_blouse } : {}),
       });
       const updatedMs = toTsMs(insertedRec.updated_at) || toTsMs(insertedRec.created_at);
       applyProductWriteThrough('upsert', savedProduct, updatedMs, { isNewProduct: true });
@@ -13203,11 +15209,12 @@ export function createApiApp(): express.Express {
         const fbImgsSync = extractFallbackProductImagesMap(settingsForSync);
         const fbVarsSync = extractFallbackProductColorVariantsMap(settingsForSync);
         const fbOfferSync = extractFallbackOfferZoneSet(settingsForSync);
+        const fbSareeSync = extractFallbackSareeAttrsMap(settingsForSync);
         let linkedRowsRes = await supabaseAdmin
           .from('products')
           .select(getProductColumns('list'))
           .in('id', savedProduct.color_variants);
-        for (let attempt = 0; attempt < 3 && linkedRowsRes.error && detectAndDisableUnsupportedProductColumn(linkedRowsRes.error); attempt++) {
+        for (let attempt = 0; attempt < 5 && linkedRowsRes.error && detectAndDisableUnsupportedProductColumn(linkedRowsRes.error); attempt++) {
           linkedRowsRes = await supabaseAdmin
             .from('products')
             .select(getProductColumns('list'))
@@ -13215,7 +15222,7 @@ export function createApiApp(): express.Express {
         }
         const fbVariantUpdates: Record<string, string[] | null> = {};
         for (const lRow of (linkedRowsRes.data || []) as Array<Record<string, unknown>>) {
-          const mergedL = mergeFallbackProductImagesRow(lRow, fbImgsSync, fbVarsSync, fbOfferSync);
+          const mergedL = mergeFallbackProductImagesRow(lRow, fbImgsSync, fbVarsSync, fbOfferSync, fbSareeSync);
           const normL = normalizeServerProduct(mergedL);
           const nextVars = sanitizeColorVariantsList([...normL.color_variants, savedProduct.id], normL.id);
           if (nextVars.length === normL.color_variants.length && nextVars.every((v, i) => v === normL.color_variants[i])) {
@@ -13342,7 +15349,7 @@ export function createApiApp(): express.Express {
           .eq('id', productId)
           .limit(1)
           .maybeSingle();
-        for (let attempt = 0; attempt < 3 && existingFetch.error && detectAndDisableUnsupportedProductColumn(existingFetch.error); attempt++) {
+        for (let attempt = 0; attempt < 5 && existingFetch.error && detectAndDisableUnsupportedProductColumn(existingFetch.error); attempt++) {
           existingFetch = await supabaseAdmin
             .from('products')
             .select(getProductColumns('detail'))
@@ -13355,17 +15362,26 @@ export function createApiApp(): express.Express {
           res.status(404).json({ error: 'Product not found.' });
           return;
         }
-        if (!fallbackSettingsRow && (!productsImagesColumnSupported || !productsOfferZoneColumnSupported || !productsColorVariantsColumnSupported)) {
+        if (
+          !fallbackSettingsRow &&
+          (!productsImagesColumnSupported ||
+            !productsOfferZoneColumnSupported ||
+            !productsColorVariantsColumnSupported ||
+            !productsSareeLengthColumnSupported ||
+            !productsWithBlouseColumnSupported)
+        ) {
           fallbackSettingsRow = await fetchStoreSettingsRow(supabaseAdmin, 'admin').catch(() => null);
         }
         const fbMap = extractFallbackProductImagesMap(fallbackSettingsRow);
         const fbVarsMap = extractFallbackProductColorVariantsMap(fallbackSettingsRow);
         const fbOfferSet = extractFallbackOfferZoneSet(fallbackSettingsRow);
+        const fbSareeAttrsMap = extractFallbackSareeAttrsMap(fallbackSettingsRow);
         const existingRec = mergeFallbackProductImagesRow(
           existingFetch.data as Record<string, unknown>,
           fbMap,
           fbVarsMap,
-          fbOfferSet
+          fbOfferSet,
+          fbSareeAttrsMap
         );
         prevStockQty = Number(existingRec.stock_quantity || 0);
         prevOutOfStock = Boolean(existingRec.out_of_stock);
@@ -13446,6 +15462,8 @@ export function createApiApp(): express.Express {
         ...(productsImagesColumnSupported ? { images: merged.images } : {}),
         ...(productsColorVariantsColumnSupported ? { color_variants: merged.color_variants } : {}),
         ...(productsOfferZoneColumnSupported ? { offer_zone: merged.offer_zone } : {}),
+        ...(productsSareeLengthColumnSupported ? { saree_length: merged.saree_length } : {}),
+        ...(productsWithBlouseColumnSupported ? { with_blouse: merged.with_blouse } : {}),
         out_of_stock: merged.out_of_stock,
         updated_at: new Date().toISOString(),
       };
@@ -13469,7 +15487,7 @@ export function createApiApp(): express.Express {
         needSettingsForUpdate ? getCachedAdminSettingsRow() : Promise.resolve(null),
       ]);
 
-      for (let attempt = 0; attempt < 3 && updateRes.error && detectAndDisableUnsupportedProductColumn(updateRes.error); attempt++) {
+      for (let attempt = 0; attempt < 5 && updateRes.error && detectAndDisableUnsupportedProductColumn(updateRes.error); attempt++) {
         updateRes = await supabaseAdmin
           .from('products')
           .update(stripUnsupportedProductFields(updateFields))
@@ -13497,6 +15515,15 @@ export function createApiApp(): express.Express {
         await persistFallbackOfferZoneUpdates({ [productId]: merged.offer_zone });
         rawSettingsCache = null;
       }
+      if (!productsSareeLengthColumnSupported || !productsWithBlouseColumnSupported) {
+        await persistFallbackSareeAttrsUpdates({
+          [productId]:
+            merged.category === 'saree'
+              ? { saree_length: merged.saree_length, with_blouse: merged.with_blouse }
+              : null,
+        });
+        rawSettingsCache = null;
+      }
       await syncProductImagesTable(productId, merged.images);
       const savedRec = data as Record<string, unknown>;
       const savedBase = normalizeServerProduct({
@@ -13504,6 +15531,8 @@ export function createApiApp(): express.Express {
         ...(!productsImagesColumnSupported ? { images: merged.images, image_url: merged.image_url } : {}),
         ...(!productsColorVariantsColumnSupported ? { color_variants: merged.color_variants } : {}),
         ...(!productsOfferZoneColumnSupported ? { offer_zone: merged.offer_zone } : {}),
+        ...(!productsSareeLengthColumnSupported ? { saree_length: merged.saree_length } : {}),
+        ...(!productsWithBlouseColumnSupported ? { with_blouse: merged.with_blouse } : {}),
       });
       let isProductHidden = Boolean((cachedExisting as { hidden?: boolean } | null)?.hidden);
       if (body.hidden !== undefined && fetchedSettings) {
@@ -13554,11 +15583,12 @@ export function createApiApp(): express.Express {
           const fbImgsSync = extractFallbackProductImagesMap(settingsForSync);
           const fbVarsSync = extractFallbackProductColorVariantsMap(settingsForSync);
           const fbOfferSync = extractFallbackOfferZoneSet(settingsForSync);
+          const fbSareeSync = extractFallbackSareeAttrsMap(settingsForSync);
           let linkedRowsRes = await supabaseAdmin
             .from('products')
             .select(getProductColumns('list'))
             .in('id', affectedIds);
-          for (let attempt = 0; attempt < 3 && linkedRowsRes.error && detectAndDisableUnsupportedProductColumn(linkedRowsRes.error); attempt++) {
+          for (let attempt = 0; attempt < 5 && linkedRowsRes.error && detectAndDisableUnsupportedProductColumn(linkedRowsRes.error); attempt++) {
             linkedRowsRes = await supabaseAdmin
               .from('products')
               .select(getProductColumns('list'))
@@ -13567,7 +15597,7 @@ export function createApiApp(): express.Express {
           const addedSet = new Set(addedIds);
           const fbVariantUpdates: Record<string, string[] | null> = {};
           for (const lRow of (linkedRowsRes.data || []) as Array<Record<string, unknown>>) {
-            const mergedL = mergeFallbackProductImagesRow(lRow, fbImgsSync, fbVarsSync, fbOfferSync);
+            const mergedL = mergeFallbackProductImagesRow(lRow, fbImgsSync, fbVarsSync, fbOfferSync, fbSareeSync);
             const normL = normalizeServerProduct(mergedL);
             const nextVars = addedSet.has(normL.id)
               ? sanitizeColorVariantsList([...normL.color_variants, productId], normL.id)
@@ -13752,7 +15782,12 @@ export function createApiApp(): express.Express {
 
       const [deleteRes, settingsRow] = await Promise.all([
         supabaseAdmin.from('products').delete().eq('id', productId),
-        skipSettingsFetch && productsImagesColumnSupported
+        skipSettingsFetch &&
+        productsImagesColumnSupported &&
+        productsOfferZoneColumnSupported &&
+        productsColorVariantsColumnSupported &&
+        productsSareeLengthColumnSupported &&
+        productsWithBlouseColumnSupported
           ? Promise.resolve(null)
           : getCachedAdminSettingsRow().catch(() => null),
       ]);
@@ -13778,6 +15813,10 @@ export function createApiApp(): express.Express {
         const fbOfferSet = extractFallbackOfferZoneSet(settingsRow);
         if (fbOfferSet.has(productId)) {
           await persistFallbackOfferZoneUpdates({ [productId]: false });
+        }
+        const fbSareeMap = extractFallbackSareeAttrsMap(settingsRow);
+        if (fbSareeMap[productId]) {
+          await persistFallbackSareeAttrsUpdates({ [productId]: null });
         }
         try {
           const vis = extractVisibilityFromSettingsRow(settingsRow);
@@ -13847,7 +15886,7 @@ export function createApiApp(): express.Express {
         let { error } = await supabaseAdmin
           .from('products')
           .upsert(buildRows(), { onConflict: 'id' });
-        for (let attempt = 0; attempt < 3 && error && detectAndDisableUnsupportedProductColumn(error); attempt++) {
+        for (let attempt = 0; attempt < 5 && error && detectAndDisableUnsupportedProductColumn(error); attempt++) {
           const retry = await supabaseAdmin.from('products').upsert(buildRows(), { onConflict: 'id' });
           error = retry.error;
         }
@@ -13868,6 +15907,17 @@ export function createApiApp(): express.Express {
           });
           if (Object.keys(fbVarUpdates).length > 0) {
             await persistFallbackProductColorVariantsUpdates(fbVarUpdates);
+          }
+        }
+        if (!productsSareeLengthColumnSupported || !productsWithBlouseColumnSupported) {
+          const fbSareeUpdates: Record<string, { saree_length?: string; with_blouse?: boolean } | null> = {};
+          normalized.forEach((item) => {
+            if (item.category === 'saree') {
+              fbSareeUpdates[item.id] = { saree_length: item.saree_length, with_blouse: item.with_blouse };
+            }
+          });
+          if (Object.keys(fbSareeUpdates).length > 0) {
+            await persistFallbackSareeAttrsUpdates(fbSareeUpdates);
           }
         }
         await Promise.all(normalized.map((item) => syncProductImagesTable(item.id, item.images)));
@@ -15558,7 +17608,7 @@ export function createApiApp(): express.Express {
         let { error } = await supabaseAdmin
           .from('products')
           .upsert(buildRows(), { onConflict: 'id' });
-        for (let attempt = 0; attempt < 3 && error && detectAndDisableUnsupportedProductColumn(error); attempt++) {
+        for (let attempt = 0; attempt < 5 && error && detectAndDisableUnsupportedProductColumn(error); attempt++) {
           const retry = await supabaseAdmin.from('products').upsert(buildRows(), { onConflict: 'id' });
           error = retry.error;
         }
@@ -15588,6 +17638,17 @@ export function createApiApp(): express.Express {
           });
           if (Object.keys(fbOfferUpdates).length > 0) {
             await persistFallbackOfferZoneUpdates(fbOfferUpdates);
+          }
+        }
+        if (!productsSareeLengthColumnSupported || !productsWithBlouseColumnSupported) {
+          const fbSareeUpdates: Record<string, { saree_length?: string; with_blouse?: boolean } | null> = {};
+          prodRows.forEach((item) => {
+            if (item.category === 'saree') {
+              fbSareeUpdates[item.id] = { saree_length: item.saree_length, with_blouse: item.with_blouse };
+            }
+          });
+          if (Object.keys(fbSareeUpdates).length > 0) {
+            await persistFallbackSareeAttrsUpdates(fbSareeUpdates);
           }
         }
         await Promise.all(prodRows.map((item) => syncProductImagesTable(item.id, item.images)));

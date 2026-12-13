@@ -260,21 +260,14 @@
             title="New Stock, Restock &amp; Notice Board Alerts"
             class="relative inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
           >
-            <i class="fa-solid fa-bell text-gold-soft text-xs" aria-hidden="true"></i>
-            <span class="hidden md:inline ml-1.5">Updates</span>
-            <span
-              id="nc-header-notif-badge"
-              class="hidden ml-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[18px] text-center tabular-nums"
-            >0</span>
-          </button>
-          <button
-            id="open-bag-btn"
-            type="button"
-            aria-label="Open Shopping Bag"
-            class="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg border border-gold-soft/60 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft focus-visible:ring-offset-2 focus-visible:ring-offset-[#431067]"
-          >
-            <i class="fa-solid fa-bag-shopping text-[#431067] text-xs" aria-hidden="true"></i>
-            <span>Bag (<span id="header-bag-count" class="tabular-nums">0</span>)</span>
+            <span class="relative inline-flex items-center justify-center">
+              <i class="fa-solid fa-bell text-gold-soft text-xs" aria-hidden="true"></i>
+              <span
+                id="nc-header-notif-badge"
+                class="hidden absolute -top-2 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[16px] text-center tabular-nums shadow-sm ring-1 ring-[#431067] pointer-events-none"
+              >0</span>
+            </span>
+            <span class="hidden md:inline ml-2.5">Updates</span>
           </button>
           <a
             href="my-account.html"

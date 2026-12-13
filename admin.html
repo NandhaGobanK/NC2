@@ -1061,19 +1061,47 @@
                   </div>
                 </div>
 
-                <!-- Saree Stock Quantity inside Opened Category -->
-                <div id="cat-saree-stock-wrap" class="hidden max-w-xs">
-                  <label for="cat-new-saree-stock" class="block text-xs font-medium text-stone-700 mb-1">
-                    Stock Quantity *
-                  </label>
-                  <input
-                    id="cat-new-saree-stock"
-                    type="number"
-                    min="0"
-                    step="1"
-                    value="5"
-                    class="w-full px-3 py-2 text-sm tabular-nums bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                  />
+                <!-- Saree Length, Blouse Option & Stock inside Opened Category -->
+                <div id="cat-saree-stock-wrap" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl">
+                  <div>
+                    <label for="cat-new-saree-length" class="block text-xs font-medium text-stone-700 mb-1">
+                      Saree Length *
+                    </label>
+                    <input
+                      id="cat-new-saree-length"
+                      type="text"
+                      list="saree-length-presets"
+                      value="6.2m"
+                      maxlength="40"
+                      placeholder="e.g. 5.5m or 6.2m"
+                      class="w-full px-3 py-2 text-sm bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    />
+                  </div>
+                  <div>
+                    <label for="cat-new-saree-blouse" class="block text-xs font-medium text-stone-700 mb-1">
+                      Blouse Option *
+                    </label>
+                    <select
+                      id="cat-new-saree-blouse"
+                      class="w-full px-3 py-2 text-sm bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    >
+                      <option value="true">With Blouse</option>
+                      <option value="false">Without Blouse</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="cat-new-saree-stock" class="block text-xs font-medium text-stone-700 mb-1">
+                      Stock Quantity *
+                    </label>
+                    <input
+                      id="cat-new-saree-stock"
+                      type="number"
+                      min="0"
+                      step="1"
+                      value="5"
+                      class="w-full px-3 py-2 text-sm tabular-nums bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -1767,21 +1795,58 @@
                 </div>
               </div>
 
-              <!-- Saree Stock Quantity -->
-              <div id="saree-stock-wrap" class="hidden max-w-xs">
-                <label for="new-saree-stock" class="block text-xs font-medium text-stone-700 mb-1">
-                  Stock Quantity *
-                </label>
-                <input
-                  id="new-saree-stock"
-                  type="number"
-                  min="0"
-                  step="1"
-                  value="5"
-                  aria-label="Saree stock quantity"
-                  class="w-full px-3 py-2 text-sm tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                />
+              <!-- Saree Length, Blouse Option & Stock Quantity -->
+              <div id="saree-stock-wrap" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl">
+                <div>
+                  <label for="new-saree-length" class="block text-xs font-medium text-stone-700 mb-1">
+                    Saree Length *
+                  </label>
+                  <input
+                    id="new-saree-length"
+                    type="text"
+                    list="saree-length-presets"
+                    value="6.2m"
+                    maxlength="40"
+                    placeholder="e.g. 5.5m or 6.2m"
+                    aria-label="Saree length"
+                    class="w-full px-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                </div>
+                <div>
+                  <label for="new-saree-blouse" class="block text-xs font-medium text-stone-700 mb-1">
+                    Blouse Option *
+                  </label>
+                  <select
+                    id="new-saree-blouse"
+                    aria-label="Saree blouse inclusion"
+                    class="w-full px-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  >
+                    <option value="true">With Blouse</option>
+                    <option value="false">Without Blouse</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="new-saree-stock" class="block text-xs font-medium text-stone-700 mb-1">
+                    Stock Quantity *
+                  </label>
+                  <input
+                    id="new-saree-stock"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value="5"
+                    aria-label="Saree stock quantity"
+                    class="w-full px-3 py-2 text-sm tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                </div>
               </div>
+              <datalist id="saree-length-presets">
+                <option value="5.5m"></option>
+                <option value="6.2m"></option>
+                <option value="6.3m"></option>
+                <option value="6.5m"></option>
+                <option value="9 Yards"></option>
+              </datalist>
             </div>
 
             <!-- Same Pattern / Different Colour Variants -->
@@ -2157,18 +2222,46 @@
                     </div>
                   </div>
 
-                  <div id="offer-saree-stock-wrap" class="hidden max-w-xs">
-                    <label for="offer-new-saree-stock" class="block text-xs font-medium text-stone-700 mb-1">
-                      Stock Quantity *
-                    </label>
-                    <input
-                      id="offer-new-saree-stock"
-                      type="number"
-                      min="0"
-                      step="1"
-                      value="5"
-                      class="w-full px-3 py-2 text-sm tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                    />
+                  <div id="offer-saree-stock-wrap" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl">
+                    <div>
+                      <label for="offer-new-saree-length" class="block text-xs font-medium text-stone-700 mb-1">
+                        Saree Length *
+                      </label>
+                      <input
+                        id="offer-new-saree-length"
+                        type="text"
+                        list="saree-length-presets"
+                        value="6.2m"
+                        maxlength="40"
+                        placeholder="e.g. 5.5m or 6.2m"
+                        class="w-full px-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                      />
+                    </div>
+                    <div>
+                      <label for="offer-new-saree-blouse" class="block text-xs font-medium text-stone-700 mb-1">
+                        Blouse Option *
+                      </label>
+                      <select
+                        id="offer-new-saree-blouse"
+                        class="w-full px-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                      >
+                        <option value="true">With Blouse</option>
+                        <option value="false">Without Blouse</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label for="offer-new-saree-stock" class="block text-xs font-medium text-stone-700 mb-1">
+                        Stock Quantity *
+                      </label>
+                      <input
+                        id="offer-new-saree-stock"
+                        type="number"
+                        min="0"
+                        step="1"
+                        value="5"
+                        class="w-full px-3 py-2 text-sm tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -5920,18 +6013,46 @@
               </div>
             </div>
 
-            <div id="edit-saree-stock-wrap" class="hidden max-w-xs">
-              <label for="edit-product-saree-stock" class="block text-xs font-medium text-stone-700 mb-1">
-                Saree Stock Quantity *
-              </label>
-              <input
-                id="edit-product-saree-stock"
-                type="number"
-                min="0"
-                step="1"
-                value="0"
-                class="w-full px-3 py-2 text-sm tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-              />
+            <div id="edit-saree-stock-wrap" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl">
+              <div>
+                <label for="edit-product-saree-length" class="block text-xs font-medium text-stone-700 mb-1">
+                  Saree Length *
+                </label>
+                <input
+                  id="edit-product-saree-length"
+                  type="text"
+                  list="saree-length-presets"
+                  value="6.2m"
+                  maxlength="40"
+                  placeholder="e.g. 5.5m or 6.2m"
+                  class="w-full px-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+              <div>
+                <label for="edit-product-saree-blouse" class="block text-xs font-medium text-stone-700 mb-1">
+                  Blouse Option *
+                </label>
+                <select
+                  id="edit-product-saree-blouse"
+                  class="w-full px-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                >
+                  <option value="true">With Blouse</option>
+                  <option value="false">Without Blouse</option>
+                </select>
+              </div>
+              <div>
+                <label for="edit-product-saree-stock" class="block text-xs font-medium text-stone-700 mb-1">
+                  Saree Stock Quantity *
+                </label>
+                <input
+                  id="edit-product-saree-stock"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value="0"
+                  class="w-full px-3 py-2 text-sm tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
             </div>
           </div>
 
@@ -6221,6 +6342,8 @@
             discount_price: 12760,
             sizes: ['Standard'],
             size_stock: { Standard: 6 },
+            saree_length: '6.2m',
+            with_blouse: true,
             image_url: '/src/assets/images/saree_kanjivaram_plum_gold_1796205997384.jpg',
           },
           {
@@ -6247,6 +6370,8 @@
             discount_price: null,
             sizes: ['Standard'],
             size_stock: { Standard: 3 },
+            saree_length: '6.2m',
+            with_blouse: true,
             image_url: '/src/assets/images/saree_banarasi_crimson_1796205997451.jpg',
           },
           {
@@ -6273,6 +6398,8 @@
             discount_price: 8330,
             sizes: ['Standard'],
             size_stock: { Standard: 6 },
+            saree_length: '5.5m',
+            with_blouse: false,
             image_url: '/src/assets/images/saree_pastel_organza_1796205997567.jpg',
           },
           {
@@ -6312,6 +6439,8 @@
             discount_price: null,
             sizes: ['Standard'],
             size_stock: { Standard: 0 },
+            saree_length: '6.2m',
+            with_blouse: true,
             image_url: createTextileSvgUri('#431067', '#E3C17D', '#F3D8A4', 'PAITHANI SAREE'),
           },
           {
@@ -6662,6 +6791,8 @@
           offerOptionsLabel: document.getElementById('offer-options-label'),
           offerBlouseSizeOptions: document.getElementById('offer-blouse-size-options'),
           offerSareeStockWrap: document.getElementById('offer-saree-stock-wrap'),
+          offerNewSareeLength: document.getElementById('offer-new-saree-length'),
+          offerNewSareeBlouse: document.getElementById('offer-new-saree-blouse'),
           offerNewSareeStock: document.getElementById('offer-new-saree-stock'),
           offerNewVariantsHint: document.getElementById('offer-new-variants-hint'),
           offerNewVariantsCount: document.getElementById('offer-new-variants-count'),
@@ -7027,6 +7158,8 @@
           catOptionsLabel: document.getElementById('cat-options-label'),
           catBlouseSizeOptions: document.getElementById('cat-blouse-size-options'),
           catSareeStockWrap: document.getElementById('cat-saree-stock-wrap'),
+          catNewSareeLength: document.getElementById('cat-new-saree-length'),
+          catNewSareeBlouse: document.getElementById('cat-new-saree-blouse'),
           catNewSareeStock: document.getElementById('cat-new-saree-stock'),
           catNewVariantsHint: document.getElementById('cat-new-variants-hint'),
           catNewVariantsCount: document.getElementById('cat-new-variants-count'),
@@ -7086,6 +7219,8 @@
           newSubcategorySelect: document.getElementById('new-subcategory'),
           blouseSizeOptions: document.getElementById('blouse-size-options'),
           sareeStockWrap: document.getElementById('saree-stock-wrap'),
+          newSareeLength: document.getElementById('new-saree-length'),
+          newSareeBlouse: document.getElementById('new-saree-blouse'),
           newSareeStock: document.getElementById('new-saree-stock'),
           optionsLabel: document.getElementById('options-label'),
           newVariantsHint: document.getElementById('new-variants-hint'),
@@ -7139,6 +7274,8 @@
           editOptionsLabel: document.getElementById('edit-options-label'),
           editBlouseSizeOptions: document.getElementById('edit-blouse-size-options'),
           editSareeStockWrap: document.getElementById('edit-saree-stock-wrap'),
+          editProductSareeLength: document.getElementById('edit-product-saree-length'),
+          editProductSareeBlouse: document.getElementById('edit-product-saree-blouse'),
           editProductSareeStock: document.getElementById('edit-product-saree-stock'),
           editVariantsHint: document.getElementById('edit-variants-hint'),
           editVariantsCount: document.getElementById('edit-variants-count'),
@@ -7431,6 +7568,15 @@
           })();
           const image_url = images[0] || '';
 
+          const with_blouse =
+            category === 'saree'
+              ? parseSareeWithBlouse(raw.with_blouse ?? raw.withBlouse ?? raw.saree_blouse, true)
+              : false;
+          const saree_length =
+            category === 'saree'
+              ? normalizeSareeLength(raw.saree_length ?? raw.sareeLength, with_blouse)
+              : '';
+
           return {
             id,
             sku,
@@ -7448,6 +7594,8 @@
             out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
             hidden: Boolean(raw.hidden),
             offer_zone: Boolean(raw.offer_zone ?? raw.offerZone),
+            saree_length,
+            with_blouse,
             image_url,
             images,
             color_variants: sanitizeColorVariantsList(raw.color_variants ?? raw.colorVariants, id),
@@ -7455,6 +7603,27 @@
             _descriptionLoaded:
               raw._descriptionLoaded === true || Object.prototype.hasOwnProperty.call(raw || {}, 'description'),
           };
+        }
+
+        function parseSareeWithBlouse(rawVal, fallback = true) {
+          if (typeof rawVal === 'boolean') return rawVal;
+          if (typeof rawVal === 'number') return rawVal !== 0;
+          if (typeof rawVal === 'string') {
+            const clean = rawVal.trim().toLowerCase();
+            if (clean === 'false' || clean === '0' || clean === 'no' || clean === 'without' || clean === 'without blouse') {
+              return false;
+            }
+            if (clean === 'true' || clean === '1' || clean === 'yes' || clean === 'with' || clean === 'with blouse') {
+              return true;
+            }
+          }
+          return fallback;
+        }
+
+        function normalizeSareeLength(rawVal, withBlouse) {
+          const clean = String(rawVal ?? '').trim().slice(0, 40);
+          if (clean) return clean;
+          return withBlouse ? '6.2m' : '5.5m';
         }
 
         function sanitizeColorVariantsList(rawVal, selfId) {
@@ -12914,7 +13083,10 @@
           populateOfferSubcategoryDropdown(selected);
           if (selected === 'saree') {
             els.offerBlouseSizeOptions?.classList.add('hidden');
-            els.offerOptionsLabel?.classList.add('hidden');
+            if (els.offerOptionsLabel) {
+              els.offerOptionsLabel.classList.remove('hidden');
+              els.offerOptionsLabel.textContent = 'Saree Length, Blouse Option & Stock Quantity *';
+            }
             els.offerSareeStockWrap?.classList.remove('hidden');
           } else {
             els.offerSareeStockWrap?.classList.add('hidden');
@@ -15390,7 +15562,10 @@
               const lineRev = Number(it.lineTotal) || (Number(it.unitPrice) || 0) * qty;
               entry.revenue += Math.max(0, lineRev);
               if (orderKey) entry.orderIds.add(orderKey);
-              const sz = category === 'saree' ? 'Free Size' : String(it.size || 'Std').trim();
+              const sz =
+                category === 'saree'
+                  ? (matchedProd && matchedProd.saree_length ? matchedProd.saree_length : '6.2m')
+                  : String(it.size || 'Std').trim();
               entry.sizeCounts[sz] = (entry.sizeCounts[sz] || 0) + qty;
               if (orderTs > entry.lastSoldTs) entry.lastSoldTs = orderTs;
             });
@@ -15559,7 +15734,7 @@
         }
 
         function formatAnalyticsSizeMix(item) {
-          if (item.category === 'saree') return 'Free Size';
+          if (item.category === 'saree') return Object.keys(item.sizeCounts || {}).join(' · ') || 'Standard Length';
           const sizeOrder = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
           const entries = Object.entries(item.sizeCounts || {}).sort((a, b) => {
             const ai = sizeOrder.indexOf(a[0]);
@@ -16441,6 +16616,8 @@
                 image_url: merged.image_url,
                 images: merged.images,
                 offer_zone: Boolean(merged.offer_zone),
+                saree_length: merged.saree_length,
+                with_blouse: Boolean(merged.with_blouse),
                 out_of_stock: merged.out_of_stock,
                 hidden: Boolean(merged.hidden),
               };
@@ -16499,6 +16676,8 @@
                 size_prices: merged.size_prices,
                 image_url: merged.image_url,
                 offer_zone: Boolean(merged.offer_zone),
+                saree_length: merged.saree_length,
+                with_blouse: Boolean(merged.with_blouse),
                 out_of_stock: merged.out_of_stock,
               };
               if (hasExplicitDescription) {
@@ -16702,6 +16881,8 @@
                   sizes: item.sizes,
                   image_url: item.image_url,
                   offer_zone: Boolean(item.offer_zone),
+                  saree_length: item.saree_length,
+                  with_blouse: Boolean(item.with_blouse),
                 };
                 const { data, error } = await state.supabaseClient
                   .from('products')
@@ -17011,6 +17192,12 @@
               product.size_stock && Number.isFinite(product.size_stock[stockKey])
                 ? product.size_stock[stockKey]
                 : Number(product.stock_quantity) || 0;
+
+            const attrPill = document.createElement('div');
+            attrPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-stonewarm bg-white text-xs text-stone-700';
+            attrPill.innerHTML = `<span class="font-bold text-[11px] text-[#431067]">${escapeHtml(product.saree_length || '6.2m')}</span><span class="text-stone-300">·</span><span class="text-[11px] font-medium ${product.with_blouse !== false ? 'text-emerald-700' : 'text-amber-700'}">${product.with_blouse !== false ? 'With Blouse' : 'Without Blouse'}</span>`;
+            sizeGrid.appendChild(attrPill);
+
             const pillBox = document.createElement('div');
             pillBox.className = [
               'inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs',
@@ -17254,7 +17441,22 @@
           topRow.appendChild(info);
           card.appendChild(topRow);
 
-          if (product.category === 'blouse' && Array.isArray(product.sizes) && product.sizes.length > 0) {
+          if (product.category === 'saree') {
+            const sareeSummary = document.createElement('div');
+            sareeSummary.className = 'flex flex-wrap gap-1.5 pt-1';
+            const lenPill = document.createElement('span');
+            lenPill.className = 'px-2 py-0.5 text-[10px] font-semibold rounded bg-ivory text-[#431067] border border-stonewarm';
+            lenPill.textContent = `Length: ${product.saree_length || '6.2m'}`;
+            const blousePill = document.createElement('span');
+            const hasBlouse = product.with_blouse !== false;
+            blousePill.className = hasBlouse
+              ? 'px-2 py-0.5 text-[10px] font-semibold rounded bg-emerald-50 text-emerald-800 border border-emerald-200'
+              : 'px-2 py-0.5 text-[10px] font-semibold rounded bg-amber-50 text-amber-800 border border-amber-200';
+            blousePill.textContent = hasBlouse ? 'With Blouse' : 'Without Blouse';
+            sareeSummary.appendChild(lenPill);
+            sareeSummary.appendChild(blousePill);
+            card.appendChild(sareeSummary);
+          } else if (product.category === 'blouse' && Array.isArray(product.sizes) && product.sizes.length > 0) {
             const sizeSummary = document.createElement('div');
             sizeSummary.className = 'flex flex-wrap gap-1.5 pt-1';
             product.sizes.forEach((sz) => {
@@ -17356,7 +17558,10 @@
 
           if (selected === 'saree') {
             els.editBlouseSizeOptions?.classList.add('hidden');
-            els.editOptionsLabel?.classList.add('hidden');
+            if (els.editOptionsLabel) {
+              els.editOptionsLabel.classList.remove('hidden');
+              els.editOptionsLabel.textContent = 'Saree Length, Blouse Option & Stock Quantity *';
+            }
             els.editSareeStockWrap?.classList.remove('hidden');
           } else {
             els.editSareeStockWrap?.classList.add('hidden');
@@ -17454,6 +17659,12 @@
               ? prod.size_stock.Standard
               : (Number(prod.stock_quantity) || 0);
             els.editProductSareeStock.value = String(sareeStock);
+          }
+          if (els.editProductSareeBlouse) {
+            els.editProductSareeBlouse.value = prod.with_blouse === false ? 'false' : 'true';
+          }
+          if (els.editProductSareeLength) {
+            els.editProductSareeLength.value = prod.saree_length || (prod.with_blouse === false ? '5.5m' : '6.2m');
           }
 
           if (els.editBlouseSizeOptions) {
@@ -17583,7 +17794,10 @@
 
           if (type === 'saree') {
             els.catBlouseSizeOptions?.classList.add('hidden');
-            els.catOptionsLabel?.classList.add('hidden');
+            if (els.catOptionsLabel) {
+              els.catOptionsLabel.classList.remove('hidden');
+              els.catOptionsLabel.textContent = 'Saree Length, Blouse Option & Stock Quantity *';
+            }
             els.catSareeStockWrap?.classList.remove('hidden');
             if (els.catNewTitle) els.catNewTitle.placeholder = `e.g. Royal ${name} Saree`;
             if (els.catNewFabric) els.catNewFabric.placeholder = 'e.g. Pure Handloom Silk · Zari Border';
@@ -18254,9 +18468,12 @@
             const statusText = oos ? 'Out of Stock' : units <= 3 ? 'Low Stock' : 'In Stock';
 
             const sizes = Array.isArray(p.sizes) && p.sizes.length ? p.sizes : ['Standard'];
-            const sizeStockStr = sizes
-              .map((sz) => `${sz}: ${Number(p.size_stock && p.size_stock[sz]) || 0}`)
-              .join(' | ');
+            const sizeStockStr =
+              p.category === 'saree'
+                ? `Length: ${p.saree_length || '6.2m'} (${p.with_blouse === false ? 'Without Blouse' : 'With Blouse'}) | Stock: ${Number(p.size_stock && p.size_stock[sizes[0]]) || 0}`
+                : sizes
+                    .map((sz) => `${sz}: ${Number(p.size_stock && p.size_stock[sz]) || 0}`)
+                    .join(' | ');
             const sizePriceEntries = Object.entries(p.size_prices || {}).filter(([, val]) => Number(val) > 0);
             const sizePricesStr = sizePriceEntries.length
               ? sizePriceEntries.map(([sz, val]) => `${sz}: INR ${Number(val)}`).join(' | ')
@@ -18439,7 +18656,10 @@
           populateSubcategoryDropdown(selected);
           if (selected === 'saree') {
             els.blouseSizeOptions.classList.add('hidden');
-            els.optionsLabel.classList.add('hidden');
+            if (els.optionsLabel) {
+              els.optionsLabel.classList.remove('hidden');
+              els.optionsLabel.textContent = 'Saree Length, Blouse Option & Stock Quantity *';
+            }
             els.sareeStockWrap?.classList.remove('hidden');
             document.getElementById('new-title').placeholder = 'e.g. Royal Plum Kanjivaram Silk Saree';
             document.getElementById('new-fabric').placeholder = 'e.g. Pure Kanjivaram Silk · Zari Border';
@@ -20710,10 +20930,17 @@
               const sizes = [];
               const size_stock = {};
               const size_prices = {};
+              let saree_length = '';
+              let with_blouse = false;
               if (category === 'saree') {
                 const sareeQty = els.offerNewSareeStock
                   ? Math.max(0, parseInt(els.offerNewSareeStock.value, 10) || 0)
                   : 0;
+                with_blouse = els.offerNewSareeBlouse ? els.offerNewSareeBlouse.value !== 'false' : true;
+                saree_length = normalizeSareeLength(
+                  els.offerNewSareeLength ? els.offerNewSareeLength.value : '',
+                  with_blouse
+                );
                 sizes.push('Standard');
                 size_stock.Standard = sareeQty;
               } else {
@@ -20755,6 +20982,8 @@
                   sizes,
                   size_stock,
                   size_prices,
+                  saree_length,
+                  with_blouse,
                   image_url: imageUrl,
                   images,
                   color_variants: offerAddVariantManager ? offerAddVariantManager.getSelectedIds() : [],
@@ -20903,10 +21132,17 @@
               const sizes = [];
               const size_stock = {};
               const size_prices = {};
+              let saree_length = '';
+              let with_blouse = false;
               if (category === 'saree') {
                 const sareeQty = els.catNewSareeStock
                   ? Math.max(0, parseInt(els.catNewSareeStock.value, 10) || 0)
                   : 0;
+                with_blouse = els.catNewSareeBlouse ? els.catNewSareeBlouse.value !== 'false' : true;
+                saree_length = normalizeSareeLength(
+                  els.catNewSareeLength ? els.catNewSareeLength.value : '',
+                  with_blouse
+                );
                 sizes.push('Standard');
                 size_stock.Standard = sareeQty;
               } else {
@@ -20950,6 +21186,8 @@
                   sizes,
                   size_stock,
                   size_prices,
+                  saree_length,
+                  with_blouse,
                   image_url: imageUrl,
                   images,
                   color_variants: catVariantManager ? catVariantManager.getSelectedIds() : [],
@@ -21072,10 +21310,17 @@
             const sizes = [];
             const size_stock = {};
             const size_prices = {};
+            let saree_length = '';
+            let with_blouse = false;
             if (category === 'saree') {
               const sareeQty = els.newSareeStock
                 ? Math.max(0, parseInt(els.newSareeStock.value, 10) || 0)
                 : 0;
+              with_blouse = els.newSareeBlouse ? els.newSareeBlouse.value !== 'false' : true;
+              saree_length = normalizeSareeLength(
+                els.newSareeLength ? els.newSareeLength.value : '',
+                with_blouse
+              );
               sizes.push('Standard');
               size_stock.Standard = sareeQty;
             } else {
@@ -21119,6 +21364,8 @@
                 sizes,
                 size_stock,
                 size_prices,
+                saree_length,
+                with_blouse,
                 image_url: imageUrl,
                 images,
                 color_variants: addVariantManager ? addVariantManager.getSelectedIds() : [],
@@ -21138,6 +21385,20 @@
           });
 
           // Edit Product Modal Events
+          const bindSareeBlouseLengthAutoSync = (blouseSelect, lengthInput) => {
+            if (!blouseSelect || !lengthInput) return;
+            blouseSelect.addEventListener('change', () => {
+              const cur = lengthInput.value.trim();
+              if (!cur || cur === '6.2m' || cur === '5.5m') {
+                lengthInput.value = blouseSelect.value === 'false' ? '5.5m' : '6.2m';
+              }
+            });
+          };
+          bindSareeBlouseLengthAutoSync(els.newSareeBlouse, els.newSareeLength);
+          bindSareeBlouseLengthAutoSync(els.catNewSareeBlouse, els.catNewSareeLength);
+          bindSareeBlouseLengthAutoSync(els.offerNewSareeBlouse, els.offerNewSareeLength);
+          bindSareeBlouseLengthAutoSync(els.editProductSareeBlouse, els.editProductSareeLength);
+
           if (els.closeEditProductBtn) els.closeEditProductBtn.addEventListener('click', closeEditProductModal);
           if (els.cancelEditProductBtn) els.cancelEditProductBtn.addEventListener('click', closeEditProductModal);
           if (els.editProductBackdrop) els.editProductBackdrop.addEventListener('click', closeEditProductModal);
@@ -21239,10 +21500,17 @@
               const sizes = [];
               const size_stock = {};
               const size_prices = {};
+              let saree_length = '';
+              let with_blouse = false;
               if (category === 'saree') {
                 const sareeQty = els.editProductSareeStock
                   ? Math.max(0, parseInt(els.editProductSareeStock.value, 10) || 0)
                   : 0;
+                with_blouse = els.editProductSareeBlouse ? els.editProductSareeBlouse.value !== 'false' : true;
+                saree_length = normalizeSareeLength(
+                  els.editProductSareeLength ? els.editProductSareeLength.value : '',
+                  with_blouse
+                );
                 sizes.push('Standard');
                 size_stock.Standard = sareeQty;
               } else {
@@ -21300,6 +21568,8 @@
                   sizes,
                   size_stock,
                   size_prices,
+                  saree_length,
+                  with_blouse,
                 },
                 `Saved changes for "${title}"`
               );

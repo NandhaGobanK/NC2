@@ -157,6 +157,96 @@
               </button>
             </div>
 
+            <!-- Phone Ownership Verification Prompt (when phone_number matches another account without Google match) -->
+            <div id="phone-owner-verify-box" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-3.5 space-y-3">
+              <div class="flex items-start gap-2.5">
+                <i class="fa-solid fa-shield-halved text-amber-700 text-sm mt-0.5 shrink-0" aria-hidden="true"></i>
+                <div class="min-w-0 space-y-1">
+                  <p class="text-xs font-bold text-amber-900">Verify Account Ownership Automatically</p>
+                  <p id="phone-owner-verify-msg" class="text-xs leading-relaxed text-amber-900/90"></p>
+                </div>
+              </div>
+
+              <p id="owner-verify-inline-error" class="hidden text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+
+              <!-- Automated Option 1: 6-Digit Recovery PIN -->
+              <div id="owner-verify-pin-section" class="hidden rounded-lg border border-amber-200 bg-white/90 p-3 space-y-2">
+                <p class="text-xs font-semibold text-stone-800">Option 1: Enter your 6-digit Account Recovery PIN</p>
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <input
+                    id="owner-recovery-pin-input"
+                    type="password"
+                    inputmode="numeric"
+                    maxlength="6"
+                    autocomplete="off"
+                    placeholder="6-digit Recovery PIN"
+                    class="flex-1 px-3 py-2 text-xs sm:text-sm tracking-[0.2em] font-mono tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                  <button
+                    id="owner-verify-pin-btn"
+                    type="button"
+                    class="px-3.5 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50"
+                  >
+                    Verify PIN &amp; Continue
+                  </button>
+                </div>
+              </div>
+
+              <!-- Automated Option 2: Past Order Number + Delivery Pincode -->
+              <div id="owner-verify-order-section" class="hidden rounded-lg border border-amber-200 bg-white/90 p-3 space-y-2">
+                <p class="text-xs font-semibold text-stone-800">Verify with a Past Order (if your old Google account was deleted)</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    id="owner-order-number-input"
+                    type="text"
+                    maxlength="40"
+                    placeholder="Order Number (e.g. NC-1001)"
+                    class="px-3 py-2 text-xs sm:text-sm uppercase bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                  <input
+                    id="owner-order-pincode-input"
+                    type="text"
+                    inputmode="numeric"
+                    maxlength="6"
+                    placeholder="6-digit Delivery Pincode"
+                    class="px-3 py-2 text-xs sm:text-sm tabular-nums font-mono bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                </div>
+                <button
+                  id="owner-verify-order-btn"
+                  type="button"
+                  class="w-full sm:w-auto px-3.5 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  Verify Order &amp; Continue
+                </button>
+              </div>
+
+              <div class="flex flex-col sm:flex-row flex-wrap gap-2 pt-0.5">
+                <button
+                  id="verify-phone-owner-btn"
+                  type="button"
+                  class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#431067] bg-white hover:bg-sand border border-[#431067]/30 rounded-lg shadow-sm transition-colors cursor-pointer"
+                >
+                  <i class="fa-brands fa-google text-[11px]" aria-hidden="true"></i>
+                  <span>Verify Previous Google Account</span>
+                </button>
+                <button
+                  id="phone-owner-signin-btn"
+                  type="button"
+                  class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors cursor-pointer"
+                >
+                  <span>Sign In Instead</span>
+                </button>
+                <button
+                  id="phone-owner-change-num-btn"
+                  type="button"
+                  class="inline-flex items-center justify-center px-3 py-2 text-xs font-semibold text-stone-700 bg-white hover:bg-stone-100 border border-stonewarm rounded-lg transition-colors cursor-pointer"
+                >
+                  Use Different Number
+                </button>
+              </div>
+            </div>
+
             <div class="relative flex items-center">
               <div class="flex-grow border-t border-stonewarm"></div>
               <span class="shrink mx-3 text-[11px] uppercase tracking-wider text-stone-400 font-semibold">Registration Details</span>
@@ -177,13 +267,13 @@
               </div>
 
               <div>
-                <label for="reg-whatsapp-number" class="block text-xs font-semibold text-stone-800 mb-1">WhatsApp Number *</label>
+                <label for="reg-whatsapp-number" class="block text-xs font-semibold text-stone-800 mb-1">Mobile / WhatsApp Number *</label>
                 <input
                   id="reg-whatsapp-number"
                   type="tel"
                   required
                   inputmode="tel"
-                  placeholder="10-digit WhatsApp mobile number"
+                  placeholder="10-digit mobile / WhatsApp number"
                   class="w-full px-3.5 py-2.5 text-sm tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
                 />
               </div>
@@ -206,8 +296,34 @@
                     type="checkbox"
                     class="mt-0.5 w-4 h-4 rounded border-stonewarm text-[#431067] focus:ring-[#431067]"
                   />
-                  <span>UPI number is the same as my WhatsApp number</span>
+                  <span>UPI number is the same as my Mobile / WhatsApp number</span>
                 </label>
+              </div>
+
+              <div>
+                <label for="reg-recovery-pin" class="block text-xs font-semibold text-stone-800 mb-1">6-Digit Account Recovery PIN *</label>
+                <div class="relative">
+                  <input
+                    id="reg-recovery-pin"
+                    type="password"
+                    inputmode="numeric"
+                    maxlength="6"
+                    required
+                    autocomplete="new-password"
+                    placeholder="Enter 6-digit numeric PIN"
+                    class="w-full px-3.5 py-2.5 pr-14 text-sm tracking-[0.2em] font-mono tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                  <button
+                    id="reg-recovery-pin-toggle"
+                    type="button"
+                    class="absolute inset-y-0 right-2.5 my-auto px-2 py-1 text-[11px] font-semibold text-[#431067] hover:underline cursor-pointer"
+                  >
+                    Show
+                  </button>
+                </div>
+                <p class="text-[11px] text-stone-500 mt-1">
+                  Used only to recover your account automatically if your Google account is ever deleted.
+                </p>
               </div>
 
               <button
@@ -226,7 +342,7 @@
                 <span id="google-signup-btn-label">Sign up with Google</span>
               </button>
               <p id="reg-google-gate-hint" class="text-[11px] text-stone-500 text-center">
-                Fill in your Full Name, WhatsApp Number, and UPI Number above to enable Google Sign-Up.
+                Fill in your Full Name, Mobile Number, UPI Number, and 6-digit Recovery PIN above to enable Google Sign-Up.
               </p>
             </form>
 
@@ -328,6 +444,7 @@
           activeTab: 'signin',
           pendingGoogle: null,
           pendingRebind: null,
+          ownerVerifyToken: '',
           googleConfigured: true,
           isSubmitting: false,
           isRebinding: false,
@@ -340,6 +457,19 @@
           panelRegister: document.getElementById('panel-register'),
           errorMsg: document.getElementById('auth-error-msg'),
           infoMsg: document.getElementById('auth-info-msg'),
+          phoneOwnerVerifyBox: document.getElementById('phone-owner-verify-box'),
+          phoneOwnerVerifyMsg: document.getElementById('phone-owner-verify-msg'),
+          ownerVerifyInlineError: document.getElementById('owner-verify-inline-error'),
+          ownerVerifyPinSection: document.getElementById('owner-verify-pin-section'),
+          ownerRecoveryPinInput: document.getElementById('owner-recovery-pin-input'),
+          ownerVerifyPinBtn: document.getElementById('owner-verify-pin-btn'),
+          ownerVerifyOrderSection: document.getElementById('owner-verify-order-section'),
+          ownerOrderNumberInput: document.getElementById('owner-order-number-input'),
+          ownerOrderPincodeInput: document.getElementById('owner-order-pincode-input'),
+          ownerVerifyOrderBtn: document.getElementById('owner-verify-order-btn'),
+          verifyPhoneOwnerBtn: document.getElementById('verify-phone-owner-btn'),
+          phoneOwnerSigninBtn: document.getElementById('phone-owner-signin-btn'),
+          phoneOwnerChangeNumBtn: document.getElementById('phone-owner-change-num-btn'),
           googleSigninBtn: document.getElementById('google-signin-btn'),
           googleSignupBtn: document.getElementById('google-signup-btn'),
           googleSignupBtnLabel: document.getElementById('google-signup-btn-label'),
@@ -355,6 +485,8 @@
           regWhatsapp: document.getElementById('reg-whatsapp-number'),
           regUpi: document.getElementById('reg-upi-number'),
           regSameUpi: document.getElementById('reg-same-upi'),
+          regRecoveryPin: document.getElementById('reg-recovery-pin'),
+          regRecoveryPinToggle: document.getElementById('reg-recovery-pin-toggle'),
           rebindModal: document.getElementById('rebind-confirm-modal'),
           rebindBackdrop: document.getElementById('rebind-confirm-backdrop'),
           rebindCloseBtn: document.getElementById('rebind-modal-close'),
@@ -368,11 +500,65 @@
           rebindConfirmBtn: document.getElementById('rebind-confirm-btn'),
         };
 
+        function hidePhoneOwnerVerifyBox() {
+          if (els.phoneOwnerVerifyBox) {
+            els.phoneOwnerVerifyBox.classList.add('hidden');
+          }
+          if (els.phoneOwnerVerifyMsg) {
+            els.phoneOwnerVerifyMsg.textContent = '';
+          }
+          if (els.ownerVerifyInlineError) {
+            els.ownerVerifyInlineError.textContent = '';
+            els.ownerVerifyInlineError.classList.add('hidden');
+          }
+          if (els.ownerRecoveryPinInput) els.ownerRecoveryPinInput.value = '';
+          if (els.ownerOrderNumberInput) els.ownerOrderNumberInput.value = '';
+          if (els.ownerOrderPincodeInput) els.ownerOrderPincodeInput.value = '';
+        }
+
+        function showOwnerInlineError(msg) {
+          if (!els.ownerVerifyInlineError) return;
+          els.ownerVerifyInlineError.textContent = msg;
+          els.ownerVerifyInlineError.classList.remove('hidden');
+        }
+
+        function showPhoneOwnerVerifyBox(data) {
+          if (!els.phoneOwnerVerifyBox || !els.phoneOwnerVerifyMsg) return;
+          els.errorMsg.classList.add('hidden');
+          els.infoMsg.classList.add('hidden');
+          if (els.ownerVerifyInlineError) {
+            els.ownerVerifyInlineError.textContent = '';
+            els.ownerVerifyInlineError.classList.add('hidden');
+          }
+          els.phoneOwnerVerifyMsg.textContent =
+            (data && data.error) ||
+            'This mobile number is already registered with another account. Verify ownership automatically below, or use a different mobile number.';
+          if (els.ownerVerifyPinSection) {
+            els.ownerVerifyPinSection.classList.toggle('hidden', !(data && data.canVerifyWithRecoveryPin));
+          }
+          if (els.ownerVerifyOrderSection) {
+            els.ownerVerifyOrderSection.classList.toggle('hidden', !(data && data.canVerifyWithOrderDetails));
+          }
+          if (els.verifyPhoneOwnerBtn) {
+            els.verifyPhoneOwnerBtn.classList.toggle(
+              'hidden',
+              !(data && data.requiresExistingGoogleVerification)
+            );
+          }
+          els.phoneOwnerVerifyBox.classList.remove('hidden');
+          if (data && data.canVerifyWithRecoveryPin && els.ownerRecoveryPinInput) {
+            els.ownerRecoveryPinInput.focus();
+          } else if (data && data.canVerifyWithOrderDetails && els.ownerOrderNumberInput) {
+            els.ownerOrderNumberInput.focus();
+          }
+        }
+
         function clearBanners() {
           els.errorMsg.textContent = '';
           els.errorMsg.classList.add('hidden');
           els.infoMsg.textContent = '';
           els.infoMsg.classList.add('hidden');
+          hidePhoneOwnerVerifyBox();
         }
 
         function showError(msg, options) {
@@ -433,6 +619,7 @@
           const fullName = els.regFullName.value.trim();
           const whatsappDigits = els.regWhatsapp.value.replace(/\D+/g, '');
           const upiVal = (els.regSameUpi.checked ? els.regWhatsapp.value : els.regUpi.value).trim();
+          const recoveryPin = els.regRecoveryPin ? els.regRecoveryPin.value.trim() : '';
 
           if (fullName.length < 2) {
             return {
@@ -442,7 +629,7 @@
           }
           if (whatsappDigits.length < 10 || whatsappDigits.length > 15) {
             return {
-              message: 'Please enter a valid 10-digit WhatsApp number before signing up with Google.',
+              message: 'Please enter a valid 10-digit mobile number before signing up with Google.',
               field: els.regWhatsapp,
             };
           }
@@ -450,6 +637,12 @@
             return {
               message: 'Please enter a valid UPI number or UPI ID before signing up with Google.',
               field: els.regSameUpi.checked ? els.regWhatsapp : els.regUpi,
+            };
+          }
+          if (!/^\d{6}$/.test(recoveryPin)) {
+            return {
+              message: 'Please set a 6-digit numeric Account Recovery PIN before signing up with Google.',
+              field: els.regRecoveryPin,
             };
           }
           return null;
@@ -466,7 +659,7 @@
               ? 'Creating Your Account...'
               : 'Complete Registration with Google';
             els.regGoogleGateHint.textContent = incomplete
-              ? 'Complete your Full Name, WhatsApp Number, and UPI Number above to finish registration.'
+              ? 'Complete your Full Name, Mobile Number, UPI Number, and 6-digit Recovery PIN above to finish registration.'
               : 'Google account verified. Click above to open My Account.';
             els.regGoogleGateHint.className = incomplete
               ? 'text-[11px] text-stone-500 text-center'
@@ -476,8 +669,8 @@
               ? 'Connecting Google...'
               : 'Sign up with Google';
             els.regGoogleGateHint.textContent = incomplete
-              ? 'Fill in your Full Name, WhatsApp Number, and UPI Number above to enable Google Sign-Up.'
-              : 'Registration details complete. Click above to sign up with your Gmail account.';
+              ? 'Fill in your Full Name, Mobile Number, UPI Number, and 6-digit Recovery PIN above to enable Google Sign-Up.'
+              : 'Registration details complete. Click above to sign up with your Google account.';
             els.regGoogleGateHint.className = incomplete
               ? 'text-[11px] text-stone-500 text-center'
               : 'text-[11px] text-emerald-700 font-medium text-center';
@@ -489,10 +682,12 @@
           if (profile && profile.email) {
             els.regGoogleCard.classList.remove('hidden');
             els.regGoogleEmailLabel.textContent = profile.email;
-            if (profile.picture) {
-              els.regGoogleAvatar.src = profile.picture;
+            const picUrl = typeof profile.picture === 'string' ? profile.picture.trim() : '';
+            if (/^https:\/\//i.test(picUrl)) {
+              els.regGoogleAvatar.src = picUrl;
               els.regGoogleAvatar.classList.remove('hidden');
             } else {
+              els.regGoogleAvatar.removeAttribute('src');
               els.regGoogleAvatar.classList.add('hidden');
             }
             if (profile.name && !els.regFullName.value.trim()) {
@@ -557,6 +752,8 @@
               writeCustToken(CUST_PENDING_KEY, '');
             } else if (data && data.role === 'customer_pending' && data.pendingToken) {
               writeCustToken(CUST_PENDING_KEY, data.pendingToken);
+            } else if (data && data.role === 'customer_owner_verify' && data.ownerVerifyToken) {
+              state.ownerVerifyToken = data.ownerVerifyToken;
             }
             return data;
           } catch (_) {
@@ -658,6 +855,7 @@
               writeCustToken(CUST_BEARER_KEY, res.token);
             }
             writeCustToken(CUST_PENDING_KEY, '');
+            state.ownerVerifyToken = '';
             state.pendingRebind = null;
             window.location.replace('/my-account.html');
           } catch (err) {
@@ -683,6 +881,7 @@
           const fullName = els.regFullName.value.trim();
           const whatsappNumber = els.regWhatsapp.value.trim();
           const upiNumber = els.regSameUpi.checked ? whatsappNumber : els.regUpi.value.trim();
+          const recoveryPin = els.regRecoveryPin ? els.regRecoveryPin.value.trim() : '';
           const usePendingGoogle = Boolean(state.pendingGoogle);
 
           state.isSubmitting = true;
@@ -692,15 +891,17 @@
               fullName,
               whatsappNumber,
               upiNumber,
+              recoveryPin,
               useBothForCheckout: true,
               email: state.pendingGoogle && state.pendingGoogle.email ? state.pendingGoogle.email : '',
-              password: '',
               usePendingGoogle,
+              ...(state.ownerVerifyToken ? { ownerVerifyToken: state.ownerVerifyToken } : {}),
             });
             if (regRes && regRes.token) {
               writeCustToken(CUST_BEARER_KEY, regRes.token);
             }
             writeCustToken(CUST_PENDING_KEY, '');
+            state.ownerVerifyToken = '';
             window.location.replace('/my-account.html');
           } catch (err) {
             if (
@@ -711,6 +912,23 @@
               err.data.rebindToken
             ) {
               openRebindConfirmModal(err.data);
+              return;
+            }
+            if (
+              err &&
+              err.status === 409 &&
+              err.code === 'PHONE_OWNERSHIP_VERIFICATION_REQUIRED' &&
+              err.data
+            ) {
+              showPhoneOwnerVerifyBox(err.data);
+              return;
+            }
+            if (err && err.code === 'PHONE_OWNER_MISMATCH') {
+              state.ownerVerifyToken = '';
+              showPhoneOwnerVerifyBox({
+                error: err.message,
+                requiresExistingGoogleVerification: true,
+              });
               return;
             }
             showError(err.message || 'Could not register account.', {
@@ -816,7 +1034,21 @@
               if (!getRegistrationValidationError()) {
                 await submitRegistrationForm();
               } else {
-                showInfo('Google account verified. Please complete your Full Name, WhatsApp Number, and UPI Number to finish.');
+                showInfo('Google account verified. Please complete your Full Name, Mobile Number, and UPI Number to finish.');
+              }
+              return;
+            }
+            if (msg.type === 'OAUTH_OWNER_VERIFIED' && msg.role === 'customer') {
+              authHandled = true;
+              cleanup();
+              if (msg.handoffCode) {
+                await exchangePopupHandoff(msg.handoffCode);
+              }
+              switchTab('register', { keepMessages: true });
+              if (state.ownerVerifyToken && !getRegistrationValidationError()) {
+                await submitRegistrationForm();
+              } else {
+                showError('Could not complete Google ownership verification. Please try again.');
               }
               return;
             }
@@ -898,6 +1130,8 @@
         els.regFullName.addEventListener('input', updateRegisterGoogleGate);
 
         els.regWhatsapp.addEventListener('input', () => {
+          state.ownerVerifyToken = '';
+          hidePhoneOwnerVerifyBox();
           if (els.regSameUpi.checked) {
             els.regUpi.value = els.regWhatsapp.value.trim();
           }
@@ -906,11 +1140,119 @@
 
         els.regUpi.addEventListener('input', updateRegisterGoogleGate);
 
+        els.regRecoveryPin?.addEventListener('input', () => {
+          const digits = els.regRecoveryPin.value.replace(/\D+/g, '').slice(0, 6);
+          if (els.regRecoveryPin.value !== digits) {
+            els.regRecoveryPin.value = digits;
+          }
+          updateRegisterGoogleGate();
+        });
+
+        els.regRecoveryPinToggle?.addEventListener('click', () => {
+          if (!els.regRecoveryPin || !els.regRecoveryPinToggle) return;
+          const isPwd = els.regRecoveryPin.type === 'password';
+          els.regRecoveryPin.type = isPwd ? 'text' : 'password';
+          els.regRecoveryPinToggle.textContent = isPwd ? 'Hide' : 'Show';
+        });
+
+        els.ownerRecoveryPinInput?.addEventListener('input', () => {
+          const digits = els.ownerRecoveryPinInput.value.replace(/\D+/g, '').slice(0, 6);
+          if (els.ownerRecoveryPinInput.value !== digits) {
+            els.ownerRecoveryPinInput.value = digits;
+          }
+        });
+
+        els.ownerOrderPincodeInput?.addEventListener('input', () => {
+          const digits = els.ownerOrderPincodeInput.value.replace(/\D+/g, '').slice(0, 6);
+          if (els.ownerOrderPincodeInput.value !== digits) {
+            els.ownerOrderPincodeInput.value = digits;
+          }
+        });
+
         els.regGoogleClearBtn.addEventListener('click', async () => {
+          state.ownerVerifyToken = '';
           writeCustToken(CUST_PENDING_KEY, '');
           await apiRequest('/api/customer/auth/google-pending', 'DELETE').catch(() => {});
           syncPendingGoogleUi(null);
           clearBanners();
+        });
+
+        async function verifyPhoneOwnerViaRecovery(method) {
+          if (els.ownerVerifyInlineError) {
+            els.ownerVerifyInlineError.textContent = '';
+            els.ownerVerifyInlineError.classList.add('hidden');
+          }
+          const whatsappNumber = els.regWhatsapp.value.trim();
+          const payload = { method, whatsappNumber };
+          if (method === 'pin') {
+            const pin = els.ownerRecoveryPinInput ? els.ownerRecoveryPinInput.value.trim() : '';
+            if (!/^\d{6}$/.test(pin)) {
+              showOwnerInlineError('Please enter your 6-digit numeric Recovery PIN.');
+              els.ownerRecoveryPinInput?.focus();
+              return;
+            }
+            payload.recoveryPin = pin;
+          } else {
+            const orderNumber = els.ownerOrderNumberInput ? els.ownerOrderNumberInput.value.trim() : '';
+            const pincode = els.ownerOrderPincodeInput
+              ? els.ownerOrderPincodeInput.value.replace(/\D+/g, '')
+              : '';
+            if (orderNumber.length < 3) {
+              showOwnerInlineError('Please enter a past Order Number (e.g. NC-1001).');
+              els.ownerOrderNumberInput?.focus();
+              return;
+            }
+            if (pincode.length !== 6) {
+              showOwnerInlineError('Please enter the 6-digit Delivery Pincode used on that order.');
+              els.ownerOrderPincodeInput?.focus();
+              return;
+            }
+            payload.orderNumber = orderNumber;
+            payload.pincode = pincode;
+          }
+
+          const activeBtn = method === 'pin' ? els.ownerVerifyPinBtn : els.ownerVerifyOrderBtn;
+          const origLabel = activeBtn ? activeBtn.textContent : '';
+          if (activeBtn) {
+            activeBtn.disabled = true;
+            activeBtn.textContent = 'Verifying...';
+          }
+          try {
+            const resp = await apiRequest('/api/customer/auth/verify-phone-owner-recovery', 'POST', payload);
+            if (!resp || !resp.ownerVerifyToken) {
+              throw new Error('Could not complete ownership verification.');
+            }
+            state.ownerVerifyToken = resp.ownerVerifyToken;
+            await submitRegistrationForm();
+          } catch (err) {
+            showOwnerInlineError((err && err.message) || 'Verification failed. Please check and try again.');
+          } finally {
+            if (activeBtn) {
+              activeBtn.disabled = false;
+              activeBtn.textContent = origLabel;
+            }
+          }
+        }
+
+        els.ownerVerifyPinBtn?.addEventListener('click', () => verifyPhoneOwnerViaRecovery('pin'));
+        els.ownerVerifyOrderBtn?.addEventListener('click', () => verifyPhoneOwnerViaRecovery('order'));
+
+        els.verifyPhoneOwnerBtn?.addEventListener('click', async () => {
+          await launchGoogleOAuth('verify_owner');
+        });
+
+        els.phoneOwnerSigninBtn?.addEventListener('click', () => {
+          state.ownerVerifyToken = '';
+          switchTab('signin');
+          showInfo('Click "Sign in with Google" to access your existing account.');
+          els.googleSigninBtn.focus();
+        });
+
+        els.phoneOwnerChangeNumBtn?.addEventListener('click', () => {
+          state.ownerVerifyToken = '';
+          hidePhoneOwnerVerifyBox();
+          els.regWhatsapp.focus();
+          els.regWhatsapp.select();
         });
 
         els.registerForm.addEventListener('submit', async (e) => {

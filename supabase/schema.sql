@@ -36,6 +36,8 @@ create table if not exists public.products (
   images jsonb not null default '[]'::jsonb,
   color_variants jsonb not null default '[]'::jsonb,
   offer_zone boolean not null default false,
+  saree_length text not null default '',
+  with_blouse boolean not null default true,
   out_of_stock boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -46,6 +48,8 @@ create index if not exists idx_products_sku on public.products (sku);
 alter table public.products add column if not exists images jsonb not null default '[]'::jsonb;
 alter table public.products add column if not exists color_variants jsonb not null default '[]'::jsonb;
 alter table public.products add column if not exists offer_zone boolean not null default false;
+alter table public.products add column if not exists saree_length text not null default '';
+alter table public.products add column if not exists with_blouse boolean not null default true;
 
 -- 2B. PRODUCT_IMAGES (Normalized Multiple Image URLs per Product — Cloudflare R2 URLs)
 create table if not exists public.product_images (
@@ -247,6 +251,8 @@ create table if not exists public.customer_users (
   use_both_for_checkout boolean not null default true,
   password_hash text not null default '',
   salt text not null default '',
+  recovery_pin_hash text not null default '',
+  recovery_pin_salt text not null default '',
   google_sub text not null default '',
   google_email text not null default '',
   avatar_url text not null default '',
@@ -259,6 +265,8 @@ create table if not exists public.customer_users (
 alter table public.customer_users add column if not exists email text not null default '';
 alter table public.customer_users add column if not exists upi_number text not null default '';
 alter table public.customer_users add column if not exists use_both_for_checkout boolean not null default true;
+alter table public.customer_users add column if not exists recovery_pin_hash text not null default '';
+alter table public.customer_users add column if not exists recovery_pin_salt text not null default '';
 alter table public.customer_users add column if not exists google_sub text not null default '';
 alter table public.customer_users add column if not exists google_email text not null default '';
 alter table public.customer_users add column if not exists avatar_url text not null default '';
@@ -359,6 +367,23 @@ create index if not exists idx_shipment_tracking_active
   on public.shipment_tracking (is_delivered, checked_at)
   where is_delivered = false;
 
+-- 13. PRODUCT REVIEWS (Customer Ratings & Reviews)
+create table if not exists public.product_reviews (
+  id text primary key,
+  product_id text not null references public.products(id) on delete cascade,
+  customer_id text not null default '',
+  reviewer_name text not null,
+  rating integer not null check (rating >= 1 and rating <= 5),
+  title text not null default '',
+  comment text not null,
+  verified_purchase boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_product_reviews_product_created
+  on public.product_reviews (product_id, created_at desc);
+
 -- ============================================================================
 -- UPDATED_AT TRIGGER HELPER
 -- ============================================================================
@@ -427,6 +452,11 @@ create trigger trg_shipment_tracking_updated_at
   before update on public.shipment_tracking
   for each row execute function public.set_updated_at();
 
+drop trigger if exists trg_product_reviews_updated_at on public.product_reviews;
+create trigger trg_product_reviews_updated_at
+  before update on public.product_reviews
+  for each row execute function public.set_updated_at();
+
 -- ============================================================================
 -- ROW LEVEL SECURITY (RLS) POLICIES
 -- Note: Server API routes use SUPABASE_SERVICE_ROLE_KEY which safely bypasses
@@ -448,6 +478,7 @@ alter table public.admin_push_subscriptions enable row level security;
 alter table public.customer_notifications enable row level security;
 alter table public.customer_push_subscriptions enable row level security;
 alter table public.shipment_tracking enable row level security;
+alter table public.product_reviews enable row level security;
 
 -- Public read-only access for catalog, notices & customer notifications (writes blocked for anon/authenticated)
 drop policy if exists "Public read categories" on public.categories;
@@ -480,6 +511,12 @@ create policy "Public read customer notifications"
   to anon, authenticated
   using (true);
 
+drop policy if exists "Public read product reviews" on public.product_reviews;
+create policy "Public read product reviews"
+  on public.product_reviews for select
+  to anon, authenticated
+  using (true);
+
 -- Explicitly no anon/authenticated policies on orders, couriers, store_settings,
 -- admin_users, customer_users, customer_sessions, admin_notifications, or push subscriptions:
 -- all writes go through the server proxy.
@@ -504,9 +541,10 @@ grant all on table
   public.admin_push_subscriptions,
   public.customer_notifications,
   public.customer_push_subscriptions,
-  public.shipment_tracking
+  public.shipment_tracking,
+  public.product_reviews
   to service_role;
-grant select on public.categories, public.products, public.product_images, public.notices, public.customer_notifications to anon, authenticated;
+grant select on public.categories, public.products, public.product_images, public.notices, public.customer_notifications, public.product_reviews to anon, authenticated;
 alter default privileges for role postgres in schema public grant all on tables to service_role;
 alter default privileges for role postgres in schema public grant all on sequences to service_role;
 
@@ -516,6 +554,8 @@ alter default privileges for role postgres in schema public grant all on sequenc
 -- Google account + mobile number, and permanently deletes old credentials,
 -- old saved profile data, conflicting secondary rows, and all active sessions.
 -- ============================================================================
+drop function if exists public.rebind_customer_account(text, text, text, text, text, text, boolean, text);
+
 create or replace function public.rebind_customer_account(
   p_google_sub text,
   p_google_email text,
@@ -524,7 +564,9 @@ create or replace function public.rebind_customer_account(
   p_full_name text,
   p_upi_number text,
   p_use_both_for_checkout boolean default true,
-  p_preferred_anchor_id text default ''
+  p_preferred_anchor_id text default '',
+  p_recovery_pin_hash text default '',
+  p_recovery_pin_salt text default ''
 )
 returns setof public.customer_users
 language plpgsql
@@ -553,7 +595,7 @@ begin
     from public.customer_users
     where (google_sub <> '' and google_sub = v_clean_sub)
        or whatsapp_number = v_clean_wa
-       or (v_clean_email <> '' and (lower(google_email) = v_clean_email or lower(email) = v_clean_email))
+       or (google_sub = '' and v_clean_email <> '' and (lower(google_email) = v_clean_email or lower(email) = v_clean_email))
     order by id asc
     for update
   ) locked;
@@ -566,7 +608,7 @@ begin
   from public.customer_users
   where id = any(v_matched_ids)
     and ((google_sub <> '' and google_sub = v_clean_sub)
-      or (v_clean_email <> '' and (lower(google_email) = v_clean_email or lower(email) = v_clean_email)))
+      or (google_sub = '' and v_clean_email <> '' and (lower(google_email) = v_clean_email or lower(email) = v_clean_email)))
   order by created_at asc, id asc
   limit 1;
 
@@ -595,7 +637,7 @@ begin
     where customer_id = any(v_matched_ids);
   end if;
 
-  -- 2. Re-point orders from any secondary merged account to the surviving user_id anchor
+  -- 2. Re-point orders & product reviews from any secondary merged account to the surviving user_id anchor
   if coalesce(array_length(v_delete_ids, 1), 0) > 0 then
     update public.orders
     set
@@ -607,6 +649,12 @@ begin
         else v_clean_wa
       end
     where customer_id = any(v_delete_ids);
+
+    if to_regclass('public.product_reviews') is not null then
+      update public.product_reviews
+      set customer_id = v_anchor_id
+      where customer_id = any(v_delete_ids);
+    end if;
 
     -- 3. Delete secondary conflicting account rows BEFORE updating anchor so UNIQUE constraints never collide
     delete from public.customer_users
@@ -635,6 +683,8 @@ begin
     use_both_for_checkout = coalesce(p_use_both_for_checkout, true),
     password_hash = '',
     salt = '',
+    recovery_pin_hash = trim(coalesce(p_recovery_pin_hash, '')),
+    recovery_pin_salt = trim(coalesce(p_recovery_pin_salt, '')),
     google_sub = v_clean_sub,
     google_email = v_clean_email,
     avatar_url = trim(coalesce(p_avatar_url, '')),
@@ -646,8 +696,8 @@ begin
 end;
 $$;
 
-revoke all on function public.rebind_customer_account(text, text, text, text, text, text, boolean, text) from public;
-grant execute on function public.rebind_customer_account(text, text, text, text, text, text, boolean, text) to service_role;
+revoke all on function public.rebind_customer_account(text, text, text, text, text, text, boolean, text, text, text) from public;
+grant execute on function public.rebind_customer_account(text, text, text, text, text, text, boolean, text, text, text) to service_role;
 
 -- Backfill products.images and product_images from existing product rows (safe & idempotent)
 update public.products

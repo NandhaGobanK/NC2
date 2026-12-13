@@ -241,21 +241,14 @@
             title="New Stock, Restock &amp; Notice Board Alerts"
             class="relative inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
           >
-            <i class="fa-solid fa-bell text-gold-soft text-xs" aria-hidden="true"></i>
-            <span class="hidden md:inline ml-1.5">Updates</span>
-            <span
-              id="nc-header-notif-badge"
-              class="hidden ml-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[18px] text-center tabular-nums"
-            >0</span>
-          </button>
-          <button
-            id="open-bag-btn"
-            type="button"
-            aria-label="Open Shopping Bag"
-            class="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg border border-gold-soft/60 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft focus-visible:ring-offset-2 focus-visible:ring-offset-[#431067]"
-          >
-            <i class="fa-solid fa-bag-shopping text-[#431067] text-xs" aria-hidden="true"></i>
-            <span>Bag (<span id="header-bag-count" class="tabular-nums">0</span>)</span>
+            <span class="relative inline-flex items-center justify-center">
+              <i class="fa-solid fa-bell text-gold-soft text-xs" aria-hidden="true"></i>
+              <span
+                id="nc-header-notif-badge"
+                class="hidden absolute -top-2 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[16px] text-center tabular-nums shadow-sm ring-1 ring-[#431067] pointer-events-none"
+              >0</span>
+            </span>
+            <span class="hidden md:inline ml-2.5">Updates</span>
           </button>
           <a
             href="my-account.html"
@@ -465,6 +458,136 @@
                   </tbody>
                 </table>
               </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Customer Reviews & Ratings Section -->
+        <section id="product-reviews-section" class="hidden pt-8 border-t border-stonewarm space-y-6">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#431067]">Verified Storefront Feedback</p>
+              <h2 class="font-display text-xl sm:text-2xl font-semibold text-stone-900 mt-0.5">
+                Customer Reviews &amp; Ratings
+              </h2>
+            </div>
+            <p id="reviews-section-meta" class="text-xs font-medium text-stone-500 tabular-nums"></p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            <!-- Left Column: Overall Rating Summary + Write a Review Form -->
+            <div class="lg:col-span-5 space-y-5">
+              <div class="bg-white border border-stonewarm rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                <div class="flex items-center gap-4">
+                  <div class="shrink-0 text-center px-3 py-2 rounded-xl bg-sand/70 border border-stonewarm min-w-[84px]">
+                    <div id="reviews-avg-score" class="font-display text-3xl font-bold text-[#431067] tabular-nums leading-none">0.0</div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-stone-500 mt-1">out of 5</div>
+                  </div>
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div id="reviews-avg-stars" class="flex items-center gap-1 text-amber-500 text-sm" aria-hidden="true"></div>
+                    <p id="reviews-total-count-label" class="text-xs sm:text-sm font-medium text-stone-700 tabular-nums">No reviews yet</p>
+                  </div>
+                </div>
+
+                <div id="reviews-breakdown-bars" class="space-y-1.5 pt-2 border-t border-stonewarm/60 text-xs"></div>
+              </div>
+
+              <form id="product-review-form" class="bg-white border border-stonewarm rounded-2xl p-5 sm:p-6 shadow-sm space-y-4" novalidate>
+                <div>
+                  <h3 class="font-display text-lg font-semibold text-stone-900">Write a Review</h3>
+                  <p class="text-xs text-stone-500 mt-0.5">Share your experience with the fabric, drape, or finish.</p>
+                </div>
+
+                <div class="space-y-1.5">
+                  <label class="block text-xs font-semibold text-stone-700">Your Rating <span class="text-rose-600">*</span></label>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <div id="review-star-picker" role="radiogroup" aria-label="Select rating from 1 to 5 stars" class="inline-flex items-center gap-1">
+                      <button type="button" data-review-star="1" role="radio" aria-checked="false" aria-label="1 star" class="w-9 h-9 rounded-lg border border-stonewarm bg-ivory text-stone-400 hover:border-amber-400 hover:text-amber-500 flex items-center justify-center transition-colors cursor-pointer">
+                        <i class="fa-solid fa-star text-sm" aria-hidden="true"></i>
+                      </button>
+                      <button type="button" data-review-star="2" role="radio" aria-checked="false" aria-label="2 stars" class="w-9 h-9 rounded-lg border border-stonewarm bg-ivory text-stone-400 hover:border-amber-400 hover:text-amber-500 flex items-center justify-center transition-colors cursor-pointer">
+                        <i class="fa-solid fa-star text-sm" aria-hidden="true"></i>
+                      </button>
+                      <button type="button" data-review-star="3" role="radio" aria-checked="false" aria-label="3 stars" class="w-9 h-9 rounded-lg border border-stonewarm bg-ivory text-stone-400 hover:border-amber-400 hover:text-amber-500 flex items-center justify-center transition-colors cursor-pointer">
+                        <i class="fa-solid fa-star text-sm" aria-hidden="true"></i>
+                      </button>
+                      <button type="button" data-review-star="4" role="radio" aria-checked="false" aria-label="4 stars" class="w-9 h-9 rounded-lg border border-stonewarm bg-ivory text-stone-400 hover:border-amber-400 hover:text-amber-500 flex items-center justify-center transition-colors cursor-pointer">
+                        <i class="fa-solid fa-star text-sm" aria-hidden="true"></i>
+                      </button>
+                      <button type="button" data-review-star="5" role="radio" aria-checked="true" aria-label="5 stars" class="w-9 h-9 rounded-lg border border-amber-400 bg-amber-50 text-amber-500 flex items-center justify-center transition-colors cursor-pointer">
+                        <i class="fa-solid fa-star text-sm" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                    <span id="review-star-label" class="text-xs font-semibold text-[#431067]">5 Stars · Loved it</span>
+                  </div>
+                </div>
+
+                <div class="space-y-1.5">
+                  <label for="review-author-input" class="block text-xs font-semibold text-stone-700">Your Name <span class="text-rose-600">*</span></label>
+                  <input
+                    id="review-author-input"
+                    type="text"
+                    maxlength="80"
+                    required
+                    placeholder="e.g., Priya Raman"
+                    class="w-full px-3.5 py-2.5 text-sm bg-ivory border border-stonewarm rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                </div>
+
+                <div class="space-y-1.5">
+                  <label for="review-title-input" class="block text-xs font-semibold text-stone-700">Review Headline <span class="text-stone-400 font-normal">(Optional)</span></label>
+                  <input
+                    id="review-title-input"
+                    type="text"
+                    maxlength="120"
+                    placeholder="e.g., Rich zari border & smooth drape"
+                    class="w-full px-3.5 py-2.5 text-sm bg-ivory border border-stonewarm rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                </div>
+
+                <div class="space-y-1.5">
+                  <label for="review-comment-input" class="block text-xs font-semibold text-stone-700">Your Review <span class="text-rose-600">*</span></label>
+                  <textarea
+                    id="review-comment-input"
+                    rows="3"
+                    maxlength="1200"
+                    required
+                    placeholder="Tell other shoppers about the colour accuracy, weave quality, or sizing..."
+                    class="w-full px-3.5 py-2.5 text-sm bg-ivory border border-stonewarm rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] resize-y"
+                  ></textarea>
+                </div>
+
+                <p id="review-form-feedback" class="hidden text-xs font-medium rounded-lg px-3 py-2"></p>
+
+                <button
+                  id="review-submit-btn"
+                  type="submit"
+                  class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white shadow-sm transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  <i class="fa-regular fa-paper-plane text-xs text-gold-soft" aria-hidden="true"></i>
+                  <span>Submit Review</span>
+                </button>
+              </form>
+            </div>
+
+            <!-- Right Column: Submitted Customer Reviews -->
+            <div class="lg:col-span-7 space-y-4">
+              <div id="product-reviews-loading" class="hidden bg-white border border-stonewarm rounded-2xl p-6 text-center text-xs text-stone-500">
+                <i class="fa-solid fa-spinner fa-spin mr-1.5 text-[#431067]" aria-hidden="true"></i>
+                <span>Loading customer reviews...</span>
+              </div>
+
+              <div id="product-reviews-empty" class="bg-sand/40 border border-stonewarm rounded-2xl p-8 text-center space-y-2">
+                <div class="w-11 h-11 rounded-full bg-white border border-stonewarm text-[#431067] mx-auto flex items-center justify-center shadow-xs">
+                  <i class="fa-regular fa-star text-base" aria-hidden="true"></i>
+                </div>
+                <h3 class="font-display text-lg font-semibold text-stone-900">No reviews yet</h3>
+                <p class="text-xs sm:text-sm text-stone-600 max-w-md mx-auto">
+                  Be the first to review this piece and help fellow shoppers know about its fabric, shade, and fit.
+                </p>
+              </div>
+
+              <div id="product-reviews-list" class="space-y-3"></div>
             </div>
           </div>
         </section>
@@ -888,6 +1011,8 @@
             discount_price: 12760,
             sizes: ['Standard'],
             size_stock: { Standard: 6 },
+            saree_length: '6.2m',
+            with_blouse: true,
             image_url: '/src/assets/images/saree_kanjivaram_plum_gold_1796205997384.jpg',
           },
           {
@@ -914,6 +1039,8 @@
             discount_price: null,
             sizes: ['Standard'],
             size_stock: { Standard: 3 },
+            saree_length: '6.2m',
+            with_blouse: true,
             image_url: '/src/assets/images/saree_banarasi_crimson_1796205997451.jpg',
           },
           {
@@ -940,6 +1067,8 @@
             discount_price: 8330,
             sizes: ['Standard'],
             size_stock: { Standard: 6 },
+            saree_length: '5.5m',
+            with_blouse: false,
             image_url: '/src/assets/images/saree_pastel_organza_1796205997567.jpg',
           },
           {
@@ -979,6 +1108,8 @@
             discount_price: null,
             sizes: ['Standard'],
             size_stock: { Standard: 0 },
+            saree_length: '6.2m',
+            with_blouse: true,
             image_url: createTextileSvgUri('#431067', '#E3C17D', '#F3D8A4', 'PAITHANI SAREE'),
           },
           {
@@ -1045,6 +1176,7 @@
           productSku: '',
           selectedSize: '',
           selectedQty: 1,
+          relatedSelectedSizes: {},
           galleryProductId: '',
           activeImageIndex: 0,
           returnUrl: '',
@@ -1063,6 +1195,11 @@
           lastBootstrapSignature: '',
           loadProductsInFlight: null,
           fetchedDetailKeys: new Set(),
+          reviewsByProduct: {},
+          reviewsLoadingForId: '',
+          reviewDraftRating: 5,
+          reviewSubmitting: false,
+          customerProfileName: '',
         };
 
         const els = {
@@ -1076,6 +1213,23 @@
           colorVariantsTitle: document.getElementById('color-variants-title'),
           colorVariantsGrid: document.getElementById('color-variants-grid'),
           sizeGuideSection: document.getElementById('sizing'),
+          productReviewsSection: document.getElementById('product-reviews-section'),
+          reviewsSectionMeta: document.getElementById('reviews-section-meta'),
+          reviewsAvgScore: document.getElementById('reviews-avg-score'),
+          reviewsAvgStars: document.getElementById('reviews-avg-stars'),
+          reviewsTotalCountLabel: document.getElementById('reviews-total-count-label'),
+          reviewsBreakdownBars: document.getElementById('reviews-breakdown-bars'),
+          productReviewForm: document.getElementById('product-review-form'),
+          reviewStarPicker: document.getElementById('review-star-picker'),
+          reviewStarLabel: document.getElementById('review-star-label'),
+          reviewAuthorInput: document.getElementById('review-author-input'),
+          reviewTitleInput: document.getElementById('review-title-input'),
+          reviewCommentInput: document.getElementById('review-comment-input'),
+          reviewFormFeedback: document.getElementById('review-form-feedback'),
+          reviewSubmitBtn: document.getElementById('review-submit-btn'),
+          productReviewsLoading: document.getElementById('product-reviews-loading'),
+          productReviewsEmpty: document.getElementById('product-reviews-empty'),
+          productReviewsList: document.getElementById('product-reviews-list'),
           relatedProductsSection: document.getElementById('related-products-section'),
           relatedSectionTitle: document.getElementById('related-section-title'),
           relatedViewAllLink: document.getElementById('related-view-all-link'),
@@ -1311,6 +1465,23 @@
           return out.slice(0, 24);
         }
 
+        function parseSareeWithBlouse(rawVal, fallback = true) {
+          if (typeof rawVal === 'boolean') return rawVal;
+          if (typeof rawVal === 'number') return rawVal !== 0;
+          if (typeof rawVal === 'string') {
+            const clean = rawVal.trim().toLowerCase();
+            if (['false', '0', 'no', 'without', 'without blouse', 'without_blouse', 'n'].includes(clean)) return false;
+            if (['true', '1', 'yes', 'with', 'with blouse', 'with_blouse', 'y'].includes(clean)) return true;
+          }
+          return fallback;
+        }
+
+        function normalizeSareeLength(rawVal, withBlouse = true) {
+          const clean = String(rawVal || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+          if (clean && !/^(standard|free\s*size)$/i.test(clean)) return clean;
+          return withBlouse ? '6.2m' : '5.5m';
+        }
+
         function normalizeProduct(raw) {
           const category = normalizeCategory(raw.category, raw.title);
           const subcategory = String(raw.subcategory || '').trim() || inferSubcategory(category, raw.title, raw.fabric);
@@ -1320,6 +1491,14 @@
           const size_stock = normalizeSizeStock(raw.size_stock, sizes, raw.stock_quantity, category);
           const size_prices = category === 'blouse' ? normalizeSizePrices(raw.size_prices, sizes) : {};
           const stock_quantity = sizes.reduce((sum, sz) => sum + (size_stock[sz] || 0), 0);
+          const with_blouse =
+            category === 'saree'
+              ? parseSareeWithBlouse(raw.with_blouse ?? raw.withBlouse ?? raw.saree_blouse, true)
+              : false;
+          const saree_length =
+            category === 'saree'
+              ? normalizeSareeLength(raw.saree_length ?? raw.sareeLength, with_blouse)
+              : '';
 
           const price = Math.max(0, Number(raw.price) || 0);
           const rawDiscount = raw.discount_price !== undefined && raw.discount_price !== null && raw.discount_price !== ''
@@ -1370,6 +1549,14 @@
           const image_url = images[0] || '';
           const color_variants = sanitizeColorVariantsList(raw.color_variants, id);
 
+          const rawReviewCount = parseInt(raw.review_count ?? raw.reviewCount ?? '0', 10);
+          const review_count = Number.isFinite(rawReviewCount) && rawReviewCount > 0 ? rawReviewCount : 0;
+          const rawReviewAvg = Number(raw.review_average ?? raw.reviewAverage);
+          const review_average =
+            review_count > 0 && Number.isFinite(rawReviewAvg) && rawReviewAvg >= 0 && rawReviewAvg <= 5
+              ? Math.round(rawReviewAvg * 10) / 10
+              : 0;
+
           return {
             id,
             sku,
@@ -1383,6 +1570,10 @@
             sizes,
             size_stock,
             size_prices,
+            saree_length,
+            with_blouse,
+            review_average,
+            review_count,
             stock_quantity,
             out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
             hidden: Boolean(raw.hidden),
@@ -1799,11 +1990,14 @@
 
         function createRelatedCard(product) {
           const isSaree = product.category === 'saree';
-          const defaultSize = isSaree
+          const selectedOption = isSaree
             ? 'Standard'
-            : product.sizes.find((sz) => getSizeStock(product, sz) > 0) || product.sizes[0] || 'M';
-          const pricing = getPricingInfo(product, defaultSize);
-          const selectedSizeQty = getSizeStock(product, defaultSize);
+            : (state.relatedSelectedSizes && state.relatedSelectedSizes[product.id]) ||
+              product.sizes.find((sz) => getSizeStock(product, sz) > 0) ||
+              product.sizes[0] ||
+              'M';
+          const pricing = getPricingInfo(product, selectedOption);
+          const selectedSizeQty = getSizeStock(product, selectedOption);
           const isProductOutOfStock = Boolean(product.out_of_stock) || product.stock_quantity <= 0 || pricing.finalPrice <= 0;
           const isOut = isProductOutOfStock || selectedSizeQty <= 0;
 
@@ -1811,18 +2005,18 @@
           card.setAttribute('tabindex', '0');
           card.setAttribute('aria-label', `View full details for ${product.title}`);
           card.className = [
-            'w-full aspect-[10/21] group cursor-pointer flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]',
+            'w-full h-full group cursor-pointer flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]',
             isProductOutOfStock ? 'grayscale opacity-80 bg-stone-50' : 'hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067]/50',
           ].join(' ');
           card.addEventListener('click', (e) => {
             if (e.target.closest('button, a')) return;
-            window.location.href = buildProductUrl(product.id, defaultSize);
+            window.location.href = buildProductUrl(product.id, selectedOption);
           });
           card.addEventListener('keydown', (e) => {
             if (e.target !== card) return;
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
-              window.location.href = buildProductUrl(product.id, defaultSize);
+              window.location.href = buildProductUrl(product.id, selectedOption);
             }
           });
 
@@ -1872,84 +2066,167 @@
           if (window.NeydhalWishlist && typeof window.NeydhalWishlist.createHeartButton === 'function') {
             mediaBox.appendChild(
               window.NeydhalWishlist.createHeartButton(product, {
-                preferredSize: defaultSize,
+                preferredSize: selectedOption,
               })
             );
           }
 
           const priceHtml =
             pricing.finalPrice <= 0
-              ? '<span class="text-xs sm:text-sm font-semibold text-stone-500">Price Unavailable</span>'
+              ? '<div class="flex items-baseline gap-1 sm:gap-1.5 flex-wrap"><span class="text-xs sm:text-sm font-semibold text-stone-500">Price Unavailable</span></div>'
               : pricing.hasDiscount
                 ? `<div class="flex items-baseline gap-1 sm:gap-1.5 flex-wrap"><span class="text-sm sm:text-lg font-bold text-[#431067] tabular-nums">₹${formatInr(pricing.finalPrice)}</span><span class="text-[10px] sm:text-[11px] text-stone-400 line-through tabular-nums">₹${formatInr(pricing.originalPrice)}</span></div>`
-                : `<span class="text-sm sm:text-lg font-bold text-stone-900 tabular-nums">₹${formatInr(pricing.finalPrice)}</span>`;
-
-          const sizeMetaText = isSaree
-            ? 'Standard Drape'
-            : `Size ${defaultSize}${product.sizes.length > 1 ? ` · ${product.sizes.length} Sizes` : ''}`;
+                : `<div class="flex items-baseline gap-1 sm:gap-1.5 flex-wrap"><span class="text-sm sm:text-lg font-bold text-stone-900 tabular-nums">₹${formatInr(pricing.finalPrice)}</span></div>`;
 
           const body = document.createElement('div');
-          body.className = 'p-2.5 sm:p-3.5 md:p-4 flex flex-col flex-1 justify-between gap-2 sm:gap-2.5';
+          body.className = 'p-2.5 sm:p-3.5 md:p-4 flex flex-col flex-1 justify-between gap-2 sm:gap-2.5 min-w-0';
 
           const infoDiv = document.createElement('div');
-          infoDiv.className = 'space-y-1.5 sm:space-y-2';
+          infoDiv.className = 'space-y-1.5 sm:space-y-2 min-w-0';
           infoDiv.innerHTML = `
-            <div>
+            <div class="min-w-0">
               <p class="text-[9px] sm:text-[11px] font-semibold uppercase tracking-[0.06em] sm:tracking-[0.1em] text-[#431067] truncate">
                 ${escapeHtml(product.sku)} · ${escapeHtml(product.subcategory)}
               </p>
               <h3 class="mt-0.5 sm:mt-1 font-display text-xs sm:text-sm md:text-base font-semibold text-stone-900 leading-snug line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem] group-hover:text-[#431067] transition-colors">
-                <a href="${escapeHtml(buildProductUrl(product.id, defaultSize))}">${escapeHtml(product.title)}</a>
+                <a href="${escapeHtml(buildProductUrl(product.id, selectedOption))}">${escapeHtml(product.title)}</a>
               </h3>
             </div>
-            <dl class="pt-1 sm:pt-1.5 border-t border-stonewarm/50 space-y-0.5 sm:space-y-1 text-[10px] sm:text-xs text-stone-600">
-              <div class="flex items-center justify-between gap-2">
-                <dt class="text-stone-400 shrink-0">Fabric</dt>
-                <dd class="font-medium text-stone-800 truncate text-right">${escapeHtml(product.fabric)}</dd>
-              </div>
-              <div class="flex items-center justify-between gap-2">
-                <dt class="text-stone-400 shrink-0">Fit</dt>
-                <dd class="font-medium text-stone-800 truncate text-right">${escapeHtml(sizeMetaText)}</dd>
-              </div>
-            </dl>
           `;
+
+          const sizeSelectorBlock = document.createElement('div');
+          sizeSelectorBlock.className = 'pt-1.5 border-t border-stonewarm/50 space-y-1';
+
+          const sizeHeader = document.createElement('div');
+          sizeHeader.className = 'flex items-center justify-between gap-1.5 text-[10px] sm:text-[11px]';
+          sizeHeader.innerHTML = `
+            <span class="text-stone-400 shrink-0">${isSaree ? 'Length' : 'Select Size'}</span>
+            <span class="font-semibold tabular-nums whitespace-nowrap ${!isOut ? 'text-emerald-700' : 'text-rose-700'}">
+              ${isOut ? 'Out of stock' : `${selectedSizeQty} in stock`}
+            </span>
+          `;
+          sizeSelectorBlock.appendChild(sizeHeader);
+
+          const pillsWrap = document.createElement('div');
+          pillsWrap.className = 'flex items-center flex-wrap gap-1';
+
+          if (isSaree) {
+            const sareeLength = product.saree_length || (product.with_blouse === false ? '5.5m' : '6.2m');
+            const withBlouse = product.with_blouse !== false;
+            const blouseLabel = withBlouse ? 'With Blouse' : 'Without Blouse';
+            const stockCount = isProductOutOfStock ? 0 : selectedSizeQty;
+            pillsWrap.setAttribute(
+              'aria-label',
+              `Saree length ${sareeLength}, ${blouseLabel}, ${stockCount > 0 ? `${stockCount} in stock` : 'Out of stock'}`
+            );
+
+            const lenChip = document.createElement('span');
+            lenChip.className = isProductOutOfStock
+              ? 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-md border border-stone-200 bg-stone-100 text-stone-400 whitespace-nowrap'
+              : 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold rounded-md border border-[#431067] bg-[#431067] text-white shadow-sm whitespace-nowrap';
+            lenChip.innerHTML = `<span>${escapeHtml(sareeLength)}</span><span class="text-[8px] sm:text-[9px] tabular-nums opacity-85">(${stockCount})</span>`;
+            pillsWrap.appendChild(lenChip);
+
+            const blouseBadge = document.createElement('span');
+            blouseBadge.className = isProductOutOfStock
+              ? 'inline-flex items-center px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-md border border-stone-200 bg-stone-100 text-stone-400 whitespace-nowrap'
+              : withBlouse
+                ? 'inline-flex items-center px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold rounded-md border border-emerald-200 bg-emerald-50 text-emerald-800 whitespace-nowrap'
+                : 'inline-flex items-center px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold rounded-md border border-amber-200 bg-amber-50 text-amber-800 whitespace-nowrap';
+            blouseBadge.textContent = blouseLabel;
+            pillsWrap.appendChild(blouseBadge);
+          } else {
+            pillsWrap.setAttribute('role', 'radiogroup');
+            pillsWrap.setAttribute('aria-label', `Select size for ${product.title}`);
+
+            const displaySizes = product.sizes.length > 0 ? product.sizes : ['M'];
+            displaySizes.forEach((sz) => {
+              const pill = document.createElement('button');
+              pill.type = 'button';
+              const szQty = isProductOutOfStock ? 0 : getSizeStock(product, sz);
+              const szPricing = getPricingInfo(product, sz);
+              const szAvailable = !isProductOutOfStock && szQty > 0;
+              const isSelected = sz === selectedOption && !isProductOutOfStock;
+              pill.disabled = isProductOutOfStock;
+              pill.setAttribute('role', 'radio');
+              pill.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+              pill.setAttribute('aria-label', `${sz}, ${szAvailable ? `${szQty} in stock` : 'Out of stock'}`);
+              pill.title =
+                szPricing.finalPrice > 0
+                  ? `${sz}: ₹${formatInr(szPricing.finalPrice)} (${szAvailable ? `${szQty} in stock` : 'Out of stock'})`
+                  : `${sz}: ${szAvailable ? `${szQty} in stock` : 'Out of stock'}`;
+              pill.innerHTML = `<span>${escapeHtml(sz)}</span><span class="text-[8px] sm:text-[9px] tabular-nums opacity-80">(${szQty})</span>`;
+
+              pill.className = isProductOutOfStock
+                ? 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-md border border-stone-200 bg-stone-100 text-stone-400 cursor-not-allowed whitespace-nowrap'
+                : isSelected
+                  ? szQty <= 0
+                    ? 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold rounded-md border border-stone-400 bg-stone-600 text-white line-through cursor-pointer whitespace-nowrap'
+                    : 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold rounded-md border border-[#431067] bg-[#431067] text-white shadow-sm cursor-pointer whitespace-nowrap'
+                  : szQty <= 0
+                    ? 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-md border border-stone-200 bg-stone-100 text-stone-400 line-through cursor-pointer whitespace-nowrap'
+                    : 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-md border border-stonewarm bg-ivory text-stone-700 hover:border-[#431067] hover:text-[#431067] cursor-pointer whitespace-nowrap';
+
+              if (!isProductOutOfStock) {
+                pill.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  state.relatedSelectedSizes[product.id] = sz;
+                  card.replaceWith(createRelatedCard(product));
+                });
+              }
+              pillsWrap.appendChild(pill);
+            });
+          }
+
+          sizeSelectorBlock.appendChild(pillsWrap);
+          infoDiv.appendChild(sizeSelectorBlock);
           body.appendChild(infoDiv);
 
           const bottomStack = document.createElement('div');
-          bottomStack.className = 'pt-2 sm:pt-2.5 border-t border-stonewarm/60 space-y-2';
+          bottomStack.className = 'mt-auto pt-2 sm:pt-2.5 border-t border-stonewarm/60 space-y-2 shrink-0';
+
+          const reviewCount = Math.max(0, parseInt(product.review_count || '0', 10) || 0);
+          const reviewAverage = reviewCount > 0 ? Math.max(0, Math.min(5, Number(product.review_average) || 0)) : 0;
 
           const priceStockRow = document.createElement('div');
           priceStockRow.className = 'flex items-center justify-between gap-1 sm:gap-2 flex-wrap';
           priceStockRow.innerHTML = `
             ${priceHtml}
-            <span class="text-[10px] sm:text-[11px] font-medium ${!isOut ? 'text-emerald-700' : 'text-rose-700'} tabular-nums">
-              ${isOut ? 'Out of Stock' : `In Stock (${selectedSizeQty})`}
+            <span
+              class="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold ${reviewCount > 0 ? 'text-stone-800' : 'text-stone-400'} tabular-nums whitespace-nowrap"
+              aria-label="${reviewCount > 0 ? `Rated ${reviewAverage.toFixed(1)} out of 5 from ${reviewCount} reviews` : 'No reviews yet'}"
+            >
+              <i class="${reviewCount > 0 ? 'fa-solid text-amber-500' : 'fa-regular text-stone-300'} fa-star text-[10px]" aria-hidden="true"></i>
+              <span>${reviewCount > 0 ? `${reviewAverage.toFixed(1)} (${reviewCount})` : '0.0 (0)'}</span>
             </span>
           `;
           bottomStack.appendChild(priceStockRow);
 
+          const actionsRow = document.createElement('div');
+          actionsRow.className = 'w-full';
           if (isOut) {
             const disabledBtn = document.createElement('button');
             disabledBtn.type = 'button';
             disabledBtn.disabled = true;
             disabledBtn.className =
-              'w-full inline-flex items-center justify-center py-1.5 sm:py-2 px-2.5 sm:px-3 text-[11px] sm:text-xs font-medium rounded-lg bg-stone-200 text-stone-500 border border-stone-300 cursor-not-allowed whitespace-nowrap';
+              'w-full min-h-[34px] sm:min-h-[36px] inline-flex items-center justify-center py-1.5 sm:py-2 px-2 sm:px-3 text-[11px] sm:text-xs font-medium rounded-lg bg-stone-200 text-stone-500 border border-stone-300 cursor-not-allowed whitespace-nowrap';
             disabledBtn.textContent = 'Sold Out';
-            bottomStack.appendChild(disabledBtn);
+            actionsRow.appendChild(disabledBtn);
           } else {
-            const inBagQty = getBagQtyFor(product.id, defaultSize);
+            const inBagQty = getBagQtyFor(product.id, selectedOption);
             const bagBtn = document.createElement('button');
             bagBtn.type = 'button';
             bagBtn.className =
-              'w-full inline-flex items-center justify-center gap-1.5 py-1.5 sm:py-2 px-2.5 sm:px-3 text-[11px] sm:text-xs font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white transition-colors whitespace-nowrap';
+              'w-full min-h-[34px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 py-1.5 sm:py-2 px-2 sm:px-3 text-[11px] sm:text-xs font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-1';
             bagBtn.innerHTML = `<i class="fa-solid fa-bag-shopping text-[10px] text-gold-soft" aria-hidden="true"></i><span>${inBagQty > 0 ? `In Bag (${inBagQty})` : 'Add to Bag'}</span>`;
             bagBtn.addEventListener('click', (e) => {
               e.stopPropagation();
-              addToBag(product.id, defaultSize);
+              addToBag(product.id, selectedOption);
             });
-            bottomStack.appendChild(bagBtn);
+            actionsRow.appendChild(bagBtn);
           }
 
+          bottomStack.appendChild(actionsRow);
           body.appendChild(bottomStack);
           card.appendChild(mediaBox);
           card.appendChild(body);
@@ -2520,6 +2797,7 @@
             els.productNotFound.classList.remove('hidden');
             if (els.colorVariantsSection) els.colorVariantsSection.classList.add('hidden');
             if (els.sizeGuideSection) els.sizeGuideSection.classList.add('hidden');
+            if (els.productReviewsSection) els.productReviewsSection.classList.add('hidden');
             if (els.relatedProductsSection) els.relatedProductsSection.classList.add('hidden');
             document.title = 'Product Not Found — Neydhal Clothing';
             return;
@@ -2870,6 +3148,14 @@
             product.offer_zone && !isProductOutOfStock
               ? '<a href="search.html?offer=1" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-gold-soft text-[#2F094B] text-[10px] font-bold uppercase tracking-wider border border-[#431067]/20 hover:bg-[#EDD090] transition-colors"><i class="fa-solid fa-tag text-[9px]" aria-hidden="true"></i><span>Offer Zone</span></a>'
               : '';
+          const cachedReviewState = state.reviewsByProduct && state.reviewsByProduct[product.id];
+          const pdpRevAvg = cachedReviewState
+            ? Number(cachedReviewState.summary.average || 0)
+            : Number(product.review_average || 0);
+          const pdpRevCount = cachedReviewState
+            ? parseInt(cachedReviewState.summary.count || '0', 10)
+            : parseInt(product.review_count || '0', 10);
+
           const headerSection = document.createElement('div');
           headerSection.className = 'space-y-2.5 pb-5 border-b border-stonewarm';
           headerSection.innerHTML = `
@@ -2884,7 +3170,17 @@
             <h1 class="font-display text-2xl sm:text-4xl font-semibold text-stone-900 text-balance leading-tight">
               ${escapeHtml(product.title)}
             </h1>
-            <p class="text-sm sm:text-base text-stone-600">${escapeHtml(product.fabric)}</p>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-sm sm:text-base text-stone-600">${escapeHtml(product.fabric)}</p>
+              <a
+                id="pdp-rating-badge"
+                href="#product-reviews-section"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sand/70 hover:bg-sand border border-stonewarm text-xs font-semibold text-stone-800 transition-colors tabular-nums"
+              >
+                <i class="${pdpRevCount > 0 ? 'fa-solid text-amber-500' : 'fa-regular text-stone-400'} fa-star text-[11px]" aria-hidden="true"></i>
+                <span>${pdpRevCount > 0 ? `${pdpRevAvg.toFixed(1)} (${pdpRevCount} ${pdpRevCount === 1 ? 'review' : 'reviews'})` : 'No reviews yet'}</span>
+              </a>
+            </div>
             <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
               ${priceBlockHtml}
               <span class="inline-flex items-center gap-1.5 text-sm font-semibold ${availabilityColor}">
@@ -2971,8 +3267,30 @@
             infoCol.appendChild(variantsStrip);
           }
 
-          // Size Picker (Blouses)
-          if (!isSaree) {
+          // Saree Length & Blouse Info OR Blouse Size Picker
+          if (isSaree) {
+            const sareeLength = product.saree_length || (product.with_blouse === false ? '5.5m' : '6.2m');
+            const withBlouse = product.with_blouse !== false;
+            const sareeSpecsStrip = document.createElement('div');
+            sareeSpecsStrip.className = 'space-y-2';
+            sareeSpecsStrip.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-stone-700">Saree Length &amp; Blouse</span>
+                <span class="text-xs font-semibold tabular-nums ${!isSelectedSizeOut ? 'text-emerald-700' : 'text-rose-700'}">
+                  ${isSelectedSizeOut ? 'Out of Stock' : `${selectedSizeQty} in stock`}
+                </span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-[#431067] bg-[#431067] text-white shadow-sm">
+                  <span>Length: ${escapeHtml(sareeLength)}</span>
+                </span>
+                <span class="inline-flex items-center px-3.5 py-1.5 text-xs font-semibold rounded-lg border ${withBlouse ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800'}">
+                  ${withBlouse ? 'With Blouse' : 'Without Blouse'}
+                </span>
+              </div>
+            `;
+            infoCol.appendChild(sareeSpecsStrip);
+          } else {
             const sizeSection = document.createElement('div');
             sizeSection.className = 'space-y-2.5';
             sizeSection.innerHTML = `
@@ -3140,14 +3458,28 @@
           // Full Product Details & Specifications
           const specsCard = document.createElement('div');
           specsCard.className = 'bg-white border border-stonewarm rounded-xl p-5 space-y-3 text-sm';
+          const sareeLengthVal = product.saree_length || (product.with_blouse === false ? '5.5m' : '6.2m');
+          const sareeBlouseText = product.with_blouse !== false ? 'With Blouse' : 'Without Blouse';
           const availabilityBreakdown = isSaree
-            ? `Standard Saree Length · ${isProductOutOfStock ? 'Out of Stock' : `In Stock (${getSizeStock(product, 'Standard')})`}`
+            ? `Length: ${sareeLengthVal} (${sareeBlouseText}) · ${isProductOutOfStock ? 'Out of Stock' : `In Stock (${getSizeStock(product, 'Standard')})`}`
             : product.sizes
                 .map(
                   (sz) =>
                     `${sz} (${!isProductOutOfStock && getSizeStock(product, sz) > 0 ? `In Stock (${getSizeStock(product, sz)})` : 'Out of Stock'} · ₹${formatInr(getPricingInfo(product, sz).finalPrice)})`
                 )
                 .join(' · ');
+
+          const sareeExtraSpecRows = isSaree
+            ? `
+              <div>
+                <dt class="text-stone-500">Saree Length</dt>
+                <dd class="font-semibold text-stone-900 mt-0.5">${escapeHtml(sareeLengthVal)}</dd>
+              </div>
+              <div>
+                <dt class="text-stone-500">Blouse Option</dt>
+                <dd class="font-semibold ${product.with_blouse !== false ? 'text-emerald-700' : 'text-amber-700'} mt-0.5">${sareeBlouseText}</dd>
+              </div>`
+            : '';
 
           specsCard.innerHTML = `
             <h2 class="text-xs font-bold uppercase tracking-[0.14em] text-[#431067]">Product Details &amp; Specifications</h2>
@@ -3169,6 +3501,7 @@
                 <dt class="text-stone-500">SKU Code</dt>
                 <dd class="font-mono font-semibold text-[#431067] mt-0.5">${escapeHtml(product.sku)}</dd>
               </div>
+              ${sareeExtraSpecRows}
               <div class="sm:col-span-2 pt-1">
                 <dt class="text-stone-500">Availability</dt>
                 <dd class="font-medium text-stone-800 mt-0.5 leading-relaxed">${escapeHtml(availabilityBreakdown)}</dd>
@@ -3281,6 +3614,311 @@
               els.relatedProductsSection.classList.add('hidden');
             }
           }
+
+          renderProductReviewsSection(product);
+          if (!state.reviewsByProduct[product.id] && state.reviewsLoadingForId !== product.id) {
+            void loadProductReviews(product.id);
+          }
+        }
+
+        const STAR_RATING_LABELS = {
+          1: '1 Star · Poor',
+          2: '2 Stars · Fair',
+          3: '3 Stars · Good',
+          4: '4 Stars · Very Good',
+          5: '5 Stars · Loved it',
+        };
+
+        function buildStarIconsHtml(avgOrRating, iconSizeClass = 'text-xs') {
+          const score = Math.max(0, Math.min(5, Number(avgOrRating) || 0));
+          let html = '';
+          for (let i = 1; i <= 5; i += 1) {
+            if (score >= i - 0.25) {
+              html += `<i class="fa-solid fa-star ${iconSizeClass} text-amber-500" aria-hidden="true"></i>`;
+            } else if (score >= i - 0.75) {
+              html += `<i class="fa-solid fa-star-half-stroke ${iconSizeClass} text-amber-500" aria-hidden="true"></i>`;
+            } else {
+              html += `<i class="fa-regular fa-star ${iconSizeClass} text-stone-300" aria-hidden="true"></i>`;
+            }
+          }
+          return html;
+        }
+
+        function formatReviewDate(isoStr) {
+          if (!isoStr) return '';
+          const dt = new Date(isoStr);
+          if (!Number.isFinite(dt.getTime())) return '';
+          return dt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        function updateReviewStarPickerUI(selectedVal) {
+          const rating = Math.max(1, Math.min(5, parseInt(selectedVal, 10) || 5));
+          state.reviewDraftRating = rating;
+          if (els.reviewStarPicker) {
+            els.reviewStarPicker.querySelectorAll('[data-review-star]').forEach((btn) => {
+              const val = parseInt(btn.getAttribute('data-review-star') || '0', 10);
+              const active = val <= rating;
+              const isExact = val === rating;
+              btn.setAttribute('aria-checked', isExact ? 'true' : 'false');
+              btn.className = active
+                ? 'w-9 h-9 rounded-lg border border-amber-400 bg-amber-50 text-amber-500 flex items-center justify-center transition-colors cursor-pointer'
+                : 'w-9 h-9 rounded-lg border border-stonewarm bg-ivory text-stone-400 hover:border-amber-400 hover:text-amber-500 flex items-center justify-center transition-colors cursor-pointer';
+            });
+          }
+          if (els.reviewStarLabel) {
+            els.reviewStarLabel.textContent = STAR_RATING_LABELS[rating] || `${rating} Stars`;
+          }
+        }
+
+        function setReviewFormFeedback(message, isError = false) {
+          if (!els.reviewFormFeedback) return;
+          if (!message) {
+            els.reviewFormFeedback.className = 'hidden text-xs font-medium rounded-lg px-3 py-2';
+            els.reviewFormFeedback.textContent = '';
+            return;
+          }
+          els.reviewFormFeedback.textContent = message;
+          els.reviewFormFeedback.className = isError
+            ? 'text-xs font-medium rounded-lg px-3 py-2 bg-rose-50 text-rose-700 border border-rose-200'
+            : 'text-xs font-medium rounded-lg px-3 py-2 bg-emerald-50 text-emerald-800 border border-emerald-200';
+        }
+
+        function updatePdpRatingBadgeUI(summary) {
+          const badge = document.getElementById('pdp-rating-badge');
+          if (!badge) return;
+          const cnt = Math.max(0, parseInt(summary?.count || '0', 10) || 0);
+          const avg = cnt > 0 ? Number(summary?.average || 0) : 0;
+          badge.innerHTML = `
+            <i class="${cnt > 0 ? 'fa-solid text-amber-500' : 'fa-regular text-stone-400'} fa-star text-[11px]" aria-hidden="true"></i>
+            <span>${cnt > 0 ? `${avg.toFixed(1)} (${cnt} ${cnt === 1 ? 'review' : 'reviews'})` : 'No reviews yet'}</span>
+          `;
+        }
+
+        function syncProductReviewSummaryIntoState(productId, summary) {
+          if (!productId || !summary) return;
+          let changed = false;
+          const nextAvg = summary.count > 0 ? Math.round(Number(summary.average || 0) * 10) / 10 : 0;
+          const nextCnt = Math.max(0, parseInt(summary.count || '0', 10) || 0);
+          state.products = (state.products || []).map((p) => {
+            if (!p || p.id !== productId) return p;
+            if (p.review_average === nextAvg && p.review_count === nextCnt) return p;
+            changed = true;
+            return { ...p, review_average: nextAvg, review_count: nextCnt };
+          });
+          if (changed) {
+            saveLocalProducts(state.products);
+          }
+          updatePdpRatingBadgeUI({ average: nextAvg, count: nextCnt });
+        }
+
+        function renderProductReviewsSection(product) {
+          if (!els.productReviewsSection || !product) return;
+          els.productReviewsSection.classList.remove('hidden');
+
+          const cached = state.reviewsByProduct[product.id];
+          const isLoading = state.reviewsLoadingForId === product.id && !cached;
+          const reviews = cached && Array.isArray(cached.reviews) ? cached.reviews : [];
+          const summary = (cached && cached.summary) || {
+            average: Number(product.review_average || 0),
+            count: parseInt(product.review_count || '0', 10) || 0,
+            distribution: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
+          };
+          const count = Math.max(0, parseInt(summary.count || '0', 10) || 0);
+          const average = count > 0 ? Number(summary.average || 0) : 0;
+
+          if (els.reviewsSectionMeta) {
+            els.reviewsSectionMeta.textContent =
+              count > 0 ? `${average.toFixed(1)} ★ · ${count} ${count === 1 ? 'Review' : 'Reviews'}` : 'Be the first to review';
+          }
+          if (els.reviewsAvgScore) {
+            els.reviewsAvgScore.textContent = average.toFixed(1);
+          }
+          if (els.reviewsAvgStars) {
+            els.reviewsAvgStars.innerHTML = buildStarIconsHtml(average, 'text-sm');
+          }
+          if (els.reviewsTotalCountLabel) {
+            els.reviewsTotalCountLabel.textContent =
+              count > 0
+                ? `Based on ${count} customer ${count === 1 ? 'review' : 'reviews'}`
+                : 'No customer reviews yet';
+          }
+          if (els.reviewsBreakdownBars) {
+            const dist = summary.distribution || { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+            els.reviewsBreakdownBars.innerHTML = [5, 4, 3, 2, 1]
+              .map((star) => {
+                const n = Math.max(0, parseInt(dist[star] || '0', 10) || 0);
+                const pct = count > 0 ? Math.round((n / count) * 100) : 0;
+                return `
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-8 shrink-0 font-semibold text-stone-700 tabular-nums">${star} ★</span>
+                    <div class="flex-1 h-2 bg-stone-100 rounded-full overflow-hidden border border-stonewarm/50">
+                      <div class="h-full bg-amber-400 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                    </div>
+                    <span class="w-8 text-right text-stone-500 tabular-nums">${n}</span>
+                  </div>
+                `;
+              })
+              .join('');
+          }
+
+          if (els.productReviewsLoading) {
+            els.productReviewsLoading.classList.toggle('hidden', !isLoading);
+          }
+          if (els.productReviewsEmpty) {
+            els.productReviewsEmpty.classList.toggle('hidden', isLoading || reviews.length > 0);
+          }
+          if (els.productReviewsList) {
+            els.productReviewsList.innerHTML = '';
+            reviews.forEach((rev) => {
+              const card = document.createElement('article');
+              card.className = 'bg-white border border-stonewarm rounded-2xl p-4 sm:p-5 shadow-xs space-y-2.5';
+              const verifiedBadge = rev.verified_purchase
+                ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold whitespace-nowrap"><i class="fa-solid fa-circle-check text-[9px]" aria-hidden="true"></i><span>Verified Buyer</span></span>'
+                : '';
+              const dateText = formatReviewDate(rev.created_at);
+              const titleHtml = rev.title
+                ? `<h4 class="font-display text-base font-semibold text-stone-900">${escapeHtml(rev.title)}</h4>`
+                : '';
+              card.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <div class="flex items-center gap-0.5 shrink-0" aria-label="${Number(rev.rating)} out of 5 stars">${buildStarIconsHtml(rev.rating, 'text-xs')}</div>
+                    <span class="text-xs font-bold text-stone-900 truncate">${escapeHtml(rev.reviewer_name)}</span>
+                    ${verifiedBadge}
+                  </div>
+                  ${dateText ? `<time class="text-[11px] text-stone-400 tabular-nums shrink-0">${escapeHtml(dateText)}</time>` : ''}
+                </div>
+                ${titleHtml}
+                <p class="text-xs sm:text-sm text-stone-700 leading-relaxed whitespace-pre-line">${escapeHtml(rev.comment)}</p>
+              `;
+              els.productReviewsList.appendChild(card);
+            });
+          }
+
+          if (els.reviewAuthorInput && !els.reviewAuthorInput.value.trim() && state.customerProfileName) {
+            els.reviewAuthorInput.value = state.customerProfileName;
+          }
+          updatePdpRatingBadgeUI({ average, count });
+        }
+
+        async function loadProductReviews(productId, forceFresh = false) {
+          if (!productId) return;
+          if (!forceFresh && state.reviewsLoadingForId === productId) return;
+          state.reviewsLoadingForId = productId;
+          const active = findActiveProduct();
+          if (active && active.id === productId) {
+            renderProductReviewsSection(active);
+          }
+          try {
+            const resp = await fetch(`/api/store/products/${encodeURIComponent(productId)}/reviews`, {
+              cache: 'no-store',
+            });
+            if (resp.ok) {
+              const data = await resp.json();
+              if (data && data.ok) {
+                state.reviewsByProduct[productId] = {
+                  reviews: Array.isArray(data.reviews) ? data.reviews : [],
+                  summary: data.summary || { average: 0, count: 0, distribution: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 } },
+                };
+                syncProductReviewSummaryIntoState(productId, state.reviewsByProduct[productId].summary);
+              }
+            }
+          } catch (_) {
+            // Leave fallback summary intact if transient error occurs
+          } finally {
+            if (state.reviewsLoadingForId === productId) {
+              state.reviewsLoadingForId = '';
+            }
+            const current = findActiveProduct();
+            if (current && current.id === productId) {
+              renderProductReviewsSection(current);
+            }
+          }
+        }
+
+        async function prefillCustomerReviewAuthor() {
+          try {
+            const resp = await fetch('/api/customer/auth/status', { credentials: 'include', cache: 'no-store' });
+            if (!resp.ok) return;
+            const data = await resp.json();
+            if (data && data.authenticated && data.customer && data.customer.fullName) {
+              state.customerProfileName = String(data.customer.fullName).trim();
+              if (els.reviewAuthorInput && !els.reviewAuthorInput.value.trim()) {
+                els.reviewAuthorInput.value = state.customerProfileName;
+              }
+            }
+          } catch (_) {}
+        }
+
+        async function handleReviewFormSubmit(e) {
+          e.preventDefault();
+          const product = findActiveProduct();
+          if (!product || state.reviewSubmitting) return;
+
+          const rating = Math.max(1, Math.min(5, parseInt(state.reviewDraftRating, 10) || 5));
+          const reviewerName = els.reviewAuthorInput ? els.reviewAuthorInput.value.trim() : '';
+          const title = els.reviewTitleInput ? els.reviewTitleInput.value.trim() : '';
+          const comment = els.reviewCommentInput ? els.reviewCommentInput.value.trim() : '';
+
+          if (!reviewerName) {
+            setReviewFormFeedback('Please enter your name before submitting.', true);
+            if (els.reviewAuthorInput) els.reviewAuthorInput.focus();
+            return;
+          }
+          if (comment.length < 3) {
+            setReviewFormFeedback('Please write at least a short review comment (3+ characters).', true);
+            if (els.reviewCommentInput) els.reviewCommentInput.focus();
+            return;
+          }
+
+          setReviewFormFeedback('', false);
+          state.reviewSubmitting = true;
+          if (els.reviewSubmitBtn) {
+            els.reviewSubmitBtn.disabled = true;
+            els.reviewSubmitBtn.innerHTML =
+              '<i class="fa-solid fa-spinner fa-spin text-xs" aria-hidden="true"></i><span>Submitting...</span>';
+          }
+
+          try {
+            const resp = await fetch(`/api/store/products/${encodeURIComponent(product.id)}/reviews`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'include',
+              body: JSON.stringify({ rating, reviewerName, title, comment }),
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || !data || !data.ok) {
+              setReviewFormFeedback((data && data.error) || 'Could not submit review right now.', true);
+              return;
+            }
+
+            state.reviewsByProduct[product.id] = {
+              reviews: Array.isArray(data.reviews) ? data.reviews : [],
+              summary: data.summary || { average: rating, count: 1, distribution: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 } },
+            };
+            syncProductReviewSummaryIntoState(product.id, state.reviewsByProduct[product.id].summary);
+            writeStoreCacheTimestamp(0);
+            if (syncChannel) {
+              try {
+                syncChannel.postMessage({ type: 'CATALOG_UPDATED' });
+              } catch (_) {}
+            }
+            if (els.reviewTitleInput) els.reviewTitleInput.value = '';
+            if (els.reviewCommentInput) els.reviewCommentInput.value = '';
+            updateReviewStarPickerUI(5);
+            setReviewFormFeedback('Thank you! Your review has been published.', false);
+            showToast('Review submitted — thank you!');
+            renderProductReviewsSection(product);
+          } catch (_) {
+            setReviewFormFeedback('Network error while saving your review. Please try again.', true);
+          } finally {
+            state.reviewSubmitting = false;
+            if (els.reviewSubmitBtn) {
+              els.reviewSubmitBtn.disabled = false;
+              els.reviewSubmitBtn.innerHTML =
+                '<i class="fa-regular fa-paper-plane text-xs text-gold-soft" aria-hidden="true"></i><span>Submit Review</span>';
+            }
+          }
         }
 
         function renderBagUI() {
@@ -3339,7 +3977,11 @@
             const details = document.createElement('div');
             details.className = 'flex-1 min-w-0';
             const catLabel = prod.category === 'saree' ? 'Saree' : 'Blouse';
-            const optionSuffix = prod.category === 'saree' ? '' : ` · Size: ${escapeHtml(entry.size)}`;
+            const sareeLen = prod.saree_length || (prod.with_blouse === false ? '5.5m' : '6.2m');
+            const optionSuffix =
+              prod.category === 'saree'
+                ? ` · Length: ${escapeHtml(sareeLen)} · ${prod.with_blouse !== false ? 'With Blouse' : 'Without Blouse'}`
+                : ` · Size: ${escapeHtml(entry.size)}`;
             const unitPriceHtml = pricing.hasDiscount
               ? `<span class="font-semibold text-[#431067] tabular-nums">₹${formatInr(pricing.finalPrice)}</span> <span class="line-through text-stone-400 text-[11px] tabular-nums">₹${formatInr(pricing.originalPrice)}</span>`
               : `<span class="font-semibold text-stone-800 tabular-nums">₹${formatInr(pricing.finalPrice)}</span>`;
@@ -3963,7 +4605,7 @@
             }
           })();
 
-          els.openBagBtn.addEventListener('click', openBagDrawer);
+          els.openBagBtn?.addEventListener('click', openBagDrawer);
           if (els.bottomNavBagBtn) els.bottomNavBagBtn.addEventListener('click', openBagDrawer);
           els.closeBagBtn.addEventListener('click', closeBagDrawer);
           els.bagDrawer.addEventListener('click', (e) => {
@@ -3975,6 +4617,18 @@
             }
           });
           bindFocusViewEvents();
+
+          if (els.reviewStarPicker) {
+            els.reviewStarPicker.querySelectorAll('[data-review-star]').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                const val = parseInt(btn.getAttribute('data-review-star') || '5', 10);
+                updateReviewStarPickerUI(val);
+              });
+            });
+          }
+          if (els.productReviewForm) {
+            els.productReviewForm.addEventListener('submit', handleReviewFormSubmit);
+          }
 
           els.clearBagBtn.addEventListener('click', () => {
             state.bag = [];
@@ -4158,6 +4812,8 @@
           renderNoticeBoard();
           hydrateImmediateFromLocal();
           bindEvents();
+          updateReviewStarPickerUI(state.reviewDraftRating);
+          void prefillCustomerReviewAuthor();
           connectStoreLiveSync();
           loadProducts();
         }
