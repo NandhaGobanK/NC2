@@ -1655,6 +1655,11 @@
           return '';
         }
 
+        const DEFAULT_BANNER_CTA_LABELS = ['Explore Sarees', 'Shop Collection', 'Browse Categories'];
+        function getDefaultBannerCtaLabel(idx = 0) {
+          return DEFAULT_BANNER_CTA_LABELS[idx] || 'View Items';
+        }
+
         function normalizeHomeBanner(raw, idx = 0) {
           if (!raw || typeof raw !== 'object') return null;
           const imageUrl = sanitizeHomeBannerImageUrl(raw.imageUrl || raw.image_url);
@@ -1671,7 +1676,7 @@
             title,
             eyebrow: String(raw.eyebrow || '').trim().slice(0, 60),
             subtitle: String(raw.subtitle || '').trim().slice(0, 200),
-            ctaLabel: String(raw.ctaLabel || raw.cta_label || '').trim().slice(0, 40) || 'View Items',
+            ctaLabel: String(raw.ctaLabel ?? raw.cta_label ?? '').trim().slice(0, 40),
             imageUrl,
             mobileImageUrl,
             productIds,
@@ -2335,8 +2340,8 @@
             const bagBtn = document.createElement('button');
             bagBtn.type = 'button';
             bagBtn.className =
-              'w-full min-h-[34px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 py-1.5 sm:py-2 px-2 sm:px-3 text-[11px] sm:text-xs font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-1';
-            bagBtn.innerHTML = `<i class="fa-solid fa-bag-shopping text-[10px] text-gold-soft" aria-hidden="true"></i><span>${inBagQty > 0 ? `In Bag (${inBagQty})` : 'Add to Bag'}</span>`;
+              'w-full min-h-[34px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 py-1.5 sm:py-2 px-2 sm:px-3 text-[11px] sm:text-xs font-semibold rounded-lg bg-[#F3ECF8] hover:bg-[#E7DBF2] text-[#431067] border border-[#431067]/25 transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-1';
+            bagBtn.innerHTML = `<i class="fa-solid fa-bag-shopping text-[10px] text-[#431067]" aria-hidden="true"></i><span>${inBagQty > 0 ? `In Bag (${inBagQty})` : 'Add to Bag'}</span>`;
             bagBtn.addEventListener('click', () => addToBag(product.id, selectedOption));
             actionsRow.appendChild(bagBtn);
           }
@@ -2635,7 +2640,8 @@
             link.href = `banner.html?id=${encodeURIComponent(banner.id)}`;
             link.draggable = false;
             link.setAttribute('data-hero-card-inner', '');
-            link.setAttribute('aria-label', `${banner.title || banner.eyebrow || `Banner ${idx + 1}`} — ${banner.ctaLabel || 'View Items'}`);
+            const resolvedCtaLabel = banner.ctaLabel || getDefaultBannerCtaLabel(idx);
+            link.setAttribute('aria-label', `${banner.title || banner.eyebrow || `Banner ${idx + 1}`} — ${resolvedCtaLabel}`);
             link.className =
               'group relative block w-full min-h-[210px] aspect-[16/9] sm:min-h-0 sm:aspect-[21/8] max-h-[360px] overflow-hidden bg-[#2F094B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft';
 
@@ -2725,7 +2731,7 @@
             const ctaBadge = document.createElement('span');
             ctaBadge.className =
               'inline-flex items-center gap-2 rounded-lg bg-gold-soft group-hover:bg-[#EDD090] px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#2F094B] shadow-sm transition-colors shrink-0 self-start sm:self-end';
-            const ctaText = banner.ctaLabel || 'View Items';
+            const ctaText = banner.ctaLabel || getDefaultBannerCtaLabel(idx);
             const countLabel =
               Array.isArray(banner.productIds) && banner.productIds.length > 0
                 ? `<span class="font-semibold tabular-nums opacity-85">(${banner.productIds.length})</span>`

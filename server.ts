@@ -3986,7 +3986,7 @@ function sanitizeHomeBanners(raw: unknown): StoreHomeBanner[] {
     const eyebrow = String(rec.eyebrow || '').trim().slice(0, 48);
     const title = String(rec.title || '').trim().slice(0, 120);
     const subtitle = String(rec.subtitle || '').trim().slice(0, 180);
-    const ctaLabel = String(rec.ctaLabel || '').trim().slice(0, 40) || 'View Collection';
+    const ctaLabel = String(rec.ctaLabel ?? rec.cta_label ?? '').trim().slice(0, 40);
     const rawProductIds = Array.isArray(rec.productIds) ? rec.productIds : [];
     const seenPids = new Set<string>();
     const productIds: string[] = [];
