@@ -11506,9 +11506,16 @@ export function createApiApp(): express.Express {
     };
   }
 
+  function formatCustomerDisplayCode(whatsappNumber: unknown): string {
+    const normalized = normalizePhoneDigits(whatsappNumber);
+    const firstThree = normalized.replace(/\D+/g, '').slice(0, 3);
+    return firstThree ? `NC${firstThree}` : '';
+  }
+
   function sanitizeCustomerForClient(c: CustomerUserRecord) {
     return {
       id: c.id,
+      customerCode: formatCustomerDisplayCode(c.whatsappNumber),
       fullName: c.fullName || '',
       email: c.email || '',
       whatsappNumber: c.whatsappNumber || '',

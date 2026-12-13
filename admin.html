@@ -17118,9 +17118,17 @@
                   };
                 });
 
+              const resolvedPhoneDigits = resolvedPhoneDisplay.replace(/\D+/g, '');
+              const resolvedCustCode = (matchedAcct || rawCid)
+                ? String(
+                    (matchedAcct && matchedAcct.customerCode) ||
+                      (resolvedPhoneDigits.slice(0, 3) ? `NC${resolvedPhoneDigits.slice(0, 3)}` : '')
+                  ).trim()
+                : '';
               custMap.set(custKey, {
                 customerKey: custKey,
                 customerId: (matchedAcct && matchedAcct.id) || rawCid || '',
+                customerCode: resolvedCustCode,
                 isRegistered: Boolean(matchedAcct || rawCid),
                 name: (matchedAcct && matchedAcct.fullName) || cleanName,
                 phone: resolvedPhoneDisplay,
@@ -17743,6 +17751,11 @@
                   <div class="min-w-[180px] space-y-0.5">
                     <div class="flex items-center gap-1.5 flex-wrap">
                       <span class="font-semibold text-stone-900">${escapeHtml(cust.name)}</span>
+                      ${
+                        cust.customerCode
+                          ? `<span class="px-1.5 py-0.5 rounded bg-[#F3ECF8] border border-[#431067]/25 font-mono text-[10px] font-bold text-[#431067]">${escapeHtml(cust.customerCode)}</span>`
+                          : ''
+                      }
                       <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold ${
                         cust.isRegistered ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-stone-100 text-stone-600'
                       }">${cust.isRegistered ? 'Account' : 'Guest'}</span>
@@ -17800,6 +17813,11 @@
                   <div class="min-w-0 space-y-0.5">
                     <div class="flex items-center gap-1.5 flex-wrap">
                       <span class="font-semibold text-stone-900">${escapeHtml(cust.name)}</span>
+                      ${
+                        cust.customerCode
+                          ? `<span class="px-1.5 py-0.5 rounded bg-[#F3ECF8] border border-[#431067]/25 font-mono text-[10px] font-bold text-[#431067]">${escapeHtml(cust.customerCode)}</span>`
+                          : ''
+                      }
                       ${getRepeatTierBadgeHtml(cust)}
                     </div>
                     <p class="text-[11px] text-stone-600 font-mono tabular-nums">${escapeHtml(cust.phone || 'No phone')} · ${escapeHtml(locationText)}</p>
@@ -17935,6 +17953,11 @@
             <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stonewarm">
               <div class="flex flex-wrap items-center gap-2">
                 ${getRepeatTierBadgeHtml(cust)}
+                ${
+                  cust.customerCode
+                    ? `<span class="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold bg-[#F3ECF8] text-[#431067] border border-[#431067]/25">Customer ID: ${escapeHtml(cust.customerCode)}</span>`
+                    : ''
+                }
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                   cust.isRegistered ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-stone-100 text-stone-600 border border-stone-200'
                 }">${cust.isRegistered ? 'Registered Account' : 'Guest Checkout'}</span>

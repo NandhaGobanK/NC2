@@ -230,14 +230,14 @@
             <span class="hidden md:inline ml-2.5">Updates</span>
           </button>
           <a
-            href="my-account.html"
+            href="customer-login.html"
             id="header-account-btn"
-            aria-label="My Account"
-            title="My Account"
-            class="inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-2.5 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+            aria-label="Login"
+            title="Login"
+            class="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 md:px-3 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
           >
             <i class="fa-solid fa-user text-gold-soft text-xs" aria-hidden="true"></i>
-            <span class="hidden md:inline ml-1.5">My Account</span>
+            <span data-nc-header-account-label="1">Login</span>
           </a>
         </div>
       </div>
@@ -329,6 +329,10 @@
               >
                 0 orders
               </span>
+              <span
+                id="orders-customer-id-pill"
+                class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F3ECF8] border border-[#431067]/25 font-mono text-xs font-bold text-[#431067]"
+              ></span>
             </div>
             <p class="mt-1.5 text-xs sm:text-sm text-stone-600">
               Live payment status, courier partner updates, and AWB shipment links for your Neydhal orders.
@@ -802,6 +806,7 @@
           ordersEmptyDesc: document.getElementById('orders-empty-desc'),
           ordersSignInBtn: document.getElementById('orders-signin-btn'),
           ordersCountPill: document.getElementById('orders-count-pill'),
+          ordersCustomerIdPill: document.getElementById('orders-customer-id-pill'),
           ordersFilterBar: document.getElementById('orders-filter-bar'),
           orderFilterBtns: document.querySelectorAll('.order-filter-btn'),
           refreshOrdersBtn: document.getElementById('refresh-orders-btn'),
@@ -1701,9 +1706,29 @@
               if (acctResp.ok) {
                 const acctData = await acctResp.json().catch(() => null);
                 const custId = String((acctData && acctData.customer && acctData.customer.id) || '').trim();
+                const custWa = String((acctData && acctData.customer && acctData.customer.whatsappNumber) || '').replace(/\D+/g, '');
+                const custWaTrimmed =
+                  custWa.length === 12 && custWa.startsWith('91')
+                    ? custWa.slice(2)
+                    : custWa.length === 11 && custWa.startsWith('0')
+                      ? custWa.slice(1)
+                      : custWa;
+                const custCode = String(
+                  (acctData && acctData.customer && acctData.customer.customerCode) ||
+                    (custWaTrimmed.slice(0, 3) ? `NC${custWaTrimmed.slice(0, 3)}` : '')
+                ).trim();
                 state.authChecked = true;
                 state.isAuthenticated = Boolean(custId);
                 state.authenticatedCustomerId = custId;
+                if (els.ordersCustomerIdPill) {
+                  if (custCode && state.isAuthenticated) {
+                    els.ordersCustomerIdPill.textContent = `Customer ID: ${custCode}`;
+                    els.ordersCustomerIdPill.classList.remove('hidden');
+                  } else {
+                    els.ordersCustomerIdPill.textContent = '';
+                    els.ordersCustomerIdPill.classList.add('hidden');
+                  }
+                }
 
                 if (acctData && Array.isArray(acctData.orders)) {
                   syncedFromAccount = true;
@@ -1742,6 +1767,10 @@
                 state.authChecked = true;
                 state.isAuthenticated = false;
                 state.authenticatedCustomerId = '';
+                if (els.ordersCustomerIdPill) {
+                  els.ordersCustomerIdPill.textContent = '';
+                  els.ordersCustomerIdPill.classList.add('hidden');
+                }
                 try {
                   sessionStorage.removeItem('nc_cust_bearer_v1');
                 } catch (_) {}

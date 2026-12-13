@@ -125,10 +125,10 @@
             aria-current="page"
             aria-label="My Account"
             title="My Account"
-            class="inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-rosewood-dark bg-white hover:bg-sand rounded-lg border border-gold-soft shadow-sm transition-colors whitespace-nowrap shrink-0"
+            class="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 md:px-3 text-xs font-semibold text-rosewood-dark bg-white hover:bg-sand rounded-lg border border-gold-soft shadow-sm transition-colors whitespace-nowrap shrink-0"
           >
             <i class="fa-solid fa-user text-rosewood text-xs" aria-hidden="true"></i>
-            <span class="hidden md:inline ml-1.5">My Account</span>
+            <span data-nc-header-account-label="1">Account</span>
           </a>
         </div>
       </div>
@@ -164,6 +164,7 @@
             <div class="min-w-0 flex-1 space-y-1.5">
               <div class="flex flex-wrap items-center gap-2">
                 <h1 id="acct-display-name" class="font-display text-xl sm:text-2xl font-semibold text-stone-900 break-words leading-snug">Welcome</h1>
+                <span id="acct-customer-id-badge" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#F3ECF8] border border-[#431067]/25 font-mono text-xs font-bold text-[#431067] tracking-wide shrink-0"></span>
                 <span id="acct-google-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800 shrink-0">
                   <i class="fa-brands fa-google text-[10px]" aria-hidden="true"></i>
                   <span>Google Linked</span>
@@ -1132,9 +1133,31 @@
           renderPresetRecoveryPinView();
         }
 
+        function formatCustomerDisplayCode(whatsappNumber, explicitCode) {
+          const explicit = String(explicitCode || '').trim().toUpperCase();
+          if (/^NC\d{3}$/.test(explicit)) return explicit;
+          let digits = String(whatsappNumber || '').replace(/\D+/g, '');
+          if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+          else if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+          const firstThree = digits.slice(0, 3);
+          return firstThree ? `NC${firstThree}` : '';
+        }
+
+        const customerIdBadgeEl = document.getElementById('acct-customer-id-badge');
+
         function renderCustomer(customer) {
           currentCustomer = customer;
           displayNameEl.textContent = customer.fullName || 'Customer Account';
+          const custCode = formatCustomerDisplayCode(customer.whatsappNumber, customer.customerCode);
+          if (customerIdBadgeEl) {
+            if (custCode) {
+              customerIdBadgeEl.textContent = `Customer ID: ${custCode}`;
+              customerIdBadgeEl.classList.remove('hidden');
+            } else {
+              customerIdBadgeEl.textContent = '';
+              customerIdBadgeEl.classList.add('hidden');
+            }
+          }
           subtitleEl.replaceChildren();
           if (customer.email) {
             const emailSpan = document.createElement('span');
@@ -1242,6 +1265,9 @@
             const data = await res.json().catch(() => ({}));
             if (!res.ok) throw new Error(data.error || 'Could not update profile.');
             renderCustomer(data.customer);
+            if (window.NeydhalAccountBag && typeof window.NeydhalAccountBag.syncFromStatus === 'function') {
+              window.NeydhalAccountBag.syncFromStatus({ authenticated: true, customer: data.customer });
+            }
             profOk.textContent = 'Account details updated successfully.';
             profOk.classList.remove('hidden');
           } catch (err) {
@@ -1431,6 +1457,9 @@
           clearCustomerBearer();
           try {
             localStorage.removeItem('neydhal_customer_orders_v1');
+            localStorage.removeItem('ananta_couture_wishlist_v1');
+            localStorage.removeItem('nc_wishlist_synced_customer_v1');
+            localStorage.removeItem('nc_guest_wishlist_dirty_v1');
           } catch (_) {}
           if (window.NeydhalAccountBag && typeof window.NeydhalAccountBag.clearLocalOnLogout === 'function') {
             window.NeydhalAccountBag.clearLocalOnLogout();

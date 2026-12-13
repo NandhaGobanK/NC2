@@ -6,6 +6,8 @@
   }
 
   var WISHLIST_KEY = 'ananta_couture_wishlist_v1';
+  var WISHLIST_SYNCED_CUSTOMER_KEY = 'nc_wishlist_synced_customer_v1';
+  var GUEST_WISHLIST_DIRTY_KEY = 'nc_guest_wishlist_dirty_v1';
   var PRODUCTS_KEY = 'ananta_couture_products_v3';
   var SYNC_CHANNEL_NAME = 'ananta_couture_sync';
   var syncBc = null;
@@ -32,6 +34,14 @@
       window.localStorage.setItem(key, value);
     } catch {
       // ignore quota errors
+    }
+  }
+
+  function safeRemoveStorage(key) {
+    try {
+      window.localStorage.removeItem(key);
+    } catch {
+      // ignore storage errors
     }
   }
 
@@ -99,7 +109,22 @@
   }
 
   function saveEntries(entries, emitBroadcast) {
-    safeWriteStorage(WISHLIST_KEY, JSON.stringify(entries));
+    if (!entries || entries.length === 0) {
+      safeRemoveStorage(WISHLIST_KEY);
+      safeRemoveStorage(GUEST_WISHLIST_DIRTY_KEY);
+      if (typeof bagAuthState === 'undefined' || !bagAuthState || !bagAuthState.authenticated) {
+        safeRemoveStorage(WISHLIST_SYNCED_CUSTOMER_KEY);
+      }
+    } else {
+      safeWriteStorage(WISHLIST_KEY, JSON.stringify(entries));
+      if (typeof bagAuthState !== 'undefined' && bagAuthState && bagAuthState.authenticated && bagAuthState.customer && bagAuthState.customer.id) {
+        safeWriteStorage(WISHLIST_SYNCED_CUSTOMER_KEY, String(bagAuthState.customer.id));
+        safeRemoveStorage(GUEST_WISHLIST_DIRTY_KEY);
+      } else {
+        safeWriteStorage(GUEST_WISHLIST_DIRTY_KEY, '1');
+        safeRemoveStorage(WISHLIST_SYNCED_CUSTOMER_KEY);
+      }
+    }
     if (emitBroadcast && syncBc) {
       try {
         syncBc.postMessage({ type: 'WISHLIST_UPDATED', timestamp: Date.now() });
@@ -109,6 +134,25 @@
     }
     try {
       window.dispatchEvent(new CustomEvent('nc:wishlist-updated', { detail: { count: entries.length, items: entries } }));
+    } catch {
+      // ignore event errors
+    }
+    syncAllDomStates();
+  }
+
+  function clearWishlistState(emitBroadcast) {
+    safeRemoveStorage(WISHLIST_KEY);
+    safeRemoveStorage(WISHLIST_SYNCED_CUSTOMER_KEY);
+    safeRemoveStorage(GUEST_WISHLIST_DIRTY_KEY);
+    if (emitBroadcast && syncBc) {
+      try {
+        syncBc.postMessage({ type: 'WISHLIST_UPDATED', timestamp: Date.now() });
+      } catch {
+        // ignore broadcast errors
+      }
+    }
+    try {
+      window.dispatchEvent(new CustomEvent('nc:wishlist-updated', { detail: { count: 0, items: [] } }));
     } catch {
       // ignore event errors
     }
@@ -353,17 +397,27 @@
     true
   );
 
+  function emitWishlistDomSync() {
+    var entries = loadEntries();
+    try {
+      window.dispatchEvent(new CustomEvent('nc:wishlist-updated', { detail: { count: entries.length, items: entries } }));
+    } catch {
+      // ignore event errors
+    }
+    syncAllDomStates();
+  }
+
   if (syncBc) {
     syncBc.addEventListener('message', function (ev) {
       if (ev && ev.data && ev.data.type === 'WISHLIST_UPDATED') {
-        syncAllDomStates();
+        emitWishlistDomSync();
       }
     });
   }
 
   window.addEventListener('storage', function (e) {
     if (e && e.key === WISHLIST_KEY) {
-      syncAllDomStates();
+      emitWishlistDomSync();
     }
   });
 
@@ -654,6 +708,147 @@
     flushPendingBagSync(true);
   });
 
+  function formatCustomerDisplayCode(whatsappNumber, explicitCode) {
+    var explicit = String(explicitCode || '').trim().toUpperCase();
+    if (/^NC\d{3}$/.test(explicit)) return explicit;
+    var digits = String(whatsappNumber || '').replace(/\D+/g, '');
+    if (digits.length === 12 && digits.indexOf('91') === 0) {
+      digits = digits.slice(2);
+    } else if (digits.length === 11 && digits.indexOf('0') === 0) {
+      digits = digits.slice(1);
+    }
+    var firstThree = digits.slice(0, 3);
+    return firstThree ? 'NC' + firstThree : '';
+  }
+
+  function syncStorefrontCustomerChrome(isAuthed, customer) {
+    var custCode = isAuthed && customer ? formatCustomerDisplayCode(customer.whatsappNumber, customer.customerCode) : '';
+
+    var headerLogoImgs = document.querySelectorAll(
+      'header a[href="index.html"] img[alt*="Neydhal"], header a img[src*="Polished_Gold_Celtic_Knot_Emblem"]'
+    );
+    for (var i = 0; i < headerLogoImgs.length; i++) {
+      var img = headerLogoImgs[i];
+      if (!img || !img.parentElement) continue;
+      var wrap = img.parentElement;
+      if (!wrap.hasAttribute('data-nc-logo-wrap')) {
+        var newWrap = document.createElement('span');
+        newWrap.setAttribute('data-nc-logo-wrap', '1');
+        newWrap.style.position = 'relative';
+        newWrap.style.display = 'inline-flex';
+        newWrap.style.flexShrink = '0';
+        wrap.insertBefore(newWrap, img);
+        newWrap.appendChild(img);
+        wrap = newWrap;
+      }
+
+      var tick = wrap.querySelector('[data-nc-logo-tick]');
+      if (isAuthed && customer) {
+        if (!tick) {
+          tick = document.createElement('span');
+          tick.setAttribute('data-nc-logo-tick', '1');
+          tick.setAttribute('role', 'img');
+          tick.style.position = 'absolute';
+          tick.style.right = '-2px';
+          tick.style.bottom = '-2px';
+          tick.style.width = '16px';
+          tick.style.height = '16px';
+          tick.style.borderRadius = '9999px';
+          tick.style.backgroundColor = '#16a34a';
+          tick.style.border = '2px solid #431067';
+          tick.style.display = 'inline-flex';
+          tick.style.alignItems = 'center';
+          tick.style.justifyContent = 'center';
+          tick.style.boxShadow = '0 1px 3px rgba(0, 0, 0, 0.35)';
+          tick.style.pointerEvents = 'none';
+          tick.style.zIndex = '10';
+          tick.innerHTML =
+            '<svg width="9" height="9" viewBox="0 0 12 12" fill="none" aria-hidden="true">' +
+            '<path d="M2.25 6.25L4.75 8.75L9.75 3.5" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '</svg>';
+          wrap.appendChild(tick);
+        }
+        var label = custCode ? 'Signed in · Customer ID: ' + custCode : 'Signed in';
+        tick.setAttribute('aria-label', label);
+        tick.setAttribute('title', label);
+        tick.style.display = 'inline-flex';
+        var parentLink = wrap.closest('a');
+        if (parentLink) {
+          parentLink.setAttribute('title', custCode ? 'Neydhal Clothing · Signed in (' + custCode + ')' : 'Neydhal Clothing · Signed in');
+        }
+      } else {
+        if (tick) {
+          tick.style.display = 'none';
+        }
+        var parentLinkOff = wrap.closest('a');
+        if (parentLinkOff && parentLinkOff.getAttribute('title') && parentLinkOff.getAttribute('title').indexOf('Signed in') !== -1) {
+          parentLinkOff.removeAttribute('title');
+        }
+      }
+    }
+
+    var accountBtn = document.getElementById('header-account-btn');
+    if (accountBtn) {
+      var legacyCodeBadge = accountBtn.querySelector('[data-nc-header-customer-id]');
+      if (legacyCodeBadge) {
+        legacyCodeBadge.remove();
+      }
+      var labelEl = accountBtn.querySelector('[data-nc-header-account-label]');
+      if (!labelEl) {
+        labelEl = document.createElement('span');
+        labelEl.setAttribute('data-nc-header-account-label', '1');
+        accountBtn.appendChild(labelEl);
+      }
+
+      if (isAuthed && custCode) {
+        accountBtn.setAttribute('href', 'my-account.html');
+        accountBtn.setAttribute('title', 'My Account · Customer ID: ' + custCode);
+        accountBtn.setAttribute('aria-label', 'My Account (' + custCode + ')');
+        var isOnAccountPage = pathname.indexOf('/my-account') === 0;
+        labelEl.textContent = custCode;
+        labelEl.style.fontFamily = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+        labelEl.style.fontSize = '11px';
+        labelEl.style.fontWeight = '700';
+        labelEl.style.letterSpacing = '0.04em';
+        labelEl.style.padding = '1px 6px';
+        labelEl.style.borderRadius = '4px';
+        labelEl.style.backgroundColor = isOnAccountPage ? '#F3ECF8' : 'rgba(230, 199, 122, 0.2)';
+        labelEl.style.color = isOnAccountPage ? '#431067' : '#E6C77A';
+        labelEl.style.border = isOnAccountPage
+          ? '1px solid rgba(67, 16, 103, 0.25)'
+          : '1px solid rgba(230, 199, 122, 0.45)';
+      } else if (isAuthed) {
+        accountBtn.setAttribute('href', 'my-account.html');
+        accountBtn.setAttribute('title', 'My Account');
+        accountBtn.setAttribute('aria-label', 'My Account');
+        labelEl.textContent = 'Account';
+        labelEl.style.fontFamily = '';
+        labelEl.style.fontSize = '';
+        labelEl.style.fontWeight = '';
+        labelEl.style.letterSpacing = '';
+        labelEl.style.padding = '';
+        labelEl.style.borderRadius = '';
+        labelEl.style.backgroundColor = '';
+        labelEl.style.color = '';
+        labelEl.style.border = '';
+      } else {
+        accountBtn.setAttribute('href', 'customer-login.html');
+        accountBtn.setAttribute('title', 'Login');
+        accountBtn.setAttribute('aria-label', 'Login');
+        labelEl.textContent = 'Login';
+        labelEl.style.fontFamily = '';
+        labelEl.style.fontSize = '';
+        labelEl.style.fontWeight = '';
+        labelEl.style.letterSpacing = '';
+        labelEl.style.padding = '';
+        labelEl.style.borderRadius = '';
+        labelEl.style.backgroundColor = '';
+        labelEl.style.color = '';
+        labelEl.style.border = '';
+      }
+    }
+  }
+
   function applyAuthenticatedStatusAndSyncBag(statusData) {
     var isAuthed = Boolean(statusData && statusData.authenticated && statusData.customer && statusData.customer.id);
     bagAuthState.checked = true;
@@ -662,6 +857,16 @@
       bagAuthState.authenticated = false;
       bagAuthState.customer = null;
       bagAuthState.lastSyncedBagJson = null;
+      syncStorefrontCustomerChrome(false, null);
+      var wishlistSyncedCustomer = safeReadStorage(WISHLIST_SYNCED_CUSTOMER_KEY);
+      var guestWishlistDirty = safeReadStorage(GUEST_WISHLIST_DIRTY_KEY) === '1';
+      if (wishlistSyncedCustomer || !guestWishlistDirty) {
+        if (safeReadStorage(WISHLIST_KEY) !== null || wishlistSyncedCustomer) {
+          clearWishlistState(false);
+        } else {
+          safeRemoveStorage(WISHLIST_SYNCED_CUSTOMER_KEY);
+        }
+      }
       var guestItems = readLocalBag();
       try {
         window.localStorage.removeItem(BAG_SYNCED_CUSTOMER_KEY);
@@ -686,6 +891,14 @@
     var customer = statusData.customer;
     bagAuthState.authenticated = true;
     bagAuthState.customer = customer;
+    syncStorefrontCustomerChrome(true, customer);
+
+    var prevWishlistCustomer = String(safeReadStorage(WISHLIST_SYNCED_CUSTOMER_KEY) || '');
+    if (prevWishlistCustomer && prevWishlistCustomer !== String(customer.id)) {
+      clearWishlistState(false);
+    }
+    safeWriteStorage(WISHLIST_SYNCED_CUSTOMER_KEY, String(customer.id));
+    safeRemoveStorage(GUEST_WISHLIST_DIRTY_KEY);
 
     var prevCustomerId = String(safeReadStorage(BAG_SYNCED_CUSTOMER_KEY) || '');
     var guestDirty = safeReadStorage(GUEST_BAG_DIRTY_KEY) === '1';
@@ -785,6 +998,7 @@
     bagAuthState.authenticated = false;
     bagAuthState.customer = null;
     bagAuthState.lastSyncedBagJson = null;
+    syncStorefrontCustomerChrome(false, null);
     try {
       window.localStorage.removeItem(BAG_SYNCED_CUSTOMER_KEY);
       window.localStorage.removeItem(GUEST_BAG_DIRTY_KEY);
@@ -792,6 +1006,7 @@
     } catch {
       // ignore
     }
+    clearWishlistState(true);
     writeLocalBagSilently([], true);
   }
 
@@ -1057,6 +1272,11 @@
     },
     getCustomer: function () {
       return bagAuthState.customer;
+    },
+    getCustomerCode: function () {
+      return bagAuthState.customer
+        ? formatCustomerDisplayCode(bagAuthState.customer.whatsappNumber, bagAuthState.customer.customerCode)
+        : '';
     },
     getBag: readLocalBag,
   };

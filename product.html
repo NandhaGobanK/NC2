@@ -251,14 +251,14 @@
             <span class="hidden md:inline ml-2.5">Updates</span>
           </button>
           <a
-            href="my-account.html"
+            href="customer-login.html"
             id="header-account-btn"
-            aria-label="My Account"
-            title="My Account"
-            class="inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-2.5 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+            aria-label="Login"
+            title="Login"
+            class="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 md:px-3 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
           >
             <i class="fa-solid fa-user text-gold-soft text-xs" aria-hidden="true"></i>
-            <span class="hidden md:inline ml-1.5">My Account</span>
+            <span data-nc-header-account-label="1">Login</span>
           </a>
         </div>
       </div>
@@ -353,7 +353,7 @@
       </section>
 
       <!-- Main Product Details Content -->
-      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">
+      <section class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8 space-y-8 sm:space-y-10">
         <div id="product-detail-container"></div>
 
         <!-- Product Not Found State -->
@@ -2848,9 +2848,9 @@
 
           els.productDetailContainer.innerHTML = '';
           const layout = document.createElement('div');
-          layout.className = 'grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start';
+          layout.className = 'grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 lg:gap-6 items-start';
 
-          // Left: Sticky Multi-Image Product Gallery (Swipe/Touch Scroll + Left/Right Controls + Top-Left Download Icon)
+          // Left: Multi-Image Product Gallery + Thumbnail Strip + Quick Spec Highlights
           const galleryImages =
             Array.isArray(product.images) && product.images.length > 0
               ? product.images.filter(Boolean)
@@ -2867,11 +2867,11 @@
           }
 
           const mediaCol = document.createElement('div');
-          mediaCol.className = 'lg:col-span-6 lg:sticky lg:top-24';
+          mediaCol.className = 'min-w-0 space-y-2.5 sm:space-y-3';
 
           const mediaFrame = document.createElement('div');
           mediaFrame.className =
-            'relative w-full min-h-[280px] sm:min-h-[340px] max-h-[75vh] flex items-center justify-center rounded-2xl overflow-hidden bg-[#FAF7F2] border border-stonewarm shadow-sm select-none';
+            'relative w-full min-h-[200px] max-h-[64vh] sm:max-h-[68vh] flex items-center justify-center rounded-2xl overflow-hidden bg-[#FAF7F2] border border-stonewarm shadow-sm select-none';
 
           if (galleryImages.length > 0) {
             const carouselTrack = document.createElement('div');
@@ -2890,7 +2890,7 @@
               slideImg.alt = `${product.title} — ${product.fabric}${galleryImages.length > 1 ? ` (${idx + 1} of ${galleryImages.length})` : ''}`;
               slideImg.setAttribute('referrerpolicy', 'no-referrer');
               slideImg.draggable = false;
-              slideImg.className = 'w-full h-auto max-h-[75vh] object-contain object-center mx-auto cursor-zoom-in';
+              slideImg.className = 'w-full h-auto max-h-[64vh] sm:max-h-[68vh] object-contain object-center mx-auto cursor-zoom-in';
               slideImg.addEventListener('error', () => {
                 slide.innerHTML = '';
                 slide.classList.add('aspect-[4/3]');
@@ -2979,7 +2979,11 @@
                 'absolute bottom-3 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-black/55 backdrop-blur-xs shadow-sm';
 
               const dotButtons = [];
-              galleryImages.forEach((_, idx) => {
+              const thumbButtons = [];
+              const thumbStrip = document.createElement('div');
+              thumbStrip.className = 'flex items-center gap-2 overflow-x-auto pb-0.5';
+
+              galleryImages.forEach((imgSrc, idx) => {
                 const dot = document.createElement('button');
                 dot.type = 'button';
                 dot.setAttribute('aria-label', `View image ${idx + 1} of ${galleryImages.length}`);
@@ -2990,6 +2994,23 @@
                 });
                 indicatorsBar.appendChild(dot);
                 dotButtons.push(dot);
+
+                const thumbBtn = document.createElement('button');
+                thumbBtn.type = 'button';
+                thumbBtn.setAttribute('aria-label', `Select image ${idx + 1} of ${galleryImages.length}`);
+                thumbBtn.className =
+                  'w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-xl overflow-hidden border bg-[#FAF7F2] transition-all cursor-pointer';
+                const thumbImg = document.createElement('img');
+                thumbImg.src = imgSrc;
+                thumbImg.alt = `${product.title} view ${idx + 1}`;
+                thumbImg.setAttribute('referrerpolicy', 'no-referrer');
+                thumbImg.className = 'w-full h-full object-cover object-center';
+                thumbBtn.appendChild(thumbImg);
+                thumbBtn.addEventListener('click', () => {
+                  goToSlide(idx, true);
+                });
+                thumbStrip.appendChild(thumbBtn);
+                thumbButtons.push(thumbBtn);
               });
 
               const counterSpan = document.createElement('span');
@@ -3003,6 +3024,15 @@
                     dot.className = 'w-4 h-1.5 rounded-full bg-gold-soft transition-all';
                   } else {
                     dot.className = 'w-1.5 h-1.5 rounded-full bg-white/55 hover:bg-white/85 transition-all';
+                  }
+                });
+                thumbButtons.forEach((tb, tIdx) => {
+                  if (tIdx === idx) {
+                    tb.className =
+                      'w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-xl overflow-hidden border-2 border-[#431067] ring-2 ring-[#431067]/20 bg-[#FAF7F2] transition-all cursor-pointer';
+                  } else {
+                    tb.className =
+                      'w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-xl overflow-hidden border border-stonewarm opacity-75 hover:opacity-100 hover:border-[#431067]/60 bg-[#FAF7F2] transition-all cursor-pointer';
                   }
                 });
                 counterSpan.textContent = `${idx + 1}/${galleryImages.length}`;
@@ -3066,6 +3096,7 @@
               mediaFrame.appendChild(prevBtn);
               mediaFrame.appendChild(nextBtn);
               mediaFrame.appendChild(indicatorsBar);
+              mediaFrame._thumbStrip = thumbStrip;
 
               syncActiveIndicators(state.activeImageIndex);
               if (state.activeImageIndex > 0) {
@@ -3107,18 +3138,40 @@
           }
 
           mediaCol.appendChild(mediaFrame);
+          if (mediaFrame._thumbStrip) {
+            mediaCol.appendChild(mediaFrame._thumbStrip);
+          }
+
+          const mediaQuickStrip = document.createElement('div');
+          mediaQuickStrip.className = 'grid grid-cols-3 gap-2';
+          const quickSareeLen = product.saree_length || (product.with_blouse === false ? '5.5m' : '6.2m');
+          const quickFitValue = isSaree
+            ? `${quickSareeLen} · ${product.with_blouse !== false ? 'With Blouse' : 'No Blouse'}`
+            : `${product.sizes.length} ${product.sizes.length === 1 ? 'Size' : 'Sizes'}`;
+          mediaQuickStrip.innerHTML = `
+            <div class="bg-white border border-stonewarm rounded-xl px-2.5 py-2 text-center shadow-xs">
+              <p class="text-[10px] font-semibold uppercase tracking-wider text-stone-500">Fabric</p>
+              <p class="text-[11px] sm:text-xs font-semibold text-stone-900 truncate mt-0.5">${escapeHtml(product.fabric)}</p>
+            </div>
+            <div class="bg-white border border-stonewarm rounded-xl px-2.5 py-2 text-center shadow-xs">
+              <p class="text-[10px] font-semibold uppercase tracking-wider text-stone-500">${isSaree ? 'Drape' : 'Sizing'}</p>
+              <p class="text-[11px] sm:text-xs font-semibold text-stone-900 truncate mt-0.5">${escapeHtml(quickFitValue)}</p>
+            </div>
+            <div class="bg-white border border-stonewarm rounded-xl px-2.5 py-2 text-center shadow-xs">
+              <p class="text-[10px] font-semibold uppercase tracking-wider text-stone-500">Support</p>
+              <p class="text-[11px] sm:text-xs font-semibold text-[#431067] truncate mt-0.5">24h Video Claim</p>
+            </div>
+          `;
+          mediaCol.appendChild(mediaQuickStrip);
           layout.appendChild(mediaCol);
 
-          // Right: Contiguous Purchase Module & Full Specifications
+          // Right: Contiguous Purchase Module
           const infoCol = document.createElement('div');
-          infoCol.className = 'lg:col-span-6 space-y-6';
+          infoCol.className = 'min-w-0 space-y-4';
 
           const inBagQty = getBagQtyFor(product.id, selectedOption);
           state.selectedQty = isSelectedSizeOut ? 1 : Math.min(selectedSizeQty, Math.max(1, state.selectedQty || 1));
           const activeQty = !isSelectedSizeOut ? (inBagQty > 0 ? inBagQty : state.selectedQty) : 1;
-          const totalFinalPrice = pricing.finalPrice * activeQty;
-          const totalOriginalPrice = pricing.originalPrice * activeQty;
-          const totalSavings = pricing.savings * activeQty;
 
           const priceBlockHtml =
             pricing.finalPrice <= 0
@@ -3157,7 +3210,7 @@
             : parseInt(product.review_count || '0', 10);
 
           const headerSection = document.createElement('div');
-          headerSection.className = 'space-y-2.5 pb-5 border-b border-stonewarm';
+          headerSection.className = 'space-y-2 pb-3.5 border-b border-stonewarm';
           headerSection.innerHTML = `
             <div class="flex flex-wrap items-center gap-2 text-xs text-stone-600">
               <span class="font-semibold text-[#431067] uppercase tracking-[0.12em]">${isSaree ? 'Handloom Saree' : 'Tailored Blouse'}</span>
@@ -3167,7 +3220,7 @@
               <span class="font-mono font-semibold text-[#431067]">SKU: ${escapeHtml(product.sku)}</span>
               ${offerZoneBadgeHtml}
             </div>
-            <h1 class="font-display text-2xl sm:text-4xl font-semibold text-stone-900 text-balance leading-tight">
+            <h1 class="font-display text-2xl sm:text-3xl lg:text-4xl font-semibold text-stone-900 text-balance leading-tight">
               ${escapeHtml(product.title)}
             </h1>
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -3338,7 +3391,7 @@
 
           // Quantity + Bag + Place Order Module
           const purchaseBox = document.createElement('div');
-          purchaseBox.className = 'bg-white border border-stonewarm rounded-xl p-5 space-y-3.5 shadow-sm';
+          purchaseBox.className = 'bg-white border border-stonewarm rounded-xl p-4 sm:p-5 space-y-3 shadow-sm';
 
           if (isSelectedSizeOut) {
             const disabledBtn = document.createElement('button');
@@ -3415,53 +3468,15 @@
             topActionRow.appendChild(stepper);
             topActionRow.appendChild(bagBtn);
             purchaseBox.appendChild(topActionRow);
-
-            const amountSummaryRow = document.createElement('div');
-            amountSummaryRow.className = 'flex items-center justify-between gap-2 pt-2.5 border-t border-stonewarm/70 text-xs';
-            amountSummaryRow.innerHTML = `
-              <span class="text-stone-600 font-medium">
-                Total (${activeQty} ${activeQty === 1 ? 'item' : 'items'}${activeQty > 1 ? ` · ₹${formatInr(pricing.finalPrice)} each` : ''})
-              </span>
-              <div class="flex items-baseline gap-2 tabular-nums">
-                ${pricing.hasDiscount ? `<span class="text-stone-400 line-through">₹${formatInr(totalOriginalPrice)}</span>` : ''}
-                <span class="text-base font-bold text-[#431067]">₹${formatInr(totalFinalPrice)}</span>
-              </div>
-            `;
-            purchaseBox.appendChild(amountSummaryRow);
-
-            const orderBtn = document.createElement('button');
-            orderBtn.type = 'button';
-            orderBtn.setAttribute('data-checkout-buy-btn', '1');
-            orderBtn.setAttribute('data-product-id', product.id);
-            orderBtn.setAttribute('data-selected-size', selectedOption || 'Standard');
-            orderBtn.setAttribute('data-qty', String(activeQty || 1));
-            orderBtn.className =
-              'w-full h-12 inline-flex items-center justify-center gap-2 px-6 text-sm font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white shadow-sm transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2';
-            orderBtn.innerHTML =
-              `<i class="fa-solid fa-bag-shopping text-xs text-gold-soft" aria-hidden="true"></i><span>Buy · ₹${formatInr(totalFinalPrice)}</span>`;
-            orderBtn.addEventListener('click', () => {
-              navigateToPlaceOrder([{ productId: product.id, size: selectedOption, quantity: activeQty }], 'product');
-            });
-            purchaseBox.appendChild(orderBtn);
-          }
-
-          if (window.NeydhalWishlist && typeof window.NeydhalWishlist.createHeartButton === 'function') {
-            const wlBtn = window.NeydhalWishlist.createHeartButton(product, {
-              preferredSize: selectedOption,
-              variant: 'pdp-pill',
-              className:
-                'w-full h-11 inline-flex items-center justify-center gap-2 px-5 text-xs sm:text-sm font-semibold rounded-lg border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]',
-            });
-            wlBtn.innerHTML = `<i class="${window.NeydhalWishlist.has(product.id) ? 'fa-solid fa-heart text-rose-600' : 'fa-regular fa-heart text-[#431067]'} text-xs" aria-hidden="true"></i><span data-wishlist-label="1">${window.NeydhalWishlist.has(product.id) ? 'Wishlisted' : 'Save to Wishlist'}</span>`;
-            window.NeydhalWishlist.updateBadges();
-            purchaseBox.appendChild(wlBtn);
           }
 
           infoCol.appendChild(purchaseBox);
+          layout.appendChild(infoCol);
 
-          // Full Product Details & Specifications
+          // Full Product Details & Specifications (Left Row 2 on Tablet/Desktop, after Purchase on Mobile)
           const specsCard = document.createElement('div');
-          specsCard.className = 'bg-white border border-stonewarm rounded-xl p-5 space-y-3 text-sm';
+          specsCard.className =
+            'min-w-0 md:h-full bg-white border border-stonewarm rounded-xl p-4 sm:p-5 space-y-3 text-sm shadow-sm';
           const sareeLengthVal = product.saree_length || (product.with_blouse === false ? '5.5m' : '6.2m');
           const sareeBlouseText = product.with_blouse !== false ? 'With Blouse' : 'Without Blouse';
           const availabilityBreakdown = isSaree
@@ -3488,7 +3503,7 @@
           specsCard.innerHTML = `
             <h2 class="text-xs font-bold uppercase tracking-[0.14em] text-[#431067]">Product Details &amp; Specifications</h2>
             <p class="text-sm text-stone-700 leading-relaxed whitespace-pre-line">${escapeHtml(detailDesc)}</p>
-            <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 pt-3 border-t border-stonewarm/70 text-xs">
+            <dl class="grid grid-cols-2 gap-x-4 sm:gap-x-6 gap-y-2.5 pt-3 border-t border-stonewarm/70 text-xs">
               <div>
                 <dt class="text-stone-500">Category</dt>
                 <dd class="font-semibold text-stone-900 mt-0.5">${isSaree ? 'Handloom Saree' : 'Tailored Blouse'}</dd>
@@ -3506,15 +3521,15 @@
                 <dd class="font-mono font-semibold text-[#431067] mt-0.5">${escapeHtml(product.sku)}</dd>
               </div>
               ${sareeExtraSpecRows}
-              <div class="sm:col-span-2 pt-1">
+              <div class="col-span-2 pt-1">
                 <dt class="text-stone-500">Availability</dt>
                 <dd class="font-medium text-stone-800 mt-0.5 leading-relaxed">${escapeHtml(availabilityBreakdown)}</dd>
               </div>
             </dl>
           `;
-          infoCol.appendChild(specsCard);
+          layout.appendChild(specsCard);
 
-          // Return & Damage Claim Policy
+          // Return & Damage Claim Policy (Right Row 2 on Tablet/Desktop, aligned cleanly alongside Specs)
           const storeWaDigits = sanitizePhone(state.whatsappNumber || (state.socialLinks && state.socialLinks.whatsapp));
           const storeOrigin =
             window.location &&
@@ -3529,35 +3544,36 @@
 
           const returnPolicyCard = document.createElement('div');
           returnPolicyCard.id = 'return-policy-card';
-          returnPolicyCard.className = 'bg-sand/60 border border-stonewarm rounded-xl p-5 space-y-3 text-sm';
+          returnPolicyCard.className =
+            'min-w-0 md:h-full flex flex-col justify-between bg-sand/60 border border-stonewarm rounded-xl p-4 sm:p-5 space-y-3 text-sm shadow-sm';
           returnPolicyCard.innerHTML = `
-            <div class="flex items-center justify-between gap-2">
-              <h2 class="text-xs font-bold uppercase tracking-[0.14em] text-[#431067] inline-flex items-center gap-2">
-                <i class="fa-solid fa-rotate-left text-xs" aria-hidden="true"></i>
-                <span>Return Policy</span>
-              </h2>
-              <span class="text-[11px] font-semibold text-[#431067] bg-white border border-stonewarm rounded-md px-2.5 py-0.5 whitespace-nowrap">
-                24-Hour Damage Claim
-              </span>
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-xs font-bold uppercase tracking-[0.14em] text-[#431067] inline-flex items-center gap-2">
+                  <i class="fa-solid fa-rotate-left text-xs" aria-hidden="true"></i>
+                  <span>Return Policy</span>
+                </h2>
+                <span class="text-[11px] font-semibold text-[#431067] bg-white border border-stonewarm rounded-md px-2.5 py-0.5 whitespace-nowrap">
+                  24-Hour Damage Claim
+                </span>
+              </div>
+              <p class="text-xs sm:text-sm text-stone-700 leading-relaxed">
+                Returns are accepted strictly in the event of product damage. To claim a replacement or refund, a continuous unboxing video (showing the unopened sealed parcel and the product defect) must be recorded and sent along with your Order ID to our WhatsApp support number within 24 hours of receiving your delivery.
+              </p>
             </div>
-            <p class="text-xs sm:text-sm text-stone-700 leading-relaxed">
-              Returns are accepted strictly in the event of product damage. To claim a replacement or refund, a continuous unboxing video (showing the unopened sealed parcel and the product defect) must be recorded and sent along with your Order ID to our WhatsApp support number within 24 hours of receiving your delivery.
-            </p>
             <div class="pt-1 flex flex-wrap items-center gap-3">
               <a
                 href="${claimWaHref}"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg bg-white hover:bg-ivory text-[#431067] border border-[#431067]/25 shadow-sm transition-colors whitespace-nowrap"
+                class="inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg bg-white hover:bg-ivory text-[#431067] border border-[#431067]/25 shadow-sm transition-colors text-center"
               >
-                <i class="fa-brands fa-whatsapp text-sm text-emerald-600" aria-hidden="true"></i>
+                <i class="fa-brands fa-whatsapp text-sm text-emerald-600 shrink-0" aria-hidden="true"></i>
                 <span>Share Unboxing Video on Store WhatsApp</span>
               </a>
             </div>
           `;
-          infoCol.appendChild(returnPolicyCard);
-
-          layout.appendChild(infoCol);
+          layout.appendChild(returnPolicyCard);
           els.productDetailContainer.appendChild(layout);
 
           // Render Same Pattern · Different Colours Section Separately
