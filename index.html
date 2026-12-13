@@ -541,7 +541,7 @@
       <!-- SECTION 1B: Featured Categories Carousel -->
       <section id="featured-categories-section" aria-labelledby="featured-categories-heading" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-7">
         <div class="mb-3 sm:mb-4">
-          <div class="w-full px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-champagne border border-champagne-border border-b-gold/55 flex items-center justify-between gap-3">
+          <div class="w-full flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0">
               <span class="hidden sm:inline-block w-6 h-[1.5px] rounded-full bg-gold shrink-0" aria-hidden="true"></span>
               <h2 id="featured-categories-heading" class="font-display text-lg sm:text-2xl font-semibold text-rosewood-dark leading-tight truncate">
@@ -555,6 +555,40 @@
               <span>All Categories</span>
               <i class="fa-solid fa-arrow-right text-[10px] text-gold-deep" aria-hidden="true"></i>
             </a>
+          </div>
+          <div
+            id="featured-category-toggle"
+            role="tablist"
+            aria-label="Filter Featured Categories by All, Saree, or Blouse"
+            class="mt-2.5 sm:mt-3 inline-flex items-center p-1 rounded-lg bg-sand border border-stonewarm"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected="true"
+              data-featured-category-type="all"
+              class="px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-md bg-[#431067] text-white shadow-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+            >
+              All
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="false"
+              data-featured-category-type="saree"
+              class="px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-md text-stone-700 hover:text-[#431067] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+            >
+              Saree
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="false"
+              data-featured-category-type="blouse"
+              class="px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-md text-stone-700 hover:text-[#431067] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+            >
+              Blouse
+            </button>
           </div>
         </div>
 
@@ -584,7 +618,7 @@
       <!-- SECTION 2: Offer Zone Carousel (visible whenever Offer Zone products exist) -->
       <section id="offer-zone-section" aria-labelledby="offer-zone-heading" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 lg:pt-8">
         <div class="mb-3 sm:mb-4">
-          <div class="w-full px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-champagne border border-champagne-border border-b-gold/55 flex items-center justify-between gap-3">
+          <div class="w-full flex items-center justify-between gap-3">
             <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
               <span class="hidden sm:inline-block w-6 h-[1.5px] rounded-full bg-gold shrink-0" aria-hidden="true"></span>
               <h2 id="offer-zone-heading" class="font-display text-lg sm:text-2xl font-semibold text-rosewood-dark leading-tight truncate">
@@ -595,7 +629,7 @@
               </span>
             </div>
             <a
-              href="search.html?offer=1"
+              href="offer-zone.html"
               class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-rosewood hover:text-rosewood-dark hover:underline underline-offset-4 decoration-gold whitespace-nowrap shrink-0"
             >
               <span>View All Offers</span>
@@ -630,7 +664,7 @@
       <!-- SECTION 3: Experience Neydhal Shorts Carousel -->
       <section id="neydhal-shorts-section" aria-labelledby="neydhal-shorts-heading" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 lg:pt-8">
         <div class="mb-3 sm:mb-4">
-          <div class="w-full px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-champagne border border-champagne-border border-b-gold/55 flex items-center justify-between gap-3">
+          <div class="w-full flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0">
               <span class="hidden sm:inline-block w-6 h-[1.5px] rounded-full bg-gold shrink-0" aria-hidden="true"></span>
               <h2 id="neydhal-shorts-heading" class="font-display text-lg sm:text-2xl font-semibold text-rosewood-dark leading-tight truncate">
@@ -676,7 +710,7 @@
       <!-- SECTION 4: New Arrivals Carousel -->
       <section id="new-arrivals-section" aria-labelledby="new-arrivals-heading" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 lg:pt-8">
         <div class="mb-3 sm:mb-4">
-          <div class="w-full px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-champagne border border-champagne-border border-b-gold/55 flex items-center justify-between gap-3">
+          <div class="w-full flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0">
               <span class="hidden sm:inline-block w-6 h-[1.5px] rounded-full bg-gold shrink-0" aria-hidden="true"></span>
               <h2 id="new-arrivals-heading" class="font-display text-lg sm:text-2xl font-semibold text-rosewood-dark leading-tight truncate">
@@ -684,7 +718,7 @@
               </h2>
             </div>
             <a
-              href="search.html"
+              href="new-arrivals.html"
               class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-rosewood hover:text-rosewood-dark hover:underline underline-offset-4 decoration-gold whitespace-nowrap shrink-0"
             >
               <span>View Collection</span>
@@ -719,7 +753,7 @@
       <!-- SECTION 5: Best Selling Products Carousel -->
       <section id="best-sellers-section" aria-labelledby="best-sellers-heading" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 lg:pt-8 pb-10 sm:pb-12">
         <div class="mb-3 sm:mb-4">
-          <div class="w-full px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-champagne border border-champagne-border border-b-gold/55 flex items-center justify-between gap-3">
+          <div class="w-full flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0">
               <span class="hidden sm:inline-block w-6 h-[1.5px] rounded-full bg-gold shrink-0" aria-hidden="true"></span>
               <h2 id="best-sellers-heading" class="font-display text-lg sm:text-2xl font-semibold text-rosewood-dark leading-tight truncate">
@@ -727,7 +761,7 @@
               </h2>
             </div>
             <a
-              href="search.html"
+              href="best-sellers.html"
               class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-rosewood hover:text-rosewood-dark hover:underline underline-offset-4 decoration-gold whitespace-nowrap shrink-0"
             >
               <span>Shop All</span>
@@ -1180,6 +1214,7 @@
           lastKnownStoreVersion: null,
           lastBootstrapSignature: '',
           loadProductsInFlight: null,
+          activeFeaturedCategoryType: 'all',
         };
 
         const els = {
@@ -1189,6 +1224,8 @@
           heroNextBtn: document.getElementById('hero-next-btn'),
           offerZoneSection: document.getElementById('offer-zone-section'),
           offerZoneTrack: document.getElementById('offer-zone-carousel-track'),
+          featuredCategoryToggle: document.getElementById('featured-category-toggle'),
+          categoriesViewport: document.getElementById('categories-carousel-viewport'),
           categoriesTrack: document.getElementById('categories-carousel-track'),
           shortsTrack: document.getElementById('shorts-carousel-track'),
           shortsViewport: document.getElementById('shorts-carousel-viewport'),
@@ -2124,16 +2161,15 @@
           if (product.offer_zone && !isProductOutOfStock) {
             const offerTag = document.createElement('span');
             offerTag.className =
-              'absolute top-2 left-2 sm:top-2.5 sm:left-2.5 px-1.5 sm:px-2 py-0.5 bg-gold-soft text-[#2F094B] text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded shadow-sm border border-[#431067]/20';
+              'absolute bottom-2 left-2 sm:bottom-2.5 sm:left-2.5 px-1.5 sm:px-2 py-0.5 bg-gold-soft text-[#2F094B] text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded shadow-sm border border-[#431067]/20';
             offerTag.textContent = 'Offer Zone';
             mediaLink.appendChild(offerTag);
           }
 
           if (pricing.hasDiscount && !isProductOutOfStock) {
             const discountTag = document.createElement('span');
-            discountTag.className = product.offer_zone
-              ? 'absolute bottom-2 left-2 sm:bottom-2.5 sm:left-2.5 px-1.5 sm:px-2 py-0.5 bg-[#431067] text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded shadow-sm border border-gold-soft/45 tabular-nums'
-              : 'absolute top-2 left-2 sm:top-2.5 sm:left-2.5 px-1.5 sm:px-2 py-0.5 bg-[#431067] text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded shadow-sm border border-gold-soft/45 tabular-nums';
+            discountTag.className =
+              'absolute top-2 left-2 sm:top-2.5 sm:left-2.5 px-1.5 sm:px-2 py-0.5 bg-[#431067] text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded shadow-sm border border-gold-soft/45 tabular-nums';
             discountTag.textContent = `${pricing.discountPercent}% OFF`;
             mediaLink.appendChild(discountTag);
           }
@@ -2311,12 +2347,33 @@
           return card;
         }
 
+        function normalizeFeaturedCategoryType(rawType) {
+          return rawType === 'saree' || rawType === 'blouse' ? rawType : 'all';
+        }
+
+        function updateFeaturedCategoryToggleUi() {
+          if (!els.featuredCategoryToggle) return;
+          const activeType = normalizeFeaturedCategoryType(state.activeFeaturedCategoryType);
+          const buttons = els.featuredCategoryToggle.querySelectorAll('[data-featured-category-type]');
+          buttons.forEach((btn) => {
+            const btnType = normalizeFeaturedCategoryType(btn.getAttribute('data-featured-category-type'));
+            const isActive = btnType === activeType;
+            btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            btn.className = isActive
+              ? 'px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-md bg-[#431067] text-white shadow-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]'
+              : 'px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-md text-stone-700 hover:text-[#431067] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]';
+          });
+        }
+
         function renderFeaturedCategories() {
           if (!els.categoriesTrack) return;
+          updateFeaturedCategoryToggleUi();
           els.categoriesTrack.innerHTML = '';
 
+          const activeType = normalizeFeaturedCategoryType(state.activeFeaturedCategoryType);
+          const typesToRender = activeType === 'all' ? ['saree', 'blouse'] : [activeType];
           const cardsData = [];
-          ['saree', 'blouse'].forEach((type) => {
+          typesToRender.forEach((type) => {
             const cats = [...(state.categories[type] || [])];
             state.products
               .filter((p) => p.category === type && !isProductHiddenOnStorefront(p))
@@ -3463,6 +3520,19 @@
             nextBtnId: 'categories-next-btn',
             intervalMs: 4200,
           });
+          if (els.featuredCategoryToggle) {
+            els.featuredCategoryToggle.addEventListener('click', (e) => {
+              const btn = e.target instanceof Element ? e.target.closest('[data-featured-category-type]') : null;
+              if (!btn) return;
+              const nextType = normalizeFeaturedCategoryType(btn.getAttribute('data-featured-category-type'));
+              if (state.activeFeaturedCategoryType === nextType) return;
+              state.activeFeaturedCategoryType = nextType;
+              renderFeaturedCategories();
+              if (els.categoriesViewport) {
+                els.categoriesViewport.scrollLeft = 0;
+              }
+            });
+          }
           setupHorizontalCarousel({
             viewportId: 'shorts-carousel-viewport',
             prevBtnId: 'shorts-prev-btn',

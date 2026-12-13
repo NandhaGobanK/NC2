@@ -327,14 +327,17 @@
       <!-- Category Home Page Section -->
       <section id="categories-home" class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-3 pb-8 sm:py-14 flex flex-col gap-2.5 sm:gap-8">
         <!-- Heading & Type Tabs + Collection Link -->
-        <div class="order-2 sm:order-1 flex flex-col lg:flex-row lg:items-end justify-between gap-2 lg:gap-5">
-          <div>
+        <div class="order-1 flex flex-col lg:flex-row lg:items-end justify-between gap-2 lg:gap-5">
+          <div class="min-w-0">
             <p class="hidden sm:block text-xs font-semibold uppercase tracking-[0.16em] text-[#431067] mb-1.5">Neydhal Clothing · Category</p>
-            <h1 class="font-display text-lg sm:text-4xl font-semibold text-stone-900 leading-tight text-balance">
-              Shop by Category or SKU Code
-            </h1>
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="hidden sm:inline-block w-6 h-[1.5px] rounded-full bg-gold shrink-0" aria-hidden="true"></span>
+              <h1 id="subcategory-bar-title" class="font-display text-lg sm:text-3xl lg:text-4xl font-semibold text-rosewood-dark leading-tight text-balance">
+                All Categories
+              </h1>
+            </div>
             <p class="hidden sm:block mt-1.5 text-sm text-stone-600 max-w-2xl">
-              Select a saree or blouse category card to view all pieces inside that collection, or search by category name and SKU code.
+              Click any category card to open its product page, or search by category name and SKU code.
             </p>
           </div>
 
@@ -381,7 +384,7 @@
         </div>
 
         <!-- Category Name & SKU Code Search + SKU Filter Bar -->
-        <div class="order-1 sm:order-2 bg-white border border-stonewarm rounded-xl p-2 sm:p-5 shadow-sm">
+        <div class="order-2 bg-white border border-stonewarm rounded-xl p-2 sm:p-5 shadow-sm">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
             <div class="flex flex-row items-center gap-2 sm:gap-3 flex-1 min-w-0">
               <div class="relative flex-1 min-w-0">
@@ -435,18 +438,6 @@
 
         <!-- Category Cards Grid -->
         <div id="subcategory-bar" class="order-4 space-y-2.5 sm:space-y-4">
-          <div class="w-full px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-champagne border border-champagne-border border-b-gold/55 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span class="hidden sm:inline-block w-6 h-[1.5px] rounded-full bg-gold shrink-0" aria-hidden="true"></span>
-              <h2 id="subcategory-bar-title" class="font-display text-base sm:text-2xl font-semibold text-rosewood-dark truncate">
-                All Categories
-              </h2>
-            </div>
-            <p class="hidden sm:block text-xs text-stone-600">
-              Click any category card to open its product page
-            </p>
-          </div>
-
           <div id="category-cards-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4"></div>
         </div>
 

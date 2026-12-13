@@ -63,7 +63,7 @@
       ]
     },
     {
-      "source": "/(index\\.html|category\\.html|short\\.html|banner\\.html|search\\.html|products\\.html|product\\.html|place-order\\.html|wishlist\\.html|my-orders\\.html|my-account\\.html|customer-login\\.html|staff-login\\.html|staff\\.html|admin-login\\.html)?",
+      "source": "/(index\\.html|category\\.html|short\\.html|banner\\.html|offer-zone\\.html|new-arrivals\\.html|best-sellers\\.html|search\\.html|products\\.html|product\\.html|place-order\\.html|wishlist\\.html|my-orders\\.html|my-account\\.html|customer-login\\.html|staff-login\\.html|staff\\.html|admin-login\\.html)?",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
       ]

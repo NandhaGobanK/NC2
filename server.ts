@@ -8140,7 +8140,7 @@ export function createApiApp(): express.Express {
         new Set([
           ...youtubeShorts.flatMap((s) => s.productIds),
           ...homeBanners.flatMap((b) => b.productIds),
-          ...bestSellerIds.slice(0, 12),
+          ...bestSellerIds.slice(0, 24),
           ...rowVariantIds,
           ...Array.from(fallbackOfferZoneSet),
         ])
@@ -18407,6 +18407,9 @@ const HTML_PAGE_FILE_BY_PATH: Record<string, string> = {
   '/banner.html': 'banner.html',
   '/category.html': 'category.html',
   '/short.html': 'short.html',
+  '/offer-zone.html': 'offer-zone.html',
+  '/new-arrivals.html': 'new-arrivals.html',
+  '/best-sellers.html': 'best-sellers.html',
   '/search.html': 'search.html',
   '/products.html': 'products.html',
   '/product.html': 'product.html',

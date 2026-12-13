@@ -2514,16 +2514,15 @@
           if (product.offer_zone && !isProductOutOfStock) {
             const offerTag = document.createElement('span');
             offerTag.className =
-              'absolute top-2 left-2 sm:top-2.5 sm:left-2.5 px-1.5 sm:px-2 py-0.5 bg-gold-soft text-[#2F094B] text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded shadow-sm border border-[#431067]/20';
+              'absolute bottom-2 left-2 sm:bottom-2.5 sm:left-2.5 px-1.5 sm:px-2 py-0.5 bg-gold-soft text-[#2F094B] text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded shadow-sm border border-[#431067]/20';
             offerTag.textContent = 'Offer Zone';
             mediaBox.appendChild(offerTag);
           }
 
           if (pricing.hasDiscount && !isProductOutOfStock) {
             const discountTag = document.createElement('span');
-            discountTag.className = product.offer_zone
-              ? 'absolute bottom-2 left-2 sm:bottom-2.5 sm:left-2.5 px-1.5 sm:px-2 py-0.5 bg-[#431067] text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded shadow-sm border border-gold-soft/45 tabular-nums'
-              : 'absolute top-2 left-2 sm:top-2.5 sm:left-2.5 px-1.5 sm:px-2 py-0.5 bg-[#431067] text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded shadow-sm border border-gold-soft/45 tabular-nums';
+            discountTag.className =
+              'absolute top-2 left-2 sm:top-2.5 sm:left-2.5 px-1.5 sm:px-2 py-0.5 bg-[#431067] text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded shadow-sm border border-gold-soft/45 tabular-nums';
             discountTag.textContent = `${pricing.discountPercent}% OFF`;
             mediaBox.appendChild(discountTag);
           }
