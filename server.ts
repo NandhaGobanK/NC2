@@ -6,7 +6,6 @@ import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import * as webpush from 'web-push';
-import { trackStCourierAwb, type StCourierTrackingResult } from './lib/tracking/stcourier.ts';
 
 dotenv.config();
 
@@ -20,24 +19,10 @@ const PORT = Number(process.env.PORT) || 3000;
 
 const DATA_DIR = path.resolve(__dirname, '.data');
 const AUTH_STORE_FILE = path.resolve(DATA_DIR, 'admin-auth.json');
-const STAFF_AUTH_STORE_FILE = path.resolve(DATA_DIR, 'staff-auth.json');
-const CUSTOMER_AUTH_STORE_FILE = path.resolve(DATA_DIR, 'customer-auth.json');
-const CUSTOMER_SESSIONS_STORE_FILE = path.resolve(DATA_DIR, 'customer-sessions.json');
 const SCHEMA_SQL_FILE = path.resolve(__dirname, 'supabase', 'schema.sql');
 const SESSION_SECRET_FILE = path.resolve(DATA_DIR, 'session-secret');
 const SESSION_COOKIE_NAME = 'nc_admin_session';
-const STAFF_SESSION_COOKIE_NAME = 'nc_staff_session';
-const CUSTOMER_SESSION_COOKIE_NAME = 'nc_customer_session';
-const CUSTOMER_GOOGLE_PENDING_COOKIE = 'nc_customer_google_pending';
-const OAUTH_STATE_COOKIE_NAME = 'oauth_state_nonce';
 const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
-const CUSTOMER_SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
-const OAUTH_STATE_TTL_MS = 10 * 60 * 1000; // 10 minutes
-const MAX_PENDING_OAUTH_STATES = 1000;
-const ST_TRACKING_STORE_FILE = path.resolve(DATA_DIR, 'st-tracking-cache.json');
-const ST_TRACKING_CACHE_TTL_MS = 45 * 60 * 1000; // 45 minutes
-const ST_COURIER_FALLBACK_URL = 'https://stcourier.com/track/shipment';
-const ST_AWB_REGEX = /^\d{8,15}$/;
 
 function resolveSessionSigningSecret(): string {
   const envSecret = process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim();
@@ -186,309 +171,6 @@ const R2_SECRET_ACCESS_KEY = stripWrappingQuotes(process.env.R2_SECRET_ACCESS_KE
 const R2_BUCKET_NAME = stripWrappingQuotes(process.env.R2_BUCKET_NAME || '');
 const R2_PUBLIC_BASE_URL = stripWrappingQuotes(process.env.R2_PUBLIC_BASE_URL || '').replace(/\/+$/, '');
 const R2_CATALOG_KEY = 'catalog/bootstrap.json';
-
-const RAZORPAY_KEY_ID = stripWrappingQuotes(process.env.RAZORPAY_KEY_ID || '');
-const RAZORPAY_KEY_SECRET = stripWrappingQuotes(process.env.RAZORPAY_KEY_SECRET || '');
-const RAZORPAY_WEBHOOK_SECRET = stripWrappingQuotes(process.env.RAZORPAY_WEBHOOK_SECRET || '');
-
-const GOOGLE_CLIENT_ID = stripWrappingQuotes(process.env['GOOGLE_CLIENT_ID'] || '');
-const GOOGLE_CLIENT_SECRET = stripWrappingQuotes(process.env['GOOGLE_CLIENT_SECRET'] || '');
-
-function isGoogleOAuthConfigured(): boolean {
-  return Boolean(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET);
-}
-
-const GOOGLE_JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
-
-interface GoogleJwkKey {
-  kid?: string;
-  kty?: string;
-  alg?: string;
-  use?: string;
-  n?: string;
-  e?: string;
-}
-
-interface VerifiedGoogleIdTokenPayload {
-  sub: string;
-  email: string;
-  name: string;
-  picture: string;
-  emailVerified: boolean;
-}
-
-let googleJwksCache: { keys: GoogleJwkKey[]; expiresAt: number; lastFetchAt: number } | null = null;
-let googleJwksFetchInFlight: Promise<GoogleJwkKey[]> | null = null;
-
-function parseMaxAgeSeconds(cacheControl: string | null): number {
-  if (!cacheControl) return 3600;
-  const match = cacheControl.match(/max-age=(\d+)/i);
-  if (!match) return 3600;
-  const parsed = Number.parseInt(match[1], 10);
-  if (!Number.isFinite(parsed) || parsed < 60) return 60;
-  return Math.min(parsed, 86400);
-}
-
-async function fetchGooglePublicKeys(forceRefresh = false): Promise<GoogleJwkKey[]> {
-  const now = Date.now();
-  if (!forceRefresh && googleJwksCache && googleJwksCache.expiresAt > now && googleJwksCache.keys.length > 0) {
-    return googleJwksCache.keys;
-  }
-  if (forceRefresh && googleJwksCache && now - googleJwksCache.lastFetchAt < 5000 && googleJwksCache.keys.length > 0) {
-    return googleJwksCache.keys;
-  }
-  if (googleJwksFetchInFlight) {
-    return googleJwksFetchInFlight;
-  }
-
-  const run = (async () => {
-    const resp = await fetch(GOOGLE_JWKS_URL, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-    });
-    if (!resp.ok) {
-      throw new Error(`Failed to fetch Google OAuth 2.0 public keys (${resp.status})`);
-    }
-    const json = (await resp.json().catch(() => null)) as { keys?: GoogleJwkKey[] } | null;
-    const keys = Array.isArray(json?.keys) ? json.keys.filter((k) => Boolean(k && k.kid && k.kty)) : [];
-    if (keys.length === 0) {
-      throw new Error('Google OAuth 2.0 public keys response contained no usable keys');
-    }
-    const ttlMs = parseMaxAgeSeconds(resp.headers.get('cache-control')) * 1000;
-    const fetchedAt = Date.now();
-    googleJwksCache = {
-      keys,
-      lastFetchAt: fetchedAt,
-      expiresAt: fetchedAt + ttlMs,
-    };
-    return keys;
-  })();
-
-  googleJwksFetchInFlight = run;
-  try {
-    return await run;
-  } finally {
-    if (googleJwksFetchInFlight === run) {
-      googleJwksFetchInFlight = null;
-    }
-  }
-}
-
-async function verifyGoogleIdToken(idToken: string): Promise<VerifiedGoogleIdTokenPayload | null> {
-  const cleanToken = typeof idToken === 'string' ? idToken.trim() : '';
-  if (!cleanToken || !GOOGLE_CLIENT_ID) return null;
-  const parts = cleanToken.split('.');
-  if (parts.length !== 3) return null;
-  const [headerB64, payloadB64, sigB64] = parts;
-  if (!headerB64 || !payloadB64 || !sigB64) return null;
-
-  let header: { alg?: string; kid?: string } | null = null;
-  let payload: {
-    iss?: string;
-    aud?: string | string[];
-    azp?: string;
-    sub?: string;
-    email?: string;
-    email_verified?: boolean | string;
-    name?: string;
-    picture?: string;
-    exp?: number;
-    nbf?: number;
-  } | null = null;
-
-  try {
-    header = JSON.parse(Buffer.from(headerB64, 'base64url').toString('utf8')) as { alg?: string; kid?: string };
-    payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
-  } catch {
-    return null;
-  }
-
-  if (!header || header.alg !== 'RS256' || !header.kid) return null;
-  if (!payload || typeof payload !== 'object') return null;
-
-  let keys: GoogleJwkKey[];
-  try {
-    keys = await fetchGooglePublicKeys(false);
-    if (!keys.some((k) => k.kid === header!.kid)) {
-      keys = await fetchGooglePublicKeys(true);
-    }
-  } catch (err) {
-    console.error('[Google JWKS] Public key lookup failed:', err instanceof Error ? err.message : err);
-    return null;
-  }
-
-  const matchedKey = keys.find(
-    (k) => k.kid === header!.kid && k.kty === 'RSA' && (!k.use || k.use === 'sig')
-  );
-  if (!matchedKey) return null;
-
-  try {
-    const publicKey = crypto.createPublicKey({
-      key: matchedKey as unknown as crypto.JsonWebKey,
-      format: 'jwk',
-    });
-    const signedContent = Buffer.from(`${headerB64}.${payloadB64}`, 'utf8');
-    const signatureBuf = Buffer.from(sigB64, 'base64url');
-    const sigValid = crypto.verify('RSA-SHA256', signedContent, publicKey, signatureBuf);
-    if (!sigValid) return null;
-  } catch {
-    return null;
-  }
-
-  const nowSec = Math.floor(Date.now() / 1000);
-  const validIssuer =
-    payload.iss === 'https://accounts.google.com' || payload.iss === 'accounts.google.com';
-  const audList = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
-  const validAudience = audList.includes(GOOGLE_CLIENT_ID);
-  const validExp = typeof payload.exp === 'number' && payload.exp > nowSec - 60;
-  const validNbf = payload.nbf === undefined || (typeof payload.nbf === 'number' && payload.nbf <= nowSec + 60);
-  const sub = String(payload.sub || '').trim();
-  const email = String(payload.email || '').trim().toLowerCase();
-  const emailVerified = payload.email_verified === true || payload.email_verified === 'true';
-
-  if (!validIssuer || !validAudience || !validExp || !validNbf || !sub || !email || !emailVerified) {
-    return null;
-  }
-
-  return {
-    sub,
-    email,
-    name: String(payload.name || '').trim().slice(0, 100),
-    picture: String(payload.picture || '').trim(),
-    emailVerified: true,
-  };
-}
-
-function maskEmailForDisplay(rawEmail: unknown): string {
-  const email = String(rawEmail || '').trim().toLowerCase();
-  const atIdx = email.indexOf('@');
-  if (atIdx <= 0) return '';
-  const local = email.slice(0, atIdx);
-  const domain = email.slice(atIdx + 1);
-  if (!domain) return '';
-  if (local.length <= 2) {
-    return `${local[0]}***@${domain}`;
-  }
-  return `${local.slice(0, 2)}***${local.slice(-1)}@${domain}`;
-}
-
-function getRazorpayConfigStatus() {
-  const configured = Boolean(RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET);
-  const webhookConfigured = Boolean(RAZORPAY_WEBHOOK_SECRET);
-  const mode: 'live' | 'test' | 'unconfigured' = !configured
-    ? 'unconfigured'
-    : RAZORPAY_KEY_ID.startsWith('rzp_live_')
-      ? 'live'
-      : 'test';
-  const maskedKeyId = RAZORPAY_KEY_ID
-    ? RAZORPAY_KEY_ID.length > 12
-      ? `${RAZORPAY_KEY_ID.slice(0, 10)}••••${RAZORPAY_KEY_ID.slice(-4)}`
-      : RAZORPAY_KEY_ID
-    : '';
-  return {
-    configured,
-    webhookConfigured,
-    keyId: configured ? RAZORPAY_KEY_ID : '',
-    maskedKeyId,
-    mode,
-  };
-}
-
-function timingSafeHexEqual(expectedHex: string, actualHex: string): boolean {
-  const cleanExpected = String(expectedHex || '').trim().toLowerCase();
-  const cleanActual = String(actualHex || '').trim().toLowerCase();
-  if (!cleanExpected || !cleanActual || cleanExpected.length !== cleanActual.length) {
-    return false;
-  }
-  const bufA = Buffer.from(cleanExpected, 'utf8');
-  const bufB = Buffer.from(cleanActual, 'utf8');
-  if (bufA.length !== bufB.length) return false;
-  return crypto.timingSafeEqual(bufA, bufB);
-}
-
-function verifyRazorpayPaymentSignature(
-  razorpayOrderId: string,
-  razorpayPaymentId: string,
-  razorpaySignature: string
-): boolean {
-  if (!RAZORPAY_KEY_SECRET || !razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
-    return false;
-  }
-  const expected = crypto
-    .createHmac('sha256', RAZORPAY_KEY_SECRET)
-    .update(`${razorpayOrderId}|${razorpayPaymentId}`, 'utf8')
-    .digest('hex');
-  return timingSafeHexEqual(expected, razorpaySignature);
-}
-
-function verifyRazorpayWebhookSignature(rawBody: Buffer | string, signatureHeader: string): boolean {
-  if (!RAZORPAY_WEBHOOK_SECRET || !signatureHeader) return false;
-  const payloadBuf = Buffer.isBuffer(rawBody) ? rawBody : Buffer.from(String(rawBody || ''), 'utf8');
-  if (payloadBuf.length === 0) return false;
-  const expected = crypto
-    .createHmac('sha256', RAZORPAY_WEBHOOK_SECRET)
-    .update(payloadBuf)
-    .digest('hex');
-  return timingSafeHexEqual(expected, signatureHeader);
-}
-
-async function razorpayApiRequest<T = Record<string, unknown>>(
-  method: 'GET' | 'POST',
-  apiPath: string,
-  body?: Record<string, unknown>
-): Promise<T> {
-  if (!RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET) {
-    throw new Error('Razorpay API credentials are not configured on the server.');
-  }
-  const authToken = Buffer.from(`${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`, 'utf8').toString('base64');
-  const resp = await fetch(`https://api.razorpay.com/v1${apiPath}`, {
-    method,
-    headers: {
-      Authorization: `Basic ${authToken}`,
-      'Content-Type': 'application/json',
-    },
-    body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(15000),
-  });
-  const text = await resp.text().catch(() => '');
-  let parsed: Record<string, unknown> = {};
-  if (text) {
-    try {
-      parsed = JSON.parse(text) as Record<string, unknown>;
-    } catch {
-      parsed = {};
-    }
-  }
-  if (!resp.ok) {
-    const rzpErr = parsed.error && typeof parsed.error === 'object' ? (parsed.error as Record<string, unknown>) : null;
-    const msg = String(rzpErr?.description || rzpErr?.reason || parsed.message || `Razorpay API error (${resp.status})`);
-    throw new Error(msg);
-  }
-  return parsed as T;
-}
-
-function formatRazorpayMethodLabel(method: unknown): string {
-  const raw = String(method || '').trim().toLowerCase();
-  if (!raw) return 'Razorpay';
-  if (raw === 'upi') return 'Razorpay (UPI)';
-  if (raw === 'card') return 'Razorpay (Card)';
-  if (raw === 'netbanking') return 'Razorpay (NetBanking)';
-  if (raw === 'wallet') return 'Razorpay (Wallet)';
-  if (raw === 'emi') return 'Razorpay (EMI)';
-  if (raw === 'paylater') return 'Razorpay (Pay Later)';
-  return `Razorpay (${raw.charAt(0).toUpperCase()}${raw.slice(1)})`;
-}
-
-function extractRazorpayOrderIdFromLog(activityLog: unknown[]): string {
-  for (let i = activityLog.length - 1; i >= 0; i -= 1) {
-    const rec = activityLog[i];
-    if (!rec || typeof rec !== 'object') continue;
-    const details = String((rec as Record<string, unknown>).details || '');
-    const m = details.match(/\b(order_[A-Za-z0-9]+)\b/);
-    if (m && m[1]) return m[1];
-  }
-  return '';
-}
 
 function isValidR2PublicBaseUrl(rawUrl: string): boolean {
   if (!rawUrl) return false;
@@ -946,11 +628,6 @@ async function deleteR2MediaUrlsIfUnused(rawUrls: Array<string | null | undefine
           if (clean) stillUsedSet.add(clean);
         });
       });
-      const activeBanners = extractHomeBannersFromSettingsRow(settingsRefRow);
-      activeBanners.forEach((banner) => {
-        const clean = String(banner.imageUrl || '').trim();
-        if (clean) stillUsedSet.add(clean);
-      });
     }
     for (const row of catRefRes.data || []) {
       const u = String((row as Record<string, unknown>).image_url || '').trim();
@@ -1017,7 +694,7 @@ function sanitizeR2EntitySegment(raw: string, fallback: string): string {
 
 async function offloadImageDataUriToR2(
   imageUrl: string,
-  folder: 'products' | 'categories' | 'banners',
+  folder: 'products' | 'categories',
   entityId: string,
   throwOnError = false
 ): Promise<string> {
@@ -1032,10 +709,7 @@ async function offloadImageDataUriToR2(
     }
     return trimmed;
   }
-  const safeName = sanitizeR2EntitySegment(
-    entityId,
-    folder === 'products' ? 'item' : folder === 'banners' ? 'banner' : 'category'
-  );
+  const safeName = sanitizeR2EntitySegment(entityId, folder === 'products' ? 'item' : 'category');
   const hash8 = sha256Hex(parsed.buffer).slice(0, 8);
   const key = `${folder}/${safeName}-${hash8}.${parsed.ext}`;
   try {
@@ -1136,69 +810,8 @@ interface AdminUserRecord {
   username: string;
   passwordHash: string;
   salt: string;
-  googleEmail?: string;
-  googleSub?: string;
-  isPermanent?: boolean;
   createdAt: string;
   updatedAt: string;
-}
-
-interface StaffUserRecord {
-  id: string;
-  username: string;
-  fullName: string;
-  passwordHash: string;
-  salt: string;
-  googleEmail: string;
-  googleSub: string;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
-
-interface CustomerSavedAddress {
-  id: string;
-  label: string;
-  recipientName: string;
-  phone: string;
-  doorNumber: string;
-  streetName: string;
-  townVillage: string;
-  cityName: string;
-  deliveryState: string;
-  pincode: string;
-  isDefault: boolean;
-  updatedAt: string;
-}
-
-interface CustomerUserRecord {
-  id: string;
-  fullName: string;
-  email: string;
-  whatsappNumber: string;
-  upiNumber: string;
-  useBothForCheckout: boolean;
-  passwordHash: string;
-  salt: string;
-  recoveryPinHash: string;
-  recoveryPinSalt: string;
-  googleSub: string;
-  googleEmail: string;
-  avatarUrl: string;
-  savedAddresses?: CustomerSavedAddress[];
-  sessionVersion: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
-interface CustomerSessionRecord {
-  id: string;
-  customerId: string;
-  sessionTokenHash: string;
-  refreshTokenHash: string;
-  userAgent: string;
-  expiresAt: string;
-  createdAt: string;
 }
 
 interface ResetPasscodeRecord {
@@ -1215,20 +828,6 @@ interface AdminAuthStore {
   supabaseWarning?: string;
 }
 
-interface StaffAuthStore {
-  staffs: StaffUserRecord[];
-  source?: 'supabase' | 'local';
-  supabaseSchemaMissing?: boolean;
-  supabaseWarning?: string;
-}
-
-interface CustomerAuthStore {
-  customers: CustomerUserRecord[];
-  source?: 'supabase' | 'local';
-  supabaseSchemaMissing?: boolean;
-  supabaseWarning?: string;
-}
-
 interface RateLimitBucket {
   count: number;
   resetAt: number;
@@ -1239,87 +838,15 @@ const authRateLimits = new Map<string, RateLimitBucket>();
 const AUTH_STORE_CACHE_TTL_MS = 45000;
 let authStoreCache: { expiresAt: number; store: AdminAuthStore } | null = null;
 let authStoreFetchInFlight: Promise<AdminAuthStore> | null = null;
-let adminExtendedColsSupported = true;
-
-let staffStoreCache: { expiresAt: number; store: StaffAuthStore } | null = null;
-let staffStoreFetchInFlight: Promise<StaffAuthStore> | null = null;
-
-let customerStoreCache: { expiresAt: number; store: CustomerAuthStore } | null = null;
-let customerStoreFetchInFlight: Promise<CustomerAuthStore> | null = null;
-let customerAddressColSupported = true;
-let customerSessionVersionColSupported = true;
-let customerRecoveryPinColsSupported = true;
-let customerSessionsTableSupported = true;
-let customerRebindRpcSupported = true;
-let customerRebind10ParamRpcSupported = true;
 
 function invalidateAuthStoreCache(): void {
   authStoreCache = null;
-}
-
-function invalidateStaffStoreCache(): void {
-  staffStoreCache = null;
-}
-
-function invalidateCustomerStoreCache(): void {
-  customerStoreCache = null;
 }
 
 function ensureDataDir(): void {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
-}
-
-function normalizeGoogleEmail(raw: unknown): string {
-  const s = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
-  return s;
-}
-
-function normalizeGoogleAccountIdentifier(raw: unknown): { email: string; sub: string } {
-  const s = typeof raw === 'string' ? raw.trim() : '';
-  if (!s) return { email: '', sub: '' };
-  if (s.includes('@')) {
-    return { email: s.toLowerCase(), sub: '' };
-  }
-  return { email: '', sub: s };
-}
-
-function isValidEmailAddress(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
-}
-
-function isValidGoogleAccountInput(value: string): boolean {
-  if (!value) return false;
-  if (value.includes('@')) return isValidEmailAddress(value);
-  return /^[a-zA-Z0-9._-]{6,128}$/.test(value);
-}
-
-function normalizePhoneDigits(raw: unknown): string {
-  const digits = String(raw || '').replace(/\D+/g, '');
-  if (digits.length === 12 && digits.startsWith('91')) {
-    return digits.slice(2);
-  }
-  if (digits.length === 11 && digits.startsWith('0')) {
-    return digits.slice(1);
-  }
-  return digits;
-}
-
-function ensurePermanentAdminFlag(admins: AdminUserRecord[]): AdminUserRecord[] {
-  if (!Array.isArray(admins) || admins.length === 0) return [];
-  const hasExplicit = admins.some((a) => Boolean(a.isPermanent));
-  if (hasExplicit) {
-    let found = false;
-    return admins.map((a) => {
-      if (a.isPermanent && !found) {
-        found = true;
-        return { ...a, isPermanent: true };
-      }
-      return { ...a, isPermanent: false };
-    });
-  }
-  return admins.map((a, idx) => ({ ...a, isPermanent: idx === 0 }));
 }
 
 function readLocalAuthStore(): AdminAuthStore {
@@ -1329,16 +856,8 @@ function readLocalAuthStore(): AdminAuthStore {
     }
     const raw = fs.readFileSync(AUTH_STORE_FILE, 'utf8');
     const parsed = JSON.parse(raw) as Partial<AdminAuthStore>;
-    const admins = Array.isArray(parsed.admins)
-      ? parsed.admins.map((a) => ({
-          ...a,
-          googleEmail: normalizeGoogleEmail(a.googleEmail),
-          googleSub: typeof a.googleSub === 'string' ? a.googleSub.trim() : '',
-          isPermanent: Boolean(a.isPermanent),
-        }))
-      : [];
     return {
-      admins: ensurePermanentAdminFlag(admins),
+      admins: Array.isArray(parsed.admins) ? parsed.admins : [],
       resetPasscode: parsed.resetPasscode || null,
       source: 'local',
     };
@@ -1351,7 +870,7 @@ function writeLocalAuthStore(store: AdminAuthStore): void {
   ensureDataDir();
   const tempFile = `${AUTH_STORE_FILE}.${process.pid}.tmp`;
   const payload = {
-    admins: ensurePermanentAdminFlag(store.admins),
+    admins: store.admins,
     resetPasscode: store.resetPasscode,
   };
   fs.writeFileSync(tempFile, JSON.stringify(payload, null, 2), { encoding: 'utf8', mode: 0o600 });
@@ -1380,66 +899,30 @@ async function readAuthStore(options?: { forceRefresh?: boolean }): Promise<Admi
 
   const run = (async (): Promise<AdminAuthStore> => {
     try {
-      const selectCols = adminExtendedColsSupported
-        ? 'id, username, password_hash, salt, google_email, google_sub, is_permanent, created_at, updated_at'
-        : 'id, username, password_hash, salt, created_at, updated_at';
-
-      let usersRes = await supabaseAdmin
-        .from('admin_users')
-        .select(selectCols as '*')
-        .order('created_at', { ascending: true });
-
-      if (
-        usersRes.error &&
-        adminExtendedColsSupported &&
-        (isMissingColumnNamedError(usersRes.error, 'google_email') ||
-          isMissingColumnNamedError(usersRes.error, 'google_sub') ||
-          isMissingColumnNamedError(usersRes.error, 'is_permanent'))
-      ) {
-        adminExtendedColsSupported = false;
-        usersRes = await supabaseAdmin
+      const [usersRes, settingsRes] = await Promise.all([
+        supabaseAdmin
           .from('admin_users')
-          .select('id, username, password_hash, salt, created_at, updated_at' as '*')
-          .order('created_at', { ascending: true });
-      }
-
-      const settingsRes = await supabaseAdmin
-        .from('store_settings')
-        .select('reset_passcode_hash, reset_passcode_salt, reset_passcode_updated_at')
-        .eq('id', 'default')
-        .maybeSingle();
+          .select('id, username, password_hash, salt, created_at, updated_at')
+          .order('created_at', { ascending: true }),
+        supabaseAdmin
+          .from('store_settings')
+          .select('reset_passcode_hash, reset_passcode_salt, reset_passcode_updated_at')
+          .eq('id', 'default')
+          .maybeSingle(),
+      ]);
 
       if (usersRes.error) throw usersRes.error;
       if (settingsRes.error) throw settingsRes.error;
 
-      const localFallback = !adminExtendedColsSupported ? readLocalAuthStore() : null;
-      const localById = new Map((localFallback?.admins || []).map((a) => [a.id, a]));
+      const admins: AdminUserRecord[] = (usersRes.data || []).map((row) => ({
+        id: String(row.id),
+        username: String(row.username),
+        passwordHash: String(row.password_hash),
+        salt: String(row.salt),
+        createdAt: String(row.created_at || new Date().toISOString()),
+        updatedAt: String(row.updated_at || new Date().toISOString()),
+      }));
 
-      const rawAdmins: AdminUserRecord[] = ((usersRes.data || []) as Array<Record<string, unknown>>).map(
-        (row) => {
-          const id = String(row.id);
-          const localMatch = localById.get(id);
-          return {
-            id,
-            username: String(row.username),
-            passwordHash: String(row.password_hash),
-            salt: String(row.salt),
-            googleEmail: adminExtendedColsSupported
-              ? normalizeGoogleEmail(row.google_email)
-              : normalizeGoogleEmail(localMatch?.googleEmail),
-            googleSub: adminExtendedColsSupported
-              ? String(row.google_sub || '').trim()
-              : String(localMatch?.googleSub || '').trim(),
-            isPermanent: adminExtendedColsSupported
-              ? Boolean(row.is_permanent)
-              : Boolean(localMatch?.isPermanent),
-            createdAt: String(row.created_at || new Date().toISOString()),
-            updatedAt: String(row.updated_at || new Date().toISOString()),
-          };
-        }
-      );
-
-      const admins = ensurePermanentAdminFlag(rawAdmins);
       const s = settingsRes.data;
       const resetPasscode: ResetPasscodeRecord | null =
         s && s.reset_passcode_hash && s.reset_passcode_salt
@@ -1470,395 +953,6 @@ async function readAuthStore(options?: { forceRefresh?: boolean }): Promise<Admi
 
   if (!forceRefresh) {
     authStoreFetchInFlight = run;
-  }
-  return run;
-}
-
-function readLocalStaffAuthStore(): StaffAuthStore {
-  try {
-    if (!fs.existsSync(STAFF_AUTH_STORE_FILE)) {
-      return { staffs: [], source: 'local' };
-    }
-    const raw = fs.readFileSync(STAFF_AUTH_STORE_FILE, 'utf8');
-    const parsed = JSON.parse(raw) as Partial<StaffAuthStore>;
-    const staffs: StaffUserRecord[] = Array.isArray(parsed.staffs)
-      ? parsed.staffs.map((s) => ({
-          id: String(s.id || ''),
-          username: String(s.username || ''),
-          fullName: String(s.fullName || ''),
-          passwordHash: String(s.passwordHash || ''),
-          salt: String(s.salt || ''),
-          googleEmail: normalizeGoogleEmail(s.googleEmail),
-          googleSub: String(s.googleSub || '').trim(),
-          isActive: s.isActive !== false,
-          createdAt: String(s.createdAt || new Date().toISOString()),
-          updatedAt: String(s.updatedAt || new Date().toISOString()),
-        }))
-      : [];
-    return { staffs, source: 'local' };
-  } catch {
-    return { staffs: [], source: 'local' };
-  }
-}
-
-function writeLocalStaffAuthStore(store: StaffAuthStore): void {
-  ensureDataDir();
-  const tempFile = `${STAFF_AUTH_STORE_FILE}.${process.pid}.tmp`;
-  fs.writeFileSync(tempFile, JSON.stringify({ staffs: store.staffs }, null, 2), {
-    encoding: 'utf8',
-    mode: 0o600,
-  });
-  fs.renameSync(tempFile, STAFF_AUTH_STORE_FILE);
-  invalidateStaffStoreCache();
-}
-
-async function readStaffAuthStore(options?: { forceRefresh?: boolean }): Promise<StaffAuthStore> {
-  if (!supabaseAdmin) {
-    return readLocalStaffAuthStore();
-  }
-  const forceRefresh = Boolean(options?.forceRefresh);
-  const now = Date.now();
-  if (!forceRefresh && staffStoreCache && staffStoreCache.expiresAt > now) {
-    return staffStoreCache.store;
-  }
-  if (!forceRefresh && staffStoreFetchInFlight) {
-    return staffStoreFetchInFlight;
-  }
-  const run = (async (): Promise<StaffAuthStore> => {
-    try {
-      const res = await supabaseAdmin
-        .from('staff_users')
-        .select('id, username, full_name, password_hash, salt, google_email, google_sub, is_active, created_at, updated_at')
-        .order('created_at', { ascending: true });
-      if (res.error) throw res.error;
-      const staffs: StaffUserRecord[] = ((res.data || []) as Array<Record<string, unknown>>).map((row) => ({
-        id: String(row.id),
-        username: String(row.username),
-        fullName: String(row.full_name || ''),
-        passwordHash: String(row.password_hash || ''),
-        salt: String(row.salt || ''),
-        googleEmail: normalizeGoogleEmail(row.google_email),
-        googleSub: String(row.google_sub || '').trim(),
-        isActive: row.is_active !== false,
-        createdAt: String(row.created_at || new Date().toISOString()),
-        updatedAt: String(row.updated_at || new Date().toISOString()),
-      }));
-      const store: StaffAuthStore = { staffs, source: 'supabase' };
-      staffStoreCache = { expiresAt: Date.now() + AUTH_STORE_CACHE_TTL_MS, store };
-      return store;
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.warn(`[Staff Auth] Supabase fallback to local store: ${diag.friendlyMessage}`);
-      const local = readLocalStaffAuthStore();
-      local.supabaseSchemaMissing = diag.schemaMissing;
-      local.supabaseWarning = diag.friendlyMessage;
-      return local;
-    } finally {
-      staffStoreFetchInFlight = null;
-    }
-  })();
-  if (!forceRefresh) {
-    staffStoreFetchInFlight = run;
-  }
-  return run;
-}
-
-function sanitizeCustomerSavedAddresses(raw: unknown): CustomerSavedAddress[] {
-  let list: unknown[] = [];
-  if (Array.isArray(raw)) {
-    list = raw;
-  } else if (typeof raw === 'string' && raw.trim()) {
-    try {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) list = parsed;
-    } catch {
-      list = [];
-    }
-  }
-  const normalized: CustomerSavedAddress[] = [];
-  for (const item of list.slice(0, 5)) {
-    if (!item || typeof item !== 'object') continue;
-    const obj = item as Record<string, unknown>;
-    const doorNumber = String(obj.doorNumber || '').trim().slice(0, 120);
-    const streetName = String(obj.streetName || '').trim().slice(0, 160);
-    const townVillage = String(obj.townVillage || '').trim().slice(0, 120);
-    const cityName = String(obj.cityName || '').trim().slice(0, 120);
-    const deliveryState = String(obj.deliveryState || '').trim().slice(0, 80);
-    const pincode = String(obj.pincode || '').replace(/\D+/g, '').slice(0, 6);
-    if (!doorNumber || !streetName || !townVillage || !cityName || !deliveryState || pincode.length !== 6) {
-      continue;
-    }
-    const rawId = String(obj.id || '').trim();
-    const id = /^addr-[a-zA-Z0-9_-]{3,60}$/.test(rawId)
-      ? rawId
-      : `addr-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
-    normalized.push({
-      id,
-      label: String(obj.label || '').trim().slice(0, 40),
-      recipientName: String(obj.recipientName || '').trim().slice(0, 100),
-      phone: normalizePhoneDigits(obj.phone).slice(0, 15),
-      doorNumber,
-      streetName,
-      townVillage,
-      cityName,
-      deliveryState,
-      pincode,
-      isDefault: Boolean(obj.isDefault),
-      updatedAt: String(obj.updatedAt || new Date().toISOString()),
-    });
-  }
-  if (normalized.length > 0 && !normalized.some((a) => a.isDefault)) {
-    normalized[0].isDefault = true;
-  } else if (normalized.filter((a) => a.isDefault).length > 1) {
-    let seen = false;
-    for (const a of normalized) {
-      if (a.isDefault && !seen) {
-        seen = true;
-      } else {
-        a.isDefault = false;
-      }
-    }
-  }
-  return normalized;
-}
-
-function readLocalCustomerAuthStore(): CustomerAuthStore {
-  try {
-    if (!fs.existsSync(CUSTOMER_AUTH_STORE_FILE)) {
-      return { customers: [], source: 'local' };
-    }
-    const raw = fs.readFileSync(CUSTOMER_AUTH_STORE_FILE, 'utf8');
-    const parsed = JSON.parse(raw) as Partial<CustomerAuthStore>;
-    const customers: CustomerUserRecord[] = Array.isArray(parsed.customers)
-      ? parsed.customers.map((c) => ({
-          id: String(c.id || ''),
-          fullName: String(c.fullName || ''),
-          email: normalizeGoogleEmail(c.email),
-          whatsappNumber: normalizePhoneDigits(c.whatsappNumber),
-          upiNumber: String(c.upiNumber || '').trim(),
-          useBothForCheckout: c.useBothForCheckout !== false,
-          passwordHash: String(c.passwordHash || ''),
-          salt: String(c.salt || ''),
-          recoveryPinHash: String(c.recoveryPinHash || ''),
-          recoveryPinSalt: String(c.recoveryPinSalt || ''),
-          googleSub: String(c.googleSub || '').trim(),
-          googleEmail: normalizeGoogleEmail(c.googleEmail),
-          avatarUrl: String(c.avatarUrl || '').trim(),
-          savedAddresses: sanitizeCustomerSavedAddresses(c.savedAddresses),
-          sessionVersion:
-            typeof c.sessionVersion === 'number' && Number.isFinite(c.sessionVersion) && c.sessionVersion >= 1
-              ? Math.floor(c.sessionVersion)
-              : 1,
-          createdAt: String(c.createdAt || new Date().toISOString()),
-          updatedAt: String(c.updatedAt || new Date().toISOString()),
-        }))
-      : [];
-    return { customers, source: 'local' };
-  } catch {
-    return { customers: [], source: 'local' };
-  }
-}
-
-function writeLocalCustomerAuthStore(store: CustomerAuthStore): void {
-  ensureDataDir();
-  const tempFile = `${CUSTOMER_AUTH_STORE_FILE}.${process.pid}.tmp`;
-  fs.writeFileSync(tempFile, JSON.stringify({ customers: store.customers }, null, 2), {
-    encoding: 'utf8',
-    mode: 0o600,
-  });
-  fs.renameSync(tempFile, CUSTOMER_AUTH_STORE_FILE);
-  invalidateCustomerStoreCache();
-}
-
-function readLocalCustomerSessions(): CustomerSessionRecord[] {
-  try {
-    if (!fs.existsSync(CUSTOMER_SESSIONS_STORE_FILE)) return [];
-    const raw = fs.readFileSync(CUSTOMER_SESSIONS_STORE_FILE, 'utf8');
-    const parsed = JSON.parse(raw) as { sessions?: unknown };
-    if (!Array.isArray(parsed.sessions)) return [];
-    const nowMs = Date.now();
-    return parsed.sessions
-      .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
-      .map((s) => ({
-        id: String(s.id || ''),
-        customerId: String(s.customerId || ''),
-        sessionTokenHash: String(s.sessionTokenHash || ''),
-        refreshTokenHash: String(s.refreshTokenHash || ''),
-        userAgent: String(s.userAgent || ''),
-        expiresAt: String(s.expiresAt || ''),
-        createdAt: String(s.createdAt || ''),
-      }))
-      .filter((s) => s.id && s.customerId && (!s.expiresAt || Date.parse(s.expiresAt) > nowMs));
-  } catch {
-    return [];
-  }
-}
-
-function writeLocalCustomerSessions(sessions: CustomerSessionRecord[]): void {
-  ensureDataDir();
-  const nowMs = Date.now();
-  const active = sessions.filter((s) => !s.expiresAt || Date.parse(s.expiresAt) > nowMs);
-  const tempFile = `${CUSTOMER_SESSIONS_STORE_FILE}.${process.pid}.tmp`;
-  fs.writeFileSync(tempFile, JSON.stringify({ sessions: active }, null, 2), {
-    encoding: 'utf8',
-    mode: 0o600,
-  });
-  fs.renameSync(tempFile, CUSTOMER_SESSIONS_STORE_FILE);
-}
-
-const RECOVERY_PIN_FALLBACK_PREFIX = 'recovery_pin_v1:';
-
-function isValidRecoveryPin(pin: string): boolean {
-  return /^\d{6}$/.test(pin);
-}
-
-function customerHasRecoveryPin(c: CustomerUserRecord): boolean {
-  return Boolean(c.recoveryPinHash && c.recoveryPinSalt);
-}
-
-function mapSupabaseCustomerRowToRecord(
-  row: Record<string, unknown>,
-  localMatch?: CustomerUserRecord
-): CustomerUserRecord {
-  const id = String(row.id);
-  const rawSv = Number(row.session_version);
-  const rawPwdHash = String(row.password_hash || '');
-  const rawSalt = String(row.salt || '');
-  const isFallbackRecoveryPin = rawPwdHash.startsWith(RECOVERY_PIN_FALLBACK_PREFIX);
-  const directPinHash = customerRecoveryPinColsSupported ? String(row.recovery_pin_hash || '') : '';
-  const directPinSalt = customerRecoveryPinColsSupported ? String(row.recovery_pin_salt || '') : '';
-
-  const recoveryPinHash =
-    directPinHash ||
-    (isFallbackRecoveryPin ? rawPwdHash.slice(RECOVERY_PIN_FALLBACK_PREFIX.length) : '') ||
-    String(localMatch?.recoveryPinHash || '');
-  const recoveryPinSalt =
-    (directPinHash ? directPinSalt : '') ||
-    (isFallbackRecoveryPin ? rawSalt : '') ||
-    String(localMatch?.recoveryPinSalt || '');
-
-  return {
-    id,
-    fullName: String(row.full_name || ''),
-    email: normalizeGoogleEmail(row.email),
-    whatsappNumber: normalizePhoneDigits(row.whatsapp_number),
-    upiNumber: String(row.upi_number || '').trim(),
-    useBothForCheckout: row.use_both_for_checkout !== false,
-    passwordHash: isFallbackRecoveryPin ? '' : rawPwdHash,
-    salt: isFallbackRecoveryPin ? '' : rawSalt,
-    recoveryPinHash,
-    recoveryPinSalt,
-    googleSub: String(row.google_sub || '').trim(),
-    googleEmail: normalizeGoogleEmail(row.google_email),
-    avatarUrl: String(row.avatar_url || '').trim(),
-    savedAddresses: customerAddressColSupported
-      ? sanitizeCustomerSavedAddresses(row.saved_addresses)
-      : sanitizeCustomerSavedAddresses(localMatch?.savedAddresses),
-    sessionVersion: Number.isFinite(rawSv) && rawSv >= 1 ? Math.floor(rawSv) : 1,
-    createdAt: String(row.created_at || new Date().toISOString()),
-    updatedAt: String(row.updated_at || new Date().toISOString()),
-  };
-}
-
-async function readCustomerAuthStore(options?: { forceRefresh?: boolean }): Promise<CustomerAuthStore> {
-  if (!supabaseAdmin) {
-    return readLocalCustomerAuthStore();
-  }
-  const forceRefresh = Boolean(options?.forceRefresh);
-  const now = Date.now();
-  if (!forceRefresh && customerStoreCache && customerStoreCache.expiresAt > now) {
-    return customerStoreCache.store;
-  }
-  if (!forceRefresh && customerStoreFetchInFlight) {
-    return customerStoreFetchInFlight;
-  }
-  const run = (async (): Promise<CustomerAuthStore> => {
-    try {
-      const buildSelectCols = () => {
-        const cols = [
-          'id',
-          'full_name',
-          'email',
-          'whatsapp_number',
-          'upi_number',
-          'use_both_for_checkout',
-          'password_hash',
-          'salt',
-          'google_sub',
-          'google_email',
-          'avatar_url',
-        ];
-        if (customerRecoveryPinColsSupported) {
-          cols.push('recovery_pin_hash', 'recovery_pin_salt');
-        }
-        if (customerAddressColSupported) cols.push('saved_addresses');
-        if (customerSessionVersionColSupported) cols.push('session_version');
-        cols.push('created_at', 'updated_at');
-        return cols.join(', ') as '*';
-      };
-
-      let res = await supabaseAdmin
-        .from('customer_users')
-        .select(buildSelectCols())
-        .order('created_at', { ascending: true });
-
-      for (let attempt = 0; attempt < 3 && res.error; attempt += 1) {
-        let changed = false;
-        if (
-          customerRecoveryPinColsSupported &&
-          (isMissingColumnNamedError(res.error, 'recovery_pin_hash') ||
-            isMissingColumnNamedError(res.error, 'recovery_pin_salt'))
-        ) {
-          customerRecoveryPinColsSupported = false;
-          changed = true;
-        }
-        if (customerAddressColSupported && isMissingColumnNamedError(res.error, 'saved_addresses')) {
-          customerAddressColSupported = false;
-          changed = true;
-        }
-        if (
-          customerSessionVersionColSupported &&
-          isMissingColumnNamedError(res.error, 'session_version')
-        ) {
-          customerSessionVersionColSupported = false;
-          changed = true;
-        }
-        if (!changed) break;
-        res = await supabaseAdmin
-          .from('customer_users')
-          .select(buildSelectCols())
-          .order('created_at', { ascending: true });
-      }
-
-      if (res.error) throw res.error;
-      const localFallback =
-        !customerAddressColSupported || !customerRecoveryPinColsSupported
-          ? readLocalCustomerAuthStore()
-          : null;
-      const localById = new Map((localFallback?.customers || []).map((c) => [c.id, c]));
-
-      const customers: CustomerUserRecord[] = ((res.data || []) as Array<Record<string, unknown>>).map(
-        (row) => {
-          const id = String(row.id);
-          return mapSupabaseCustomerRowToRecord(row, localById.get(id));
-        }
-      );
-      const store: CustomerAuthStore = { customers, source: 'supabase' };
-      customerStoreCache = { expiresAt: Date.now() + AUTH_STORE_CACHE_TTL_MS, store };
-      return store;
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.warn(`[Customer Auth] Supabase fallback to local store: ${diag.friendlyMessage}`);
-      const local = readLocalCustomerAuthStore();
-      local.supabaseSchemaMissing = diag.schemaMissing;
-      local.supabaseWarning = diag.friendlyMessage;
-      return local;
-    } finally {
-      customerStoreFetchInFlight = null;
-    }
-  })();
-  if (!forceRefresh) {
-    customerStoreFetchInFlight = run;
   }
   return run;
 }
@@ -1894,10 +988,10 @@ function getConfiguredEnvPasscode(): string {
   return raw;
 }
 
-function signPayloadToken(payloadObj: Record<string, unknown>, ttlSeconds: number): string {
+function signSessionToken(username: string): string {
   const payload = {
-    ...payloadObj,
-    exp: Math.floor(Date.now() / 1000) + ttlSeconds,
+    username,
+    exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
   };
   const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const sig = crypto
@@ -1907,7 +1001,7 @@ function signPayloadToken(payloadObj: Record<string, unknown>, ttlSeconds: numbe
   return `${payloadB64}.${sig}`;
 }
 
-function verifyPayloadToken<T extends Record<string, unknown>>(token: string | undefined): T | null {
+function verifySessionToken(token: string | undefined): { username: string } | null {
   if (!token || typeof token !== 'string') return null;
   const parts = token.split('.');
   if (parts.length !== 2) return null;
@@ -1923,27 +1017,17 @@ function verifyPayloadToken<T extends Record<string, unknown>>(token: string | u
     if (actualBuf.length !== expectedBuf.length) return null;
     if (!crypto.timingSafeEqual(actualBuf, expectedBuf)) return null;
 
-    const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8')) as T & {
+    const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8')) as {
+      username?: string;
       exp?: number;
     };
-    if (!payload.exp || payload.exp < Math.floor(Date.now() / 1000)) {
+    if (!payload.username || !payload.exp || payload.exp < Math.floor(Date.now() / 1000)) {
       return null;
     }
-    return payload;
+    return { username: payload.username };
   } catch {
     return null;
   }
-}
-
-function signSessionToken(username: string): string {
-  return signPayloadToken({ username, role: 'admin' }, SESSION_TTL_SECONDS);
-}
-
-function verifySessionToken(token: string | undefined): { username: string } | null {
-  const payload = verifyPayloadToken<{ username?: string; role?: string }>(token);
-  if (!payload || !payload.username) return null;
-  if (payload.role && payload.role !== 'admin') return null;
-  return { username: payload.username };
 }
 
 function parseCookies(cookieHeader: string | undefined): Record<string, string> {
@@ -1965,220 +1049,20 @@ function parseCookies(cookieHeader: string | undefined): Record<string, string> 
   return cookies;
 }
 
-function extractBearerToken(req: express.Request): string | undefined {
-  const authHeader = req.get('authorization');
-  return authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : undefined;
-}
-
 async function getAuthenticatedAdmin(req: express.Request): Promise<AdminUserRecord | null> {
   const cookies = parseCookies(req.headers.cookie);
-  const bearerToken = extractBearerToken(req);
-  const cookieVerified = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
-  const bearerVerified = verifySessionToken(bearerToken);
-  if (!cookieVerified && !bearerVerified) return null;
+  const authHeader = req.get('authorization');
+  const bearerToken =
+    authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : undefined;
+  const token = cookies[SESSION_COOKIE_NAME] || bearerToken;
+  const verified = verifySessionToken(token);
+  if (!verified) return null;
 
   const store = await readAuthStore();
-  if (cookieVerified) {
-    const cookieMatch = store.admins.find(
-      (a) => a.username.toLowerCase() === cookieVerified.username.toLowerCase()
-    );
-    if (cookieMatch) return cookieMatch;
-  }
-  if (bearerVerified) {
-    const bearerMatch = store.admins.find(
-      (a) => a.username.toLowerCase() === bearerVerified.username.toLowerCase()
-    );
-    if (bearerMatch) return bearerMatch;
-  }
-  return null;
-}
-
-async function getAuthenticatedStaff(req: express.Request): Promise<StaffUserRecord | null> {
-  const cookies = parseCookies(req.headers.cookie);
-  const bearerToken = extractBearerToken(req);
-  const cookieVerified = verifyPayloadToken<{ role?: string; staffId?: string; username?: string }>(
-    cookies[STAFF_SESSION_COOKIE_NAME]
+  const match = store.admins.find(
+    (a) => a.username.toLowerCase() === verified.username.toLowerCase()
   );
-  const bearerVerified = verifyPayloadToken<{ role?: string; staffId?: string; username?: string }>(
-    bearerToken
-  );
-  const candidates = [cookieVerified, bearerVerified].filter(
-    (v): v is { role?: string; staffId?: string; username?: string } =>
-      Boolean(v && v.role === 'staff' && v.username)
-  );
-  if (candidates.length === 0) return null;
-
-  const store = await readStaffAuthStore();
-  for (const verified of candidates) {
-    const match = store.staffs.find(
-      (s) =>
-        s.isActive &&
-        ((verified.staffId && s.id === verified.staffId) ||
-          s.username.toLowerCase() === verified.username!.toLowerCase())
-    );
-    if (match) return match;
-  }
-  return null;
-}
-
-async function getAuthenticatedCustomer(req: express.Request): Promise<CustomerUserRecord | null> {
-  const cookies = parseCookies(req.headers.cookie);
-  const bearerToken = extractBearerToken(req);
-  const cookieVerified = verifyPayloadToken<{
-    role?: string;
-    customerId?: string;
-    sid?: string;
-    sv?: number;
-  }>(cookies[CUSTOMER_SESSION_COOKIE_NAME]);
-  const bearerVerified = verifyPayloadToken<{
-    role?: string;
-    customerId?: string;
-    sid?: string;
-    sv?: number;
-  }>(bearerToken);
-  const candidates = [cookieVerified, bearerVerified].filter(
-    (v): v is { role?: string; customerId?: string; sid?: string; sv?: number } =>
-      Boolean(v && v.role === 'customer' && v.customerId)
-  );
-  if (candidates.length === 0) return null;
-
-  const store = await readCustomerAuthStore();
-  for (const verified of candidates) {
-    const match = store.customers.find((c) => c.id === verified.customerId);
-    if (!match) continue;
-    const expectedSv = match.sessionVersion || 1;
-    const tokenSv = typeof verified.sv === 'number' ? verified.sv : 1;
-    if (tokenSv !== expectedSv) continue;
-
-    if (verified.sid) {
-      const sidOk = await verifyCustomerSessionExists(match.id, verified.sid, store.source);
-      if (!sidOk) continue;
-    }
-    return match;
-  }
-  return null;
-}
-
-interface PendingGoogleCustomerProfile {
-  sub: string;
-  email: string;
-  name: string;
-  picture: string;
-}
-
-function getPendingGoogleCustomerProfile(req: express.Request): PendingGoogleCustomerProfile | null {
-  const cookies = parseCookies(req.headers.cookie);
-  const headerPending = String(req.get('x-customer-pending-google') || '').trim();
-  const candidates = [cookies[CUSTOMER_GOOGLE_PENDING_COOKIE], headerPending];
-  for (const token of candidates) {
-    const verified = verifyPayloadToken<{
-      purpose?: string;
-      sub?: string;
-      email?: string;
-      name?: string;
-      picture?: string;
-    }>(token);
-    if (verified && verified.purpose === 'customer_google_register' && verified.sub && verified.email) {
-      return {
-        sub: String(verified.sub),
-        email: normalizeGoogleEmail(verified.email),
-        name: String(verified.name || ''),
-        picture: String(verified.picture || ''),
-      };
-    }
-  }
-  return null;
-}
-
-type VerifiedOwnerProof =
-  | {
-      kind: 'google';
-      nonce: string;
-      sub: string;
-      email: string;
-      exp?: number;
-    }
-  | {
-      kind: 'recovery';
-      nonce: string;
-      customerId: string;
-      whatsappNumber: string;
-      forGoogleSub: string;
-      verifiedBy: 'recovery_pin' | 'order_details';
-      exp?: number;
-    };
-
-function getVerifiedOwnerProof(req: express.Request, rawBodyToken?: unknown): VerifiedOwnerProof | null {
-  const candidates = [
-    typeof rawBodyToken === 'string' ? rawBodyToken.trim() : '',
-    String(req.get('x-customer-owner-verify') || '').trim(),
-  ].filter(Boolean);
-
-  for (const token of candidates) {
-    const verified = verifyPayloadToken<{
-      purpose?: string;
-      nonce?: string;
-      sub?: string;
-      email?: string;
-      customerId?: string;
-      whatsappNumber?: string;
-      forGoogleSub?: string;
-      verifiedBy?: string;
-      exp?: number;
-    }>(token);
-    if (
-      verified &&
-      verified.purpose === 'customer_owner_google_verify' &&
-      verified.nonce &&
-      verified.sub &&
-      verified.email
-    ) {
-      return {
-        kind: 'google',
-        nonce: String(verified.nonce),
-        sub: String(verified.sub),
-        email: normalizeGoogleEmail(verified.email),
-        exp: verified.exp,
-      };
-    }
-    if (
-      verified &&
-      verified.purpose === 'customer_owner_recovery_verify' &&
-      verified.nonce &&
-      verified.customerId &&
-      verified.whatsappNumber &&
-      verified.forGoogleSub &&
-      (verified.verifiedBy === 'recovery_pin' || verified.verifiedBy === 'order_details')
-    ) {
-      return {
-        kind: 'recovery',
-        nonce: String(verified.nonce),
-        customerId: String(verified.customerId),
-        whatsappNumber: normalizePhoneDigits(verified.whatsappNumber),
-        forGoogleSub: String(verified.forGoogleSub),
-        verifiedBy: verified.verifiedBy,
-        exp: verified.exp,
-      };
-    }
-  }
-  return null;
-}
-
-function doesGoogleIdentityOwnCustomer(
-  customer: CustomerUserRecord,
-  googleSub: string,
-  googleEmail: string
-): boolean {
-  if (!customer || !googleSub) return false;
-  if (customer.googleSub) {
-    return customer.googleSub === googleSub;
-  }
-  const cleanEmail = normalizeGoogleEmail(googleEmail);
-  if (!cleanEmail) return false;
-  return Boolean(
-    (customer.googleEmail && normalizeGoogleEmail(customer.googleEmail) === cleanEmail) ||
-      (customer.email && normalizeGoogleEmail(customer.email) === cleanEmail)
-  );
+  return match || null;
 }
 
 function isHttpsRequest(req: express.Request): boolean {
@@ -2186,662 +1070,41 @@ function isHttpsRequest(req: express.Request): boolean {
   if (proto) {
     return proto.split(',')[0].trim().toLowerCase() === 'https';
   }
-  const appUrl = String(process.env['APP_URL'] || '').trim();
-  if (appUrl.toLowerCase().startsWith('https://')) {
-    return true;
-  }
   return req.secure;
 }
 
-function buildCookieAttributes(req: express.Request, cookiePath = '/', maxAgeSeconds?: number): string {
-  const parts = [`Path=${cookiePath}`];
-  if (typeof maxAgeSeconds === 'number') {
-    parts.push(`Max-Age=${maxAgeSeconds}`);
-  }
-  // Unpartitioned SameSite=None; Secure so cookies set inside top-level OAuth popups
-  // remain readable from the cross-site AI Studio preview iframe.
-  if (isHttpsRequest(req)) {
-    parts.push('HttpOnly', 'Secure', 'SameSite=None');
-  } else {
-    parts.push('HttpOnly', 'SameSite=Lax');
-  }
-  return parts.join('; ');
-}
-
-function setSignedCookie(
-  req: express.Request,
-  res: express.Response,
-  cookieName: string,
-  value: string,
-  maxAgeSeconds: number,
-  cookiePath = '/'
-): void {
-  const attrs = buildCookieAttributes(req, cookiePath, maxAgeSeconds);
-  res.append('Set-Cookie', `${cookieName}=${encodeURIComponent(value)}; ${attrs}`);
-}
-
-function clearNamedCookie(
-  req: express.Request,
-  res: express.Response,
-  cookieName: string,
-  cookiePath = '/'
-): void {
-  const attrs = buildCookieAttributes(req, cookiePath, 0);
-  res.append('Set-Cookie', `${cookieName}=; ${attrs}`);
-}
-
-function setSessionCookie(req: express.Request, res: express.Response, username: string): string {
+function setSessionCookie(req: express.Request, res: express.Response, username: string): void {
   const token = signSessionToken(username);
-  setSignedCookie(req, res, SESSION_COOKIE_NAME, token, SESSION_TTL_SECONDS, '/');
-  return token;
+  const attrs = isHttpsRequest(req)
+    ? 'HttpOnly; Secure; SameSite=None; Partitioned'
+    : 'HttpOnly; SameSite=Lax';
+  res.setHeader(
+    'Set-Cookie',
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; Max-Age=${SESSION_TTL_SECONDS}; ${attrs}`
+  );
 }
 
 function clearSessionCookie(req: express.Request, res: express.Response): void {
-  clearNamedCookie(req, res, SESSION_COOKIE_NAME, '/');
-}
-
-function setStaffSessionCookie(req: express.Request, res: express.Response, staff: StaffUserRecord): string {
-  const token = signPayloadToken(
-    { role: 'staff', staffId: staff.id, username: staff.username },
-    SESSION_TTL_SECONDS
+  const attrs = isHttpsRequest(req)
+    ? 'HttpOnly; Secure; SameSite=None; Partitioned'
+    : 'HttpOnly; SameSite=Lax';
+  res.setHeader(
+    'Set-Cookie',
+    `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; ${attrs}`
   );
-  setSignedCookie(req, res, STAFF_SESSION_COOKIE_NAME, token, SESSION_TTL_SECONDS, '/');
-  return token;
-}
-
-function hashTokenSha256(val: string): string {
-  return crypto.createHash('sha256').update(val).digest('hex');
-}
-
-async function verifyCustomerSessionExists(
-  customerId: string,
-  sessionId: string,
-  storeSource?: 'supabase' | 'local'
-): Promise<boolean> {
-  if (!customerId || !sessionId) return false;
-  if (supabaseAdmin && storeSource === 'supabase' && customerSessionsTableSupported) {
-    try {
-      const { data, error } = await supabaseAdmin
-        .from('customer_sessions')
-        .select('id, expires_at')
-        .eq('id', sessionId)
-        .eq('customer_id', customerId)
-        .maybeSingle();
-      if (error) {
-        if (isMissingTableNamedError(error, 'customer_sessions')) {
-          customerSessionsTableSupported = false;
-        } else {
-          return false;
-        }
-      } else {
-        if (!data) return false;
-        const expMs = Date.parse(String((data as Record<string, unknown>).expires_at || ''));
-        return !Number.isFinite(expMs) || expMs > Date.now();
-      }
-    } catch {
-      return false;
-    }
-  }
-  const localSessions = readLocalCustomerSessions();
-  if (localSessions.length === 0 && storeSource === 'supabase') {
-    return true;
-  }
-  return localSessions.some((s) => s.id === sessionId && s.customerId === customerId);
-}
-
-async function issueCustomerSession(
-  req: express.Request,
-  res: express.Response,
-  customer: CustomerUserRecord
-): Promise<string> {
-  const sessionId = `csess-${Date.now()}-${crypto.randomBytes(6).toString('hex')}`;
-  const refreshSecret = crypto.randomBytes(24).toString('base64url');
-  const nowIso = new Date().toISOString();
-  const expiresAtIso = new Date(Date.now() + CUSTOMER_SESSION_TTL_SECONDS * 1000).toISOString();
-  const token = signPayloadToken(
-    {
-      role: 'customer',
-      customerId: customer.id,
-      sid: sessionId,
-      sv: customer.sessionVersion || 1,
-    },
-    CUSTOMER_SESSION_TTL_SECONDS
-  );
-  const sessionTokenHash = hashTokenSha256(token);
-  const refreshTokenHash = hashTokenSha256(refreshSecret);
-  const userAgent = String(req.get('user-agent') || '').slice(0, 240);
-
-  if (supabaseAdmin && customerSessionsTableSupported) {
-    try {
-      const { error } = await supabaseAdmin.from('customer_sessions').insert([
-        {
-          id: sessionId,
-          customer_id: customer.id,
-          session_token_hash: sessionTokenHash,
-          refresh_token_hash: refreshTokenHash,
-          user_agent: userAgent,
-          expires_at: expiresAtIso,
-          created_at: nowIso,
-        },
-      ]);
-      if (error && isMissingTableNamedError(error, 'customer_sessions')) {
-        customerSessionsTableSupported = false;
-      }
-    } catch {
-      // Fallback handled by sv version token + local session store
-    }
-  }
-  if (!supabaseAdmin || !customerSessionsTableSupported) {
-    const existing = readLocalCustomerSessions();
-    existing.push({
-      id: sessionId,
-      customerId: customer.id,
-      sessionTokenHash,
-      refreshTokenHash,
-      userAgent,
-      expiresAt: expiresAtIso,
-      createdAt: nowIso,
-    });
-    writeLocalCustomerSessions(existing);
-  }
-
-  setSignedCookie(req, res, CUSTOMER_SESSION_COOKIE_NAME, token, CUSTOMER_SESSION_TTL_SECONDS, '/');
-  return token;
-}
-
-async function revokeCustomerSessionsForIds(customerIds: string[]): Promise<void> {
-  const cleanIds = Array.from(new Set(customerIds.filter(Boolean)));
-  if (cleanIds.length === 0) return;
-
-  if (supabaseAdmin && customerSessionsTableSupported) {
-    try {
-      const { error } = await supabaseAdmin
-        .from('customer_sessions')
-        .delete()
-        .in('customer_id', cleanIds);
-      if (error && isMissingTableNamedError(error, 'customer_sessions')) {
-        customerSessionsTableSupported = false;
-      }
-    } catch {
-      // Ignore if table not yet created
-    }
-  }
-  const existing = readLocalCustomerSessions();
-  if (existing.length > 0) {
-    const idSet = new Set(cleanIds);
-    writeLocalCustomerSessions(existing.filter((s) => !idSet.has(s.customerId)));
-  }
-}
-
-async function revokeSingleCustomerSession(req: express.Request): Promise<void> {
-  const cookies = parseCookies(req.headers.cookie);
-  const bearerToken = extractBearerToken(req);
-  const sids: string[] = [];
-  for (const tok of [cookies[CUSTOMER_SESSION_COOKIE_NAME], bearerToken]) {
-    const p = verifyPayloadToken<{ role?: string; sid?: string }>(tok);
-    if (p && p.role === 'customer' && p.sid) sids.push(p.sid);
-  }
-  if (sids.length === 0) return;
-
-  if (supabaseAdmin && customerSessionsTableSupported) {
-    try {
-      const { error } = await supabaseAdmin.from('customer_sessions').delete().in('id', sids);
-      if (error && isMissingTableNamedError(error, 'customer_sessions')) {
-        customerSessionsTableSupported = false;
-      }
-    } catch {}
-  }
-  const existing = readLocalCustomerSessions();
-  if (existing.length > 0) {
-    const sidSet = new Set(sids);
-    writeLocalCustomerSessions(existing.filter((s) => !sidSet.has(s.id)));
-  }
-}
-
-type OAuthRole = 'customer' | 'staff' | 'admin';
-type OAuthIntent = 'login' | 'register' | 'verify_owner';
-
-interface PendingOAuthStateEntry {
-  role: OAuthRole;
-  intent: OAuthIntent;
-  nonceHash: string;
-  clientChallenge?: string;
-  expiresAt: number;
-}
-
-interface PendingOAuthHandoffEntry {
-  role: 'admin' | 'staff' | 'customer' | 'customer_pending' | 'customer_owner_verify';
-  token: string;
-  expiresAt: number;
-}
-
-const globalOAuthStore = globalThis as typeof globalThis & {
-  __ncOAuthPendingStates?: Map<string, PendingOAuthStateEntry>;
-  __ncOAuthConsumedStateHashes?: Map<string, number>;
-  __ncOAuthPendingHandoffs?: Map<string, PendingOAuthHandoffEntry>;
-  __ncConsumedRebindNonces?: Map<string, number>;
-};
-const pendingOAuthStates = (globalOAuthStore.__ncOAuthPendingStates ??= new Map());
-const consumedOAuthStateHashes = (globalOAuthStore.__ncOAuthConsumedStateHashes ??= new Map());
-const pendingOAuthHandoffs = (globalOAuthStore.__ncOAuthPendingHandoffs ??= new Map());
-const consumedRebindNonces = (globalOAuthStore.__ncConsumedRebindNonces ??= new Map());
-
-function markRebindNonceConsumed(nonce: string, expUnixSeconds?: number): boolean {
-  const cleanNonce = String(nonce || '').trim();
-  if (!cleanNonce) return false;
-  const now = Date.now();
-  for (const [k, exp] of consumedRebindNonces.entries()) {
-    if (exp <= now) consumedRebindNonces.delete(k);
-  }
-  if (consumedRebindNonces.has(cleanNonce)) return false;
-  while (consumedRebindNonces.size >= MAX_PENDING_OAUTH_STATES) {
-    const oldest = consumedRebindNonces.keys().next().value;
-    if (!oldest) break;
-    consumedRebindNonces.delete(oldest);
-  }
-  const expMs = expUnixSeconds ? Math.max(now + 60 * 1000, expUnixSeconds * 1000) : now + 10 * 60 * 1000;
-  consumedRebindNonces.set(cleanNonce, expMs);
-  return true;
-}
-
-function createOAuthHandoffCode(entry: Omit<PendingOAuthHandoffEntry, 'expiresAt'>): string {
-  const now = Date.now();
-  for (const [k, v] of pendingOAuthHandoffs.entries()) {
-    if (v.expiresAt <= now) pendingOAuthHandoffs.delete(k);
-  }
-  while (pendingOAuthHandoffs.size >= MAX_PENDING_OAUTH_STATES) {
-    const oldest = pendingOAuthHandoffs.keys().next().value;
-    if (!oldest) break;
-    pendingOAuthHandoffs.delete(oldest);
-  }
-  const code = crypto.randomBytes(32).toString('hex');
-  pendingOAuthHandoffs.set(code, {
-    ...entry,
-    expiresAt: now + 60 * 1000,
-  });
-  return code;
-}
-
-function consumeOAuthHandoffCode(rawCode: string | undefined): PendingOAuthHandoffEntry | null {
-  const code = String(rawCode || '').trim();
-  if (!code) return null;
-  const entry = pendingOAuthHandoffs.get(code);
-  if (!entry) return null;
-  pendingOAuthHandoffs.delete(code);
-  if (entry.expiresAt <= Date.now()) return null;
-  return entry;
-}
-
-function markOAuthStateHashConsumed(stateHash: string): boolean {
-  const now = Date.now();
-  for (const [k, exp] of consumedOAuthStateHashes.entries()) {
-    if (exp <= now) consumedOAuthStateHashes.delete(k);
-  }
-  if (consumedOAuthStateHashes.has(stateHash)) {
-    return false;
-  }
-  while (consumedOAuthStateHashes.size >= MAX_PENDING_OAUTH_STATES) {
-    const oldest = consumedOAuthStateHashes.keys().next().value;
-    if (!oldest) break;
-    consumedOAuthStateHashes.delete(oldest);
-  }
-  consumedOAuthStateHashes.set(stateHash, now + OAUTH_STATE_TTL_MS);
-  return true;
-}
-
-function getOAuthAppUrl(req: express.Request): string {
-  const envAppUrl = stripWrappingQuotes(process.env['APP_URL'] || '').replace(/\/+$/, '');
-  if (envAppUrl && /^https?:\/\//i.test(envAppUrl)) {
-    return envAppUrl;
-  }
-  const origin = resolveOriginFromRequest(req);
-  if (origin) return origin.replace(/\/+$/, '');
-  return `http://localhost:${PORT}`;
-}
-
-function getGoogleRedirectUri(req: express.Request): string {
-  return `${getOAuthAppUrl(req)}/auth/callback`;
-}
-
-function createGoogleOAuthState(
-  role: OAuthRole,
-  intent: OAuthIntent = 'login',
-  rawClientChallenge = ''
-): {
-  state: string;
-  cookieToken: string;
-  challengeToken: string;
-} {
-  const now = Date.now();
-  for (const [k, entry] of pendingOAuthStates.entries()) {
-    if (entry.expiresAt <= now) pendingOAuthStates.delete(k);
-  }
-  while (pendingOAuthStates.size >= MAX_PENDING_OAUTH_STATES) {
-    const oldest = pendingOAuthStates.keys().next().value;
-    if (!oldest) break;
-    pendingOAuthStates.delete(oldest);
-  }
-  const state = crypto.randomBytes(32).toString('hex');
-  const nonce = crypto.randomBytes(32).toString('hex');
-  const nonceHash = sha256Hex(nonce);
-  const normalizedChallenge = /^[a-f0-9]{64}$/i.test(rawClientChallenge.trim())
-    ? rawClientChallenge.trim().toLowerCase()
-    : '';
-  pendingOAuthStates.set(state, {
-    role,
-    intent,
-    nonceHash,
-    ...(normalizedChallenge ? { clientChallenge: normalizedChallenge } : {}),
-    expiresAt: now + OAUTH_STATE_TTL_MS,
-  });
-  // Sign state verification payload into an HttpOnly cookie as well so multi-instance
-  // serverless deployments (e.g. Vercel) can verify state even across cold starts.
-  const stateHash = sha256Hex(state);
-  const ttlSeconds = Math.floor(OAUTH_STATE_TTL_MS / 1000);
-  const cookieToken = signPayloadToken(
-    {
-      purpose: 'google_oauth_state',
-      stateHash,
-      nonceHash,
-      role,
-      intent,
-    },
-    ttlSeconds
-  );
-  const challengeToken = normalizedChallenge
-    ? signPayloadToken(
-        {
-          purpose: 'google_oauth_challenge',
-          stateHash,
-          clientChallenge: normalizedChallenge,
-          role,
-          intent,
-        },
-        ttlSeconds
-      )
-    : '';
-  return { state, cookieToken, challengeToken };
-}
-
-function consumeGoogleOAuthState(
-  incomingState: string | undefined,
-  cookieToken: string | undefined
-): PendingOAuthStateEntry | null {
-  if (!incomingState || !cookieToken) return null;
-  const verified = verifyPayloadToken<{
-    purpose?: string;
-    stateHash?: string;
-    nonceHash?: string;
-    role?: OAuthRole;
-    intent?: OAuthIntent;
-  }>(cookieToken);
-  if (
-    !verified ||
-    verified.purpose !== 'google_oauth_state' ||
-    !verified.stateHash ||
-    !verified.nonceHash ||
-    (verified.role !== 'admin' && verified.role !== 'staff' && verified.role !== 'customer')
-  ) {
-    return null;
-  }
-
-  const actualStateHash = sha256Hex(incomingState);
-  const expectedStateBuf = Buffer.from(verified.stateHash, 'utf8');
-  const actualStateBuf = Buffer.from(actualStateHash, 'utf8');
-  if (
-    expectedStateBuf.length !== actualStateBuf.length ||
-    !crypto.timingSafeEqual(expectedStateBuf, actualStateBuf)
-  ) {
-    return null;
-  }
-
-  const entry = pendingOAuthStates.get(incomingState);
-  if (entry) {
-    pendingOAuthStates.delete(incomingState);
-    if (entry.expiresAt <= Date.now()) return null;
-    const expectedNonceBuf = Buffer.from(entry.nonceHash, 'utf8');
-    const actualNonceBuf = Buffer.from(verified.nonceHash, 'utf8');
-    if (
-      expectedNonceBuf.length !== actualNonceBuf.length ||
-      !crypto.timingSafeEqual(expectedNonceBuf, actualNonceBuf)
-    ) {
-      return null;
-    }
-    if (!markOAuthStateHashConsumed(actualStateHash)) {
-      return null;
-    }
-    return entry;
-  }
-
-  if (!markOAuthStateHashConsumed(actualStateHash)) {
-    return null;
-  }
-
-  return {
-    role: verified.role,
-    intent: verified.intent === 'register' ? 'register' : 'login',
-    nonceHash: verified.nonceHash,
-    expiresAt: Date.now() + OAUTH_STATE_TTL_MS,
-  };
-}
-
-function consumeGoogleOAuthChallenge(
-  incomingState: string | undefined,
-  clientNonce: string | undefined,
-  challengeToken: string | undefined
-): PendingOAuthStateEntry | null {
-  if (!incomingState || !clientNonce || !challengeToken) return null;
-  const verified = verifyPayloadToken<{
-    purpose?: string;
-    stateHash?: string;
-    clientChallenge?: string;
-    role?: OAuthRole;
-    intent?: OAuthIntent;
-  }>(challengeToken);
-  if (
-    !verified ||
-    verified.purpose !== 'google_oauth_challenge' ||
-    !verified.stateHash ||
-    !verified.clientChallenge ||
-    (verified.role !== 'admin' && verified.role !== 'staff' && verified.role !== 'customer')
-  ) {
-    return null;
-  }
-
-  const actualStateHash = sha256Hex(incomingState);
-  const expectedStateBuf = Buffer.from(verified.stateHash, 'utf8');
-  const actualStateBuf = Buffer.from(actualStateHash, 'utf8');
-  if (
-    expectedStateBuf.length !== actualStateBuf.length ||
-    !crypto.timingSafeEqual(expectedStateBuf, actualStateBuf)
-  ) {
-    return null;
-  }
-
-  const actualChallenge = sha256Hex(clientNonce);
-  const expectedChallengeBuf = Buffer.from(verified.clientChallenge, 'utf8');
-  const actualChallengeBuf = Buffer.from(actualChallenge, 'utf8');
-  if (
-    expectedChallengeBuf.length !== actualChallengeBuf.length ||
-    !crypto.timingSafeEqual(expectedChallengeBuf, actualChallengeBuf)
-  ) {
-    return null;
-  }
-
-  const entry = pendingOAuthStates.get(incomingState);
-  if (entry) {
-    pendingOAuthStates.delete(incomingState);
-    if (entry.expiresAt <= Date.now()) return null;
-    if (entry.clientChallenge) {
-      const entryBuf = Buffer.from(entry.clientChallenge, 'utf8');
-      if (
-        entryBuf.length !== actualChallengeBuf.length ||
-        !crypto.timingSafeEqual(entryBuf, actualChallengeBuf)
-      ) {
-        return null;
-      }
-    }
-  }
-
-  if (!markOAuthStateHashConsumed(actualStateHash)) {
-    return null;
-  }
-
-  return {
-    role: verified.role,
-    intent: verified.intent === 'register' ? 'register' : 'login',
-    nonceHash: '',
-    clientChallenge: verified.clientChallenge,
-    expiresAt: Date.now() + OAUTH_STATE_TTL_MS,
-  };
-}
-
-function renderGoogleOAuthChallengeBridgeHtml(code: string, state: string): string {
-  const safeCodeAttr = code
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-  const safeStateAttr = state
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-  const safeStateJson = JSON.stringify(state).replace(/</g, '\\u003c');
-  const expiredMsgJson = JSON.stringify('Sign-in verification expired or was invalid. Please try again.').replace(/</g, '\\u003c');
-  return `<!doctype html>
-<html lang="en">
-  <head><meta charset="utf-8" /><title>Verifying Google Sign-In...</title></head>
-  <body style="font-family:Inter,system-ui,sans-serif;background:#FAF7FC;color:#1B1224;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;text-align:center;">
-    <div>
-      <p id="status-text" style="font-size:14px;font-weight:600;color:#431067;">Completing Google Sign-In...</p>
-    </div>
-    <form id="oauth-complete-form" method="POST" action="/api/auth/callback/complete" style="display:none;">
-      <input type="hidden" name="code" value="${safeCodeAttr}" />
-      <input type="hidden" name="state" value="${safeStateAttr}" />
-      <input type="hidden" id="client-nonce-input" name="clientNonce" value="" />
-      <input type="hidden" id="challenge-token-input" name="challengeToken" value="" />
-    </form>
-    <script>
-      (function () {
-        var expectedState = ${safeStateJson};
-        var expiredMsg = ${expiredMsgJson};
-        var submitted = false;
-        var statusEl = document.getElementById('status-text');
-
-        function failOut() {
-          if (submitted) return;
-          submitted = true;
-          if (statusEl) statusEl.textContent = expiredMsg;
-          if (window.opener) {
-            try {
-              window.opener.postMessage({ type: 'OAUTH_AUTH_ERROR', error: expiredMsg }, window.location.origin);
-            } catch (_) {}
-            window.close();
-          }
-        }
-
-        if (!window.opener) {
-          failOut();
-          return;
-        }
-
-        var timer = setTimeout(failOut, 2500);
-
-        window.addEventListener('message', function (event) {
-          if (submitted) return;
-          if (event.origin !== window.location.origin || event.source !== window.opener) return;
-          var msg = event.data;
-          if (!msg || typeof msg !== 'object') return;
-          if (
-            msg.type === 'OAUTH_CHALLENGE_RESPONSE' &&
-            msg.state === expectedState &&
-            typeof msg.clientNonce === 'string' &&
-            typeof msg.challengeToken === 'string' &&
-            msg.clientNonce &&
-            msg.challengeToken
-          ) {
-            submitted = true;
-            clearTimeout(timer);
-            document.getElementById('client-nonce-input').value = msg.clientNonce;
-            document.getElementById('challenge-token-input').value = msg.challengeToken;
-            document.getElementById('oauth-complete-form').submit();
-          }
-        });
-
-        try {
-          window.opener.postMessage(
-            { type: 'OAUTH_CHALLENGE_REQUEST', state: expectedState },
-            window.location.origin
-          );
-        } catch (_) {
-          failOut();
-        }
-      })();
-    </script>
-  </body>
-</html>`;
-}
-
-function renderGoogleOAuthCallbackHtml(
-  payload: Record<string, unknown>,
-  fallbackRedirect = '/',
-  statusText = 'Authentication completed. This window will close automatically.'
-): string {
-  const safeJson = JSON.stringify(payload).replace(/</g, '\\u003c');
-  const safeRedirect = JSON.stringify(fallbackRedirect).replace(/</g, '\\u003c');
-  const safeText = statusText
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-  return `<!doctype html>
-<html lang="en">
-  <head><meta charset="utf-8" /><title>Google Sign-In</title></head>
-  <body style="font-family:Inter,system-ui,sans-serif;background:#FAF7FC;color:#1B1224;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;text-align:center;">
-    <div>
-      <p style="font-size:14px;font-weight:600;color:#431067;">${safeText}</p>
-    </div>
-    <script>
-      (function () {
-        var msg = ${safeJson};
-        if (window.opener) {
-          try {
-            window.opener.postMessage(msg, window.location.origin);
-          } catch (_) {}
-          window.close();
-        } else {
-          window.location.href = ${safeRedirect};
-        }
-      })();
-    </script>
-  </body>
-</html>`;
 }
 
 function isSameOriginStateChange(req: express.Request): boolean {
   const origin = req.get('origin');
   const rawHost = req.get('x-forwarded-host') || req.get('host') || '';
   const host = rawHost.split(',')[0].trim();
-  const envAppUrl = stripWrappingQuotes(process.env['APP_URL'] || '');
-  let expectedOrigin = '';
-  if (envAppUrl) {
+  if (origin && host) {
     try {
-      expectedOrigin = new URL(envAppUrl).origin;
-    } catch {
-      expectedOrigin = '';
-    }
-  }
-  if (origin) {
-    try {
-      const originUrl = new URL(origin);
-      const matchesAppUrl = Boolean(expectedOrigin && originUrl.origin === expectedOrigin);
-      const matchesHost = Boolean(host && originUrl.host === host);
-      if (!matchesAppUrl && !matchesHost) return false;
+      const originHost = new URL(origin).host;
+      if (originHost !== host) return false;
     } catch {
       return false;
     }
-  } else if (expectedOrigin) {
-    // Allow same-origin requests that include X-Requested-With when Origin header is omitted
   }
   return req.get('x-requested-with') === 'XMLHttpRequest';
 }
@@ -3022,25 +1285,7 @@ function normalizeServerProduct(raw: Record<string, unknown>, usedSkus?: Set<str
   };
   const images = normalizeImagesList();
   const image_url = images[0] || '';
-  const color_variants = sanitizeColorVariantsList(raw.color_variants ?? raw.colorVariants, id);
-  const offer_zone = Boolean(raw.offer_zone ?? raw.offerZone);
-  const with_blouse =
-    category === 'saree'
-      ? parseSareeWithBlouse(raw.with_blouse ?? raw.withBlouse ?? raw.saree_blouse, true)
-      : false;
-  const saree_length =
-    category === 'saree'
-      ? normalizeSareeLength(raw.saree_length ?? raw.sareeLength, with_blouse)
-      : '';
   const createdAt = raw.created_at ? String(raw.created_at) : raw.createdAt ? String(raw.createdAt) : '';
-
-  const rawReviewAvg = Number(raw.review_average ?? raw.reviewAverage);
-  const rawReviewCnt = parseInt(String(raw.review_count ?? raw.reviewCount ?? '0'), 10);
-  const review_count = Number.isFinite(rawReviewCnt) && rawReviewCnt > 0 ? rawReviewCnt : 0;
-  const review_average =
-    review_count > 0 && Number.isFinite(rawReviewAvg) && rawReviewAvg >= 0 && rawReviewAvg <= 5
-      ? Math.round(rawReviewAvg * 10) / 10
-      : 0;
 
   return {
     id,
@@ -3059,61 +1304,9 @@ function normalizeServerProduct(raw: Record<string, unknown>, usedSkus?: Set<str
     size_prices,
     image_url,
     images,
-    color_variants,
-    offer_zone,
-    saree_length,
-    with_blouse,
-    review_average,
-    review_count,
     out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
     ...(createdAt ? { createdAt } : {}),
   };
-}
-
-function parseSareeWithBlouse(rawVal: unknown, fallback = true): boolean {
-  if (typeof rawVal === 'boolean') return rawVal;
-  if (typeof rawVal === 'number') return rawVal !== 0;
-  if (typeof rawVal === 'string') {
-    const clean = rawVal.trim().toLowerCase();
-    if (clean === 'false' || clean === '0' || clean === 'no' || clean === 'without' || clean === 'without blouse') {
-      return false;
-    }
-    if (clean === 'true' || clean === '1' || clean === 'yes' || clean === 'with' || clean === 'with blouse') {
-      return true;
-    }
-  }
-  return fallback;
-}
-
-function normalizeSareeLength(rawVal: unknown, withBlouse: boolean): string {
-  const clean = String(rawVal ?? '').trim().slice(0, 40);
-  if (clean) return clean;
-  return withBlouse ? '6.2m' : '5.5m';
-}
-
-function sanitizeColorVariantsList(rawVal: unknown, selfId?: string): string[] {
-  let list: unknown[] = [];
-  if (Array.isArray(rawVal)) {
-    list = rawVal;
-  } else if (typeof rawVal === 'string' && rawVal.trim().startsWith('[')) {
-    try {
-      const parsed = JSON.parse(rawVal);
-      if (Array.isArray(parsed)) list = parsed;
-    } catch {
-      list = [];
-    }
-  }
-  const seen = new Set<string>();
-  const out: string[] = [];
-  const cleanSelf = String(selfId || '').trim();
-  for (const item of list) {
-    const pid = String(item || '').trim();
-    if (!pid || pid === cleanSelf || seen.has(pid)) continue;
-    seen.add(pid);
-    out.push(pid);
-    if (out.length >= 24) break;
-  }
-  return out;
 }
 
 function parseRefundDetailsFromActivityLog(
@@ -3128,12 +1321,7 @@ function parseRefundDetailsFromActivityLog(
     if (!entry || typeof entry !== 'object') return;
     const rec = entry as Record<string, unknown>;
     const action = String(rec.action || '');
-    if (
-      action === 'Order Refunded' ||
-      action === 'Refund Details Edited' ||
-      action === 'Order Refunded (Razorpay)' ||
-      (action.startsWith('Razorpay ') && action.includes('Refund Initiated'))
-    ) {
+    if (action === 'Order Refunded' || action === 'Refund Details Edited') {
       latestRefundIdx = idx;
       latestRefundEntry = rec;
     } else if (
@@ -3153,15 +1341,11 @@ function parseRefundDetailsFromActivityLog(
   const timestamp = String(entryRec.timestamp || new Date().toISOString());
   const amtMatch = detailsStr.match(/Amount:\s*₹\s*([\d,]+)/i);
   const modeMatch = detailsStr.match(/Mode:\s*([^·]+)/i);
-  const refMatch = detailsStr.match(/(?:Refund\s*ID|Ref(?:\s*No)?):\s*([^\n·]+)/i);
+  const refMatch = detailsStr.match(/Ref(?:\s*No)?:\s*([^\n·]+)/i);
   const parsedAmount = amtMatch
     ? Math.max(0, Math.round(Number(amtMatch[1].replace(/,/g, '')) || 0))
     : fallbackSubtotal;
-  const parsedMode = modeMatch
-    ? modeMatch[1].trim()
-    : String(entryRec.action || '').includes('Razorpay')
-      ? 'Razorpay Refund'
-      : '';
+  const parsedMode = modeMatch ? modeMatch[1].trim() : '';
   const rawRef = refMatch ? refMatch[1].trim() : '';
   const parsedRef = /^not provided$/i.test(rawRef) || rawRef === '-' ? '' : rawRef;
 
@@ -3197,14 +1381,6 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
 
   const rawOrderStatus = String(row.order_status || 'New');
   const rawPaymentStatus = String(row.payment_status || 'Pending');
-  const hasPaidPaymentId =
-    Boolean(String(row.razorpay_payment_id || '').trim()) ||
-    String(row.payment_utr || '').trim().startsWith('pay_');
-  const isPaid =
-    rawPaymentStatus === 'Paid' ||
-    Boolean(paidAt) ||
-    rawOrderStatus === 'Paid' ||
-    hasPaidPaymentId;
   const rawRefundedAt = row.refunded_at
     ? String(row.refunded_at)
     : rawRefundDetails?.refundedAt
@@ -3217,18 +1393,8 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
     Boolean(rawRefundedAt) ||
     Boolean(logRefundFallback);
 
-  const orderStatus = isRefunded
-    ? 'Refunded'
-    : rawOrderStatus === 'Cancelled' || rawOrderStatus === 'Dispatched'
-      ? rawOrderStatus
-      : isPaid
-        ? 'Confirmed'
-        : rawOrderStatus;
-  const paymentStatus = isRefunded
-    ? 'Refunded'
-    : isPaid
-      ? 'Paid'
-      : rawPaymentStatus;
+  const orderStatus = isRefunded ? 'Refunded' : rawOrderStatus;
+  const paymentStatus = isRefunded ? 'Refunded' : rawPaymentStatus;
   const refundStatus = isRefunded
     ? 'Refunded'
     : orderStatus === 'Cancelled'
@@ -3243,9 +1409,7 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
     id: String(row.id),
     orderNumber: String(row.order_number || ''),
     createdAt: String(row.created_at || new Date().toISOString()),
-    customerId: String(row.customer_id || ''),
     customerName: String(row.customer_name || ''),
-    customerEmail: normalizeGoogleEmail(row.customer_email),
     customerPhone: String(row.customer_phone || ''),
     customerPhoneWa: String(row.customer_phone_wa || ''),
     doorNumber: String(row.door_number || ''),
@@ -3267,46 +1431,27 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
     refundStatus,
     paymentMode: String(row.payment_mode || ''),
     paymentUtr: String(row.payment_utr || ''),
-    razorpayOrderId:
-      String(row.razorpay_order_id || '').trim() ||
-      extractRazorpayOrderIdFromLog(activityLog) ||
-      (String(row.payment_utr || '').startsWith('order_') ? String(row.payment_utr) : ''),
-    razorpayPaymentId:
-      String(row.razorpay_payment_id || '').trim() ||
-      (String(row.payment_utr || '').startsWith('pay_') ? String(row.payment_utr) : ''),
     paymentSendCount: Number(row.payment_send_count) || 0,
     paymentRequestCount: Number(row.payment_send_count) || 0,
     lastPaymentRequestedAt: row.last_payment_requested_at ? String(row.last_payment_requested_at) : null,
     paidAt,
     stockDeducted,
-    stockDeductedAt: paidAt || (stockDeducted ? String(row.created_at || '') || null : null),
+    stockDeductedAt: paidAt,
     dispatchDetails: row.dispatch_details || null,
     dispatchedAt: row.dispatched_at ? String(row.dispatched_at) : null,
     cancellationReason: String(row.cancellation_reason || ''),
     cancelledAt: row.cancelled_at ? String(row.cancelled_at) : null,
     refundDetails,
     refundedAt,
-    assignedStaffId:
-      typeof row.assigned_staff_id === 'string' && row.assigned_staff_id.trim()
-        ? row.assigned_staff_id.trim()
-        : cachedOrderAssignmentsFallback[String(row.id)]?.assignedStaffId || '',
-    assignedStaffUsername:
-      typeof row.assigned_staff_username === 'string' && row.assigned_staff_username.trim()
-        ? row.assigned_staff_username.trim()
-        : cachedOrderAssignmentsFallback[String(row.id)]?.assignedStaffUsername || '',
-    assignedAt: row.assigned_at
-      ? String(row.assigned_at)
-      : cachedOrderAssignmentsFallback[String(row.id)]?.assignedAt || null,
     activityLog,
   };
 }
 
 function mapCourierRowToClient(row: Record<string, unknown>) {
   const link = String(row.tracking_url_template || '');
-  const name = String(row.name || '');
   return {
     id: String(row.id),
-    name,
+    name: String(row.name || ''),
     trackingLink: link,
     trackingUrlTemplate: link,
     address: String(row.address || ''),
@@ -3424,20 +1569,7 @@ interface StoreYoutubeShort {
   createdAt: string;
 }
 
-interface StoreHomeBanner {
-  id: string;
-  eyebrow: string;
-  title: string;
-  subtitle: string;
-  ctaLabel: string;
-  imageUrl: string;
-  mobileImageUrl?: string;
-  productIds: string[];
-  createdAt: string;
-}
-
 const YOUTUBE_SHORTS_FILE = path.resolve(DATA_DIR, 'youtube-shorts.json');
-const HOME_BANNERS_FILE = path.resolve(DATA_DIR, 'home-banners.json');
 const YT_THUMBS_DIR = path.resolve(DATA_DIR, 'yt-thumbs');
 const YT_THUMB_CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 const YT_THUMB_MAX_MEM_ITEMS = 100;
@@ -3726,131 +1858,6 @@ function extractYoutubeShortsFromSettingsRow(row: Record<string, unknown> | null
   return readYoutubeShortsFallbackFile();
 }
 
-function sanitizeBannerImageUrl(raw: unknown): string {
-  const trimmed = String(raw || '').trim();
-  if (!trimmed) return '';
-  if (trimmed.startsWith('data:image/')) return trimmed.slice(0, 2_500_000);
-  if (trimmed.startsWith('/')) return trimmed.slice(0, 1000);
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
-      return parsed.toString().slice(0, 1000);
-    }
-  } catch {
-    return '';
-  }
-  return '';
-}
-
-function sanitizeHomeBanners(raw: unknown): StoreHomeBanner[] {
-  if (!Array.isArray(raw)) return [];
-  const seenIds = new Set<string>();
-  const out: StoreHomeBanner[] = [];
-  raw.slice(0, 15).forEach((entry, idx) => {
-    if (!entry || typeof entry !== 'object') return;
-    const rec = entry as Record<string, unknown>;
-    const imageUrl = sanitizeBannerImageUrl(rec.imageUrl ?? rec.image_url);
-    const mobileImageUrl = sanitizeBannerImageUrl(rec.mobileImageUrl ?? rec.mobile_image_url);
-    if (!imageUrl) return;
-    let id = String(rec.id || `banner-${idx + 1}`).trim().replace(/[^a-zA-Z0-9_-]/g, '');
-    if (!id) id = `banner-${idx + 1}`;
-    if (seenIds.has(id)) id = `${id}-${idx + 1}`;
-    seenIds.add(id);
-    const eyebrow = String(rec.eyebrow || '').trim().slice(0, 48);
-    const title = String(rec.title || '').trim().slice(0, 120) || `Featured Collection #${idx + 1}`;
-    const subtitle = String(rec.subtitle || '').trim().slice(0, 180);
-    const ctaLabel = String(rec.ctaLabel || '').trim().slice(0, 40) || 'View Collection';
-    const rawProductIds = Array.isArray(rec.productIds) ? rec.productIds : [];
-    const seenPids = new Set<string>();
-    const productIds: string[] = [];
-    rawProductIds.forEach((pid) => {
-      const cleanPid = String(pid || '').trim();
-      if (cleanPid && !seenPids.has(cleanPid)) {
-        seenPids.add(cleanPid);
-        productIds.push(cleanPid);
-      }
-    });
-    const createdAt = String(rec.createdAt || new Date().toISOString());
-    out.push({
-      id,
-      eyebrow,
-      title,
-      subtitle,
-      ctaLabel,
-      imageUrl,
-      ...(mobileImageUrl ? { mobileImageUrl } : {}),
-      productIds: productIds.slice(0, 80),
-      createdAt,
-    });
-  });
-  return out;
-}
-
-function readHomeBannersFallbackFile(): StoreHomeBanner[] {
-  try {
-    if (!fs.existsSync(HOME_BANNERS_FILE)) return [];
-    const parsed = JSON.parse(fs.readFileSync(HOME_BANNERS_FILE, 'utf8'));
-    return sanitizeHomeBanners(parsed);
-  } catch {
-    return [];
-  }
-}
-
-function writeHomeBannersFallbackFile(banners: StoreHomeBanner[]): void {
-  try {
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-    }
-    const tmp = `${HOME_BANNERS_FILE}.${process.pid}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(banners, null, 2), 'utf8');
-    fs.renameSync(tmp, HOME_BANNERS_FILE);
-  } catch {
-    // ignore read-only fs errors
-  }
-}
-
-function extractHomeBannersFromSettingsRow(row: Record<string, unknown> | null | undefined): StoreHomeBanner[] {
-  const colVal = row && Array.isArray(row.home_banners) ? row.home_banners : null;
-  const stateMap =
-    row && row.delivery_state_prices && typeof row.delivery_state_prices === 'object'
-      ? (row.delivery_state_prices as Record<string, unknown>)
-      : {};
-  const embeddedVal = Array.isArray(stateMap.__homeBanners) ? stateMap.__homeBanners : null;
-  if (colVal && colVal.length > 0) return sanitizeHomeBanners(colVal);
-  if (embeddedVal) return sanitizeHomeBanners(embeddedVal);
-  if (colVal) return [];
-  return readHomeBannersFallbackFile();
-}
-
-async function offloadHomeBannersToR2(banners: StoreHomeBanner[]): Promise<StoreHomeBanner[]> {
-  if (!isR2Configured() || banners.length === 0) return banners;
-  const out: StoreHomeBanner[] = [];
-  for (const banner of banners) {
-    let imageUrl = banner.imageUrl;
-    let mobileImageUrl = banner.mobileImageUrl || '';
-    if (imageUrl.startsWith('data:image/')) {
-      try {
-        imageUrl = await offloadImageDataUriToR2(imageUrl, 'banners', banner.id, false);
-      } catch (err) {
-        console.warn(`[R2] Banner image offload failed for ${banner.id}:`, err instanceof Error ? err.message : err);
-      }
-    }
-    if (mobileImageUrl.startsWith('data:image/')) {
-      try {
-        mobileImageUrl = await offloadImageDataUriToR2(mobileImageUrl, 'banners', `${banner.id}-mobile`, false);
-      } catch (err) {
-        console.warn(`[R2] Mobile banner image offload failed for ${banner.id}:`, err instanceof Error ? err.message : err);
-      }
-    }
-    out.push({
-      ...banner,
-      imageUrl,
-      ...(mobileImageUrl ? { mobileImageUrl } : {}),
-    });
-  }
-  return out;
-}
-
 const VISIBILITY_FILE = path.resolve(DATA_DIR, 'visibility.json');
 
 interface StoreVisibilityState {
@@ -3939,243 +1946,6 @@ function extractInternalStatePriceMeta(raw: unknown): Record<string, unknown> {
     }
   });
   return meta;
-}
-
-const STAFF_FEATURE_KEYS = [
-  'staff_buckets',
-  'inventory',
-  'offers',
-  'analytics',
-  'notifications',
-  'settings_banners',
-  'settings_delivery',
-  'ledger_staffs',
-] as const;
-
-type StaffFeatureKey = (typeof STAFF_FEATURE_KEYS)[number];
-
-interface StaffFeaturePermission {
-  view: boolean;
-  write: boolean;
-}
-
-type StaffFeaturePermissionMap = Record<StaffFeatureKey, StaffFeaturePermission>;
-
-interface StaffPermissionsConfig {
-  defaultPermissions: StaffFeaturePermissionMap;
-  staffOverrides: Record<string, StaffFeaturePermissionMap>;
-}
-
-interface OrderAssignmentRecord {
-  assignedStaffId: string;
-  assignedStaffUsername: string;
-  assignedAt: string | null;
-}
-
-const STAFF_PERMISSIONS_FILE = path.resolve(DATA_DIR, 'staff-permissions.json');
-const ORDER_ASSIGNMENTS_FILE = path.resolve(DATA_DIR, 'order-assignments.json');
-
-const DEFAULT_STAFF_FEATURE_PERMISSIONS: StaffFeaturePermissionMap = {
-  staff_buckets: { view: true, write: true },
-  inventory: { view: true, write: false },
-  offers: { view: true, write: false },
-  analytics: { view: true, write: false },
-  notifications: { view: true, write: false },
-  settings_banners: { view: false, write: false },
-  settings_delivery: { view: false, write: false },
-  ledger_staffs: { view: false, write: false },
-};
-
-const FULL_ADMIN_FEATURE_PERMISSIONS: StaffFeaturePermissionMap = {
-  staff_buckets: { view: true, write: true },
-  inventory: { view: true, write: true },
-  offers: { view: true, write: true },
-  analytics: { view: true, write: true },
-  notifications: { view: true, write: true },
-  settings_banners: { view: true, write: true },
-  settings_delivery: { view: true, write: true },
-  ledger_staffs: { view: true, write: true },
-};
-
-let cachedStaffPermissionsConfig: StaffPermissionsConfig | null = null;
-let cachedOrderAssignmentsFallback: Record<string, OrderAssignmentRecord> = {};
-
-function cloneFeaturePermissionMap(
-  src?: Partial<Record<StaffFeatureKey, Partial<StaffFeaturePermission>>>
-): StaffFeaturePermissionMap {
-  const out = {} as StaffFeaturePermissionMap;
-  STAFF_FEATURE_KEYS.forEach((key) => {
-    const base = DEFAULT_STAFF_FEATURE_PERMISSIONS[key];
-    const entry = src && src[key] && typeof src[key] === 'object' ? src[key] : undefined;
-    const write = entry && typeof entry.write === 'boolean' ? entry.write : base.write;
-    const rawView = entry && typeof entry.view === 'boolean' ? entry.view : base.view;
-    out[key] = {
-      view: write ? true : rawView,
-      write: rawView === false && entry?.write !== true ? false : write,
-    };
-  });
-  return out;
-}
-
-function sanitizeStaffPermissionsConfig(raw: unknown): StaffPermissionsConfig {
-  const rec = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
-  const defaultPermissions = cloneFeaturePermissionMap(
-    rec.defaultPermissions && typeof rec.defaultPermissions === 'object'
-      ? (rec.defaultPermissions as Partial<Record<StaffFeatureKey, Partial<StaffFeaturePermission>>>)
-      : undefined
-  );
-  const staffOverrides: Record<string, StaffFeaturePermissionMap> = {};
-  if (rec.staffOverrides && typeof rec.staffOverrides === 'object') {
-    Object.entries(rec.staffOverrides as Record<string, unknown>).forEach(([staffId, val]) => {
-      const cleanId = String(staffId || '').trim();
-      if (!cleanId || !val || typeof val !== 'object') return;
-      staffOverrides[cleanId] = cloneFeaturePermissionMap(
-        val as Partial<Record<StaffFeatureKey, Partial<StaffFeaturePermission>>>
-      );
-    });
-  }
-  return { defaultPermissions, staffOverrides };
-}
-
-function readStaffPermissionsFallbackFile(): StaffPermissionsConfig {
-  try {
-    if (!fs.existsSync(STAFF_PERMISSIONS_FILE)) {
-      return cachedStaffPermissionsConfig || sanitizeStaffPermissionsConfig(null);
-    }
-    const parsed = JSON.parse(fs.readFileSync(STAFF_PERMISSIONS_FILE, 'utf8'));
-    const clean = sanitizeStaffPermissionsConfig(parsed);
-    cachedStaffPermissionsConfig = clean;
-    return clean;
-  } catch {
-    return cachedStaffPermissionsConfig || sanitizeStaffPermissionsConfig(null);
-  }
-}
-
-function writeStaffPermissionsFallbackFile(config: StaffPermissionsConfig): void {
-  const clean = sanitizeStaffPermissionsConfig(config);
-  cachedStaffPermissionsConfig = clean;
-  try {
-    ensureDataDir();
-    const tmp = `${STAFF_PERMISSIONS_FILE}.${process.pid}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(clean, null, 2), 'utf8');
-    fs.renameSync(tmp, STAFF_PERMISSIONS_FILE);
-  } catch {
-    // ignore read-only fs errors
-  }
-}
-
-function extractStaffPermissionsFromSettingsRow(
-  row: Record<string, unknown> | null | undefined
-): StaffPermissionsConfig {
-  const colVal =
-    row && row.staff_permissions && typeof row.staff_permissions === 'object'
-      ? (row.staff_permissions as Record<string, unknown>)
-      : null;
-  if (colVal && Object.keys(colVal).length > 0) {
-    const clean = sanitizeStaffPermissionsConfig(colVal);
-    cachedStaffPermissionsConfig = clean;
-    return clean;
-  }
-  const stateMap =
-    row && row.delivery_state_prices && typeof row.delivery_state_prices === 'object'
-      ? (row.delivery_state_prices as Record<string, unknown>)
-      : {};
-  const embedded =
-    stateMap.__staffPermissions && typeof stateMap.__staffPermissions === 'object'
-      ? (stateMap.__staffPermissions as Record<string, unknown>)
-      : null;
-  if (embedded && Object.keys(embedded).length > 0) {
-    const clean = sanitizeStaffPermissionsConfig(embedded);
-    cachedStaffPermissionsConfig = clean;
-    return clean;
-  }
-  return readStaffPermissionsFallbackFile();
-}
-
-function sanitizeOrderAssignmentsMap(raw: unknown): Record<string, OrderAssignmentRecord> {
-  const out: Record<string, OrderAssignmentRecord> = {};
-  if (!raw || typeof raw !== 'object') return out;
-  Object.entries(raw as Record<string, unknown>).forEach(([orderId, val]) => {
-    const cleanOrderId = String(orderId || '').trim();
-    if (!cleanOrderId || !val || typeof val !== 'object') return;
-    const rec = val as Record<string, unknown>;
-    const assignedStaffId = String(rec.assignedStaffId || '').trim();
-    const assignedStaffUsername = String(rec.assignedStaffUsername || '').trim();
-    const assignedAt = rec.assignedAt ? String(rec.assignedAt) : null;
-    if (assignedStaffId) {
-      out[cleanOrderId] = { assignedStaffId, assignedStaffUsername, assignedAt };
-    }
-  });
-  return out;
-}
-
-function readOrderAssignmentsFallbackFile(): Record<string, OrderAssignmentRecord> {
-  try {
-    if (!fs.existsSync(ORDER_ASSIGNMENTS_FILE)) {
-      return cachedOrderAssignmentsFallback;
-    }
-    const parsed = JSON.parse(fs.readFileSync(ORDER_ASSIGNMENTS_FILE, 'utf8'));
-    const clean = sanitizeOrderAssignmentsMap(parsed);
-    cachedOrderAssignmentsFallback = clean;
-    return clean;
-  } catch {
-    return cachedOrderAssignmentsFallback;
-  }
-}
-
-function writeOrderAssignmentsFallbackFile(map: Record<string, OrderAssignmentRecord>): void {
-  const clean = sanitizeOrderAssignmentsMap(map);
-  cachedOrderAssignmentsFallback = clean;
-  try {
-    ensureDataDir();
-    const tmp = `${ORDER_ASSIGNMENTS_FILE}.${process.pid}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(clean, null, 2), 'utf8');
-    fs.renameSync(tmp, ORDER_ASSIGNMENTS_FILE);
-  } catch {
-    // ignore read-only fs errors
-  }
-}
-
-function syncOrderAssignmentsCacheFromSettingsRow(
-  row: Record<string, unknown> | null | undefined
-): Record<string, OrderAssignmentRecord> {
-  const stateMap =
-    row && row.delivery_state_prices && typeof row.delivery_state_prices === 'object'
-      ? (row.delivery_state_prices as Record<string, unknown>)
-      : {};
-  const embedded =
-    stateMap.__orderAssignments && typeof stateMap.__orderAssignments === 'object'
-      ? sanitizeOrderAssignmentsMap(stateMap.__orderAssignments)
-      : {};
-  const fileMap = readOrderAssignmentsFallbackFile();
-  const merged = { ...fileMap, ...embedded };
-  cachedOrderAssignmentsFallback = merged;
-  return merged;
-}
-
-readOrderAssignmentsFallbackFile();
-
-function resolveEffectiveStaffPermissions(
-  staffId: string,
-  config: StaffPermissionsConfig
-): StaffFeaturePermissionMap {
-  if (staffId && config.staffOverrides && config.staffOverrides[staffId]) {
-    return cloneFeaturePermissionMap(config.staffOverrides[staffId]);
-  }
-  return cloneFeaturePermissionMap(config.defaultPermissions);
-}
-
-function hasFeatureAccess(
-  perms: StaffFeaturePermissionMap,
-  features: StaffFeatureKey | StaffFeatureKey[],
-  mode: 'view' | 'write'
-): boolean {
-  const list = Array.isArray(features) ? features : [features];
-  return list.some((key) => {
-    const p = perms[key];
-    if (!p) return false;
-    return mode === 'write' ? Boolean(p.write) : Boolean(p.view || p.write);
-  });
 }
 
 interface WebPushVapidConfig {
@@ -5471,135 +3241,42 @@ function extractSocialLinksFromSettingsRow(row: Record<string, unknown>): StoreS
 
 const PRODUCT_LIST_COLUMNS_BASE =
   'id, sku, category, subcategory, title, fabric, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, out_of_stock, created_at, updated_at';
+const PRODUCT_LIST_COLUMNS_WITH_IMAGES =
+  'id, sku, category, subcategory, title, fabric, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, images, out_of_stock, created_at, updated_at';
 const PRODUCT_DETAIL_COLUMNS_BASE =
   'id, sku, category, subcategory, title, fabric, description, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, out_of_stock, created_at, updated_at';
+const PRODUCT_DETAIL_COLUMNS_WITH_IMAGES =
+  'id, sku, category, subcategory, title, fabric, description, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, images, out_of_stock, created_at, updated_at';
+const PRODUCT_ORDER_COLUMNS =
+  'id, sku, category, subcategory, title, price, discount_price, discount_percent, size_prices, image_url';
 const CATEGORY_COLUMNS = 'id, type, name, image_url, sort_order';
 
 let productsImagesColumnSupported = true;
-let productsColorVariantsColumnSupported = true;
-let productsOfferZoneColumnSupported = true;
-let productsSareeLengthColumnSupported = true;
-let productsWithBlouseColumnSupported = true;
 
 function getProductColumns(kind: 'list' | 'detail'): '*' {
-  const cols: string[] = [
-    kind === 'detail' ? PRODUCT_DETAIL_COLUMNS_BASE : PRODUCT_LIST_COLUMNS_BASE,
-  ];
-  if (productsImagesColumnSupported) cols.push('images');
-  if (productsColorVariantsColumnSupported) cols.push('color_variants');
-  if (productsOfferZoneColumnSupported) cols.push('offer_zone');
-  if (productsSareeLengthColumnSupported) cols.push('saree_length');
-  if (productsWithBlouseColumnSupported) cols.push('with_blouse');
-  return cols.join(', ') as '*';
+  if (kind === 'detail') {
+    return (productsImagesColumnSupported
+      ? PRODUCT_DETAIL_COLUMNS_WITH_IMAGES
+      : PRODUCT_DETAIL_COLUMNS_BASE) as '*';
+  }
+  return (productsImagesColumnSupported
+    ? PRODUCT_LIST_COLUMNS_WITH_IMAGES
+    : PRODUCT_LIST_COLUMNS_BASE) as '*';
 }
 
-function isMissingColumnNamedError(err: unknown, colName: string): boolean {
+function isMissingImagesColumnError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
   const e = err as Record<string, unknown>;
   const code = String(e.code || '').toUpperCase();
   const msg = String(e.message || e.details || e.hint || '').toLowerCase();
   return (
-    msg.includes(colName.toLowerCase()) &&
+    msg.includes('images') &&
     (code === '42703' ||
       code === 'PGRST204' ||
       msg.includes('does not exist') ||
       msg.includes('schema cache') ||
       msg.includes('could not find'))
   );
-}
-
-function isMissingTableNamedError(err: unknown, tableName: string): boolean {
-  if (!err || typeof err !== 'object') return false;
-  const e = err as Record<string, unknown>;
-  const code = String(e.code || '').toUpperCase();
-  const msg = String(e.message || e.details || e.hint || '').toLowerCase();
-  return (
-    msg.includes(tableName.toLowerCase()) &&
-    (code === '42P01' ||
-      code === 'PGRST205' ||
-      msg.includes('does not exist') ||
-      msg.includes('schema cache') ||
-      msg.includes('could not find'))
-  );
-}
-
-function isMissingFunctionNamedError(err: unknown, fnName: string): boolean {
-  if (!err || typeof err !== 'object') return false;
-  const e = err as Record<string, unknown>;
-  const code = String(e.code || '').toUpperCase();
-  const msg = String(e.message || e.details || e.hint || '').toLowerCase();
-  return (
-    msg.includes(fnName.toLowerCase()) &&
-    (code === '42883' ||
-      code === 'PGRST202' ||
-      msg.includes('does not exist') ||
-      msg.includes('could not find the function'))
-  );
-}
-
-function isMissingImagesColumnError(err: unknown): boolean {
-  return isMissingColumnNamedError(err, 'images');
-}
-
-function isMissingColorVariantsColumnError(err: unknown): boolean {
-  return isMissingColumnNamedError(err, 'color_variants');
-}
-
-function isMissingOfferZoneColumnError(err: unknown): boolean {
-  return isMissingColumnNamedError(err, 'offer_zone');
-}
-
-function isMissingSareeLengthColumnError(err: unknown): boolean {
-  return isMissingColumnNamedError(err, 'saree_length');
-}
-
-function isMissingWithBlouseColumnError(err: unknown): boolean {
-  return isMissingColumnNamedError(err, 'with_blouse');
-}
-
-function detectAndDisableUnsupportedProductColumn(err: unknown): boolean {
-  let changed = false;
-  if (productsImagesColumnSupported && isMissingImagesColumnError(err)) {
-    productsImagesColumnSupported = false;
-    changed = true;
-  }
-  if (productsColorVariantsColumnSupported && isMissingColorVariantsColumnError(err)) {
-    productsColorVariantsColumnSupported = false;
-    changed = true;
-  }
-  if (productsOfferZoneColumnSupported && isMissingOfferZoneColumnError(err)) {
-    productsOfferZoneColumnSupported = false;
-    changed = true;
-  }
-  if (productsSareeLengthColumnSupported && isMissingSareeLengthColumnError(err)) {
-    productsSareeLengthColumnSupported = false;
-    changed = true;
-  }
-  if (productsWithBlouseColumnSupported && isMissingWithBlouseColumnError(err)) {
-    productsWithBlouseColumnSupported = false;
-    changed = true;
-  }
-  return changed;
-}
-
-function stripUnsupportedProductFields<T extends Record<string, unknown>>(row: T): Record<string, unknown> {
-  const next: Record<string, unknown> = { ...row };
-  if (!productsImagesColumnSupported) {
-    delete next.images;
-  }
-  if (!productsColorVariantsColumnSupported) {
-    delete next.color_variants;
-  }
-  if (!productsOfferZoneColumnSupported) {
-    delete next.offer_zone;
-  }
-  if (!productsSareeLengthColumnSupported) {
-    delete next.saree_length;
-  }
-  if (!productsWithBlouseColumnSupported) {
-    delete next.with_blouse;
-  }
-  return next;
 }
 
 function extractFallbackProductImagesMap(settingsRow: Record<string, unknown> | null | undefined): Record<string, string[]> {
@@ -5618,113 +3295,31 @@ function extractFallbackProductImagesMap(settingsRow: Record<string, unknown> | 
   return out;
 }
 
-function extractFallbackProductColorVariantsMap(
-  settingsRow: Record<string, unknown> | null | undefined
-): Record<string, string[]> {
-  const out: Record<string, string[]> = {};
-  const stateMap =
-    settingsRow && settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
-      ? (settingsRow.delivery_state_prices as Record<string, unknown>)
-      : {};
-  const rawMap = stateMap.__productColorVariants;
-  if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) return out;
-  Object.entries(rawMap as Record<string, unknown>).forEach(([pid, arr]) => {
-    if (!pid || !Array.isArray(arr)) return;
-    const clean = sanitizeColorVariantsList(arr, pid);
-    if (clean.length > 0) out[pid] = clean;
-  });
-  return out;
-}
-
-function extractFallbackOfferZoneSet(settingsRow: Record<string, unknown> | null | undefined): Set<string> {
-  const out = new Set<string>();
-  const stateMap =
-    settingsRow && settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
-      ? (settingsRow.delivery_state_prices as Record<string, unknown>)
-      : {};
-  const rawArr = stateMap.__offerZoneIds;
-  if (!Array.isArray(rawArr)) return out;
-  rawArr.forEach((pid) => {
-    const clean = String(pid || '').trim();
-    if (clean) out.add(clean);
-  });
-  return out;
-}
-
-function extractFallbackSareeAttrsMap(
-  settingsRow: Record<string, unknown> | null | undefined
-): Record<string, { saree_length?: string; with_blouse?: boolean }> {
-  const out: Record<string, { saree_length?: string; with_blouse?: boolean }> = {};
-  const stateMap =
-    settingsRow && settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
-      ? (settingsRow.delivery_state_prices as Record<string, unknown>)
-      : {};
-  const rawMap = stateMap.__sareeAttrs;
-  if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) return out;
-  Object.entries(rawMap as Record<string, unknown>).forEach(([pid, val]) => {
-    if (!pid || !val || typeof val !== 'object' || Array.isArray(val)) return;
-    const rec = val as Record<string, unknown>;
-    const len = typeof rec.saree_length === 'string' ? rec.saree_length.trim().slice(0, 40) : '';
-    const wb = typeof rec.with_blouse === 'boolean' ? rec.with_blouse : undefined;
-    if (len || wb !== undefined) {
-      out[pid] = {
-        ...(len ? { saree_length: len } : {}),
-        ...(wb !== undefined ? { with_blouse: wb } : {}),
-      };
-    }
-  });
-  return out;
-}
-
 function mergeFallbackProductImagesRow(
   row: Record<string, unknown>,
-  fallbackMap: Record<string, string[]>,
-  fallbackColorVariantsMap?: Record<string, string[]>,
-  fallbackOfferZoneSet?: Set<string>,
-  fallbackSareeAttrsMap?: Record<string, { saree_length?: string; with_blouse?: boolean }>
+  fallbackMap: Record<string, string[]>
 ): Record<string, unknown> {
   const pid = String(row.id || '').trim();
   const primary = String(row.image_url || '').trim();
   const rowImgs = Array.isArray(row.images) ? row.images.map((u) => String(u || '').trim()).filter(Boolean) : [];
-  let nextRow: Record<string, unknown> = row;
-  if (!(rowImgs.length > 1 || (rowImgs.length === 1 && rowImgs[0]))) {
-    const fb = pid ? fallbackMap[pid] : undefined;
-    if (fb && fb.length > 0) {
-      const merged: string[] = [];
-      const seen = new Set<string>();
-      if (primary) {
-        seen.add(primary);
-        merged.push(primary);
-      }
-      fb.forEach((u) => {
-        if (u && !seen.has(u)) {
-          seen.add(u);
-          merged.push(u);
-        }
-      });
-      nextRow = { ...nextRow, image_url: merged[0] || primary, images: merged };
-    }
+  if (rowImgs.length > 1 || (rowImgs.length === 1 && rowImgs[0])) {
+    return row;
   }
-  if (fallbackColorVariantsMap && pid) {
-    const rowVariants = sanitizeColorVariantsList(nextRow.color_variants, pid);
-    const fbVariants = fallbackColorVariantsMap[pid];
-    if (rowVariants.length === 0 && Array.isArray(fbVariants) && fbVariants.length > 0) {
-      nextRow = { ...nextRow, color_variants: fbVariants };
-    }
+  const fb = pid ? fallbackMap[pid] : undefined;
+  if (!fb || fb.length === 0) return row;
+  const merged: string[] = [];
+  const seen = new Set<string>();
+  if (primary) {
+    seen.add(primary);
+    merged.push(primary);
   }
-  if (fallbackOfferZoneSet && pid && nextRow.offer_zone === undefined && fallbackOfferZoneSet.has(pid)) {
-    nextRow = { ...nextRow, offer_zone: true };
-  }
-  if (fallbackSareeAttrsMap && pid && fallbackSareeAttrsMap[pid]) {
-    const fbAttrs = fallbackSareeAttrsMap[pid];
-    if ((!nextRow.saree_length || String(nextRow.saree_length).trim() === '') && fbAttrs.saree_length) {
-      nextRow = { ...nextRow, saree_length: fbAttrs.saree_length };
+  fb.forEach((u) => {
+    if (u && !seen.has(u)) {
+      seen.add(u);
+      merged.push(u);
     }
-    if (nextRow.with_blouse === undefined && fbAttrs.with_blouse !== undefined) {
-      nextRow = { ...nextRow, with_blouse: fbAttrs.with_blouse };
-    }
-  }
-  return nextRow;
+  });
+  return { ...row, image_url: merged[0] || primary, images: merged };
 }
 
 async function persistFallbackProductImagesUpdates(
@@ -5771,148 +3366,6 @@ async function persistFallbackProductImagesUpdates(
     }
   } catch (err) {
     console.warn('[Products] Fallback image map update skipped:', err instanceof Error ? err.message : err);
-  }
-}
-
-async function persistFallbackProductColorVariantsUpdates(
-  updates: Record<string, string[] | null>
-): Promise<void> {
-  if (!supabaseAdmin) return;
-  const entries = Object.entries(updates);
-  if (entries.length === 0) return;
-  try {
-    const settingsRow = await fetchStoreSettingsRow(supabaseAdmin, 'admin');
-    const existingMap =
-      settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
-        ? { ...(settingsRow.delivery_state_prices as Record<string, unknown>) }
-        : {};
-    const nextFb = { ...extractFallbackProductColorVariantsMap(settingsRow) };
-    let changed = false;
-    for (const [pid, ids] of entries) {
-      const clean = Array.isArray(ids) ? sanitizeColorVariantsList(ids, pid) : [];
-      if (clean.length > 0) {
-        const prev = nextFb[pid] || [];
-        if (prev.length !== clean.length || prev.some((v, i) => v !== clean[i])) {
-          nextFb[pid] = clean;
-          changed = true;
-        }
-      } else if (nextFb[pid]) {
-        delete nextFb[pid];
-        changed = true;
-      }
-    }
-    if (!changed) return;
-    if (Object.keys(nextFb).length > 0) {
-      existingMap.__productColorVariants = nextFb;
-    } else {
-      delete existingMap.__productColorVariants;
-    }
-    const { error: fbUpdateErr } = await supabaseAdmin
-      .from('store_settings')
-      .update({ delivery_state_prices: existingMap, updated_at: new Date().toISOString() })
-      .eq('id', 'default');
-    if (fbUpdateErr) {
-      console.warn('[Products] Fallback colour variants map update skipped:', fbUpdateErr.message);
-    }
-  } catch (err) {
-    console.warn('[Products] Fallback colour variants map update skipped:', err instanceof Error ? err.message : err);
-  }
-}
-
-async function persistFallbackOfferZoneUpdates(updates: Record<string, boolean>): Promise<void> {
-  if (!supabaseAdmin) return;
-  const entries = Object.entries(updates);
-  if (entries.length === 0) return;
-  try {
-    const settingsRow = await fetchStoreSettingsRow(supabaseAdmin, 'admin');
-    const existingMap =
-      settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
-        ? { ...(settingsRow.delivery_state_prices as Record<string, unknown>) }
-        : {};
-    const nextSet = new Set(extractFallbackOfferZoneSet(settingsRow));
-    let changed = false;
-    for (const [pid, inOffer] of entries) {
-      const cleanPid = String(pid || '').trim();
-      if (!cleanPid) continue;
-      if (inOffer) {
-        if (!nextSet.has(cleanPid)) {
-          nextSet.add(cleanPid);
-          changed = true;
-        }
-      } else if (nextSet.has(cleanPid)) {
-        nextSet.delete(cleanPid);
-        changed = true;
-      }
-    }
-    if (!changed) return;
-    if (nextSet.size > 0) {
-      existingMap.__offerZoneIds = Array.from(nextSet);
-    } else {
-      delete existingMap.__offerZoneIds;
-    }
-    const { error: fbUpdateErr } = await supabaseAdmin
-      .from('store_settings')
-      .update({ delivery_state_prices: existingMap, updated_at: new Date().toISOString() })
-      .eq('id', 'default');
-    if (fbUpdateErr) {
-      console.warn('[Products] Fallback offer zone list update skipped:', fbUpdateErr.message);
-    }
-  } catch (err) {
-    console.warn('[Products] Fallback offer zone list update skipped:', err instanceof Error ? err.message : err);
-  }
-}
-
-async function persistFallbackSareeAttrsUpdates(
-  updates: Record<string, { saree_length?: string; with_blouse?: boolean } | null>
-): Promise<void> {
-  if (!supabaseAdmin) return;
-  const entries = Object.entries(updates);
-  if (entries.length === 0) return;
-  try {
-    const settingsRow = await fetchStoreSettingsRow(supabaseAdmin, 'admin');
-    const existingMap =
-      settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
-        ? { ...(settingsRow.delivery_state_prices as Record<string, unknown>) }
-        : {};
-    const nextFb = { ...extractFallbackSareeAttrsMap(settingsRow) };
-    let changed = false;
-    for (const [pid, attrs] of entries) {
-      const cleanPid = String(pid || '').trim();
-      if (!cleanPid) continue;
-      if (attrs && (attrs.saree_length || attrs.with_blouse !== undefined)) {
-        const nextVal = {
-          ...(attrs.saree_length ? { saree_length: String(attrs.saree_length).trim().slice(0, 40) } : {}),
-          ...(attrs.with_blouse !== undefined ? { with_blouse: Boolean(attrs.with_blouse) } : {}),
-        };
-        const prev = nextFb[cleanPid];
-        if (
-          !prev ||
-          prev.saree_length !== nextVal.saree_length ||
-          prev.with_blouse !== nextVal.with_blouse
-        ) {
-          nextFb[cleanPid] = nextVal;
-          changed = true;
-        }
-      } else if (nextFb[cleanPid]) {
-        delete nextFb[cleanPid];
-        changed = true;
-      }
-    }
-    if (!changed) return;
-    if (Object.keys(nextFb).length > 0) {
-      existingMap.__sareeAttrs = nextFb;
-    } else {
-      delete existingMap.__sareeAttrs;
-    }
-    const { error: fbUpdateErr } = await supabaseAdmin
-      .from('store_settings')
-      .update({ delivery_state_prices: existingMap, updated_at: new Date().toISOString() })
-      .eq('id', 'default');
-    if (fbUpdateErr) {
-      console.warn('[Products] Fallback saree attrs update skipped:', fbUpdateErr.message);
-    }
-  } catch (err) {
-    console.warn('[Products] Fallback saree attrs update skipped:', err instanceof Error ? err.message : err);
   }
 }
 
@@ -5976,618 +3429,34 @@ async function syncProductImagesTable(productId: string, images: string[]): Prom
     console.warn('[Products] syncProductImagesTable skipped:', err instanceof Error ? err.message : err);
   }
 }
-
-interface StoredProductReview {
-  id: string;
-  product_id: string;
-  reviewer_name: string;
-  rating: number;
-  title: string;
-  comment: string;
-  verified_purchase: boolean;
-  created_at: string;
-}
-
-interface ProductReviewSummary {
-  average: number;
-  count: number;
-  distribution: Record<1 | 2 | 3 | 4 | 5, number>;
-}
-
-const PRODUCT_REVIEWS_STORE_FILE = path.resolve(DATA_DIR, 'product-reviews.json');
-const PRODUCT_REVIEWS_RETRY_MS = 15_000;
-let productReviewsTableSupported = true;
-let productReviewsTableMissingAt = 0;
-let hasPendingFallbackProductReviews = true;
-let productReviewsSyncInFlight: Promise<boolean> | null = null;
-
-function canAttemptProductReviewsTable(): boolean {
-  if (productReviewsTableSupported) return true;
-  if (Date.now() - productReviewsTableMissingAt >= PRODUCT_REVIEWS_RETRY_MS) {
-    productReviewsTableSupported = true;
-    return true;
-  }
-  return false;
-}
-
-function markProductReviewsTableMissing(): void {
-  productReviewsTableSupported = false;
-  productReviewsTableMissingAt = Date.now();
-}
-
-function isMissingProductReviewsTableError(err: unknown): boolean {
+const NOTICE_COLUMNS = 'id, message, sort_order, is_active';
+const STORE_SETTINGS_PUBLIC_COLUMNS_BASE =
+  'id, whatsapp_number, payee_name, upi_id, upi_details, delivery_default_price, delivery_state_prices, social_links, updated_at';
+const STORE_SETTINGS_PUBLIC_COLUMNS_WITH_SHORTS =
+  'id, whatsapp_number, payee_name, upi_id, upi_details, delivery_default_price, delivery_state_prices, social_links, youtube_shorts, updated_at';
+const STORE_SETTINGS_ADMIN_COLUMNS_BASE =
+  'id, whatsapp_number, payee_name, upi_id, upi_details, delivery_default_price, delivery_state_prices, social_links, order_deletion_locked, updated_at';
+const STORE_SETTINGS_ADMIN_COLUMNS_WITH_SHORTS =
+  'id, whatsapp_number, payee_name, upi_id, upi_details, delivery_default_price, delivery_state_prices, social_links, youtube_shorts, order_deletion_locked, updated_at';
+let storeSettingsYoutubeShortsColumnSupported = true;
+function isMissingYoutubeShortsColumnError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
   const e = err as Record<string, unknown>;
   const code = String(e.code || '').toUpperCase();
   const msg = String(e.message || e.details || e.hint || '').toLowerCase();
   return (
-    msg.includes('product_reviews') &&
-    (code === '42P01' ||
-      code === 'PGRST205' ||
+    msg.includes('youtube_shorts') &&
+    (code === '42703' ||
+      code === 'PGRST204' ||
       msg.includes('does not exist') ||
       msg.includes('schema cache') ||
       msg.includes('could not find'))
   );
 }
-
-function sanitizeProductReviewRecord(
-  raw: unknown,
-  fallbackProductId = ''
-): StoredProductReview | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const rec = raw as Record<string, unknown>;
-  const product_id = String(rec.product_id || rec.productId || fallbackProductId || '').trim().slice(0, 100);
-  const reviewer_name = String(rec.reviewer_name || rec.reviewerName || '').trim().replace(/\s+/g, ' ').slice(0, 80);
-  const comment = String(rec.comment || '').trim().slice(0, 1200);
-  const title = String(rec.title || '').trim().replace(/\s+/g, ' ').slice(0, 120);
-  const ratingNum = Math.round(Number(rec.rating));
-  if (!product_id || !reviewer_name || !comment || !Number.isFinite(ratingNum) || ratingNum < 1 || ratingNum > 5) {
-    return null;
-  }
-  const id = String(rec.id || '').trim().slice(0, 100) || `rev-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
-  const rawDate = String(rec.created_at || rec.createdAt || '').trim();
-  const parsedTime = rawDate ? new Date(rawDate).getTime() : NaN;
-  const created_at = Number.isFinite(parsedTime) ? new Date(parsedTime).toISOString() : new Date().toISOString();
-  return {
-    id,
-    product_id,
-    reviewer_name,
-    rating: ratingNum,
-    title,
-    comment,
-    verified_purchase: Boolean(rec.verified_purchase ?? rec.verifiedPurchase),
-    created_at,
-  };
-}
-
-function computeProductReviewSummary(reviews: StoredProductReview[]): ProductReviewSummary {
-  const distribution: Record<1 | 2 | 3 | 4 | 5, number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
-  if (!Array.isArray(reviews) || reviews.length === 0) {
-    return { average: 0, count: 0, distribution };
-  }
-  let sum = 0;
-  let validCount = 0;
-  for (const rev of reviews) {
-    const r = Math.round(Number(rev?.rating));
-    if (r >= 1 && r <= 5) {
-      sum += r;
-      validCount += 1;
-      distribution[r as 1 | 2 | 3 | 4 | 5] += 1;
-    }
-  }
-  const average = validCount > 0 ? Math.round((sum / validCount) * 10) / 10 : 0;
-  return { average, count: validCount, distribution };
-}
-
-function readLocalProductReviewsMap(): Record<string, StoredProductReview[]> {
-  try {
-    if (!fs.existsSync(PRODUCT_REVIEWS_STORE_FILE)) return {};
-    const parsed = JSON.parse(fs.readFileSync(PRODUCT_REVIEWS_STORE_FILE, 'utf8')) as Record<string, unknown>;
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    const out: Record<string, StoredProductReview[]> = {};
-    for (const [pid, arr] of Object.entries(parsed)) {
-      if (!Array.isArray(arr)) continue;
-      const clean = arr
-        .map((item) => sanitizeProductReviewRecord(item, pid))
-        .filter((x): x is StoredProductReview => Boolean(x))
-        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-        .slice(0, 200);
-      if (clean.length > 0) out[pid] = clean;
-    }
-    return out;
-  } catch {
-    return {};
-  }
-}
-
-function writeLocalProductReviewsMap(map: Record<string, StoredProductReview[]>): void {
-  try {
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-    }
-    const tmp = `${PRODUCT_REVIEWS_STORE_FILE}.${process.pid}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(map, null, 2), { encoding: 'utf8', mode: 0o600 });
-    fs.renameSync(tmp, PRODUCT_REVIEWS_STORE_FILE);
-  } catch {
-    // ignore local write failure in read-only environments
-  }
-}
-
-function extractFallbackProductReviewsMap(
-  settingsRow?: Record<string, unknown> | null
-): Record<string, StoredProductReview[]> {
-  const out: Record<string, StoredProductReview[]> = {};
-  if (!settingsRow || typeof settingsRow !== 'object') return out;
-  const rawMap =
-    settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
-      ? (settingsRow.delivery_state_prices as Record<string, unknown>).__productReviews
-      : null;
-  if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) return out;
-  for (const [pid, arr] of Object.entries(rawMap as Record<string, unknown>)) {
-    const cleanPid = String(pid || '').trim();
-    if (!cleanPid || !Array.isArray(arr)) continue;
-    const cleanList = arr
-      .map((item) => sanitizeProductReviewRecord(item, cleanPid))
-      .filter((x): x is StoredProductReview => Boolean(x))
-      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-      .slice(0, 200);
-    if (cleanList.length > 0) out[cleanPid] = cleanList;
-  }
-  return out;
-}
-
-async function syncFallbackProductReviewsToTable(
-  settingsRowInput?: Record<string, unknown> | null
-): Promise<boolean> {
-  if (!supabaseAdmin || !canAttemptProductReviewsTable()) return false;
-  if (productReviewsSyncInFlight) return productReviewsSyncInFlight;
-
-  productReviewsSyncInFlight = (async () => {
-    try {
-      const settingsRow =
-        settingsRowInput &&
-        settingsRowInput.delivery_state_prices &&
-        typeof settingsRowInput.delivery_state_prices === 'object'
-          ? settingsRowInput
-          : await fetchStoreSettingsRow(supabaseAdmin!, 'admin').catch(() => null);
-      if (!settingsRow || typeof settingsRow !== 'object') return false;
-
-      const fbMap = extractFallbackProductReviewsMap(settingsRow);
-      const fbEntries = Object.entries(fbMap);
-      if (fbEntries.length === 0) {
-        hasPendingFallbackProductReviews = false;
-        return true;
-      }
-
-      const candidatePids = fbEntries.map(([pid]) => pid).filter(Boolean);
-      const { data: validProdRows, error: prodErr } = await supabaseAdmin!
-        .from('products')
-        .select('id')
-        .in('id', candidatePids);
-      if (prodErr) {
-        console.warn('[Reviews] Fallback migration product lookup skipped:', prodErr.message);
-        return false;
-      }
-      const validPidSet = new Set(
-        (validProdRows || []).map((r) => String((r as Record<string, unknown>).id || '').trim()).filter(Boolean)
-      );
-
-      const rowsToUpsert: Array<Record<string, unknown>> = [];
-      for (const [pid, list] of fbEntries) {
-        if (!validPidSet.has(pid)) continue;
-        for (const rev of list) {
-          rowsToUpsert.push({
-            id: rev.id,
-            product_id: rev.product_id,
-            customer_id: '',
-            reviewer_name: rev.reviewer_name,
-            rating: rev.rating,
-            title: rev.title,
-            comment: rev.comment,
-            verified_purchase: rev.verified_purchase,
-            created_at: rev.created_at,
-          });
-        }
-      }
-
-      if (rowsToUpsert.length > 0) {
-        const { error: upsertErr } = await supabaseAdmin!
-          .from('product_reviews')
-          .upsert(rowsToUpsert, { onConflict: 'id' });
-        if (upsertErr) {
-          if (isMissingProductReviewsTableError(upsertErr)) {
-            markProductReviewsTableMissing();
-          } else {
-            console.warn('[Reviews] Fallback migration into product_reviews failed:', upsertErr.message);
-          }
-          return false;
-        }
-        console.info(`[Reviews] Migrated ${rowsToUpsert.length} fallback review(s) into public.product_reviews.`);
-      }
-
-      // Clean up __productReviews inside store_settings once migrated
-      const latestSettings = await fetchStoreSettingsRow(supabaseAdmin!, 'admin').catch(() => settingsRow);
-      const existingMap =
-        latestSettings?.delivery_state_prices && typeof latestSettings.delivery_state_prices === 'object'
-          ? { ...(latestSettings.delivery_state_prices as Record<string, unknown>) }
-          : {};
-      if ('__productReviews' in existingMap) {
-        delete existingMap.__productReviews;
-        const { error: cleanErr } = await supabaseAdmin!
-          .from('store_settings')
-          .update({ delivery_state_prices: existingMap, updated_at: new Date().toISOString() })
-          .eq('id', 'default');
-        if (cleanErr) {
-          console.warn('[Reviews] Cleanup of fallback __productReviews skipped:', cleanErr.message);
-        }
-      }
-      if (
-        settingsRow.delivery_state_prices &&
-        typeof settingsRow.delivery_state_prices === 'object' &&
-        '__productReviews' in (settingsRow.delivery_state_prices as Record<string, unknown>)
-      ) {
-        delete (settingsRow.delivery_state_prices as Record<string, unknown>).__productReviews;
-      }
-      hasPendingFallbackProductReviews = false;
-      return true;
-    } catch (err) {
-      if (isMissingProductReviewsTableError(err)) {
-        markProductReviewsTableMissing();
-      } else {
-        console.warn('[Reviews] Fallback migration skipped:', err instanceof Error ? err.message : err);
-      }
-      return false;
-    } finally {
-      productReviewsSyncInFlight = null;
-    }
-  })();
-
-  return productReviewsSyncInFlight;
-}
-
-async function readAllProductReviewStatsMap(
-  settingsRow?: Record<string, unknown> | null
-): Promise<Map<string, { average: number; count: number }>> {
-  const stats = new Map<string, { average: number; count: number }>();
-  const addFromMap = (revMap: Record<string, StoredProductReview[]>) => {
-    for (const [pid, list] of Object.entries(revMap)) {
-      const summary = computeProductReviewSummary(list);
-      if (summary.count > 0) {
-        stats.set(pid, { average: summary.average, count: summary.count });
-      }
-    }
-  };
-
-  if (!supabaseAdmin) {
-    addFromMap(readLocalProductReviewsMap());
-    return stats;
-  }
-
-  if (canAttemptProductReviewsTable()) {
-    const fbBefore = extractFallbackProductReviewsMap(settingsRow);
-    if (Object.keys(fbBefore).length > 0) {
-      await syncFallbackProductReviewsToTable(settingsRow);
-    }
-
-    try {
-      const { data, error } = await supabaseAdmin
-        .from('product_reviews')
-        .select('product_id, rating')
-        .limit(10000);
-      if (!error && Array.isArray(data)) {
-        const agg = new Map<string, { sum: number; count: number }>();
-        for (const row of data as Array<Record<string, unknown>>) {
-          const pid = String(row.product_id || '').trim();
-          const rating = Math.round(Number(row.rating));
-          if (!pid || !Number.isFinite(rating) || rating < 1 || rating > 5) continue;
-          const prev = agg.get(pid) || { sum: 0, count: 0 };
-          prev.sum += rating;
-          prev.count += 1;
-          agg.set(pid, prev);
-        }
-        agg.forEach((v, pid) => {
-          stats.set(pid, {
-            average: v.count > 0 ? Math.round((v.sum / v.count) * 10) / 10 : 0,
-            count: v.count,
-          });
-        });
-      } else if (error) {
-        if (isMissingProductReviewsTableError(error)) {
-          markProductReviewsTableMissing();
-        } else {
-          console.warn('[Reviews] Stats read skipped:', error.message);
-        }
-      }
-    } catch (err) {
-      if (isMissingProductReviewsTableError(err)) {
-        markProductReviewsTableMissing();
-      }
-    }
-  }
-
-  // Merge any unmigrated fallback reviews stored inside store_settings when table is absent
-  const fbMap = extractFallbackProductReviewsMap(settingsRow);
-  for (const [pid, list] of Object.entries(fbMap)) {
-    if (!stats.has(pid)) {
-      const summary = computeProductReviewSummary(list);
-      if (summary.count > 0) {
-        stats.set(pid, { average: summary.average, count: summary.count });
-      }
-    }
-  }
-  return stats;
-}
-
-async function fetchReviewsForProduct(
-  productId: string,
-  settingsRowInput?: Record<string, unknown> | null
-): Promise<{ reviews: StoredProductReview[]; summary: ProductReviewSummary }> {
-  const cleanPid = String(productId || '').trim();
-  if (!cleanPid) {
-    return { reviews: [], summary: computeProductReviewSummary([]) };
-  }
-  if (!supabaseAdmin) {
-    const localMap = readLocalProductReviewsMap();
-    const list = localMap[cleanPid] || [];
-    return { reviews: list, summary: computeProductReviewSummary(list) };
-  }
-
-  if (canAttemptProductReviewsTable() && hasPendingFallbackProductReviews) {
-    await syncFallbackProductReviewsToTable(settingsRowInput);
-  }
-
-  let tableList: StoredProductReview[] = [];
-  if (canAttemptProductReviewsTable()) {
-    try {
-      const { data, error } = await supabaseAdmin
-        .from('product_reviews')
-        .select('id, product_id, reviewer_name, rating, title, comment, verified_purchase, created_at')
-        .eq('product_id', cleanPid)
-        .order('created_at', { ascending: false })
-        .limit(200);
-      if (!error && Array.isArray(data)) {
-        tableList = data
-          .map((row) => sanitizeProductReviewRecord(row, cleanPid))
-          .filter((x): x is StoredProductReview => Boolean(x));
-      } else if (error && isMissingProductReviewsTableError(error)) {
-        markProductReviewsTableMissing();
-      } else if (error) {
-        console.warn('[Reviews] Product review read skipped:', error.message);
-      }
-    } catch (err) {
-      if (isMissingProductReviewsTableError(err)) {
-        markProductReviewsTableMissing();
-      }
-    }
-  }
-
-  if (!hasPendingFallbackProductReviews && tableList.length > 0) {
-    return { reviews: tableList, summary: computeProductReviewSummary(tableList) };
-  }
-
-  const settingsRow = settingsRowInput || (await fetchStoreSettingsRow(supabaseAdmin, 'public').catch(() => null));
-  const fbMap = extractFallbackProductReviewsMap(settingsRow);
-  const fbList = fbMap[cleanPid] || [];
-  if (fbList.length === 0) {
-    return { reviews: tableList, summary: computeProductReviewSummary(tableList) };
-  }
-  const mergedById = new Map<string, StoredProductReview>();
-  for (const rev of [...tableList, ...fbList]) {
-    if (!mergedById.has(rev.id)) mergedById.set(rev.id, rev);
-  }
-  const mergedList = Array.from(mergedById.values())
-    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    .slice(0, 200);
-  return { reviews: mergedList, summary: computeProductReviewSummary(mergedList) };
-}
-
-async function checkCustomerVerifiedPurchaseForProduct(
-  customer: CustomerUserRecord | null,
-  productId: string
-): Promise<boolean> {
-  if (!customer || !supabaseAdmin || !productId) return false;
-  try {
-    const orFilters: string[] = [];
-    if (customer.id && ordersCustomerColumnsSupported) {
-      orFilters.push(`customer_id.eq."${customer.id.replace(/"/g, '')}"`);
-    }
-    if (customer.whatsappNumber) {
-      orFilters.push(`customer_phone_wa.eq."${customer.whatsappNumber.replace(/"/g, '')}"`);
-    }
-    if (customer.email && ordersCustomerColumnsSupported) {
-      orFilters.push(`customer_email.ilike."${customer.email.replace(/"/g, '')}"`);
-    }
-    if (orFilters.length === 0) return false;
-    const { data, error } = await supabaseAdmin
-      .from('orders')
-      .select('items, order_status')
-      .or(orFilters.join(','))
-      .limit(50);
-    if (error || !Array.isArray(data)) return false;
-    for (const orderRow of data as Array<Record<string, unknown>>) {
-      const status = String(orderRow.order_status || '');
-      if (status === 'Cancelled' || status === 'Refunded') continue;
-      const items = Array.isArray(orderRow.items) ? orderRow.items : [];
-      for (const item of items) {
-        if (!item || typeof item !== 'object') continue;
-        const rec = item as Record<string, unknown>;
-        const pid = String(rec.productId || rec.id || '').trim();
-        if (pid === productId) return true;
-      }
-    }
-    return false;
-  } catch {
-    return false;
-  }
-}
-
-async function insertProductReviewRecord(
-  review: StoredProductReview,
-  customerId = ''
-): Promise<{ reviews: StoredProductReview[]; summary: ProductReviewSummary; updatedSettingsRow?: Record<string, unknown> }> {
-  if (!supabaseAdmin) {
-    const localMap = readLocalProductReviewsMap();
-    const existing = localMap[review.product_id] || [];
-    const nextList = [review, ...existing].slice(0, 200);
-    localMap[review.product_id] = nextList;
-    writeLocalProductReviewsMap(localMap);
-    return { reviews: nextList, summary: computeProductReviewSummary(nextList) };
-  }
-
-  let savedToTable = false;
-  if (canAttemptProductReviewsTable()) {
-    try {
-      const { error } = await supabaseAdmin.from('product_reviews').insert({
-        id: review.id,
-        product_id: review.product_id,
-        customer_id: String(customerId || '').trim().slice(0, 100),
-        reviewer_name: review.reviewer_name,
-        rating: review.rating,
-        title: review.title,
-        comment: review.comment,
-        verified_purchase: review.verified_purchase,
-        created_at: review.created_at,
-      });
-      if (!error) {
-        savedToTable = true;
-      } else if (isMissingProductReviewsTableError(error)) {
-        markProductReviewsTableMissing();
-      } else {
-        console.error('[Reviews] Insert into public.product_reviews failed:', error.message);
-        throw error;
-      }
-    } catch (err) {
-      if (isMissingProductReviewsTableError(err)) {
-        markProductReviewsTableMissing();
-      } else {
-        throw err;
-      }
-    }
-  }
-
-  if (!savedToTable) {
-    const settingsRow = await fetchStoreSettingsRow(supabaseAdmin, 'admin');
-    const existingMap =
-      settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
-        ? { ...(settingsRow.delivery_state_prices as Record<string, unknown>) }
-        : {};
-    const fbReviews = extractFallbackProductReviewsMap(settingsRow);
-    const prevList = fbReviews[review.product_id] || [];
-    const nextList = [review, ...prevList].slice(0, 200);
-    fbReviews[review.product_id] = nextList;
-    existingMap.__productReviews = fbReviews;
-    const { error: fbErr } = await supabaseAdmin
-      .from('store_settings')
-      .update({ delivery_state_prices: existingMap, updated_at: new Date().toISOString() })
-      .eq('id', 'default');
-    if (fbErr) throw fbErr;
-    hasPendingFallbackProductReviews = true;
-    return {
-      reviews: nextList,
-      summary: computeProductReviewSummary(nextList),
-      updatedSettingsRow: { ...settingsRow, delivery_state_prices: existingMap },
-    };
-  }
-
-  if (hasPendingFallbackProductReviews) {
-    await syncFallbackProductReviewsToTable();
-  }
-  return fetchReviewsForProduct(review.product_id);
-}
-const NOTICE_COLUMNS = 'id, message, sort_order, is_active';
-const STORE_SETTINGS_PUBLIC_COLUMNS_BASE =
-  'id, whatsapp_number, delivery_default_price, delivery_state_prices, social_links, updated_at';
-const STORE_SETTINGS_ADMIN_COLUMNS_BASE =
-  'id, whatsapp_number, delivery_default_price, delivery_state_prices, social_links, order_deletion_locked, updated_at';
-let storeSettingsYoutubeShortsColumnSupported = true;
-let storeSettingsHomeBannersColumnSupported = true;
-let storeSettingsStaffPermissionsColumnSupported = true;
-function isMissingYoutubeShortsColumnError(err: unknown): boolean {
-  return isMissingColumnNamedError(err, 'youtube_shorts');
-}
-function isMissingHomeBannersColumnError(err: unknown): boolean {
-  return isMissingColumnNamedError(err, 'home_banners');
-}
-function isMissingStaffPermissionsColumnError(err: unknown): boolean {
-  return isMissingColumnNamedError(err, 'staff_permissions');
-}
-function getStoreSettingsColumns(scope: 'public' | 'admin'): string {
-  const cols = [
-    scope === 'public' ? STORE_SETTINGS_PUBLIC_COLUMNS_BASE : STORE_SETTINGS_ADMIN_COLUMNS_BASE,
-  ];
-  if (storeSettingsYoutubeShortsColumnSupported) cols.push('youtube_shorts');
-  if (storeSettingsHomeBannersColumnSupported) cols.push('home_banners');
-  if (scope === 'admin' && storeSettingsStaffPermissionsColumnSupported) {
-    cols.push('staff_permissions');
-  }
-  return cols.join(', ');
-}
-function detectAndDisableUnsupportedSettingsColumn(err: unknown): boolean {
-  let changed = false;
-  if (storeSettingsYoutubeShortsColumnSupported && isMissingYoutubeShortsColumnError(err)) {
-    storeSettingsYoutubeShortsColumnSupported = false;
-    changed = true;
-  }
-  if (storeSettingsHomeBannersColumnSupported && isMissingHomeBannersColumnError(err)) {
-    storeSettingsHomeBannersColumnSupported = false;
-    changed = true;
-  }
-  if (storeSettingsStaffPermissionsColumnSupported && isMissingStaffPermissionsColumnError(err)) {
-    storeSettingsStaffPermissionsColumnSupported = false;
-    changed = true;
-  }
-  return changed;
-}
-const ORDER_ADMIN_COLUMNS_BASE =
+const ORDER_ADMIN_COLUMNS =
   'id, order_number, created_at, updated_at, customer_name, customer_phone, customer_phone_wa, door_number, street_name, town_village, city_name, delivery_state, pincode, delivery_notes, delivery_address, items, total_units, items_subtotal, delivery_charge, subtotal, total_savings, order_status, payment_status, payment_mode, payment_utr, payment_send_count, last_payment_requested_at, paid_at, dispatch_details, dispatched_at, cancellation_reason, cancelled_at, refund_details, refunded_at, activity_log';
-let ordersCustomerColumnsSupported = true;
-let ordersRazorpayColumnsSupported = true;
-let ordersAssignmentColumnsSupported = true;
-function getOrderAdminColumns(): string {
-  const cols = [ORDER_ADMIN_COLUMNS_BASE];
-  if (ordersCustomerColumnsSupported) {
-    cols.push('customer_id, customer_email');
-  }
-  if (ordersRazorpayColumnsSupported) {
-    cols.push('razorpay_order_id, razorpay_payment_id');
-  }
-  if (ordersAssignmentColumnsSupported) {
-    cols.push('assigned_staff_id, assigned_staff_username, assigned_at');
-  }
-  return cols.join(', ');
-}
-function detectAndDisableUnsupportedOrderColumn(err: unknown): boolean {
-  let changed = false;
-  if (
-    ordersCustomerColumnsSupported &&
-    (isMissingColumnNamedError(err, 'customer_id') ||
-      isMissingColumnNamedError(err, 'customer_email'))
-  ) {
-    ordersCustomerColumnsSupported = false;
-    changed = true;
-  }
-  if (
-    ordersRazorpayColumnsSupported &&
-    (isMissingColumnNamedError(err, 'razorpay_order_id') ||
-      isMissingColumnNamedError(err, 'razorpay_payment_id'))
-  ) {
-    ordersRazorpayColumnsSupported = false;
-    changed = true;
-  }
-  if (
-    ordersAssignmentColumnsSupported &&
-    (isMissingColumnNamedError(err, 'assigned_staff_id') ||
-      isMissingColumnNamedError(err, 'assigned_staff_username') ||
-      isMissingColumnNamedError(err, 'assigned_at'))
-  ) {
-    ordersAssignmentColumnsSupported = false;
-    changed = true;
-  }
-  return changed;
-}
-function getCourierColumns(): string {
-  return 'id, name, tracking_url_template, address, customer_care_phone, created_at, updated_at';
-}
+const COURIER_COLUMNS =
+  'id, name, tracking_url_template, address, customer_care_phone, created_at, updated_at';
 const ADMIN_NOTIFICATION_COLUMNS =
   'id, order_id, category, severity, badge, title, message, is_read, created_at';
 
@@ -6620,16 +3489,26 @@ async function fetchStoreSettingsRow(
   client: SupabaseClient,
   scope: 'public' | 'admin' = 'admin'
 ): Promise<Record<string, unknown>> {
+  const getCols = (withShorts: boolean) =>
+    scope === 'public'
+      ? withShorts
+        ? STORE_SETTINGS_PUBLIC_COLUMNS_WITH_SHORTS
+        : STORE_SETTINGS_PUBLIC_COLUMNS_BASE
+      : withShorts
+        ? STORE_SETTINGS_ADMIN_COLUMNS_WITH_SHORTS
+        : STORE_SETTINGS_ADMIN_COLUMNS_BASE;
+
   let { data, error } = await client
     .from('store_settings')
-    .select(getStoreSettingsColumns(scope))
+    .select(getCols(storeSettingsYoutubeShortsColumnSupported))
     .eq('id', 'default')
     .maybeSingle();
 
-  for (let attempt = 0; attempt < 2 && error && detectAndDisableUnsupportedSettingsColumn(error); attempt++) {
+  if (error && storeSettingsYoutubeShortsColumnSupported && isMissingYoutubeShortsColumnError(error)) {
+    storeSettingsYoutubeShortsColumnSupported = false;
     const retry = await client
       .from('store_settings')
-      .select(getStoreSettingsColumns(scope))
+      .select(getCols(false))
       .eq('id', 'default')
       .maybeSingle();
     data = retry.data;
@@ -6642,6 +3521,9 @@ async function fetchStoreSettingsRow(
   const fallback: Record<string, unknown> = {
     id: 'default',
     whatsapp_number: '919876543210',
+    payee_name: 'Neydhal Clothing',
+    upi_id: 'neydhalclothing@upi',
+    upi_details: '',
     delivery_default_price: 0,
     delivery_state_prices: {},
     order_deletion_locked: true,
@@ -6680,395 +3562,13 @@ async function fetchCategoriesAndImages(client: SupabaseClient) {
   return { categories, categoryImages };
 }
 
-const stTrackingMemoryCache = new Map<string, StCourierTrackingResult>();
-const stTrackingInFlight = new Map<string, Promise<StCourierTrackingResult>>();
-let stTrackingTableSupported = true;
-let stPeriodicRefreshRunning = false;
-
-function normalizeStAwb(raw: unknown): string {
-  return String(raw || '').trim();
-}
-
-function isStCourierOrderDispatch(dispatchDetails: unknown): boolean {
-  if (!dispatchDetails || typeof dispatchDetails !== 'object') return false;
-  const d = dispatchDetails as Record<string, unknown>;
-  const courierName = String(d.courierName || '').trim();
-  const trackingLink = String(d.trackingLink || '').trim();
-  if (/st[\s_-]*courier/i.test(courierName) || /stcourier\.com/i.test(trackingLink)) {
-    return true;
-  }
-  return false;
-}
-
-function readLocalStTrackingMap(): Record<string, StCourierTrackingResult> {
-  if (isVercel) return {};
-  try {
-    if (!fs.existsSync(ST_TRACKING_STORE_FILE)) return {};
-    const parsed = JSON.parse(fs.readFileSync(ST_TRACKING_STORE_FILE, 'utf8'));
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      return parsed as Record<string, StCourierTrackingResult>;
-    }
-  } catch {
-    // ignore corrupt local cache file
-  }
-  return {};
-}
-
-function writeLocalStTrackingRecord(record: StCourierTrackingResult): void {
-  stTrackingMemoryCache.set(record.awb, record);
-  if (isVercel) return;
-  try {
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-    }
-    const store = readLocalStTrackingMap();
-    store[record.awb] = record;
-    const tmp = `${ST_TRACKING_STORE_FILE}.${process.pid}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(store, null, 2), { encoding: 'utf8', mode: 0o600 });
-    fs.renameSync(tmp, ST_TRACKING_STORE_FILE);
-  } catch {
-    // non-fatal local disk write failure
-  }
-}
-
-function mapTrackingRowToResult(row: Record<string, unknown>): StCourierTrackingResult {
-  const rawTimeline = Array.isArray(row.timeline) ? row.timeline : [];
-  const timeline = rawTimeline
-    .filter((ev): ev is Record<string, unknown> => Boolean(ev && typeof ev === 'object'))
-    .map((ev) => ({
-      date: String(ev.date || ''),
-      time: String(ev.time || ''),
-      status: String(ev.status || ''),
-      location: String(ev.location || ''),
-      notes: String(ev.notes || ''),
-    }));
-
-  return {
-    awb: String(row.awb || ''),
-    headingText: String(row.heading_text ?? row.headingText ?? ''),
-    currentStatus: String(row.current_status ?? row.currentStatus ?? 'Unknown'),
-    currentLocation: String(row.current_location ?? row.currentLocation ?? ''),
-    isDelivered: Boolean(row.is_delivered ?? row.isDelivered),
-    timeline,
-    checkedAt: String(row.checked_at ?? row.checkedAt ?? ''),
-  };
-}
-
-function isStTrackingCacheFresh(record: StCourierTrackingResult | null): boolean {
-  if (!record) return false;
-  if (record.isDelivered) return true;
-  const checkedMs = Date.parse(record.checkedAt || '');
-  if (!Number.isFinite(checkedMs)) return false;
-  return Date.now() - checkedMs < ST_TRACKING_CACHE_TTL_MS;
-}
-
-async function getStoredStTracking(awb: string): Promise<StCourierTrackingResult | null> {
-  const cleanAwb = normalizeStAwb(awb);
-  if (!ST_AWB_REGEX.test(cleanAwb)) return null;
-
-  if (supabaseAdmin && stTrackingTableSupported) {
-    try {
-      const { data, error } = await supabaseAdmin
-        .from('shipment_tracking')
-        .select(
-          'awb, courier, heading_text, current_status, current_location, is_delivered, timeline, checked_at'
-        )
-        .eq('awb', cleanAwb)
-        .maybeSingle();
-
-      if (error) {
-        const diag = getSupabaseDiagnostic(error);
-        if (diag.schemaMissing) {
-          stTrackingTableSupported = false;
-        } else {
-          console.warn(`[ST Courier DB] Read failed for ${cleanAwb}: ${diag.friendlyMessage}`);
-        }
-      } else if (data) {
-        const mapped = mapTrackingRowToResult(data as Record<string, unknown>);
-        stTrackingMemoryCache.set(cleanAwb, mapped);
-        return mapped;
-      }
-    } catch (err) {
-      console.warn('[ST Courier DB] Unexpected read error:', err);
-    }
-  }
-
-  // Fallback check inside orders.dispatch_details if shipment_tracking table is not created yet
-  if (supabaseAdmin) {
-    try {
-      const { data } = await supabaseAdmin
-        .from('orders')
-        .select('id, dispatch_details')
-        .eq('dispatch_details->>awbNumber', cleanAwb)
-        .limit(1)
-        .maybeSingle();
-
-      const rawDispatch = (data as Record<string, unknown> | null)?.dispatch_details;
-      if (rawDispatch && typeof rawDispatch === 'object') {
-        const stTracking = (rawDispatch as Record<string, unknown>).stTracking;
-        if (stTracking && typeof stTracking === 'object') {
-          const mapped = mapTrackingRowToResult({
-            awb: cleanAwb,
-            ...(stTracking as Record<string, unknown>),
-          });
-          if (mapped.checkedAt) {
-            stTrackingMemoryCache.set(cleanAwb, mapped);
-            return mapped;
-          }
-        }
-      }
-    } catch {
-      // ignore fallback query failure
-    }
-  }
-
-  const memHit = stTrackingMemoryCache.get(cleanAwb);
-  if (memHit) return memHit;
-
-  const diskMap = readLocalStTrackingMap();
-  const diskHit = diskMap[cleanAwb] || null;
-  if (diskHit) {
-    stTrackingMemoryCache.set(cleanAwb, diskHit);
-  }
-  return diskHit;
-}
-
-async function syncOrderDispatchWithStTracking(result: StCourierTrackingResult): Promise<void> {
-  if (!supabaseAdmin) return;
-  try {
-    const { data, error } = await supabaseAdmin
-      .from('orders')
-      .select('id, dispatch_details')
-      .eq('dispatch_details->>awbNumber', result.awb)
-      .limit(20);
-
-    if (error || !Array.isArray(data) || data.length === 0) return;
-
-    for (const row of data) {
-      const rec = row as Record<string, unknown>;
-      const orderId = String(rec.id || '').trim();
-      const dispatch =
-        rec.dispatch_details && typeof rec.dispatch_details === 'object'
-          ? (rec.dispatch_details as Record<string, unknown>)
-          : null;
-      if (!orderId || !dispatch) continue;
-
-      const updatedDispatch = {
-        ...dispatch,
-        stTracking: {
-          awb: result.awb,
-          headingText: result.headingText,
-          currentStatus: result.currentStatus,
-          currentLocation: result.currentLocation,
-          isDelivered: result.isDelivered,
-          timeline: result.timeline,
-          checkedAt: result.checkedAt,
-        },
-      };
-
-      await supabaseAdmin.from('orders').update({ dispatch_details: updatedDispatch }).eq('id', orderId);
-    }
-  } catch {
-    // non-fatal sync
-  }
-}
-
-async function saveStoredStTracking(result: StCourierTrackingResult): Promise<void> {
-  writeLocalStTrackingRecord(result);
-
-  if (supabaseAdmin && stTrackingTableSupported) {
-    try {
-      const { error } = await supabaseAdmin.from('shipment_tracking').upsert(
-        {
-          awb: result.awb,
-          courier: 'stcourier',
-          heading_text: result.headingText,
-          current_status: result.currentStatus,
-          current_location: result.currentLocation,
-          is_delivered: result.isDelivered,
-          timeline: result.timeline,
-          checked_at: result.checkedAt,
-        },
-        { onConflict: 'awb' }
-      );
-
-      if (error) {
-        const diag = getSupabaseDiagnostic(error);
-        if (diag.schemaMissing) {
-          stTrackingTableSupported = false;
-        } else {
-          console.warn(`[ST Courier DB] Upsert failed for ${result.awb}: ${diag.friendlyMessage}`);
-        }
-      }
-    } catch (err) {
-      console.warn('[ST Courier DB] Unexpected upsert error:', err);
-    }
-  }
-
-  await syncOrderDispatchWithStTracking(result);
-}
-
-async function fetchAndPersistStTracking(awb: string): Promise<StCourierTrackingResult> {
-  const cleanAwb = normalizeStAwb(awb);
-  const existingPromise = stTrackingInFlight.get(cleanAwb);
-  if (existingPromise) {
-    return existingPromise;
-  }
-
-  const job = (async () => {
-    const result = await trackStCourierAwb(cleanAwb);
-    await saveStoredStTracking(result);
-    return result;
-  })();
-
-  stTrackingInFlight.set(cleanAwb, job);
-  try {
-    return await job;
-  } finally {
-    stTrackingInFlight.delete(cleanAwb);
-  }
-}
-
-async function refreshActiveStCourierShipments(): Promise<{
-  refreshedCount: number;
-  updatedAwbs: string[];
-}> {
-  const awbSet = new Set<string>();
-  const deliveredSet = new Set<string>();
-
-  if (supabaseAdmin && stTrackingTableSupported) {
-    try {
-      const { data: activeRows, error: activeErr } = await supabaseAdmin
-        .from('shipment_tracking')
-        .select('awb, is_delivered')
-        .eq('is_delivered', false)
-        .order('checked_at', { ascending: true })
-        .limit(100);
-
-      if (activeErr) {
-        const diag = getSupabaseDiagnostic(activeErr);
-        if (diag.schemaMissing) stTrackingTableSupported = false;
-      } else {
-        (activeRows || []).forEach((row) => {
-          const awb = normalizeStAwb((row as Record<string, unknown>).awb);
-          if (ST_AWB_REGEX.test(awb)) awbSet.add(awb);
-        });
-      }
-
-      const { data: deliveredRows, error: deliveredErr } = await supabaseAdmin
-        .from('shipment_tracking')
-        .select('awb')
-        .eq('is_delivered', true)
-        .limit(500);
-
-      if (!deliveredErr && Array.isArray(deliveredRows)) {
-        deliveredRows.forEach((row) => {
-          const awb = normalizeStAwb((row as Record<string, unknown>).awb);
-          if (ST_AWB_REGEX.test(awb)) deliveredSet.add(awb);
-        });
-      }
-    } catch (err) {
-      console.warn('[ST Courier Refresh] Error listing shipment_tracking:', err);
-    }
-  }
-
-  if (supabaseAdmin) {
-    try {
-      const { data: orderRows } = await supabaseAdmin
-        .from('orders')
-        .select('dispatch_details')
-        .eq('order_status', 'Dispatched')
-        .limit(250);
-
-      (orderRows || []).forEach((row) => {
-        const dispatch = (row as Record<string, unknown>).dispatch_details as
-          | Record<string, unknown>
-          | null
-          | undefined;
-        if (!dispatch || typeof dispatch !== 'object') return;
-        const awb = normalizeStAwb(dispatch.awbNumber);
-        if (!ST_AWB_REGEX.test(awb)) return;
-        const stMeta =
-          dispatch.stTracking && typeof dispatch.stTracking === 'object'
-            ? (dispatch.stTracking as Record<string, unknown>)
-            : null;
-        if (stMeta?.isDelivered === true) {
-          deliveredSet.add(awb);
-          return;
-        }
-        if (isStCourierOrderDispatch(dispatch) || stMeta) {
-          awbSet.add(awb);
-        }
-      });
-    } catch (err) {
-      console.warn('[ST Courier Refresh] Error listing dispatched orders:', err);
-    }
-  }
-
-  // Include non-delivered local cache entries if any
-  const localMap = readLocalStTrackingMap();
-  Object.values(localMap).forEach((entry) => {
-    const awb = normalizeStAwb(entry?.awb);
-    if (!ST_AWB_REGEX.test(awb)) return;
-    if (entry.isDelivered) {
-      deliveredSet.add(awb);
-    } else {
-      awbSet.add(awb);
-    }
-  });
-
-  const activeAwbs = Array.from(awbSet).filter((awb) => !deliveredSet.has(awb));
-  const updatedAwbs: string[] = [];
-
-  for (let i = 0; i < activeAwbs.length; i += 1) {
-    if (i > 0) {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-    }
-    const awb = activeAwbs[i];
-    try {
-      await fetchAndPersistStTracking(awb);
-      updatedAwbs.push(awb);
-    } catch (err) {
-      console.warn(
-        `[ST Courier Refresh] Failed refreshing AWB ${awb}:`,
-        err instanceof Error ? err.message : err
-      );
-    }
-  }
-
-  return {
-    refreshedCount: updatedAwbs.length,
-    updatedAwbs,
-  };
-}
-
-function isValidCronBearerToken(authHeader: unknown): boolean {
-  const expectedSecret = stripWrappingQuotes(process.env.CRON_SECRET || '');
-  if (!expectedSecret) return false;
-  const raw = String(authHeader || '').trim();
-  if (!raw.startsWith('Bearer ')) return false;
-  const providedSecret = raw.slice('Bearer '.length).trim();
-  if (!providedSecret) return false;
-  const expectedBuf = Buffer.from(expectedSecret, 'utf8');
-  const providedBuf = Buffer.from(providedSecret, 'utf8');
-  if (expectedBuf.length !== providedBuf.length) return false;
-  return crypto.timingSafeEqual(expectedBuf, providedBuf);
-}
-
 export function createApiApp(): express.Express {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(
-    express.json({
-      limit: '8mb',
-      verify: (req, _res, buf) => {
-        (req as express.Request & { rawBody?: Buffer }).rawBody = Buffer.from(buf);
-      },
-    })
-  );
+  app.use(express.json({ limit: '8mb' }));
 
   // CSRF / Origin check for state-changing API requests
-  app.use(['/api/admin', '/api/staff', '/api/customer'], (req, res, next) => {
+  app.use('/api/admin', (req, res, next) => {
     if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
       if (!isSameOriginStateChange(req)) {
         res.status(403).json({ error: 'Invalid request origin or missing request header.' });
@@ -7133,9 +3633,11 @@ export function createApiApp(): express.Express {
     customerNotifications?: CustomerNotificationItem[];
     settings: {
       whatsappNumber: string;
+      payeeName: string;
+      upiId: string;
+      upiDetails: string;
       socialLinks: StoreSocialLinks;
       youtubeShorts: StoreYoutubeShort[];
-      homeBanners: StoreHomeBanner[];
       hiddenCategories: string[];
       deliveryCharges: {
         defaultPrice: number;
@@ -7573,15 +4075,7 @@ export function createApiApp(): express.Express {
         return next;
       }
       if (allowPrepend || list.length < MAX_PAGE_LIMIT) {
-        const merged = [listProd, ...list];
-        if (merged.length <= MAX_PAGE_LIMIT) return merged;
-        const head = merged.slice(0, MAX_PAGE_LIMIT);
-        const headIds = new Set(head.map((p) => p.id));
-        const pinnedTail = merged.slice(MAX_PAGE_LIMIT).filter((p) => p.offer_zone && !headIds.has(p.id));
-        return [...head, ...pinnedTail];
-      }
-      if (listProd.offer_zone) {
-        return [...list, listProd];
+        return [listProd, ...list].slice(0, MAX_PAGE_LIMIT);
       }
       return list;
     };
@@ -8008,9 +4502,6 @@ export function createApiApp(): express.Express {
           youtubeShorts: sanitizeYoutubeShorts(
             (parsed.settings as Record<string, unknown>)?.youtubeShorts
           ),
-          homeBanners: sanitizeHomeBanners(
-            (parsed.settings as Record<string, unknown>)?.homeBanners
-          ),
         },
       };
       rebuildStoreCacheFromData(cleanData);
@@ -8049,19 +4540,20 @@ export function createApiApp(): express.Express {
       }
 
       const fetchStoreProductsInitial = async () => {
-        let res = await supabaseAdmin!
+        const first = await supabaseAdmin!
           .from('products')
           .select(getProductColumns('list'), { count: 'exact' })
           .order('created_at', { ascending: false })
           .range(0, MAX_PAGE_LIMIT - 1);
-        for (let attempt = 0; attempt < 5 && res.error && detectAndDisableUnsupportedProductColumn(res.error); attempt++) {
-          res = await supabaseAdmin!
+        if (first.error && isMissingImagesColumnError(first.error)) {
+          productsImagesColumnSupported = false;
+          return supabaseAdmin!
             .from('products')
-            .select(getProductColumns('list'), { count: 'exact' })
+            .select(PRODUCT_LIST_COLUMNS_BASE, { count: 'exact' })
             .order('created_at', { ascending: false })
             .range(0, MAX_PAGE_LIMIT - 1);
         }
-        return res;
+        return first;
       };
 
       const fetchBestSellerSalesSummary = async (): Promise<Array<{ items?: unknown; order_status?: string }>> => {
@@ -8101,11 +4593,7 @@ export function createApiApp(): express.Express {
       const visibility = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
       const hiddenProdSet = new Set(visibility.hiddenProducts);
       const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
-      const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
-      const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
-      const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(settingsRow as Record<string, unknown>);
       const youtubeShorts = extractYoutubeShortsFromSettingsRow(settingsRow as Record<string, unknown>);
-      const homeBanners = extractHomeBannersFromSettingsRow(settingsRow as Record<string, unknown>);
       const prodRows = (productsRes.data || []) as Array<Record<string, unknown>>;
       const productsTotal = productsRes.count ?? prodRows.length;
 
@@ -8130,93 +4618,34 @@ export function createApiApp(): express.Express {
         .slice(0, 24)
         .map(([pid]) => pid);
 
-      // Ensure products tagged inside YouTube Shorts, Home Banners, Colour Variants, Offer Zone, or top Best Sellers are always hydrated even if beyond initial page
+      // Ensure products tagged inside YouTube Shorts or top Best Sellers are always hydrated even if beyond initial page
       const loadedIds = new Set(prodRows.map((r) => String(r.id || '').trim()).filter(Boolean));
-      const rowVariantIds = prodRows.flatMap((r) => {
-        const pid = String(r.id || '').trim();
-        return sanitizeColorVariantsList(r.color_variants ?? (pid ? fallbackColorVariantsMap[pid] : undefined), pid);
-      });
       const referencedIds = Array.from(
         new Set([
           ...youtubeShorts.flatMap((s) => s.productIds),
-          ...homeBanners.flatMap((b) => b.productIds),
           ...bestSellerIds.slice(0, 12),
-          ...rowVariantIds,
-          ...Array.from(fallbackOfferZoneSet),
         ])
       ).filter((id) => id && !loadedIds.has(id));
 
       let extraProdRows: Array<Record<string, unknown>> = [];
-      let offerZoneRows: Array<Record<string, unknown>> = [];
-      const [extraResSettled, offerZoneResSettled] = await Promise.allSettled([
-        referencedIds.length > 0
-          ? (async () => {
-              let extraRes = await supabaseAdmin!
-                .from('products')
-                .select(getProductColumns('list'))
-                .in('id', referencedIds.slice(0, 80));
-              for (
-                let attempt = 0;
-                attempt < 5 && extraRes.error && detectAndDisableUnsupportedProductColumn(extraRes.error);
-                attempt++
-              ) {
-                extraRes = await supabaseAdmin!
-                  .from('products')
-                  .select(getProductColumns('list'))
-                  .in('id', referencedIds.slice(0, 80));
-              }
-              return !extraRes.error && Array.isArray(extraRes.data)
-                ? (extraRes.data as Array<Record<string, unknown>>)
-                : [];
-            })()
-          : Promise.resolve([] as Array<Record<string, unknown>>),
-        productsOfferZoneColumnSupported
-          ? (async () => {
-              let ozRes = await supabaseAdmin!
-                .from('products')
-                .select(getProductColumns('list'))
-                .eq('offer_zone', true)
-                .order('updated_at', { ascending: false })
-                .limit(60);
-              for (
-                let attempt = 0;
-                attempt < 5 && ozRes.error && detectAndDisableUnsupportedProductColumn(ozRes.error);
-                attempt++
-              ) {
-                if (!productsOfferZoneColumnSupported) return [] as Array<Record<string, unknown>>;
-                ozRes = await supabaseAdmin!
-                  .from('products')
-                  .select(getProductColumns('list'))
-                  .eq('offer_zone', true)
-                  .order('updated_at', { ascending: false })
-                  .limit(60);
-              }
-              return !ozRes.error && Array.isArray(ozRes.data)
-                ? (ozRes.data as Array<Record<string, unknown>>)
-                : [];
-            })()
-          : Promise.resolve([] as Array<Record<string, unknown>>),
-      ]);
-      if (extraResSettled.status === 'fulfilled') extraProdRows = extraResSettled.value;
-      if (offerZoneResSettled.status === 'fulfilled') offerZoneRows = offerZoneResSettled.value;
-
-      const mergedRowMap = new Map<string, Record<string, unknown>>();
-      [...prodRows, ...extraProdRows, ...offerZoneRows].forEach((row) => {
-        const rid = String(row?.id || '').trim();
-        if (rid && !mergedRowMap.has(rid)) {
-          mergedRowMap.set(rid, row);
+      if (referencedIds.length > 0) {
+        try {
+          const extraRes = await supabaseAdmin!
+            .from('products')
+            .select(getProductColumns('list'))
+            .in('id', referencedIds.slice(0, 40));
+          if (!extraRes.error && Array.isArray(extraRes.data)) {
+            extraProdRows = extraRes.data as Array<Record<string, unknown>>;
+          }
+        } catch {
+          extraProdRows = [];
         }
-      });
+      }
 
-      const reviewStatsMap = await readAllProductReviewStatsMap(settingsRow as Record<string, unknown>);
-      const products: StoreListProduct[] = Array.from(mergedRowMap.values()).map((row) => {
-        const mergedRow = mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap);
-        const norm = toStoreListProduct(mergedRow);
-        const rStats = reviewStatsMap.get(norm.id);
+      const products: StoreListProduct[] = [...prodRows, ...extraProdRows].map((row) => {
+        const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap));
         return {
           ...norm,
-          review_average: rStats ? rStats.average : 0,
-          review_count: rStats ? rStats.count : 0,
           hidden: hiddenProdSet.has(norm.id),
         };
       });
@@ -8271,9 +4700,11 @@ export function createApiApp(): express.Express {
         customerNotifications,
         settings: {
           whatsappNumber: String(settingsRow.whatsapp_number || '919876543210'),
+          payeeName: String(settingsRow.payee_name || 'Neydhal Clothing'),
+          upiId: String(settingsRow.upi_id || 'neydhalclothing@upi'),
+          upiDetails: String(settingsRow.upi_details || ''),
           socialLinks: extractSocialLinksFromSettingsRow(settingsRow as Record<string, unknown>),
           youtubeShorts,
-          homeBanners,
           hiddenCategories: visibility.hiddenCategories,
           deliveryCharges: {
             defaultPrice: Math.max(0, Number(settingsRow.delivery_default_price) || 0),
@@ -8314,35 +4745,20 @@ export function createApiApp(): express.Express {
 
     const run = (async () => {
       const fetchAdminProductsInitial = async () => {
-        let res = await supabaseAdmin!
+        const first = await supabaseAdmin!
           .from('products')
           .select(getProductColumns('list'), { count: 'exact' })
           .order('created_at', { ascending: false })
           .range(0, MAX_PAGE_LIMIT - 1);
-        for (let attempt = 0; attempt < 5 && res.error && detectAndDisableUnsupportedProductColumn(res.error); attempt++) {
-          res = await supabaseAdmin!
+        if (first.error && isMissingImagesColumnError(first.error)) {
+          productsImagesColumnSupported = false;
+          return supabaseAdmin!
             .from('products')
-            .select(getProductColumns('list'), { count: 'exact' })
+            .select(PRODUCT_LIST_COLUMNS_BASE, { count: 'exact' })
             .order('created_at', { ascending: false })
             .range(0, MAX_PAGE_LIMIT - 1);
         }
-        return res;
-      };
-
-      const fetchAdminOrdersInitial = async () => {
-        let res = await supabaseAdmin!
-          .from('orders')
-          .select(getOrderAdminColumns() as '*', { count: 'exact' })
-          .order('created_at', { ascending: false })
-          .range(0, MAX_PAGE_LIMIT - 1);
-        if (res.error && detectAndDisableUnsupportedOrderColumn(res.error)) {
-          res = await supabaseAdmin!
-            .from('orders')
-            .select(getOrderAdminColumns() as '*', { count: 'exact' })
-            .order('created_at', { ascending: false })
-            .range(0, MAX_PAGE_LIMIT - 1);
-        }
-        return res;
+        return first;
       };
 
       const [productsRes, catData, noticesRes, ordersRes, couriersRes, notifsRes, settingsRow] =
@@ -8354,10 +4770,14 @@ export function createApiApp(): express.Express {
             .select(NOTICE_COLUMNS)
             .order('sort_order', { ascending: true })
             .limit(25),
-          fetchAdminOrdersInitial(),
+          supabaseAdmin
+            .from('orders')
+            .select(ORDER_ADMIN_COLUMNS, { count: 'exact' })
+            .order('created_at', { ascending: false })
+            .range(0, MAX_PAGE_LIMIT - 1),
           supabaseAdmin
             .from('couriers')
-            .select(getCourierColumns())
+            .select(COURIER_COLUMNS)
             .order('name', { ascending: true })
             .limit(50),
           supabaseAdmin
@@ -8375,14 +4795,9 @@ export function createApiApp(): express.Express {
       if (notifsRes.error) throw notifsRes.error;
 
       rawSettingsCache = { row: settingsRow as Record<string, unknown>, cachedAt: Date.now() };
-      extractStaffPermissionsFromSettingsRow(settingsRow as Record<string, unknown>);
-      syncOrderAssignmentsCacheFromSettingsRow(settingsRow as Record<string, unknown>);
       const visibility = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
       const hiddenProdSet = new Set(visibility.hiddenProducts);
       const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
-      const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
-      const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
-      const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(settingsRow as Record<string, unknown>);
       const prodRows = (productsRes.data || []) as Array<Record<string, unknown>>;
       const orderRows = (ordersRes.data || []) as Array<Record<string, unknown>>;
       const prodTotal = productsRes.count ?? prodRows.length;
@@ -8399,19 +4814,15 @@ export function createApiApp(): express.Express {
       };
       adminFpNeedsReseed = false;
 
-      const reviewStatsMap = await readAllProductReviewStatsMap(settingsRow as Record<string, unknown>);
       const dataObj: AdminBootstrapData = {
         supabaseConfigured: true,
         r2Configured: isR2Configured(),
         version: adminVersion,
         dbToken: formatAdminDbToken(lastAdminDbFp),
         products: prodRows.map((row) => {
-          const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap));
-          const rStats = reviewStatsMap.get(norm.id);
+          const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap));
           return {
             ...norm,
-            review_average: rStats ? rStats.average : 0,
-            review_count: rStats ? rStats.count : 0,
             hidden: hiddenProdSet.has(norm.id),
           };
         }),
@@ -8437,8 +4848,8 @@ export function createApiApp(): express.Express {
           .map((n) => String(n.message || '').trim())
           .filter(Boolean),
         orders: orderRows.map(mapOrderRowToClient),
-        couriers: ((couriersRes.data || []) as unknown as Array<Record<string, unknown>>).map((c) =>
-          mapCourierRowToClient(c)
+        couriers: (couriersRes.data || []).map((c) =>
+          mapCourierRowToClient(c as Record<string, unknown>)
         ),
         notifications: (notifsRes.data || []).map((n) => {
           const orderIdVal = n.order_id ? String(n.order_id) : null;
@@ -8464,9 +4875,11 @@ export function createApiApp(): express.Express {
         }),
         settings: {
           whatsappNumber: String(settingsRow.whatsapp_number || '919876543210'),
+          payeeName: String(settingsRow.payee_name || 'Neydhal Clothing'),
+          upiId: String(settingsRow.upi_id || 'neydhalclothing@upi'),
+          upiDetails: String(settingsRow.upi_details || ''),
           socialLinks: extractSocialLinksFromSettingsRow(settingsRow as Record<string, unknown>),
           youtubeShorts: extractYoutubeShortsFromSettingsRow(settingsRow as Record<string, unknown>),
-          homeBanners: extractHomeBannersFromSettingsRow(settingsRow as Record<string, unknown>),
           hiddenCategories: visibility.hiddenCategories,
           orderDeletionLocked: settingsRow.order_deletion_locked !== false,
           deliveryCharges: {
@@ -8891,14 +5304,13 @@ export function createApiApp(): express.Express {
       const category = rawCat === 'saree' || rawCat === 'blouse' ? rawCat : '';
       const subcategory = String(req.query.subcategory || '').trim().slice(0, 80);
       const search = String(req.query.search || '').trim().replace(/[,%()]/g, ' ').slice(0, 80);
-      const onlyOfferZone = req.query.offer_zone === '1' || req.query.offer === '1';
       const wantsFresh = req.query.fresh === '1';
       if (wantsFresh) {
         const isAdmin = Boolean(await getAuthenticatedAdmin(req));
         await probeStoreDbForChanges(isAdmin);
       }
       const forceFresh = wantsFresh;
-      const cacheKey = `${storeVersion}|p=${page}|l=${limit}|c=${category}|s=${subcategory}|q=${search.toLowerCase()}|oz=${onlyOfferZone ? '1' : '0'}`;
+      const cacheKey = `${storeVersion}|p=${page}|l=${limit}|c=${category}|s=${subcategory}|q=${search.toLowerCase()}`;
       const now = Date.now();
       const cached = !forceFresh ? storeQueryCache.get(cacheKey) : undefined;
       if (cached && cached.expiresAt > now) {
@@ -8906,31 +5318,7 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      const warmSettings =
-        !forceFresh &&
-        rawSettingsCache &&
-        now - rawSettingsCache.cachedAt < STORE_BOOTSTRAP_CACHE_TTL_MS
-          ? rawSettingsCache.row
-          : null;
-      const settingsRow = warmSettings
-        ? warmSettings
-        : await fetchStoreSettingsRow(supabaseAdmin, 'public');
-      if (!warmSettings) {
-        rawSettingsCache = { row: settingsRow as Record<string, unknown>, cachedAt: Date.now() };
-      }
-
-      const visibility = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
-      const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
-      const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
-      const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
-      const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(settingsRow as Record<string, unknown>);
-      const fallbackOfferIds = Array.from(fallbackOfferZoneSet);
-      const hiddenProdSet = new Set(visibility.hiddenProducts);
-
       const runStoreProductsQuery = async (cols: '*') => {
-        if (onlyOfferZone && !productsOfferZoneColumnSupported && fallbackOfferIds.length === 0) {
-          return { data: [], count: 0, error: null };
-        }
         let q = supabaseAdmin!
           .from('products')
           .select(cols, { count: 'exact' })
@@ -8940,39 +5328,36 @@ export function createApiApp(): express.Express {
         if (search) {
           q = q.or(`title.ilike.%${search}%,sku.ilike.%${search}%,fabric.ilike.%${search}%,subcategory.ilike.%${search}%`);
         }
-        if (onlyOfferZone) {
-          if (productsOfferZoneColumnSupported) {
-            if (fallbackOfferIds.length > 0) {
-              const safeIds = fallbackOfferIds.slice(0, 60).map((id) => `"${id.replace(/"/g, '')}"`).join(',');
-              q = q.or(`offer_zone.eq.true,id.in.(${safeIds})`);
-            } else {
-              q = q.eq('offer_zone', true);
-            }
-          } else {
-            q = q.in('id', fallbackOfferIds.slice(0, 80));
-          }
-        }
         return q.range(from, to);
       };
 
-      let prodRes = await runStoreProductsQuery(getProductColumns('list'));
-      for (let attempt = 0; attempt < 5 && prodRes.error && detectAndDisableUnsupportedProductColumn(prodRes.error); attempt++) {
-        prodRes = await runStoreProductsQuery(getProductColumns('list'));
+      const warmSettings =
+        !forceFresh &&
+        rawSettingsCache &&
+        now - rawSettingsCache.cachedAt < STORE_BOOTSTRAP_CACHE_TTL_MS
+          ? rawSettingsCache.row
+          : null;
+      let [prodRes, settingsRow] = await Promise.all([
+        runStoreProductsQuery(getProductColumns('list')),
+        warmSettings ? Promise.resolve(warmSettings) : fetchStoreSettingsRow(supabaseAdmin, 'public'),
+      ]);
+      if (prodRes.error && isMissingImagesColumnError(prodRes.error)) {
+        productsImagesColumnSupported = false;
+        prodRes = await runStoreProductsQuery(PRODUCT_LIST_COLUMNS_BASE as '*');
       }
       if (prodRes.error) throw prodRes.error;
+      if (!warmSettings) {
+        rawSettingsCache = { row: settingsRow as Record<string, unknown>, cachedAt: Date.now() };
+      }
 
+      const visibility = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
+      const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
+      const hiddenProdSet = new Set(visibility.hiddenProducts);
       const rows = (prodRes.data || []) as Array<Record<string, unknown>>;
       const total = prodRes.count ?? rows.length;
-      const reviewStatsMap = await readAllProductReviewStatsMap(settingsRow as Record<string, unknown>);
       const products = rows.map((row) => {
-        const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap));
-        const rStats = reviewStatsMap.get(norm.id);
-        return {
-          ...norm,
-          review_average: rStats ? rStats.average : 0,
-          review_count: rStats ? rStats.count : 0,
-          hidden: hiddenProdSet.has(norm.id),
-        };
+        const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap));
+        return { ...norm, hidden: hiddenProdSet.has(norm.id) };
       });
       const payloadJson = JSON.stringify({
         supabaseConfigured: true,
@@ -9049,10 +5434,11 @@ export function createApiApp(): express.Express {
           .limit(1),
         warmSettings ? Promise.resolve(warmSettings) : fetchStoreSettingsRow(supabaseAdmin, 'public'),
       ]);
-      for (let attempt = 0; attempt < 5 && byIdRes.error && detectAndDisableUnsupportedProductColumn(byIdRes.error); attempt++) {
+      if (byIdRes.error && isMissingImagesColumnError(byIdRes.error)) {
+        productsImagesColumnSupported = false;
         byIdRes = await supabaseAdmin
           .from('products')
-          .select(getProductColumns('detail'))
+          .select(PRODUCT_DETAIL_COLUMNS_BASE as '*')
           .eq('id', idOrSku)
           .limit(1);
       }
@@ -9068,10 +5454,11 @@ export function createApiApp(): express.Express {
           .select(getProductColumns('detail'))
           .ilike('sku', idOrSku)
           .limit(1);
-        for (let attempt = 0; attempt < 5 && bySkuRes.error && detectAndDisableUnsupportedProductColumn(bySkuRes.error); attempt++) {
+        if (bySkuRes.error && isMissingImagesColumnError(bySkuRes.error)) {
+          productsImagesColumnSupported = false;
           bySkuRes = await supabaseAdmin
             .from('products')
-            .select(getProductColumns('detail'))
+            .select(PRODUCT_DETAIL_COLUMNS_BASE as '*')
             .ilike('sku', idOrSku)
             .limit(1);
         }
@@ -9085,17 +5472,8 @@ export function createApiApp(): express.Express {
 
       const visibility = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
       const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
-      const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
-      const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
-      const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(settingsRow as Record<string, unknown>);
-      const norm = normalizeServerProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap));
-      const { summary: revSummary } = await fetchReviewsForProduct(norm.id, settingsRow as Record<string, unknown>);
-      const product = {
-        ...norm,
-        review_average: revSummary.average,
-        review_count: revSummary.count,
-        hidden: visibility.hiddenProducts.includes(norm.id),
-      };
+      const norm = normalizeServerProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap));
+      const product = { ...norm, hidden: visibility.hiddenProducts.includes(norm.id) };
       const payloadJson = JSON.stringify({ supabaseConfigured: true, version: storeVersion, product });
       const etag = `W/"store-prod-${storeVersion}-${norm.id}-${computeShortPayloadHash(payloadJson)}"`;
       if (storeProductDetailCache.size >= 80) {
@@ -9122,645 +5500,15 @@ export function createApiApp(): express.Express {
     }
   });
 
-  async function resolveStoreProductCanonicalId(idOrSku: string): Promise<string | null> {
-    const clean = String(idOrSku || '').trim().slice(0, 100);
-    if (!clean) return null;
+  app.post('/api/store/orders', async (req, res) => {
     if (!supabaseAdmin) {
-      return /^[a-zA-Z0-9_-]{1,100}$/.test(clean) ? clean : null;
-    }
-    const { data: byId, error: idErr } = await supabaseAdmin
-      .from('products')
-      .select('id')
-      .eq('id', clean)
-      .limit(1);
-    if (idErr) throw idErr;
-    if (byId && byId[0]?.id) return String(byId[0].id);
-    const { data: bySku, error: skuErr } = await supabaseAdmin
-      .from('products')
-      .select('id')
-      .ilike('sku', clean)
-      .limit(1);
-    if (skuErr) throw skuErr;
-    if (bySku && bySku[0]?.id) return String(bySku[0].id);
-    return null;
-  }
-
-  function applyReviewStatsToStoreCaches(productId: string, summary: ProductReviewSummary): void {
-    storeVersion += 1;
-    storeQueryCache.clear();
-    storeProductDetailCache.clear();
-    if (isR2Configured()) {
-      r2CatalogDirty = true;
-    }
-    if (storeBootstrapCache) {
-      const nextProducts = storeBootstrapCache.data.products.map((p) =>
-        p.id === productId
-          ? { ...p, review_average: summary.average, review_count: summary.count }
-          : p
-      );
-      rebuildStoreCacheFromData({
-        ...storeBootstrapCache.data,
-        products: nextProducts,
-      });
-    }
-    if (adminBootstrapCache) {
-      const nextProducts = adminBootstrapCache.data.products.map((p) =>
-        p.id === productId
-          ? { ...p, review_average: summary.average, review_count: summary.count }
-          : p
-      );
-      rebuildAdminCacheFromData({
-        ...adminBootstrapCache.data,
-        products: nextProducts,
-      });
-    }
-    const updatedProduct = storeBootstrapCache?.data.products.find((p) => p.id === productId);
-    if (updatedProduct) {
-      broadcastSse(storeSseClients, {
-        type: 'product-updated',
-        storeVersion,
-        adminVersion,
-        product: updatedProduct,
-      });
-    } else {
-      broadcastSse(storeSseClients, { type: 'catalog-updated', storeVersion, adminVersion });
-    }
-    if (isR2Configured() && supabaseAdmin) {
-      void scheduleR2CatalogRefresh(storeBootstrapCache?.data);
-    }
-  }
-
-  app.get('/api/store/products/:idOrSku/reviews', async (req, res) => {
-    try {
-      const idOrSku = String(req.params.idOrSku || '').trim().slice(0, 100);
-      if (!idOrSku) {
-        res.status(400).json({ error: 'Product ID or SKU is required.' });
-        return;
-      }
-      const productId = await resolveStoreProductCanonicalId(idOrSku);
-      if (!productId) {
-        res.status(404).json({ error: 'Product not found.' });
-        return;
-      }
-      const { reviews, summary } = await fetchReviewsForProduct(productId);
-      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-      res.json({
-        ok: true,
-        productId,
-        reviews,
-        summary,
-      });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.warn(`[Reviews] GET error: ${diag.friendlyMessage}`);
-      res.status(500).json({ error: 'Could not load reviews.' });
-    }
-  });
-
-  app.post('/api/store/products/:idOrSku/reviews', async (req, res) => {
-    try {
-      const idOrSku = String(req.params.idOrSku || '').trim().slice(0, 100);
-      if (!idOrSku) {
-        res.status(400).json({ error: 'Product ID or SKU is required.' });
-        return;
-      }
-      const productId = await resolveStoreProductCanonicalId(idOrSku);
-      if (!productId) {
-        res.status(404).json({ error: 'Product not found.' });
-        return;
-      }
-
-      const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
-      const rawRating = Number(body.rating);
-      const rating = Number.isInteger(rawRating) ? rawRating : Math.round(rawRating);
-      if (!Number.isFinite(rawRating) || rating < 1 || rating > 5) {
-        res.status(400).json({ error: 'Please select a star rating between 1 and 5.' });
-        return;
-      }
-
-      const authCustomer = await getAuthenticatedCustomer(req).catch(() => null);
-      const rawName = String(body.reviewerName ?? body.reviewer_name ?? body.name ?? '')
-        .trim()
-        .replace(/\s+/g, ' ');
-      const reviewerName = (rawName || (authCustomer ? authCustomer.fullName : '')).trim().slice(0, 80);
-      if (reviewerName.length < 1) {
-        res.status(400).json({ error: 'Please enter your name.' });
-        return;
-      }
-
-      const title = String(body.title ?? '').trim().replace(/\s+/g, ' ').slice(0, 120);
-      const comment = String(body.comment ?? '').trim().slice(0, 1200);
-      if (comment.length < 3) {
-        res.status(400).json({ error: 'Please write at least a short review comment.' });
-        return;
-      }
-
-      const verifiedPurchase = await checkCustomerVerifiedPurchaseForProduct(authCustomer, productId);
-      const newReview: StoredProductReview = {
-        id: `rev-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
-        product_id: productId,
-        reviewer_name: reviewerName,
-        rating,
-        title,
-        comment,
-        verified_purchase: verifiedPurchase,
-        created_at: new Date().toISOString(),
-      };
-
-      const { reviews, summary, updatedSettingsRow } = await insertProductReviewRecord(
-        newReview,
-        authCustomer ? authCustomer.id : ''
-      );
-      if (updatedSettingsRow) {
-        rawSettingsCache = { row: updatedSettingsRow, cachedAt: Date.now() };
-      }
-      applyReviewStatsToStoreCaches(productId, summary);
-
-      res.status(201).json({
-        ok: true,
-        productId,
-        review: newReview,
-        reviews,
-        summary,
-      });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.warn(`[Reviews] POST error: ${diag.friendlyMessage}`);
-      res.status(500).json({ error: 'Could not save your review right now.' });
-    }
-  });
-
-  type PendingOrderStockPlan = {
-    prod: ReturnType<typeof normalizeServerProduct> & { hidden: boolean };
-    prevStockQty: number;
-    prevOutOfStock: boolean;
-    prevSizeStock: Record<string, number>;
-    nextSizeStock: Record<string, number>;
-    nextStockQty: number;
-    nextOutOfStock: boolean;
-  };
-
-  async function restoreOrderStockBackToInventory(
-    orderItems: Array<Record<string, unknown>>,
-    settingsRowInput?: Record<string, unknown>
-  ): Promise<Array<ReturnType<typeof normalizeServerProduct> & { hidden: boolean }>> {
-    if (!supabaseAdmin || !Array.isArray(orderItems) || orderItems.length === 0) return [];
-    const qtyByProdAndSize = new Map<string, { prodId: string; sizeKey: string; qty: number }>();
-    for (const rawIt of orderItems) {
-      const prodId = String(rawIt?.id || rawIt?.productId || '').trim();
-      if (!prodId) continue;
-      const qty = Math.max(1, Math.min(99, Math.floor(Number(rawIt?.quantity) || 1)));
-      const sizeKey = String(rawIt?.size || 'Standard').trim() || 'Standard';
-      const dedupeKey = `${prodId}::${sizeKey}`;
-      const prev = qtyByProdAndSize.get(dedupeKey);
-      qtyByProdAndSize.set(dedupeKey, {
-        prodId,
-        sizeKey,
-        qty: (prev ? prev.qty : 0) + qty,
-      });
-    }
-    const productIds = Array.from(new Set(Array.from(qtyByProdAndSize.values()).map((x) => x.prodId)));
-    if (productIds.length === 0) return [];
-
-    let productsRes = await supabaseAdmin
-      .from('products')
-      .select(getProductColumns('list'))
-      .in('id', productIds)
-      .limit(MAX_PAGE_LIMIT);
-    for (let attempt = 0; attempt < 5 && productsRes.error && detectAndDisableUnsupportedProductColumn(productsRes.error); attempt++) {
-      productsRes = await supabaseAdmin
-        .from('products')
-        .select(getProductColumns('list'))
-        .in('id', productIds)
-        .limit(MAX_PAGE_LIMIT);
-    }
-    if (productsRes.error) throw productsRes.error;
-
-    const settingsRow = settingsRowInput || (await fetchStoreSettingsRow(supabaseAdmin, 'admin'));
-    const visibility = extractVisibilityFromSettingsRow(settingsRow);
-    const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow);
-    const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow);
-    const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow);
-    const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(settingsRow);
-
-    const byProd = new Map<string, Array<{ sizeKey: string; qty: number }>>();
-    for (const item of qtyByProdAndSize.values()) {
-      const arr = byProd.get(item.prodId) || [];
-      arr.push({ sizeKey: item.sizeKey, qty: item.qty });
-      byProd.set(item.prodId, arr);
-    }
-
-    const restoredList: Array<ReturnType<typeof normalizeServerProduct> & { hidden: boolean }> = [];
-    const nowIso = new Date().toISOString();
-    for (const row of (productsRes.data || []) as Record<string, unknown>[]) {
-      const merged = mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap);
-      const norm = normalizeServerProduct(merged);
-      const additions = byProd.get(norm.id);
-      if (!additions || additions.length === 0) continue;
-
-      const nextSizeStock: Record<string, number> = { ...(norm.size_stock || {}) };
-      for (const add of additions) {
-        const key = norm.category === 'saree' ? (norm.sizes[0] || 'Standard') : add.sizeKey;
-        const curr = Math.max(0, Math.floor(Number(nextSizeStock[key]) || 0));
-        nextSizeStock[key] = curr + add.qty;
-      }
-      const nextStockQty = norm.sizes.reduce(
-        (sum, sz) => sum + Math.max(0, Math.floor(Number(nextSizeStock[sz]) || 0)),
-        0
-      );
-      const nextOutOfStock = nextStockQty <= 0;
-
-      const { data: savedRow, error: updErr } = await supabaseAdmin
-        .from('products')
-        .update({
-          stock_quantity: nextStockQty,
-          size_stock: nextSizeStock,
-          out_of_stock: nextOutOfStock,
-          updated_at: nowIso,
-        })
-        .eq('id', norm.id)
-        .select(getProductColumns('list'))
-        .maybeSingle();
-
-      if (!updErr && savedRow) {
-        const mergedSaved = mergeFallbackProductImagesRow(
-          savedRow as Record<string, unknown>,
-          fallbackImagesMap,
-          fallbackColorVariantsMap,
-          fallbackOfferZoneSet,
-          fallbackSareeAttrsMap
-        );
-        const normSaved = normalizeServerProduct(mergedSaved);
-        const hidden =
-          visibility.hiddenProducts.includes(normSaved.id) ||
-          visibility.hiddenCategories.includes(`${normSaved.category}::${normSaved.subcategory}`);
-        const withHidden = { ...normSaved, hidden };
-        const updatedMs = toTsMs(mergedSaved.updated_at) || toTsMs(mergedSaved.created_at);
-        applyProductWriteThrough('upsert', withHidden, updatedMs);
-        restoredList.push(withHidden);
-      }
-    }
-    return restoredList;
-  }
-
-  async function findOrderRowById(orderId: string): Promise<Record<string, unknown> | null> {
-    if (!supabaseAdmin || !orderId) return null;
-    let res = await supabaseAdmin
-      .from('orders')
-      .select(getOrderAdminColumns() as '*')
-      .eq('id', orderId)
-      .maybeSingle();
-    if (res.error && detectAndDisableUnsupportedOrderColumn(res.error)) {
-      res = await supabaseAdmin
-        .from('orders')
-        .select(getOrderAdminColumns() as '*')
-        .eq('id', orderId)
-        .maybeSingle();
-    }
-    if (res.error) throw res.error;
-    return (res.data as Record<string, unknown> | null) || null;
-  }
-
-  async function findOrderRowByRazorpayOrderId(
-    razorpayOrderId: string,
-    hintOrderId = ''
-  ): Promise<Record<string, unknown> | null> {
-    if (!supabaseAdmin) return null;
-    if (hintOrderId) {
-      const direct = await findOrderRowById(hintOrderId);
-      if (direct) return direct;
-    }
-    if (!razorpayOrderId) return null;
-
-    if (ordersRazorpayColumnsSupported) {
-      const res = await supabaseAdmin
-        .from('orders')
-        .select(getOrderAdminColumns() as '*')
-        .eq('razorpay_order_id', razorpayOrderId)
-        .maybeSingle();
-      if (!res.error) {
-        return (res.data as Record<string, unknown> | null) || null;
-      }
-      if (!detectAndDisableUnsupportedOrderColumn(res.error)) {
-        throw res.error;
-      }
-    }
-
-    const recent = await supabaseAdmin
-      .from('orders')
-      .select(getOrderAdminColumns() as '*')
-      .order('created_at', { ascending: false })
-      .limit(100);
-    if (recent.error) throw recent.error;
-    for (const row of (recent.data || []) as Record<string, unknown>[]) {
-      const mapped = mapOrderRowToClient(row);
-      if (mapped.razorpayOrderId === razorpayOrderId) {
-        return row;
-      }
-    }
-    return null;
-  }
-
-  async function emitStockTransitionNotificationsForPlans(
-    updatedProductsMap: Map<
-      string,
-      {
-        plan: PendingOrderStockPlan;
-        savedProduct: ReturnType<typeof normalizeServerProduct> & { hidden: boolean };
-        updatedMs: number | undefined;
-      }
-    >,
-    orderNumber: string
-  ): Promise<void> {
-    for (const { plan, savedProduct } of updatedProductsMap.values()) {
-      const nextQty = Number(savedProduct.stock_quantity || 0);
-      if (plan.prevStockQty > 0 && nextQty <= 0) {
-        void sendAdminWebPush({
-          category: 'restock',
-          severity: 'rose',
-          badge: 'Out of Stock',
-          title: `Out of Stock Alert · ${savedProduct.sku} ${savedProduct.title}`,
-          body: `${savedProduct.category === 'saree' ? 'Saree' : 'Blouse'} stock reached 0 after order ${orderNumber}. Tap to restock.`,
-          tag: `oos-transition:${savedProduct.id}:${nextQty}`,
-          productId: savedProduct.id,
-          taskType: 'product_restock',
-          url: `/admin.html?productId=${encodeURIComponent(savedProduct.id)}#inventory`,
-        }).catch(() => {});
-      } else if (plan.prevStockQty > 1 && nextQty === 1) {
-        void sendAdminWebPush({
-          category: 'restock',
-          severity: 'amber',
-          badge: 'Low Stock',
-          title: `Low Stock Alert · ${savedProduct.sku} ${savedProduct.title}`,
-          body: `Only 1 unit remaining after order ${orderNumber}. Tap to update inventory.`,
-          tag: `low-transition:${savedProduct.id}:${nextQty}`,
-          productId: savedProduct.id,
-          taskType: 'product_restock',
-          url: `/admin.html?productId=${encodeURIComponent(savedProduct.id)}#inventory`,
-        }).catch(() => {});
-      }
-
-      const nextSizesObj =
-        savedProduct.size_stock && typeof savedProduct.size_stock === 'object'
-          ? (savedProduct.size_stock as Record<string, number>)
-          : {};
-      const wasAvailable = !plan.prevOutOfStock && plan.prevStockQty > 0;
-      const isNowOutOfStock = Boolean(savedProduct.out_of_stock) || nextQty <= 0;
-      const becameOutOfStock = wasAvailable && isNowOutOfStock;
-      const outOfStockSizes = Object.keys(plan.prevSizeStock).filter(
-        (sz) => Number(plan.prevSizeStock[sz] || 0) > 0 && Number(nextSizesObj[sz] || 0) <= 0
-      );
-
-      if (!savedProduct.hidden) {
-        if (becameOutOfStock) {
-          await emitCustomerStoreNotification({
-            category: 'out_of_stock',
-            badge: 'Out of Stock',
-            title: `Out of Stock · ${savedProduct.title}`,
-            message: `${savedProduct.subcategory} (${savedProduct.sku}) is currently out of stock.`,
-            productId: savedProduct.id,
-            productSku: savedProduct.sku,
-            productImage: savedProduct.image_url,
-            targetUrl: `/product.html?id=${encodeURIComponent(savedProduct.id)}`,
-            tag: `oos:${savedProduct.id}`,
-          }).catch(() => {});
-        } else if (savedProduct.category === 'blouse' && outOfStockSizes.length > 0 && nextQty > 0) {
-          await emitCustomerStoreNotification({
-            category: 'out_of_stock',
-            badge: 'Size Out of Stock',
-            title: `Size Out of Stock · ${savedProduct.title}`,
-            message: `${savedProduct.subcategory} (${savedProduct.sku}) — ${outOfStockSizes.join(', ')} ${outOfStockSizes.length === 1 ? 'size is' : 'sizes are'} currently out of stock.`,
-            productId: savedProduct.id,
-            productSku: savedProduct.sku,
-            productImage: savedProduct.image_url,
-            targetUrl: `/product.html?id=${encodeURIComponent(savedProduct.id)}`,
-            tag: `oos-size:${savedProduct.id}:${outOfStockSizes.join(',')}`,
-          }).catch(() => {});
-        }
-      }
-    }
-  }
-
-  async function markOrderPaidFromRazorpay(
-    orderRow: Record<string, unknown>,
-    opts: {
-      razorpayOrderId: string;
-      razorpayPaymentId: string;
-      methodLabel: string;
-      source: 'checkout' | 'webhook';
-    }
-  ): Promise<{ clientOrder: ReturnType<typeof mapOrderRowToClient>; alreadyPaid: boolean }> {
-    const existingMapped = mapOrderRowToClient(orderRow);
-    const alreadyPaid =
-      existingMapped.paymentStatus === 'Paid' &&
-      Boolean(existingMapped.paidAt) &&
-      (!opts.razorpayPaymentId || existingMapped.razorpayPaymentId === opts.razorpayPaymentId);
-
-    if (alreadyPaid || existingMapped.orderStatus === 'Refunded' || existingMapped.paymentStatus === 'Refunded') {
-      const rawDbStatus = String(orderRow.order_status || '');
-      if (
-        alreadyPaid &&
-        supabaseAdmin &&
-        rawDbStatus !== 'Confirmed' &&
-        rawDbStatus !== 'Dispatched' &&
-        rawDbStatus !== 'Refunded' &&
-        rawDbStatus !== 'Cancelled'
-      ) {
-        await supabaseAdmin
-          .from('orders')
-          .update({ order_status: 'Confirmed', payment_status: 'Paid' })
-          .eq('id', existingMapped.id);
-      }
-      return { clientOrder: existingMapped, alreadyPaid: true };
-    }
-
-    const paidNowIso = existingMapped.paidAt || new Date().toISOString();
-    const existingLog = Array.isArray(orderRow.activity_log) ? [...orderRow.activity_log] : [];
-    const hasVerifiedLog = existingLog.some(
-      (entry) =>
-        entry &&
-        typeof entry === 'object' &&
-        String((entry as Record<string, unknown>).details || '').includes(opts.razorpayPaymentId)
-    );
-    if (!hasVerifiedLog) {
-      existingLog.push({
-        id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
-        timestamp: paidNowIso,
-        action: 'Razorpay Payment Verified',
-        details: `${opts.methodLabel} · Payment ID: ${opts.razorpayPaymentId} · Order: ${opts.razorpayOrderId} · Amount: ₹${existingMapped.subtotal.toLocaleString('en-IN')} (${opts.source})`,
-      });
-    }
-
-    const nextOrderStatus =
-      existingMapped.orderStatus === 'Dispatched' ||
-      existingMapped.orderStatus === 'Refunded' ||
-      existingMapped.orderStatus === 'Cancelled'
-        ? existingMapped.orderStatus
-        : 'Confirmed';
-
-    const updatePayload: Record<string, unknown> = {
-      order_status: nextOrderStatus,
-      payment_status: 'Paid',
-      payment_mode: opts.methodLabel || 'Razorpay',
-      payment_utr: opts.razorpayPaymentId,
-      paid_at: paidNowIso,
-      activity_log: existingLog,
-    };
-    if (ordersRazorpayColumnsSupported) {
-      if (opts.razorpayOrderId) updatePayload.razorpay_order_id = opts.razorpayOrderId;
-      if (opts.razorpayPaymentId) updatePayload.razorpay_payment_id = opts.razorpayPaymentId;
-    }
-
-    let updateRes = await supabaseAdmin!
-      .from('orders')
-      .update(updatePayload)
-      .eq('id', existingMapped.id)
-      .select(getOrderAdminColumns() as '*')
-      .maybeSingle();
-
-    if (updateRes.error && detectAndDisableUnsupportedOrderColumn(updateRes.error)) {
-      delete updatePayload.razorpay_order_id;
-      delete updatePayload.razorpay_payment_id;
-      updateRes = await supabaseAdmin!
-        .from('orders')
-        .update(updatePayload)
-        .eq('id', existingMapped.id)
-        .select(getOrderAdminColumns() as '*')
-        .maybeSingle();
-    }
-    if (updateRes.error) throw updateRes.error;
-
-    const updatedRow = ((updateRes.data as Record<string, unknown> | null) || {
-      ...orderRow,
-      ...updatePayload,
-    }) as Record<string, unknown>;
-    const clientOrder = mapOrderRowToClient(updatedRow);
-
-    const notifId = `notif-paid-${clientOrder.id}`;
-    const notifRow = {
-      id: notifId,
-      order_id: clientOrder.id,
-      category: 'payment',
-      severity: 'emerald',
-      badge: 'Order Paid',
-      title: `Payment Received · ${clientOrder.orderNumber}`,
-      message: `${clientOrder.customerName} paid ₹${clientOrder.subtotal.toLocaleString('en-IN')} via ${opts.methodLabel} (${opts.razorpayPaymentId}).`,
-      is_read: false,
-      created_at: paidNowIso,
-    };
-    const notifUpsertRes = await supabaseAdmin!
-      .from('admin_notifications')
-      .upsert([notifRow], { onConflict: 'id' });
-
-    const notifClient: AdminBootstrapData['notifications'][number] | null = !notifUpsertRes.error
-      ? {
-          id: notifRow.id,
-          dedupeKey: `paid-order:${clientOrder.id}`,
-          orderId: clientOrder.id,
-          category: notifRow.category,
-          severity: notifRow.severity,
-          badge: notifRow.badge,
-          title: notifRow.title,
-          message: notifRow.message,
-          read: false,
-          createdAt: paidNowIso,
-        }
-      : null;
-
-    adminVersion += 1;
-    const updatedMs = toTsMs(updatedRow.updated_at) || toTsMs(paidNowIso);
-    if (lastAdminDbFp && updatedMs) {
-      lastAdminDbFp = {
-        ...lastAdminDbFp,
-        oMs: Math.max(lastAdminDbFp.oMs, updatedMs),
-      };
-    } else {
-      adminFpNeedsReseed = true;
-    }
-
-    if (adminBootstrapCache) {
-      const existsInCache = adminBootstrapCache.data.orders.some((o) => o.id === clientOrder.id);
-      const nextOrders = existsInCache
-        ? adminBootstrapCache.data.orders.map((o) => (o.id === clientOrder.id ? clientOrder : o))
-        : [clientOrder, ...adminBootstrapCache.data.orders];
-      const nextNotifs = notifClient
-        ? [
-            notifClient,
-            ...adminBootstrapCache.data.notifications.filter((n) => n.id !== notifClient.id),
-          ].slice(0, 80)
-        : adminBootstrapCache.data.notifications;
-      rebuildAdminCacheFromData({
-        ...adminBootstrapCache.data,
-        dbToken: formatAdminDbToken(lastAdminDbFp),
-        orders: nextOrders,
-        notifications: nextNotifs,
-      });
-    }
-
-    const currentDbToken = formatAdminDbToken(lastAdminDbFp);
-    broadcastSse(adminSseClients, {
-      type: 'orders-updated',
-      storeVersion,
-      adminVersion,
-      ...(currentDbToken ? { dbToken: currentDbToken } : {}),
-      order: clientOrder,
-      ...(notifClient ? { notification: notifClient } : {}),
-    });
-
-    await Promise.race([
-      sendAdminWebPush({
-        id: notifClient?.id || notifId,
-        category: 'payment',
-        severity: 'emerald',
-        badge: 'Order Paid',
-        title: `Order Paid ${clientOrder.orderNumber} · ₹${clientOrder.subtotal.toLocaleString('en-IN')}`,
-        body: `${clientOrder.customerName} completed payment via ${opts.methodLabel}. Ready to pack & dispatch.`,
-        tag: `paid-order:${clientOrder.id}`,
-        orderId: clientOrder.id,
-        taskType: 'order_review',
-        url: `/admin.html?orderId=${encodeURIComponent(clientOrder.id)}#orders`,
-      }).catch((pushErr) => {
-        console.warn('Web push paid notification failed:', pushErr);
-      }),
-      new Promise<void>((resolve) => setTimeout(resolve, 6000)),
-    ]);
-
-    return { clientOrder, alreadyPaid: false };
-  }
-
-  app.get('/api/store/payments/razorpay/config', (_req, res) => {
-    const status = getRazorpayConfigStatus();
-    res.set('Cache-Control', 'no-store');
-    res.json({
-      ok: true,
-      configured: status.configured,
-      mode: status.mode,
-      keyId: status.keyId,
-    });
-  });
-
-  app.post('/api/store/payments/razorpay/create-order', async (req, res) => {
-    const rzpStatus = getRazorpayConfigStatus();
-    if (!rzpStatus.configured) {
-      res.status(503).json({
-        error: 'Online payments via Razorpay are not configured on the server yet.',
-        razorpayConfigured: false,
-      });
-      return;
-    }
-    if (!supabaseAdmin) {
-      res.status(503).json({ error: 'Supabase not configured on server.' });
+      res.status(503).json({ error: 'Supabase not configured on server.', fallbackLocal: true });
       return;
     }
 
     try {
       const body = req.body || {};
       const customerName = String(body.customerName || '').trim();
-      const rawBodyEmail = typeof body.customerEmail === 'string' ? body.customerEmail.trim().toLowerCase() : '';
-      if (rawBodyEmail && !isValidEmailAddress(rawBodyEmail)) {
-        res.status(400).json({ error: 'Please enter a valid customer email address.' });
-        return;
-      }
       const customerPhone = String(body.customerPhone || '').trim();
       const digits = customerPhone.replace(/\D/g, '');
       const doorNumber = String(body.doorNumber || '').trim();
@@ -9787,6 +5535,7 @@ export function createApiApp(): express.Express {
         return;
       }
 
+      const now = Date.now();
       const requestedProductIds: string[] = Array.from(
         new Set<string>(
           rawItems
@@ -9795,77 +5544,58 @@ export function createApiApp(): express.Express {
         )
       ).slice(0, MAX_PAGE_LIMIT);
 
-      if (requestedProductIds.length === 0) {
-        res.status(400).json({ error: 'Please select at least one valid product to order.' });
-        return;
-      }
-
-      const fetchOrderProductsFresh = async () => {
-        let productsRes = await supabaseAdmin!
-          .from('products')
-          .select(getProductColumns('list'))
-          .in('id', requestedProductIds)
-          .limit(MAX_PAGE_LIMIT);
-        for (let attempt = 0; attempt < 5 && productsRes.error && detectAndDisableUnsupportedProductColumn(productsRes.error); attempt++) {
-          productsRes = await supabaseAdmin!
-            .from('products')
-            .select(getProductColumns('list'))
-            .in('id', requestedProductIds)
-            .limit(MAX_PAGE_LIMIT);
-        }
-        if (productsRes.error) throw productsRes.error;
-        return (productsRes.data || []) as Record<string, unknown>[];
-      };
-
-      const now = Date.now();
+      const cachedProductsList =
+        storeBootstrapCache && now - storeBootstrapCache.cachedAt < ORDER_LOOKUP_CACHE_TTL_MS
+          ? storeBootstrapCache.data.products
+          : adminBootstrapCache && now - adminBootstrapCache.cachedAt < ORDER_LOOKUP_CACHE_TTL_MS
+            ? adminBootstrapCache.data.products
+            : null;
+      const cachedProductIds = new Set((cachedProductsList || []).map((p) => p.id));
+      const allRequestedWarm =
+        Boolean(cachedProductsList) &&
+        requestedProductIds.length > 0 &&
+        requestedProductIds.every((id) => cachedProductIds.has(id));
       const warmSettings =
         rawSettingsCache && now - rawSettingsCache.cachedAt < ORDER_LOOKUP_CACHE_TTL_MS
           ? rawSettingsCache.row
           : null;
 
-      const [freshProductRows, fetchedSettings, existingOrdersRes] = await Promise.all([
-        fetchOrderProductsFresh(),
-        warmSettings ? Promise.resolve(warmSettings) : fetchStoreSettingsRow(supabaseAdmin, 'admin'),
+      const [productsRes, fetchedSettings, existingOrdersRes] = await Promise.all([
+        allRequestedWarm || requestedProductIds.length === 0
+          ? Promise.resolve(null)
+          : supabaseAdmin
+              .from('products')
+              .select(PRODUCT_ORDER_COLUMNS)
+              .in('id', requestedProductIds)
+              .limit(MAX_PAGE_LIMIT),
+        warmSettings ? Promise.resolve(warmSettings) : fetchStoreSettingsRow(supabaseAdmin, 'public'),
         supabaseAdmin
           .from('orders')
           .select('order_number')
           .order('created_at', { ascending: false })
           .limit(20),
       ]);
+      if (productsRes && productsRes.error) throw productsRes.error;
       if (existingOrdersRes.error) throw existingOrdersRes.error;
 
       const settingsRow = fetchedSettings as Record<string, unknown>;
-      if (!warmSettings && settingsRow.delivery_state_prices !== undefined) {
+      if (!warmSettings) {
         rawSettingsCache = { row: settingsRow, cachedAt: Date.now() };
       }
 
-      const visibility = extractVisibilityFromSettingsRow(settingsRow);
-      const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow);
-      const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow);
-      const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow);
-      const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(settingsRow);
-      const cachedProductById = new Map<string, StoreListProduct>();
-      (storeBootstrapCache?.data.products || adminBootstrapCache?.data.products || []).forEach((p) => {
-        cachedProductById.set(p.id, p);
-      });
-
-      const productMap = new Map<string, ReturnType<typeof normalizeServerProduct> & { hidden: boolean }>();
-      freshProductRows.forEach((row) => {
-        const mergedRow = mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap);
-        const norm = normalizeServerProduct(mergedRow);
-        const cached = cachedProductById.get(norm.id);
-        if (norm.images.length === 0 && cached && Array.isArray(cached.images) && cached.images.length > 0) {
-          norm.images = cached.images;
-          norm.image_url = cached.image_url || cached.images[0] || '';
-        }
-        const isHidden =
-          visibility.hiddenProducts.includes(norm.id) ||
-          visibility.hiddenCategories.includes(`${norm.category}::${norm.subcategory}`);
-        productMap.set(norm.id, { ...norm, hidden: isHidden });
-      });
+      const productMap = new Map<string, ReturnType<typeof normalizeServerProduct>>();
+      if (allRequestedWarm && cachedProductsList) {
+        cachedProductsList.forEach((p) => {
+          productMap.set(p.id, normalizeServerProduct(p as unknown as Record<string, unknown>));
+        });
+      } else {
+        (productsRes?.data || []).forEach((row) => {
+          const norm = normalizeServerProduct(row as Record<string, unknown>);
+          productMap.set(norm.id, norm);
+        });
+      }
 
       const validatedItems: Array<Record<string, unknown>> = [];
-      const requestedQtyByProdAndSize = new Map<string, { prodId: string; sizeKey: string; qty: number }>();
       let itemsSubtotal = 0;
       let totalUnits = 0;
       let totalSavings = 0;
@@ -9876,31 +5606,12 @@ export function createApiApp(): express.Express {
         const qty = Math.max(1, Math.min(99, Math.floor(Number(rawIt?.quantity) || 1)));
         const reqSize = String(rawIt?.size || (prod?.category === 'saree' ? 'Standard' : 'M')).trim();
 
-        if (!prod || prod.hidden) {
+        if (!prod) {
           res.status(400).json({ error: `Product "${String(rawIt?.title || prodId)}" is no longer available.` });
           return;
         }
-        const sizeKey = prod.category === 'saree' ? (prod.sizes[0] || 'Standard') : reqSize;
-        if (prod.category === 'blouse' && !prod.sizes.includes(sizeKey)) {
-          res.status(409).json({
-            error: `Size "${sizeKey}" is not available for "${prod.title}".`,
-          });
-          return;
-        }
+        const sizeKey = prod.category === 'saree' ? 'Standard' : reqSize;
         const { unitPrice, originalUnitPrice } = computeProductUnitPrice(prod, sizeKey);
-        if (unitPrice <= 0) {
-          res.status(400).json({ error: `Product "${prod.title}" currently has no valid price.` });
-          return;
-        }
-
-        const dedupeKey = `${prod.id}::${sizeKey}`;
-        const prevAgg = requestedQtyByProdAndSize.get(dedupeKey);
-        requestedQtyByProdAndSize.set(dedupeKey, {
-          prodId: prod.id,
-          sizeKey,
-          qty: (prevAgg ? prevAgg.qty : 0) + qty,
-        });
-
         const lineTotal = unitPrice * qty;
         const lineSavings = Math.max(0, (originalUnitPrice - unitPrice) * qty);
 
@@ -9923,55 +5634,6 @@ export function createApiApp(): express.Express {
         });
       }
 
-      const stockPlans = new Map<string, PendingOrderStockPlan>();
-      const deductedSummaries: string[] = [];
-
-      for (const { prodId, sizeKey, qty } of requestedQtyByProdAndSize.values()) {
-        const prod = productMap.get(prodId)!;
-        if (prod.out_of_stock || prod.stock_quantity <= 0) {
-          res.status(409).json({
-            error: `"${prod.title}" is currently out of stock.`,
-          });
-          return;
-        }
-        const plan: PendingOrderStockPlan = stockPlans.get(prodId) || {
-          prod,
-          prevStockQty: Math.max(0, Math.floor(Number(prod.stock_quantity) || 0)),
-          prevOutOfStock: Boolean(prod.out_of_stock),
-          prevSizeStock: { ...(prod.size_stock || {}) },
-          nextSizeStock: { ...(prod.size_stock || {}) },
-          nextStockQty: Math.max(0, Math.floor(Number(prod.stock_quantity) || 0)),
-          nextOutOfStock: Boolean(prod.out_of_stock),
-        };
-        const currentSizeQty = Math.max(0, Math.floor(Number(plan.nextSizeStock[sizeKey]) || 0));
-        if (currentSizeQty <= 0) {
-          res.status(409).json({
-            error:
-              prod.category === 'saree'
-                ? `"${prod.title}" is currently out of stock.`
-                : `"${prod.title}" (Size ${sizeKey}) is currently out of stock.`,
-          });
-          return;
-        }
-        if (qty > currentSizeQty) {
-          res.status(409).json({
-            error:
-              prod.category === 'saree'
-                ? `Only ${currentSizeQty} unit${currentSizeQty === 1 ? '' : 's'} of "${prod.title}" left in stock.`
-                : `Only ${currentSizeQty} unit${currentSizeQty === 1 ? '' : 's'} of "${prod.title}" (Size ${sizeKey}) left in stock.`,
-          });
-          return;
-        }
-        const nextSizeQty = Math.max(0, currentSizeQty - qty);
-        plan.nextSizeStock[sizeKey] = nextSizeQty;
-        plan.nextStockQty = prod.sizes.reduce((sum, sz) => sum + Math.max(0, Number(plan.nextSizeStock[sz]) || 0), 0);
-        plan.nextOutOfStock = plan.nextStockQty <= 0;
-        stockPlans.set(prodId, plan);
-        deductedSummaries.push(
-          `${prod.sku}${prod.category === 'saree' ? '' : ` (${sizeKey})`}: ${currentSizeQty} → ${nextSizeQty}`
-        );
-      }
-
       const statePrices =
         settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
           ? (settingsRow.delivery_state_prices as Record<string, unknown>)
@@ -9980,94 +5642,6 @@ export function createApiApp(): express.Express {
       const defaultRate = Math.max(0, Number(settingsRow.delivery_default_price) || 0);
       const deliveryCharge = Number.isFinite(stateRate) && stateRate >= 0 ? Math.round(stateRate) : defaultRate;
       const totalPayable = itemsSubtotal + deliveryCharge;
-      const amountInPaise = Math.round(totalPayable * 100);
-      if (amountInPaise < 100) {
-        res.status(400).json({ error: 'Minimum online payment amount is ₹1.' });
-        return;
-      }
-
-      const nowIso = new Date().toISOString();
-      const updatedProductsMap = new Map<
-        string,
-        {
-          plan: PendingOrderStockPlan;
-          savedProduct: ReturnType<typeof normalizeServerProduct> & { hidden: boolean };
-          updatedMs: number | undefined;
-        }
-      >();
-
-      const rollbackUpdatedProducts = async () => {
-        for (const [pid, entry] of updatedProductsMap.entries()) {
-          try {
-            await supabaseAdmin!
-              .from('products')
-              .update({
-                stock_quantity: entry.plan.prevStockQty,
-                size_stock: entry.plan.prevSizeStock,
-                out_of_stock: entry.plan.prevOutOfStock,
-                updated_at: new Date().toISOString(),
-              })
-              .eq('id', pid);
-          } catch (rollbackErr) {
-            console.error(`Stock rollback failed for product ${pid}:`, rollbackErr);
-          }
-        }
-      };
-
-      for (const [pid, plan] of stockPlans.entries()) {
-        const updatePayload = {
-          stock_quantity: plan.nextStockQty,
-          size_stock: plan.nextSizeStock,
-          out_of_stock: plan.nextOutOfStock,
-          updated_at: nowIso,
-        };
-        let stockUpdateRes = await supabaseAdmin
-          .from('products')
-          .update(updatePayload)
-          .eq('id', pid)
-          .eq('stock_quantity', plan.prevStockQty)
-          .select(getProductColumns('list'))
-          .maybeSingle();
-
-        for (let attempt = 0; attempt < 5 && stockUpdateRes.error && detectAndDisableUnsupportedProductColumn(stockUpdateRes.error); attempt++) {
-          stockUpdateRes = await supabaseAdmin
-            .from('products')
-            .update(updatePayload)
-            .eq('id', pid)
-            .eq('stock_quantity', plan.prevStockQty)
-            .select(getProductColumns('list'))
-            .maybeSingle();
-        }
-
-        if (stockUpdateRes.error) {
-          await rollbackUpdatedProducts();
-          throw stockUpdateRes.error;
-        }
-
-        if (!stockUpdateRes.data) {
-          await rollbackUpdatedProducts();
-          res.status(409).json({
-            error: `Stock for "${plan.prod.title}" just changed. Please review availability and try again.`,
-          });
-          return;
-        }
-
-        const rawSaved = mergeFallbackProductImagesRow(
-          stockUpdateRes.data as Record<string, unknown>,
-          fallbackImagesMap,
-          fallbackColorVariantsMap,
-          fallbackOfferZoneSet,
-          fallbackSareeAttrsMap
-        );
-        const normSaved = normalizeServerProduct(rawSaved);
-        if (normSaved.images.length === 0 && plan.prod.images.length > 0) {
-          normSaved.images = plan.prod.images;
-          normSaved.image_url = plan.prod.image_url || plan.prod.images[0] || '';
-        }
-        const savedWithHidden = { ...normSaved, hidden: plan.prod.hidden };
-        const updatedMs = toTsMs(rawSaved.updated_at) || toTsMs(rawSaved.created_at);
-        updatedProductsMap.set(pid, { plan, savedProduct: savedWithHidden, updatedMs });
-      }
 
       let maxNum = 1000;
       const trackOrderNumber = (numStr: unknown) => {
@@ -10082,208 +5656,102 @@ export function createApiApp(): express.Express {
         adminBootstrapCache.data.orders.forEach((o) => trackOrderNumber(o.orderNumber));
       }
 
-      const normalizedWa10 = normalizePhoneDigits(customerPhone);
-      const customerPhoneWa =
-        digits.length === 10
-          ? `91${digits}`
-          : normalizedWa10.length === 10
-            ? `91${normalizedWa10}`
-            : digits;
-
-      const authCustomer = await getAuthenticatedCustomer(req).catch(() => null);
-      let matchedAccount = authCustomer;
-      if (!matchedAccount) {
-        try {
-          const custStore = await readCustomerAuthStore();
-          matchedAccount =
-            custStore.customers.find(
-              (c) =>
-                (normalizedWa10 && c.whatsappNumber === normalizedWa10) ||
-                (rawBodyEmail &&
-                  ((c.email && c.email.toLowerCase() === rawBodyEmail) ||
-                    (c.googleEmail && c.googleEmail.toLowerCase() === rawBodyEmail)))
-            ) || null;
-        } catch {
-          matchedAccount = null;
-        }
-      }
-
-      const resolvedCustomerId = matchedAccount ? matchedAccount.id : '';
-      const resolvedCustomerEmail = normalizeGoogleEmail(
-        (authCustomer && (authCustomer.googleEmail || authCustomer.email)) ||
-          rawBodyEmail ||
-          (matchedAccount && (matchedAccount.googleEmail || matchedAccount.email)) ||
-          ''
-      );
-
+      const customerPhoneWa = digits.length === 10 ? `91${digits}` : digits;
       const formattedAddress = `Door/Flat: ${doorNumber}, ${streetName}, ${townVillage}, ${cityName}, ${deliveryState} - ${pincode}`;
       const fullAddress = deliveryNotes ? `${formattedAddress} | Notes: ${deliveryNotes}` : formattedAddress;
+      const nowIso = new Date().toISOString();
       const orderId = `ord-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
       const notifId = `notif-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`;
-      const stockSummaryNote = deductedSummaries.length > 0 ? ` · Stock reduced (${deductedSummaries.join(', ')})` : '';
-      const orderNumber = `NC-ORD-${maxNum + 1}`;
-
-      // Create Razorpay order on server with verified amount
-      let razorpayOrder: { id: string; amount: number; currency: string; receipt?: string } | null = null;
-      try {
-        razorpayOrder = await razorpayApiRequest<{
-          id: string;
-          amount: number;
-          currency: string;
-          receipt?: string;
-        }>('POST', '/orders', {
-          amount: amountInPaise,
-          currency: 'INR',
-          receipt: orderNumber.slice(0, 40),
-          notes: {
-            order_id: orderId,
-            order_number: orderNumber,
-            customer_name: customerName.slice(0, 80),
-            customer_phone: customerPhoneWa.slice(0, 20),
-            ...(resolvedCustomerEmail ? { customer_email: resolvedCustomerEmail.slice(0, 100) } : {}),
-            ...(resolvedCustomerId ? { customer_id: resolvedCustomerId.slice(0, 80) } : {}),
-          },
-        });
-      } catch (rzpErr) {
-        await rollbackUpdatedProducts();
-        const rzpMsg = rzpErr instanceof Error ? rzpErr.message : 'Razorpay order creation failed.';
-        console.error('Razorpay /v1/orders error:', rzpMsg);
-        res.status(502).json({ error: rzpMsg });
-        return;
-      }
-
-      if (!razorpayOrder?.id) {
-        await rollbackUpdatedProducts();
-        res.status(502).json({ error: 'Razorpay did not return a valid order ID.' });
-        return;
-      }
 
       let attemptNum = maxNum + 1;
       let insertedOrder: Record<string, unknown> | null = null;
-      let finalOrderNumber = orderNumber;
+      let orderNumber = `NC-ORD-${attemptNum}`;
       let notifRowClient: AdminBootstrapData['notifications'][number] | null = null;
 
-      try {
-        for (let attempt = 0; attempt < 3; attempt += 1) {
-          finalOrderNumber = `NC-ORD-${attemptNum}`;
-          const activityLog = [
-            {
-              id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
-              timestamp: nowIso,
-              action: 'Order Initiated (Razorpay)',
-              details: `Initiated by ${customerName} (${totalUnits} pcs · Items ₹${itemsSubtotal.toLocaleString('en-IN')} + Delivery ${deliveryCharge > 0 ? `₹${deliveryCharge.toLocaleString('en-IN')}` : 'Free'} · Total ₹${totalPayable.toLocaleString('en-IN')}, ${formattedAddress}) · Razorpay Order: ${razorpayOrder.id}${stockSummaryNote}`,
-            },
-          ];
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        orderNumber = `NC-ORD-${attemptNum}`;
+        const activityLog = [
+          {
+            id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+            timestamp: nowIso,
+            action: 'Order Placed',
+            details: `Placed by ${customerName} (${totalUnits} pcs · Items ₹${itemsSubtotal.toLocaleString('en-IN')} + Delivery ${deliveryCharge > 0 ? `₹${deliveryCharge.toLocaleString('en-IN')}` : 'Free'} · Total ₹${totalPayable.toLocaleString('en-IN')}, ${formattedAddress})`,
+          },
+        ];
 
-          const rowToInsert: Record<string, unknown> = {
-            id: orderId,
-            order_number: finalOrderNumber,
-            customer_name: customerName,
-            customer_phone: customerPhone,
-            customer_phone_wa: customerPhoneWa,
-            door_number: doorNumber,
-            street_name: streetName,
-            town_village: townVillage,
-            city_name: cityName,
-            delivery_state: deliveryState,
-            pincode,
-            delivery_notes: deliveryNotes,
-            delivery_address: fullAddress,
-            items: validatedItems,
-            total_units: totalUnits,
-            items_subtotal: itemsSubtotal,
-            delivery_charge: deliveryCharge,
-            subtotal: totalPayable,
-            total_savings: totalSavings,
-            order_status: 'New',
-            payment_status: 'Pending',
-            payment_mode: 'Razorpay',
-            activity_log: activityLog,
-            created_at: nowIso,
-            ...(ordersCustomerColumnsSupported
-              ? { customer_id: resolvedCustomerId, customer_email: resolvedCustomerEmail }
-              : {}),
-            ...(ordersRazorpayColumnsSupported ? { razorpay_order_id: razorpayOrder.id } : {}),
-          };
+        const rowToInsert = {
+          id: orderId,
+          order_number: orderNumber,
+          customer_name: customerName,
+          customer_phone: customerPhone,
+          customer_phone_wa: customerPhoneWa,
+          door_number: doorNumber,
+          street_name: streetName,
+          town_village: townVillage,
+          city_name: cityName,
+          delivery_state: deliveryState,
+          pincode,
+          delivery_notes: deliveryNotes,
+          delivery_address: fullAddress,
+          items: validatedItems,
+          total_units: totalUnits,
+          items_subtotal: itemsSubtotal,
+          delivery_charge: deliveryCharge,
+          subtotal: totalPayable,
+          total_savings: totalSavings,
+          order_status: 'New',
+          payment_status: 'Pending',
+          activity_log: activityLog,
+          created_at: nowIso,
+        };
 
-          const notifRow = {
-            id: notifId,
-            order_id: orderId,
-            category: 'order',
-            severity: 'primary',
-            badge: 'Checkout Started',
-            title: `New Checkout ${finalOrderNumber} · ${customerName}`,
-            message: `${totalUnits} item${totalUnits === 1 ? '' : 's'} · ₹${totalPayable.toLocaleString('en-IN')} (${deliveryState}) · Awaiting Razorpay completion`,
-            is_read: false,
-            created_at: nowIso,
-          };
+        const notifRow = {
+          id: notifId,
+          order_id: orderId,
+          category: 'order',
+          severity: 'primary',
+          badge: 'New Order',
+          title: `New Order ${orderNumber} · ${customerName}`,
+          message: `${totalUnits} item${totalUnits === 1 ? '' : 's'} · ₹${totalPayable.toLocaleString('en-IN')} (${deliveryState})`,
+          is_read: false,
+          created_at: nowIso,
+        };
 
-          let orderInsertRes = await supabaseAdmin
-            .from('orders')
-            .insert([rowToInsert])
-            .select(getOrderAdminColumns() as '*')
-            .single();
+        const [orderInsertRes, notifInsertRes] = await Promise.all([
+          supabaseAdmin.from('orders').insert([rowToInsert]).select(ORDER_ADMIN_COLUMNS).single(),
+          supabaseAdmin.from('admin_notifications').upsert([notifRow], { onConflict: 'id' }),
+        ]);
 
-          for (let colAttempt = 0; colAttempt < 2 && orderInsertRes.error && detectAndDisableUnsupportedOrderColumn(orderInsertRes.error); colAttempt += 1) {
-            if (!ordersCustomerColumnsSupported) {
-              delete rowToInsert.customer_id;
-              delete rowToInsert.customer_email;
-            }
-            if (!ordersRazorpayColumnsSupported) {
-              delete rowToInsert.razorpay_order_id;
-            }
-            orderInsertRes = await supabaseAdmin
-              .from('orders')
-              .insert([rowToInsert])
-              .select(getOrderAdminColumns() as '*')
-              .single();
+        if (!orderInsertRes.error && orderInsertRes.data) {
+          insertedOrder = orderInsertRes.data as Record<string, unknown>;
+          if (!notifInsertRes.error) {
+            notifRowClient = {
+              id: notifRow.id,
+              dedupeKey: `new-order:${orderId}`,
+              orderId,
+              category: notifRow.category,
+              severity: notifRow.severity,
+              badge: notifRow.badge,
+              title: notifRow.title,
+              message: notifRow.message,
+              read: false,
+              createdAt: nowIso,
+            };
           }
-
-          if (!orderInsertRes.error && orderInsertRes.data) {
-            insertedOrder = orderInsertRes.data as Record<string, unknown>;
-            const notifInsertRes = await supabaseAdmin
-              .from('admin_notifications')
-              .upsert([notifRow], { onConflict: 'id' });
-            if (!notifInsertRes.error) {
-              notifRowClient = {
-                id: notifRow.id,
-                dedupeKey: `new-order:${orderId}`,
-                orderId,
-                category: notifRow.category,
-                severity: notifRow.severity,
-                badge: notifRow.badge,
-                title: notifRow.title,
-                message: notifRow.message,
-                read: false,
-                createdAt: nowIso,
-              };
-            }
-            break;
-          }
-
-          const errCode = (orderInsertRes.error as { code?: string } | null)?.code;
-          if (errCode === '23505' && attempt < 2) {
-            attemptNum += 1;
-            continue;
-          }
-          throw orderInsertRes.error;
+          break;
         }
-      } catch (insertErr) {
-        await rollbackUpdatedProducts();
-        throw insertErr;
+
+        const errCode = (orderInsertRes.error as { code?: string } | null)?.code;
+        if (errCode === '23505' && attempt < 2) {
+          attemptNum += 1;
+          continue;
+        }
+        throw orderInsertRes.error;
       }
 
       if (!insertedOrder) {
-        await rollbackUpdatedProducts();
         throw new Error('Could not assign a unique order number.');
       }
-
-      const updatedProductsList: Array<ReturnType<typeof normalizeServerProduct> & { hidden: boolean }> = [];
-      for (const { savedProduct, updatedMs } of updatedProductsMap.values()) {
-        updatedProductsList.push(savedProduct);
-        applyProductWriteThrough('upsert', savedProduct, updatedMs);
-      }
-      await emitStockTransitionNotificationsForPlans(updatedProductsMap, finalOrderNumber);
 
       const clientOrder = mapOrderRowToClient(insertedOrder);
       adminVersion += 1;
@@ -10338,467 +5806,36 @@ export function createApiApp(): express.Express {
         ...(notifRowClient ? { notification: notifRowClient } : {}),
       });
 
-      await flushR2CatalogSync();
+      const webPushPayload = {
+        id: notifRowClient?.id || notifId,
+        category: 'order',
+        severity: 'primary',
+        badge: 'New Order',
+        title: `New Order ${orderNumber} · ${customerName}`,
+        body: `${totalUnits} item${totalUnits === 1 ? '' : 's'} · ₹${totalPayable.toLocaleString('en-IN')} (${deliveryState})`,
+        tag: `new-order:${orderId}`,
+        orderId,
+        taskType: 'order_review',
+        url: `/admin.html?orderId=${encodeURIComponent(orderId)}#orders`,
+      };
+      await Promise.race([
+        sendAdminWebPush(webPushPayload).catch((pushErr) => {
+          console.warn('Web push order notification failed:', pushErr);
+        }),
+        new Promise<void>((resolve) => setTimeout(resolve, 8000)),
+      ]);
 
       res.status(201).json({
         ok: true,
-        keyId: rzpStatus.keyId,
-        mode: rzpStatus.mode,
-        razorpayOrder: {
-          id: razorpayOrder.id,
-          amount: Number(razorpayOrder.amount) || amountInPaise,
-          currency: razorpayOrder.currency || 'INR',
-        },
         order: clientOrder,
-        updatedProducts: updatedProductsList,
-        storeVersion,
         adminVersion,
         ...(currentDbToken ? { dbToken: currentDbToken } : {}),
       });
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
-      console.error(`Razorpay order creation failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: diag.friendlyMessage || 'Could not initiate payment. Please try again.' });
+      console.error(`Order creation failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: diag.friendlyMessage || 'Could not place order. Please try again.' });
     }
-  });
-
-  app.post('/api/store/payments/razorpay/verify', async (req, res) => {
-    const rzpStatus = getRazorpayConfigStatus();
-    if (!rzpStatus.configured) {
-      res.status(503).json({ error: 'Razorpay credentials are not configured on the server.' });
-      return;
-    }
-    if (!supabaseAdmin) {
-      res.status(503).json({ error: 'Supabase not configured on server.' });
-      return;
-    }
-
-    try {
-      const body = req.body || {};
-      const orderId = String(body.orderId || '').trim();
-      const razorpayOrderId = String(body.razorpay_order_id || body.razorpayOrderId || '').trim();
-      const razorpayPaymentId = String(body.razorpay_payment_id || body.razorpayPaymentId || '').trim();
-      const razorpaySignature = String(body.razorpay_signature || body.razorpaySignature || '').trim();
-
-      if (!orderId || !razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
-        res.status(400).json({ error: 'Incomplete Razorpay payment verification payload.' });
-        return;
-      }
-
-      if (!verifyRazorpayPaymentSignature(razorpayOrderId, razorpayPaymentId, razorpaySignature)) {
-        res.status(400).json({ error: 'Payment signature verification failed. Please contact support if amount was debited.' });
-        return;
-      }
-
-      const orderRow = await findOrderRowById(orderId);
-      if (!orderRow) {
-        res.status(404).json({ error: 'Order record not found.' });
-        return;
-      }
-
-      const mapped = mapOrderRowToClient(orderRow);
-      if (mapped.razorpayOrderId && mapped.razorpayOrderId !== razorpayOrderId) {
-        res.status(400).json({ error: 'Razorpay Order ID does not match this order.' });
-        return;
-      }
-
-      if (mapped.paymentStatus === 'Paid' && mapped.paidAt) {
-        const rawDbStatus = String(orderRow.order_status || '');
-        if (
-          rawDbStatus !== 'Confirmed' &&
-          rawDbStatus !== 'Dispatched' &&
-          rawDbStatus !== 'Refunded' &&
-          rawDbStatus !== 'Cancelled'
-        ) {
-          await supabaseAdmin
-            .from('orders')
-            .update({ order_status: 'Confirmed', payment_status: 'Paid' })
-            .eq('id', mapped.id);
-        }
-        res.json({
-          ok: true,
-          alreadyPaid: true,
-          order: mapped,
-          adminVersion,
-          storeVersion,
-        });
-        return;
-      }
-
-      const expectedPaise = Math.round(Number(mapped.subtotal || 0) * 100);
-      let paymentEntity = await razorpayApiRequest<{
-        id: string;
-        order_id?: string;
-        amount?: number;
-        currency?: string;
-        status?: string;
-        method?: string;
-      }>('GET', `/payments/${encodeURIComponent(razorpayPaymentId)}`);
-
-      if (paymentEntity.order_id && paymentEntity.order_id !== razorpayOrderId) {
-        res.status(400).json({ error: 'Razorpay payment does not belong to this order.' });
-        return;
-      }
-      if (String(paymentEntity.currency || '').toUpperCase() !== 'INR' || Number(paymentEntity.amount) !== expectedPaise) {
-        res.status(400).json({ error: 'Verified payment amount mismatch detected.' });
-        return;
-      }
-
-      if (String(paymentEntity.status || '').toLowerCase() === 'authorized') {
-        paymentEntity = await razorpayApiRequest<typeof paymentEntity>(
-          'POST',
-          `/payments/${encodeURIComponent(razorpayPaymentId)}/capture`,
-          { amount: expectedPaise, currency: 'INR' }
-        );
-      }
-
-      if (String(paymentEntity.status || '').toLowerCase() !== 'captured') {
-        res.status(402).json({
-          error: `Payment is currently "${String(paymentEntity.status || 'pending')}" and not captured.`,
-        });
-        return;
-      }
-
-      const methodLabel = formatRazorpayMethodLabel(paymentEntity.method);
-      const { clientOrder, alreadyPaid } = await markOrderPaidFromRazorpay(orderRow, {
-        razorpayOrderId,
-        razorpayPaymentId,
-        methodLabel,
-        source: 'checkout',
-      });
-
-      const currentDbToken = formatAdminDbToken(lastAdminDbFp);
-      res.json({
-        ok: true,
-        alreadyPaid,
-        order: clientOrder,
-        storeVersion,
-        adminVersion,
-        ...(currentDbToken ? { dbToken: currentDbToken } : {}),
-      });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error('Razorpay payment verification failed:', diag.rawMessage || err);
-      res.status(500).json({
-        error: err instanceof Error ? err.message : diag.friendlyMessage || 'Could not verify payment.',
-      });
-    }
-  });
-
-  app.post('/api/store/payments/razorpay/cancel-pending', async (req, res) => {
-    if (!supabaseAdmin) {
-      res.status(503).json({ error: 'Supabase not configured on server.' });
-      return;
-    }
-
-    try {
-      const body = req.body || {};
-      const orderId = String(body.orderId || '').trim();
-      const razorpayOrderId = String(body.razorpayOrderId || body.razorpay_order_id || '').trim();
-      if (!orderId) {
-        res.status(400).json({ error: 'Order ID is required.' });
-        return;
-      }
-
-      const orderRow = await findOrderRowById(orderId);
-      if (!orderRow) {
-        res.json({ ok: true, alreadyRemoved: true });
-        return;
-      }
-
-      const mapped = mapOrderRowToClient(orderRow);
-      if (
-        mapped.paymentStatus === 'Paid' ||
-        Boolean(mapped.paidAt) ||
-        mapped.orderStatus === 'Paid' ||
-        mapped.orderStatus === 'Dispatched' ||
-        mapped.orderStatus === 'Refunded'
-      ) {
-        res.status(409).json({
-          error: 'Payment has already been completed for this order.',
-          order: mapped,
-        });
-        return;
-      }
-
-      const targetRzpOrderId = razorpayOrderId || mapped.razorpayOrderId;
-      if (targetRzpOrderId && getRazorpayConfigStatus().configured) {
-        try {
-          const rzpOrder = await razorpayApiRequest<{ id: string; status?: string; amount_paid?: number }>(
-            'GET',
-            `/orders/${encodeURIComponent(targetRzpOrderId)}`
-          );
-          if (rzpOrder.status === 'paid' || Number(rzpOrder.amount_paid || 0) > 0) {
-            res.status(409).json({
-              error: 'Payment was received for this order. Refreshing status...',
-              alreadyPaidOnGateway: true,
-            });
-            return;
-          }
-        } catch {
-          // Proceed with cleanup if gateway check is unavailable
-        }
-      }
-
-      const restoredProducts = await restoreOrderStockBackToInventory(
-        Array.isArray(orderRow.items) ? (orderRow.items as Array<Record<string, unknown>>) : []
-      );
-
-      await Promise.all([
-        supabaseAdmin.from('admin_notifications').delete().eq('order_id', mapped.id),
-        supabaseAdmin.from('orders').delete().eq('id', mapped.id),
-      ]);
-
-      adminVersion += 1;
-      if (adminBootstrapCache) {
-        const nextOrders = adminBootstrapCache.data.orders.filter((o) => o.id !== mapped.id);
-        const nextNotifs = adminBootstrapCache.data.notifications.filter((n) => n.orderId !== mapped.id);
-        const prevTotal = Number(adminBootstrapCache.data.pagination?.orders?.total) || 0;
-        const nextTotal = Math.max(nextOrders.length, Math.max(0, prevTotal - 1));
-        rebuildAdminCacheFromData({
-          ...adminBootstrapCache.data,
-          orders: nextOrders,
-          notifications: nextNotifs,
-          pagination: {
-            ...adminBootstrapCache.data.pagination,
-            orders: {
-              ...adminBootstrapCache.data.pagination.orders,
-              total: nextTotal,
-              hasMore: nextTotal > nextOrders.length,
-            },
-          },
-        });
-      }
-      adminFpNeedsReseed = true;
-
-      broadcastSse(adminSseClients, {
-        type: 'orders-updated',
-        storeVersion,
-        adminVersion,
-        deletedOrderId: mapped.id,
-      });
-
-      await flushR2CatalogSync();
-      res.json({
-        ok: true,
-        cancelledOrderId: mapped.id,
-        restoredProducts,
-        storeVersion,
-        adminVersion,
-      });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error('Cancel pending Razorpay order failed:', diag.rawMessage || err);
-      res.status(500).json({ error: 'Could not release pending checkout reservation.' });
-    }
-  });
-
-  app.post('/api/webhooks/razorpay', async (req, res) => {
-    const rzpStatus = getRazorpayConfigStatus();
-    if (!rzpStatus.webhookConfigured) {
-      res.status(503).json({ error: 'Razorpay webhook secret not configured.' });
-      return;
-    }
-    if (!supabaseAdmin) {
-      res.status(503).json({ error: 'Supabase not configured on server.' });
-      return;
-    }
-
-    try {
-      const signature = String(req.headers['x-razorpay-signature'] || '').trim();
-      const rawBody = (req as express.Request & { rawBody?: Buffer }).rawBody;
-      const payloadToVerify = rawBody && rawBody.length > 0 ? rawBody : JSON.stringify(req.body || {});
-      if (!verifyRazorpayWebhookSignature(payloadToVerify, signature)) {
-        res.status(401).json({ error: 'Invalid Razorpay webhook signature.' });
-        return;
-      }
-
-      const eventBody = (req.body || {}) as Record<string, unknown>;
-      const eventName = String(eventBody.event || '').trim();
-      const payloadObj =
-        eventBody.payload && typeof eventBody.payload === 'object'
-          ? (eventBody.payload as Record<string, unknown>)
-          : {};
-      const paymentEntity =
-        (payloadObj.payment as { entity?: Record<string, unknown> } | undefined)?.entity || null;
-      const orderEntity =
-        (payloadObj.order as { entity?: Record<string, unknown> } | undefined)?.entity || null;
-      const refundEntity =
-        (payloadObj.refund as { entity?: Record<string, unknown> } | undefined)?.entity || null;
-
-      if (eventName === 'payment.captured' || eventName === 'order.paid') {
-        const rzpOrderId = String(paymentEntity?.order_id || orderEntity?.id || '').trim();
-        const rzpPaymentId = String(paymentEntity?.id || '').trim();
-        const notes =
-          (paymentEntity?.notes && typeof paymentEntity.notes === 'object'
-            ? (paymentEntity.notes as Record<string, unknown>)
-            : null) ||
-          (orderEntity?.notes && typeof orderEntity.notes === 'object'
-            ? (orderEntity.notes as Record<string, unknown>)
-            : null) ||
-          {};
-        const hintOrderId = String(notes.order_id || '').trim();
-        const orderRow = await findOrderRowByRazorpayOrderId(rzpOrderId, hintOrderId);
-        if (orderRow) {
-          const mapped = mapOrderRowToClient(orderRow);
-          const expectedPaise = Math.round(Number(mapped.subtotal || 0) * 100);
-          const paidPaise = Number(paymentEntity?.amount ?? orderEntity?.amount_paid ?? expectedPaise);
-          const currency = String(paymentEntity?.currency || orderEntity?.currency || 'INR').toUpperCase();
-          if (currency === 'INR' && paidPaise === expectedPaise && rzpPaymentId) {
-            await markOrderPaidFromRazorpay(orderRow, {
-              razorpayOrderId: rzpOrderId || mapped.razorpayOrderId,
-              razorpayPaymentId: rzpPaymentId,
-              methodLabel: formatRazorpayMethodLabel(paymentEntity?.method),
-              source: 'webhook',
-            });
-          }
-        }
-      } else if (eventName === 'payment.failed') {
-        const rzpOrderId = String(paymentEntity?.order_id || '').trim();
-        const notes =
-          paymentEntity?.notes && typeof paymentEntity.notes === 'object'
-            ? (paymentEntity.notes as Record<string, unknown>)
-            : {};
-        const hintOrderId = String(notes.order_id || '').trim();
-        const orderRow = await findOrderRowByRazorpayOrderId(rzpOrderId, hintOrderId);
-        if (orderRow) {
-          const mapped = mapOrderRowToClient(orderRow);
-          if (mapped.paymentStatus !== 'Paid' && mapped.orderStatus !== 'Refunded') {
-            const existingLog = Array.isArray(orderRow.activity_log) ? [...orderRow.activity_log] : [];
-            const failReason = String(
-              paymentEntity?.error_description || paymentEntity?.error_reason || 'Payment attempt failed'
-            );
-            existingLog.push({
-              id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
-              timestamp: new Date().toISOString(),
-              action: 'Razorpay Payment Failed',
-              details: `${failReason}${paymentEntity?.id ? ` · Attempt ID: ${String(paymentEntity.id)}` : ''}`,
-            });
-            await supabaseAdmin
-              .from('orders')
-              .update({ activity_log: existingLog })
-              .eq('id', mapped.id);
-          }
-        }
-      } else if (eventName === 'refund.processed' && refundEntity) {
-        const paymentId = String(refundEntity.payment_id || '').trim();
-        const refundId = String(refundEntity.id || '').trim();
-        const notes =
-          refundEntity.notes && typeof refundEntity.notes === 'object'
-            ? (refundEntity.notes as Record<string, unknown>)
-            : {};
-        const hintOrderId = String(notes.order_id || '').trim();
-        let orderRow = hintOrderId ? await findOrderRowById(hintOrderId) : null;
-        if (!orderRow && paymentId) {
-          if (ordersRazorpayColumnsSupported) {
-            const resByPay = await supabaseAdmin
-              .from('orders')
-              .select(getOrderAdminColumns() as '*')
-              .eq('razorpay_payment_id', paymentId)
-              .maybeSingle();
-            if (!resByPay.error) {
-              orderRow = (resByPay.data as Record<string, unknown> | null) || null;
-            } else if (detectAndDisableUnsupportedOrderColumn(resByPay.error)) {
-              // ignore and fallback below
-            }
-          }
-          if (!orderRow) {
-            const recent = await supabaseAdmin
-              .from('orders')
-              .select(getOrderAdminColumns() as '*')
-              .eq('payment_utr', paymentId)
-              .maybeSingle();
-            if (!recent.error && recent.data) {
-              orderRow = recent.data as Record<string, unknown>;
-            }
-          }
-        }
-        if (orderRow) {
-          const mapped = mapOrderRowToClient(orderRow);
-          const refundPaise = Number(refundEntity.amount || 0);
-          const refundAmtInr =
-            Number.isFinite(refundPaise) && refundPaise > 0
-              ? Math.round(refundPaise / 100)
-              : mapped.subtotal;
-          const speedProcessed = String(refundEntity.speed_processed || refundEntity.speed_requested || '').trim();
-          const speedRequested = String(refundEntity.speed_requested || '').trim();
-          if (mapped.orderStatus !== 'Refunded') {
-            const refundedAt = new Date().toISOString();
-            const refundDetails = {
-              amount: refundAmtInr,
-              mode:
-                speedProcessed === 'instant' || speedRequested === 'optimum'
-                  ? 'Razorpay Instant Refund'
-                  : 'Razorpay Normal Refund',
-              speed: speedProcessed === 'instant' || speedRequested === 'optimum' ? 'instant' : 'normal',
-              speedRequested: speedRequested || 'normal',
-              speedProcessed: speedProcessed || 'normal',
-              refNumber: refundId || paymentId,
-              razorpayRefundId: refundId,
-              razorpayPaymentId: paymentId,
-              razorpayStatus: String(refundEntity.status || 'processed'),
-              refundedAt,
-              notes: 'Refund processed via Razorpay webhook.',
-            };
-            const existingLog = Array.isArray(orderRow.activity_log) ? [...orderRow.activity_log] : [];
-            existingLog.push({
-              id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
-              timestamp: refundedAt,
-              action: 'Order Refunded (Razorpay)',
-              details: `Mode: ${refundDetails.mode} · Ref No: ${refundDetails.refNumber} · Amount: ₹${refundAmtInr.toLocaleString('en-IN')}`,
-            });
-            await supabaseAdmin
-              .from('orders')
-              .update({
-                order_status: 'Refunded',
-                payment_status: 'Refunded',
-                refund_details: refundDetails,
-                refunded_at: refundedAt,
-                activity_log: existingLog,
-              })
-              .eq('id', mapped.id);
-            notifyAdminDataChanged('orders-updated');
-          } else if (
-            mapped.refundDetails &&
-            mapped.refundDetails.razorpayRefundId === refundId &&
-            mapped.refundDetails.razorpayStatus !== 'processed'
-          ) {
-            const settledAt = new Date().toISOString();
-            const nextRefundDetails = {
-              ...mapped.refundDetails,
-              razorpayStatus: 'processed',
-              ...(speedProcessed ? { speedProcessed } : {}),
-            };
-            const existingLog = Array.isArray(orderRow.activity_log) ? [...orderRow.activity_log] : [];
-            existingLog.push({
-              id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
-              timestamp: settledAt,
-              action: 'Razorpay Refund Settled',
-              details: `Refund ID: ${refundId} · Speed Processed: ${speedProcessed || 'normal'} · Amount: ₹${refundAmtInr.toLocaleString('en-IN')}`,
-            });
-            await supabaseAdmin
-              .from('orders')
-              .update({
-                refund_details: nextRefundDetails,
-                activity_log: existingLog,
-              })
-              .eq('id', mapped.id);
-            notifyAdminDataChanged('orders-updated');
-          }
-        }
-      }
-
-      res.status(200).json({ ok: true, received: true });
-    } catch (err) {
-      console.error('Razorpay webhook error:', err);
-      res.status(500).json({ error: 'Webhook processing failed.' });
-    }
-  });
-
-  app.post('/api/store/orders', (_req, res) => {
-    res.status(410).json({
-      error: 'Direct order creation is disabled. Complete payment via Razorpay checkout.',
-    });
   });
 
   app.post('/api/store/orders/lookup', async (req, res) => {
@@ -10841,22 +5878,13 @@ export function createApiApp(): express.Express {
       }
 
       const uniqueOrderNumbers = Array.from(new Set(cleanedPairs.map((p) => p.orderNumber)));
-      let lookupRes = await supabaseAdmin
+      const { data: rows, error } = await supabaseAdmin
         .from('orders')
-        .select(getOrderAdminColumns() as '*')
+        .select(ORDER_ADMIN_COLUMNS)
         .in('order_number', uniqueOrderNumbers)
         .limit(50);
 
-      if (lookupRes.error && detectAndDisableUnsupportedOrderColumn(lookupRes.error)) {
-        lookupRes = await supabaseAdmin
-          .from('orders')
-          .select(getOrderAdminColumns() as '*')
-          .in('order_number', uniqueOrderNumbers)
-          .limit(50);
-      }
-
-      if (lookupRes.error) throw lookupRes.error;
-      const rows = lookupRes.data;
+      if (error) throw error;
 
       const rowByNumber = new Map<string, ReturnType<typeof mapOrderRowToClient>>();
       (rows || []).forEach((row) => {
@@ -10876,9 +5904,7 @@ export function createApiApp(): express.Express {
           id: found.id,
           orderNumber: found.orderNumber,
           createdAt: found.createdAt,
-          customerId: found.customerId,
           customerName: found.customerName,
-          customerEmail: found.customerEmail,
           customerPhone: found.customerPhone,
           customerPhoneWa: found.customerPhoneWa,
           doorNumber: found.doorNumber,
@@ -10900,8 +5926,6 @@ export function createApiApp(): express.Express {
           refundStatus: found.refundStatus,
           paymentMode: found.paymentMode,
           paymentUtr: found.paymentUtr,
-          razorpayOrderId: found.razorpayOrderId,
-          razorpayPaymentId: found.razorpayPaymentId,
           paidAt: found.paidAt,
           dispatchDetails: found.dispatchDetails,
           dispatchedAt: found.dispatchedAt,
@@ -10924,83 +5948,6 @@ export function createApiApp(): express.Express {
     }
   });
 
-  function sanitizeAdminForClient(a: AdminUserRecord) {
-    return {
-      id: a.id,
-      username: a.username,
-      googleEmail: a.googleEmail || '',
-      googleSub: a.googleSub || '',
-      isPermanent: Boolean(a.isPermanent),
-      createdAt: a.createdAt,
-      updatedAt: a.updatedAt,
-    };
-  }
-
-  function sanitizeStaffForClient(s: StaffUserRecord) {
-    return {
-      id: s.id,
-      username: s.username,
-      fullName: s.fullName || '',
-      googleEmail: s.googleEmail || '',
-      googleSub: s.googleSub || '',
-      isActive: s.isActive !== false,
-      createdAt: s.createdAt,
-      updatedAt: s.updatedAt,
-    };
-  }
-
-  function sanitizeCustomerForClient(c: CustomerUserRecord) {
-    return {
-      id: c.id,
-      fullName: c.fullName || '',
-      email: c.email || '',
-      whatsappNumber: c.whatsappNumber || '',
-      upiNumber: c.upiNumber || '',
-      useBothForCheckout: c.useBothForCheckout !== false,
-      googleLinked: Boolean(c.googleSub || c.googleEmail),
-      googleEmail: c.googleEmail || '',
-      avatarUrl: c.avatarUrl || '',
-      hasRecoveryPin: customerHasRecoveryPin(c),
-      savedAddresses: sanitizeCustomerSavedAddresses(c.savedAddresses),
-      createdAt: c.createdAt,
-      updatedAt: c.updatedAt,
-    };
-  }
-
-  function buildGoogleAuthUrlResponse(
-    req: express.Request,
-    res: express.Response,
-    role: OAuthRole,
-    intent: OAuthIntent = 'login'
-  ): void {
-    if (!isGoogleOAuthConfigured()) {
-      res.status(500).json({
-        error:
-          'Google Sign-In is not configured yet. Please add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Settings > Secrets.',
-      });
-      return;
-    }
-    const rawChallenge = typeof req.query.challenge === 'string' ? req.query.challenge : '';
-    const { state, cookieToken, challengeToken } = createGoogleOAuthState(role, intent, rawChallenge);
-    const cookieAttrs = buildCookieAttributes(req, '/', 600);
-    res.append('Set-Cookie', `${OAUTH_STATE_COOKIE_NAME}=${encodeURIComponent(cookieToken)}; ${cookieAttrs}`);
-    const params = new URLSearchParams({
-      client_id: GOOGLE_CLIENT_ID,
-      redirect_uri: getGoogleRedirectUri(req),
-      response_type: 'code',
-      scope: 'openid email profile',
-      state,
-      prompt: 'select_account',
-    });
-    res.setHeader('Cache-Control', 'no-store');
-    res.json({
-      ok: true,
-      url: `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`,
-      state,
-      ...(challengeToken ? { challengeToken } : {}),
-    });
-  }
-
   // =========================================================================
   // ADMIN AUTH ROUTES
   // =========================================================================
@@ -11009,14 +5956,10 @@ export function createApiApp(): express.Express {
       const store = await readAuthStore();
       const envPasscode = getConfiguredEnvPasscode();
       const admin = await getAuthenticatedAdmin(req);
-      res.setHeader('Cache-Control', 'no-store');
       res.json({
         needsSetup: store.admins.length === 0,
         authenticated: Boolean(admin),
         username: admin ? admin.username : null,
-        isPermanent: admin ? Boolean(admin.isPermanent) : false,
-        googleEmail: admin ? admin.googleEmail || '' : '',
-        googleOAuthConfigured: isGoogleOAuthConfigured(),
         hasResetPasscode: Boolean(envPasscode || store.resetPasscode),
         envPasscodeActive: Boolean(envPasscode),
         supabaseConfigured: isSupabaseEnabled() && store.source === 'supabase',
@@ -11028,17 +5971,6 @@ export function createApiApp(): express.Express {
       console.error(`Auth status check failed: ${diag.rawMessage}`);
       res.status(500).json({ error: 'Could not verify admin session status.' });
     }
-  });
-
-  app.get('/api/admin/auth/google/url', async (req, res) => {
-    const store = await readAuthStore();
-    if (store.admins.length === 0) {
-      res.status(400).json({
-        error: 'Complete first-time permanent admin setup with a Google account before using Google Sign-In.',
-      });
-      return;
-    }
-    buildGoogleAuthUrlResponse(req, res, 'admin', 'login');
   });
 
   app.post('/api/admin/auth/setup', async (req, res) => {
@@ -11053,12 +5985,6 @@ export function createApiApp(): express.Express {
       const password = typeof req.body?.password === 'string' ? req.body.password : '';
       const resetPasscode =
         typeof req.body?.resetPasscode === 'string' ? req.body.resetPasscode.trim() : '';
-      const rawGoogle =
-        typeof req.body?.googleEmail === 'string'
-          ? req.body.googleEmail.trim()
-          : typeof req.body?.googleAccount === 'string'
-            ? req.body.googleAccount.trim()
-            : '';
 
       if (username.length < 3 || username.length > 40 || !/^[a-zA-Z0-9._-]+$/.test(username)) {
         res.status(400).json({
@@ -11074,67 +6000,24 @@ export function createApiApp(): express.Express {
         res.status(400).json({ error: 'Password reset passcode must be 4–64 characters.' });
         return;
       }
-      if (rawGoogle && !isValidGoogleAccountInput(rawGoogle)) {
-        res.status(400).json({ error: 'Please enter a valid Google email address or Google account ID.' });
-        return;
-      }
-      const googleIdent = normalizeGoogleAccountIdentifier(rawGoogle);
 
       const now = new Date().toISOString();
       const pwHashed = hashSecret(password);
       const passcodeHashed = hashSecret(resetPasscode);
       const newId = `adm-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
 
-      const createdRecord: AdminUserRecord = {
-        id: newId,
-        username,
-        passwordHash: pwHashed.hash,
-        salt: pwHashed.salt,
-        googleEmail: googleIdent.email,
-        googleSub: googleIdent.sub,
-        isPermanent: true,
-        createdAt: now,
-        updatedAt: now,
-      };
-
       if (supabaseAdmin && store.source === 'supabase') {
-        const basePayload = {
-          id: newId,
-          username,
-          password_hash: pwHashed.hash,
-          salt: pwHashed.salt,
-          created_at: now,
-          updated_at: now,
-        };
-        let insertRes = await supabaseAdmin.from('admin_users').insert([
-          adminExtendedColsSupported
-            ? {
-                ...basePayload,
-                google_email: googleIdent.email,
-                google_sub: googleIdent.sub,
-                is_permanent: true,
-              }
-            : basePayload,
+        const { error: userErr } = await supabaseAdmin.from('admin_users').insert([
+          {
+            id: newId,
+            username,
+            password_hash: pwHashed.hash,
+            salt: pwHashed.salt,
+            created_at: now,
+            updated_at: now,
+          },
         ]);
-        if (
-          insertRes.error &&
-          adminExtendedColsSupported &&
-          (isMissingColumnNamedError(insertRes.error, 'google_email') ||
-            isMissingColumnNamedError(insertRes.error, 'google_sub') ||
-            isMissingColumnNamedError(insertRes.error, 'is_permanent'))
-        ) {
-          adminExtendedColsSupported = false;
-          insertRes = await supabaseAdmin.from('admin_users').insert([basePayload]);
-        }
-        if (insertRes.error) throw insertRes.error;
-
-        if (!adminExtendedColsSupported) {
-          const localMirror = readLocalAuthStore();
-          writeLocalAuthStore({
-            admins: [createdRecord, ...localMirror.admins.filter((a) => a.id !== newId)],
-            resetPasscode: localMirror.resetPasscode,
-          });
-        }
+        if (userErr) throw userErr;
 
         await fetchStoreSettingsRow(supabaseAdmin);
         const { error: setErr } = await supabaseAdmin
@@ -11149,7 +6032,16 @@ export function createApiApp(): express.Express {
         invalidateAuthStoreCache();
       } else {
         const nextStore: AdminAuthStore = {
-          admins: [createdRecord],
+          admins: [
+            {
+              id: newId,
+              username,
+              passwordHash: pwHashed.hash,
+              salt: pwHashed.salt,
+              createdAt: now,
+              updatedAt: now,
+            },
+          ],
           resetPasscode: {
             hash: passcodeHashed.hash,
             salt: passcodeHashed.salt,
@@ -11159,8 +6051,8 @@ export function createApiApp(): express.Express {
         writeLocalAuthStore(nextStore);
       }
 
-      const token = setSessionCookie(req, res, username);
-      res.status(201).json({ ok: true, username, isPermanent: true, googleEmail: googleIdent.email, token });
+      setSessionCookie(req, res, username);
+      res.status(201).json({ ok: true, username });
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
       console.error(`Admin setup failed: ${diag.rawMessage}`);
@@ -11191,8 +6083,8 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      const token = setSessionCookie(req, res, admin.username);
-      res.json({ ok: true, username: admin.username, isPermanent: Boolean(admin.isPermanent), token });
+      setSessionCookie(req, res, admin.username);
+      res.json({ ok: true, username: admin.username });
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
       console.error(`Admin login failed: ${diag.rawMessage}`);
@@ -11284,152 +6176,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  interface ConsoleActor {
-    role: 'admin' | 'staff';
-    actorId: string;
-    username: string;
-    displayName: string;
-    isPermanent: boolean;
-    permissions: StaffFeaturePermissionMap;
-    staffPermissionsConfig: StaffPermissionsConfig;
-    adminUser?: AdminUserRecord;
-    staffUser?: StaffUserRecord;
-  }
-
-  async function loadCurrentStaffPermissionsConfig(): Promise<StaffPermissionsConfig> {
-    if (supabaseAdmin) {
-      try {
-        const settingsRow = await getCachedAdminSettingsRow();
-        return extractStaffPermissionsFromSettingsRow(settingsRow);
-      } catch {
-        // fall back to local cache/file
-      }
-    }
-    return readStaffPermissionsFallbackFile();
-  }
-
-  async function persistStaffPermissionsConfig(nextConfig: StaffPermissionsConfig): Promise<StaffPermissionsConfig> {
-    const clean = sanitizeStaffPermissionsConfig(nextConfig);
-    writeStaffPermissionsFallbackFile(clean);
-    if (!supabaseAdmin) return clean;
-
-    const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin, 'admin')) as Record<string, unknown>;
-    const existingMap =
-      currentSettings.delivery_state_prices && typeof currentSettings.delivery_state_prices === 'object'
-        ? (currentSettings.delivery_state_prices as Record<string, unknown>)
-        : {};
-    const cleanStatePrices = extractCleanStatePrices(existingMap);
-    const preservedMeta = extractInternalStatePriceMeta(existingMap);
-    const nextStateMap: Record<string, unknown> = {
-      ...preservedMeta,
-      ...cleanStatePrices,
-      __staffPermissions: clean,
-    };
-    const dbUpdate: Record<string, unknown> = {
-      delivery_state_prices: nextStateMap,
-      ...(storeSettingsStaffPermissionsColumnSupported ? { staff_permissions: clean } : {}),
-    };
-
-    let { error } = await supabaseAdmin.from('store_settings').update(dbUpdate).eq('id', 'default');
-    if (error && storeSettingsStaffPermissionsColumnSupported && isMissingStaffPermissionsColumnError(error)) {
-      storeSettingsStaffPermissionsColumnSupported = false;
-      delete dbUpdate.staff_permissions;
-      const retry = await supabaseAdmin.from('store_settings').update(dbUpdate).eq('id', 'default');
-      error = retry.error;
-    }
-    if (error) throw error;
-
-    rawSettingsCache = {
-      row: {
-        ...currentSettings,
-        delivery_state_prices: nextStateMap,
-        ...(storeSettingsStaffPermissionsColumnSupported ? { staff_permissions: clean } : {}),
-      },
-      cachedAt: Date.now(),
-    };
-    adminVersion += 1;
-    adminBootstrapCache = null;
-    adminFpNeedsReseed = true;
-    broadcastSse(adminSseClients, {
-      type: 'staff-permissions-updated',
-      storeVersion,
-      adminVersion,
-    });
-    return clean;
-  }
-
-  async function persistFallbackOrderAssignment(
-    orderId: string,
-    record: OrderAssignmentRecord | null
-  ): Promise<void> {
-    const current = { ...readOrderAssignmentsFallbackFile() };
-    if (record && record.assignedStaffId) {
-      current[orderId] = record;
-    } else {
-      delete current[orderId];
-    }
-    writeOrderAssignmentsFallbackFile(current);
-
-    if (!supabaseAdmin) return;
-    try {
-      const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin, 'admin')) as Record<string, unknown>;
-      const existingMap =
-        currentSettings.delivery_state_prices && typeof currentSettings.delivery_state_prices === 'object'
-          ? (currentSettings.delivery_state_prices as Record<string, unknown>)
-          : {};
-      const cleanStatePrices = extractCleanStatePrices(existingMap);
-      const preservedMeta = extractInternalStatePriceMeta(existingMap);
-      const nextStateMap: Record<string, unknown> = {
-        ...preservedMeta,
-        ...cleanStatePrices,
-        __orderAssignments: current,
-      };
-      await supabaseAdmin
-        .from('store_settings')
-        .update({ delivery_state_prices: nextStateMap })
-        .eq('id', 'default');
-      rawSettingsCache = {
-        row: { ...currentSettings, delivery_state_prices: nextStateMap },
-        cachedAt: Date.now(),
-      };
-    } catch {
-      // local file fallback already persisted
-    }
-  }
-
-  async function getAuthenticatedConsoleActor(req: express.Request): Promise<ConsoleActor | null> {
-    const config = await loadCurrentStaffPermissionsConfig();
-    const admin = await getAuthenticatedAdmin(req);
-    if (admin) {
-      return {
-        role: 'admin',
-        actorId: admin.id,
-        username: admin.username,
-        displayName: admin.username,
-        isPermanent: Boolean(admin.isPermanent),
-        permissions: FULL_ADMIN_FEATURE_PERMISSIONS,
-        staffPermissionsConfig: config,
-        adminUser: admin,
-      };
-    }
-    const staff = await getAuthenticatedStaff(req);
-    if (staff) {
-      const effective = resolveEffectiveStaffPermissions(staff.id, config);
-      return {
-        role: 'staff',
-        actorId: staff.id,
-        username: staff.username,
-        displayName: staff.fullName || staff.username,
-        isPermanent: false,
-        permissions: effective,
-        staffPermissionsConfig: config,
-        staffUser: staff,
-      };
-    }
-    return null;
-  }
-
-  // Require valid admin session for strict Admin-only routes
+  // Require valid admin session for all remaining /api/admin endpoints
   async function requireAdmin(
     req: express.Request,
     res: express.Response,
@@ -11438,11 +6185,6 @@ export function createApiApp(): express.Express {
     try {
       const admin = await getAuthenticatedAdmin(req);
       if (!admin) {
-        const staff = await getAuthenticatedStaff(req);
-        if (staff) {
-          res.status(403).json({ error: 'Administrator permission required for this action.' });
-          return;
-        }
         res.status(401).json({ error: 'Admin sign-in required.' });
         return;
       }
@@ -11455,126 +6197,19 @@ export function createApiApp(): express.Express {
     }
   }
 
-  async function requireConsoleActor(
-    req: express.Request,
-    res: express.Response,
-    next: express.NextFunction
-  ): Promise<void> {
-    try {
-      const actor = await getAuthenticatedConsoleActor(req);
-      if (!actor) {
-        res.status(401).json({ error: 'Console sign-in required.' });
-        return;
-      }
-      (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor = actor;
-      next();
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Console auth middleware error: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Authentication verification failed.' });
-    }
-  }
-
-  function requireConsoleAccess(
-    features: StaffFeatureKey | StaffFeatureKey[],
-    mode: 'view' | 'write'
-  ): express.RequestHandler {
-    return async (req, res, next) => {
-      try {
-        const actor = await getAuthenticatedConsoleActor(req);
-        if (!actor) {
-          res.status(401).json({ error: 'Console sign-in required.' });
-          return;
-        }
-        if (actor.role !== 'admin' && !hasFeatureAccess(actor.permissions, features, mode)) {
-          res.status(403).json({
-            error: `Your staff account does not have ${mode === 'write' ? 'edit' : 'view'} permission for this section.`,
-          });
-          return;
-        }
-        (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor = actor;
-        next();
-      } catch (err) {
-        const diag = getSupabaseDiagnostic(err);
-        console.error(`Console RBAC middleware error: ${diag.rawMessage}`);
-        res.status(500).json({ error: 'Permission check failed.' });
-      }
-    };
-  }
-
-  app.get('/api/admin/console-session', async (req, res) => {
-    try {
-      const actor = await getAuthenticatedConsoleActor(req);
-      res.setHeader('Cache-Control', 'no-store');
-      if (!actor) {
-        res.json({ authenticated: false });
-        return;
-      }
-      res.json({
-        authenticated: true,
-        role: actor.role,
-        actorId: actor.actorId,
-        username: actor.username,
-        displayName: actor.displayName,
-        isPermanent: actor.isPermanent,
-        permissions: actor.permissions,
-      });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Console session check failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Could not verify console session.' });
-    }
-  });
-
-  app.get('/api/admin/staff-permissions', requireAdmin, async (_req, res) => {
-    try {
-      const [config, staffStore] = await Promise.all([
-        loadCurrentStaffPermissionsConfig(),
-        readStaffAuthStore(),
-      ]);
-      res.setHeader('Cache-Control', 'no-store');
-      res.json({
-        ok: true,
-        permissionsConfig: config,
-        staffs: staffStore.staffs.map((s) => ({
-          id: s.id,
-          username: s.username,
-          fullName: s.fullName,
-          isActive: s.isActive,
-        })),
-      });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Fetch staff permissions failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Could not load staff permissions.' });
-    }
-  });
-
-  app.put('/api/admin/staff-permissions', requireAdmin, async (req, res) => {
-    try {
-      const incoming = req.body?.permissionsConfig ?? req.body;
-      const saved = await persistStaffPermissionsConfig(incoming);
-      res.json({ ok: true, permissionsConfig: saved, adminVersion });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Save staff permissions failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Could not save staff permissions.' });
-    }
-  });
-
   app.get('/api/admin/accounts', requireAdmin, async (req, res) => {
     try {
       const adminUser = (req as express.Request & { adminUser?: AdminUserRecord }).adminUser!;
-      const store = await readAuthStore({ forceRefresh: req.query.fresh === '1' });
+      const store = await readAuthStore();
       const envPasscode = getConfiguredEnvPasscode();
-      const permanentAdmin = store.admins.find((a) => Boolean(a.isPermanent)) || store.admins[0] || null;
-      res.setHeader('Cache-Control', 'no-store');
       res.json({
         currentUsername: adminUser.username,
-        currentAdminId: adminUser.id,
-        permanentAdminId: permanentAdmin ? permanentAdmin.id : null,
-        googleOAuthConfigured: isGoogleOAuthConfigured(),
-        admins: store.admins.map(sanitizeAdminForClient),
+        admins: store.admins.map((a) => ({
+          id: a.id,
+          username: a.username,
+          createdAt: a.createdAt,
+          updatedAt: a.updatedAt,
+        })),
         hasResetPasscode: Boolean(envPasscode || store.resetPasscode),
         resetPasscodeUpdatedAt: store.resetPasscode ? store.resetPasscode.updatedAt : null,
         envPasscodeActive: Boolean(envPasscode),
@@ -11590,12 +6225,6 @@ export function createApiApp(): express.Express {
     try {
       const username = normalizeUsername(req.body?.username);
       const password = typeof req.body?.password === 'string' ? req.body.password : '';
-      const rawGoogle =
-        typeof req.body?.googleEmail === 'string'
-          ? req.body.googleEmail.trim()
-          : typeof req.body?.googleAccount === 'string'
-            ? req.body.googleAccount.trim()
-            : '';
 
       if (username.length < 3 || username.length > 40 || !/^[a-zA-Z0-9._-]+$/.test(username)) {
         res.status(400).json({
@@ -11607,26 +6236,10 @@ export function createApiApp(): express.Express {
         res.status(400).json({ error: 'Password must be at least 6 characters.' });
         return;
       }
-      if (rawGoogle && !isValidGoogleAccountInput(rawGoogle)) {
-        res.status(400).json({ error: 'Please enter a valid Google email address or Google account ID.' });
-        return;
-      }
-      const googleIdent = normalizeGoogleAccountIdentifier(rawGoogle);
 
-      const store = await readAuthStore({ forceRefresh: true });
+      const store = await readAuthStore();
       if (store.admins.some((a) => a.username.toLowerCase() === username.toLowerCase())) {
         res.status(409).json({ error: `Admin username "${username}" already exists.` });
-        return;
-      }
-      if (
-        googleIdent.email &&
-        store.admins.some((a) => normalizeGoogleEmail(a.googleEmail) === googleIdent.email)
-      ) {
-        res.status(409).json({ error: `Google account "${googleIdent.email}" is already assigned to an admin.` });
-        return;
-      }
-      if (googleIdent.sub && store.admins.some((a) => a.googleSub === googleIdent.sub)) {
-        res.status(409).json({ error: 'That Google account ID is already assigned to an admin.' });
         return;
       }
 
@@ -11637,48 +6250,22 @@ export function createApiApp(): express.Express {
         username,
         passwordHash: pwHashed.hash,
         salt: pwHashed.salt,
-        googleEmail: googleIdent.email,
-        googleSub: googleIdent.sub,
-        isPermanent: store.admins.length === 0,
         createdAt: now,
         updatedAt: now,
       };
 
       if (supabaseAdmin && store.source === 'supabase') {
-        const basePayload = {
-          id: created.id,
-          username: created.username,
-          password_hash: created.passwordHash,
-          salt: created.salt,
-          created_at: created.createdAt,
-          updated_at: created.updatedAt,
-        };
-        let insertRes = await supabaseAdmin.from('admin_users').insert([
-          adminExtendedColsSupported
-            ? {
-                ...basePayload,
-                google_email: created.googleEmail || '',
-                google_sub: created.googleSub || '',
-                is_permanent: Boolean(created.isPermanent),
-              }
-            : basePayload,
+        const { error } = await supabaseAdmin.from('admin_users').insert([
+          {
+            id: created.id,
+            username: created.username,
+            password_hash: created.passwordHash,
+            salt: created.salt,
+            created_at: created.createdAt,
+            updated_at: created.updatedAt,
+          },
         ]);
-        if (
-          insertRes.error &&
-          adminExtendedColsSupported &&
-          (isMissingColumnNamedError(insertRes.error, 'google_email') ||
-            isMissingColumnNamedError(insertRes.error, 'google_sub') ||
-            isMissingColumnNamedError(insertRes.error, 'is_permanent'))
-        ) {
-          adminExtendedColsSupported = false;
-          insertRes = await supabaseAdmin.from('admin_users').insert([basePayload]);
-        }
-        if (insertRes.error) throw insertRes.error;
-        if (!adminExtendedColsSupported) {
-          const localMirror = readLocalAuthStore();
-          localMirror.admins = [...localMirror.admins.filter((a) => a.id !== created.id), created];
-          writeLocalAuthStore(localMirror);
-        }
+        if (error) throw error;
         invalidateAuthStoreCache();
       } else {
         store.admins.push(created);
@@ -11687,149 +6274,17 @@ export function createApiApp(): express.Express {
 
       res.status(201).json({
         ok: true,
-        admin: sanitizeAdminForClient(created),
+        admin: {
+          id: created.id,
+          username: created.username,
+          createdAt: created.createdAt,
+          updatedAt: created.updatedAt,
+        },
       });
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
       console.error(`Create admin account failed: ${diag.rawMessage}`);
       res.status(500).json({ error: 'Could not create admin account.' });
-    }
-  });
-
-  app.patch('/api/admin/accounts/:id', requireAdmin, async (req, res) => {
-    try {
-      const targetId = String(req.params.id || '').trim();
-      const store = await readAuthStore({ forceRefresh: true });
-      const idx = store.admins.findIndex((a) => a.id === targetId);
-      if (idx === -1) {
-        res.status(404).json({ error: 'Admin account not found.' });
-        return;
-      }
-
-      const existing = store.admins[idx];
-      const hasGoogleInput = req.body?.googleEmail !== undefined || req.body?.googleAccount !== undefined;
-      const rawGoogle =
-        typeof req.body?.googleEmail === 'string'
-          ? req.body.googleEmail.trim()
-          : typeof req.body?.googleAccount === 'string'
-            ? req.body.googleAccount.trim()
-            : '';
-
-      if (hasGoogleInput && rawGoogle && !isValidGoogleAccountInput(rawGoogle)) {
-        res.status(400).json({ error: 'Please enter a valid Google email address or Google account ID.' });
-        return;
-      }
-
-      const newPassword = typeof req.body?.password === 'string' ? req.body.password : '';
-      if (newPassword && (newPassword.length < 6 || newPassword.length > 128)) {
-        res.status(400).json({ error: 'New password must be 6–128 characters.' });
-        return;
-      }
-
-      const makePermanent = req.body?.isPermanent === true;
-
-      let nextGoogleEmail = existing.googleEmail || '';
-      let nextGoogleSub = existing.googleSub || '';
-      if (hasGoogleInput) {
-        if (!rawGoogle) {
-          nextGoogleEmail = '';
-          nextGoogleSub = '';
-        } else {
-          const ident = normalizeGoogleAccountIdentifier(rawGoogle);
-          if (ident.email) {
-            if (ident.email !== normalizeGoogleEmail(existing.googleEmail)) {
-              nextGoogleSub = '';
-            }
-            nextGoogleEmail = ident.email;
-          } else {
-            nextGoogleSub = ident.sub;
-          }
-        }
-      }
-
-      if (
-        nextGoogleEmail &&
-        store.admins.some((a) => a.id !== targetId && normalizeGoogleEmail(a.googleEmail) === nextGoogleEmail)
-      ) {
-        res.status(409).json({ error: `Google account "${nextGoogleEmail}" is already assigned to another admin.` });
-        return;
-      }
-      if (nextGoogleSub && store.admins.some((a) => a.id !== targetId && a.googleSub === nextGoogleSub)) {
-        res.status(409).json({ error: 'That Google account ID is already assigned to another admin.' });
-        return;
-      }
-
-      const now = new Date().toISOString();
-      const nextPw = newPassword ? hashSecret(newPassword) : null;
-      const updatedRecord: AdminUserRecord = {
-        ...existing,
-        passwordHash: nextPw ? nextPw.hash : existing.passwordHash,
-        salt: nextPw ? nextPw.salt : existing.salt,
-        googleEmail: nextGoogleEmail,
-        googleSub: nextGoogleSub,
-        isPermanent: makePermanent ? true : Boolean(existing.isPermanent),
-        updatedAt: now,
-      };
-
-      if (supabaseAdmin && store.source === 'supabase') {
-        if (makePermanent && adminExtendedColsSupported) {
-          await supabaseAdmin.from('admin_users').update({ is_permanent: false }).neq('id', targetId);
-        }
-        const updatePayload: Record<string, unknown> = {
-          updated_at: now,
-          ...(nextPw ? { password_hash: nextPw.hash, salt: nextPw.salt } : {}),
-          ...(adminExtendedColsSupported
-            ? {
-                google_email: nextGoogleEmail,
-                google_sub: nextGoogleSub,
-                is_permanent: Boolean(updatedRecord.isPermanent),
-              }
-            : {}),
-        };
-        let updRes = await supabaseAdmin.from('admin_users').update(updatePayload).eq('id', targetId);
-        if (
-          updRes.error &&
-          adminExtendedColsSupported &&
-          (isMissingColumnNamedError(updRes.error, 'google_email') ||
-            isMissingColumnNamedError(updRes.error, 'google_sub') ||
-            isMissingColumnNamedError(updRes.error, 'is_permanent'))
-        ) {
-          adminExtendedColsSupported = false;
-          const fallbackPayload: Record<string, unknown> = {
-            updated_at: now,
-            ...(nextPw ? { password_hash: nextPw.hash, salt: nextPw.salt } : {}),
-          };
-          updRes = await supabaseAdmin.from('admin_users').update(fallbackPayload).eq('id', targetId);
-        }
-        if (updRes.error) throw updRes.error;
-        if (!adminExtendedColsSupported) {
-          const nextAdmins = store.admins.map((a) =>
-            a.id === targetId
-              ? updatedRecord
-              : makePermanent
-                ? { ...a, isPermanent: false }
-                : a
-          );
-          const localMirror = readLocalAuthStore();
-          writeLocalAuthStore({ admins: nextAdmins, resetPasscode: localMirror.resetPasscode });
-        }
-        invalidateAuthStoreCache();
-      } else {
-        store.admins = store.admins.map((a) =>
-          a.id === targetId
-            ? updatedRecord
-            : makePermanent
-              ? { ...a, isPermanent: false }
-              : a
-        );
-        writeLocalAuthStore(store);
-      }
-
-      res.json({ ok: true, admin: sanitizeAdminForClient(updatedRecord) });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Update admin account failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Could not update admin account.' });
     }
   });
 
@@ -11845,10 +6300,6 @@ export function createApiApp(): express.Express {
       const target = store.admins.find((a) => a.id === targetId);
       if (!target) {
         res.status(404).json({ error: 'Admin account not found.' });
-        return;
-      }
-      if (target.isPermanent) {
-        res.status(400).json({ error: 'The permanent admin account cannot be deleted.' });
         return;
       }
       if (target.id === adminUser.id) {
@@ -11871,2843 +6322,6 @@ export function createApiApp(): express.Express {
       console.error(`Delete admin account failed: ${diag.rawMessage}`);
       res.status(500).json({ error: 'Could not remove admin account.' });
     }
-  });
-
-  // =========================================================================
-  // ADMIN LEDGER — STAFF MANAGEMENT ROUTES
-  // =========================================================================
-  app.get('/api/admin/staffs', requireConsoleAccess(['ledger_staffs', 'staff_buckets'], 'view'), async (req, res) => {
-    try {
-      const actor = (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor!;
-      const store = await readStaffAuthStore({ forceRefresh: req.query.fresh === '1' });
-      const canSeeLedgerDetails =
-        actor.role === 'admin' || hasFeatureAccess(actor.permissions, 'ledger_staffs', 'view');
-      res.setHeader('Cache-Control', 'no-store');
-      res.json({
-        ok: true,
-        googleOAuthConfigured: isGoogleOAuthConfigured(),
-        staffs: store.staffs.map((s) =>
-          canSeeLedgerDetails
-            ? sanitizeStaffForClient(s)
-            : {
-                id: s.id,
-                username: s.username,
-                fullName: s.fullName,
-                isActive: s.isActive,
-              }
-        ),
-      });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Fetch staff ledger failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Could not load staff ledger.' });
-    }
-  });
-
-  app.post('/api/admin/staffs', requireConsoleAccess('ledger_staffs', 'write'), async (req, res) => {
-    try {
-      const username = normalizeUsername(req.body?.username);
-      const fullName = typeof req.body?.fullName === 'string' ? req.body.fullName.trim().slice(0, 80) : '';
-      const password = typeof req.body?.password === 'string' ? req.body.password : '';
-      const rawGoogle =
-        typeof req.body?.googleEmail === 'string'
-          ? req.body.googleEmail.trim()
-          : typeof req.body?.googleAccount === 'string'
-            ? req.body.googleAccount.trim()
-            : '';
-
-      if (username.length < 3 || username.length > 40 || !/^[a-zA-Z0-9._-]+$/.test(username)) {
-        res.status(400).json({
-          error: 'Staff username must be 3–40 characters using letters, numbers, dots, underscores, or hyphens.',
-        });
-        return;
-      }
-      if (password.length < 6 || password.length > 128) {
-        res.status(400).json({ error: 'Password must be at least 6 characters.' });
-        return;
-      }
-      if (!rawGoogle || !isValidGoogleAccountInput(rawGoogle)) {
-        res.status(400).json({
-          error: 'Please specify a valid Google email address or Google account ID for staff sign-in.',
-        });
-        return;
-      }
-
-      const googleIdent = normalizeGoogleAccountIdentifier(rawGoogle);
-      const store = await readStaffAuthStore({ forceRefresh: true });
-
-      if (store.staffs.some((s) => s.username.toLowerCase() === username.toLowerCase())) {
-        res.status(409).json({ error: `Staff username "${username}" already exists.` });
-        return;
-      }
-      if (
-        googleIdent.email &&
-        store.staffs.some((s) => normalizeGoogleEmail(s.googleEmail) === googleIdent.email)
-      ) {
-        res.status(409).json({ error: `Google account "${googleIdent.email}" is already assigned to another staff member.` });
-        return;
-      }
-      if (googleIdent.sub && store.staffs.some((s) => s.googleSub === googleIdent.sub)) {
-        res.status(409).json({ error: 'That Google account ID is already assigned to another staff member.' });
-        return;
-      }
-
-      const now = new Date().toISOString();
-      const pwHashed = hashSecret(password);
-      const created: StaffUserRecord = {
-        id: `stf-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
-        username,
-        fullName,
-        passwordHash: pwHashed.hash,
-        salt: pwHashed.salt,
-        googleEmail: googleIdent.email,
-        googleSub: googleIdent.sub,
-        isActive: true,
-        createdAt: now,
-        updatedAt: now,
-      };
-
-      if (supabaseAdmin && store.source === 'supabase') {
-        const { error } = await supabaseAdmin.from('staff_users').insert([
-          {
-            id: created.id,
-            username: created.username,
-            full_name: created.fullName,
-            password_hash: created.passwordHash,
-            salt: created.salt,
-            google_email: created.googleEmail,
-            google_sub: created.googleSub,
-            is_active: true,
-            created_at: created.createdAt,
-            updated_at: created.updatedAt,
-          },
-        ]);
-        if (error) throw error;
-        invalidateStaffStoreCache();
-      } else {
-        store.staffs.push(created);
-        writeLocalStaffAuthStore(store);
-      }
-
-      res.status(201).json({ ok: true, staff: sanitizeStaffForClient(created) });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Create staff failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Could not add staff account.' });
-    }
-  });
-
-  app.patch('/api/admin/staffs/:id', requireConsoleAccess('ledger_staffs', 'write'), async (req, res) => {
-    try {
-      const targetId = String(req.params.id || '').trim();
-      const store = await readStaffAuthStore({ forceRefresh: true });
-      const idx = store.staffs.findIndex((s) => s.id === targetId);
-      if (idx === -1) {
-        res.status(404).json({ error: 'Staff account not found.' });
-        return;
-      }
-
-      const existing = store.staffs[idx];
-      const hasGoogleInput = req.body?.googleEmail !== undefined || req.body?.googleAccount !== undefined;
-      const rawGoogle =
-        typeof req.body?.googleEmail === 'string'
-          ? req.body.googleEmail.trim()
-          : typeof req.body?.googleAccount === 'string'
-            ? req.body.googleAccount.trim()
-            : '';
-
-      if (hasGoogleInput && rawGoogle && !isValidGoogleAccountInput(rawGoogle)) {
-        res.status(400).json({ error: 'Please enter a valid Google email address or Google account ID.' });
-        return;
-      }
-
-      const newPassword = typeof req.body?.password === 'string' ? req.body.password : '';
-      if (newPassword && (newPassword.length < 6 || newPassword.length > 128)) {
-        res.status(400).json({ error: 'Password must be 6–128 characters.' });
-        return;
-      }
-
-      let nextGoogleEmail = existing.googleEmail;
-      let nextGoogleSub = existing.googleSub;
-      if (hasGoogleInput) {
-        if (!rawGoogle) {
-          nextGoogleEmail = '';
-          nextGoogleSub = '';
-        } else {
-          const ident = normalizeGoogleAccountIdentifier(rawGoogle);
-          if (ident.email) {
-            if (ident.email !== normalizeGoogleEmail(existing.googleEmail)) {
-              nextGoogleSub = '';
-            }
-            nextGoogleEmail = ident.email;
-          } else {
-            nextGoogleSub = ident.sub;
-          }
-        }
-      }
-
-      if (
-        nextGoogleEmail &&
-        store.staffs.some((s) => s.id !== targetId && normalizeGoogleEmail(s.googleEmail) === nextGoogleEmail)
-      ) {
-        res.status(409).json({ error: `Google account "${nextGoogleEmail}" is already assigned to another staff member.` });
-        return;
-      }
-      if (nextGoogleSub && store.staffs.some((s) => s.id !== targetId && s.googleSub === nextGoogleSub)) {
-        res.status(409).json({ error: 'That Google account ID is already assigned to another staff member.' });
-        return;
-      }
-
-      const nextFullName =
-        typeof req.body?.fullName === 'string' ? req.body.fullName.trim().slice(0, 80) : existing.fullName;
-      const nextIsActive =
-        typeof req.body?.isActive === 'boolean' ? req.body.isActive : existing.isActive;
-      const nextPw = newPassword ? hashSecret(newPassword) : null;
-      const now = new Date().toISOString();
-
-      const updated: StaffUserRecord = {
-        ...existing,
-        fullName: nextFullName,
-        passwordHash: nextPw ? nextPw.hash : existing.passwordHash,
-        salt: nextPw ? nextPw.salt : existing.salt,
-        googleEmail: nextGoogleEmail,
-        googleSub: nextGoogleSub,
-        isActive: nextIsActive,
-        updatedAt: now,
-      };
-
-      if (supabaseAdmin && store.source === 'supabase') {
-        const { error } = await supabaseAdmin
-          .from('staff_users')
-          .update({
-            full_name: updated.fullName,
-            password_hash: updated.passwordHash,
-            salt: updated.salt,
-            google_email: updated.googleEmail,
-            google_sub: updated.googleSub,
-            is_active: updated.isActive,
-            updated_at: now,
-          })
-          .eq('id', targetId);
-        if (error) throw error;
-        invalidateStaffStoreCache();
-      } else {
-        store.staffs[idx] = updated;
-        writeLocalStaffAuthStore(store);
-      }
-
-      res.json({ ok: true, staff: sanitizeStaffForClient(updated) });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Update staff failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Could not update staff account.' });
-    }
-  });
-
-  app.delete('/api/admin/staffs/:id', requireConsoleAccess('ledger_staffs', 'write'), async (req, res) => {
-    try {
-      const targetId = String(req.params.id || '').trim();
-      const store = await readStaffAuthStore({ forceRefresh: true });
-      const target = store.staffs.find((s) => s.id === targetId);
-      if (!target) {
-        res.status(404).json({ error: 'Staff account not found.' });
-        return;
-      }
-
-      if (supabaseAdmin && store.source === 'supabase') {
-        const { error } = await supabaseAdmin.from('staff_users').delete().eq('id', targetId);
-        if (error) throw error;
-        invalidateStaffStoreCache();
-      } else {
-        store.staffs = store.staffs.filter((s) => s.id !== targetId);
-        writeLocalStaffAuthStore(store);
-      }
-
-      res.json({ ok: true, removedUsername: target.username });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Delete staff failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Could not remove staff account.' });
-    }
-  });
-
-  // =========================================================================
-  // STAFF AUTH & WORKSPACE ROUTES
-  // =========================================================================
-  app.get('/api/staff/auth/status', async (req, res) => {
-    try {
-      const staff = await getAuthenticatedStaff(req);
-      res.setHeader('Cache-Control', 'no-store');
-      res.json({
-        authenticated: Boolean(staff),
-        staff: staff ? sanitizeStaffForClient(staff) : null,
-        googleOAuthConfigured: isGoogleOAuthConfigured(),
-      });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Staff status check failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Could not verify staff session status.' });
-    }
-  });
-
-  app.get('/api/staff/auth/google/url', (req, res) => {
-    buildGoogleAuthUrlResponse(req, res, 'staff', 'login');
-  });
-
-  app.post('/api/staff/auth/login', async (req, res) => {
-    try {
-      const clientIp = req.ip || 'unknown';
-      if (!checkRateLimit(`staff-login:${clientIp}`)) {
-        res.status(429).json({ error: 'Too many login attempts. Please wait a few minutes and try again.' });
-        return;
-      }
-
-      const username = normalizeUsername(req.body?.username);
-      const password = typeof req.body?.password === 'string' ? req.body.password : '';
-      const store = await readStaffAuthStore();
-      const staff = store.staffs.find((s) => s.username.toLowerCase() === username.toLowerCase());
-
-      if (!staff || !verifySecret(password, staff.passwordHash, staff.salt)) {
-        res.status(401).json({ error: 'Invalid staff username or password.' });
-        return;
-      }
-      if (!staff.isActive) {
-        res.status(403).json({ error: 'This staff account is currently disabled.' });
-        return;
-      }
-
-      const token = setStaffSessionCookie(req, res, staff);
-      res.json({ ok: true, staff: sanitizeStaffForClient(staff), token });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Staff login failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Staff sign-in failed. Please try again.' });
-    }
-  });
-
-  app.post('/api/staff/auth/logout', (req, res) => {
-    clearNamedCookie(req, res, STAFF_SESSION_COOKIE_NAME, '/');
-    res.json({ ok: true });
-  });
-
-  async function requireStaff(
-    req: express.Request,
-    res: express.Response,
-    next: express.NextFunction
-  ): Promise<void> {
-    try {
-      const staff = await getAuthenticatedStaff(req);
-      if (!staff) {
-        res.status(401).json({ error: 'Staff sign-in required.' });
-        return;
-      }
-      (req as express.Request & { staffUser?: StaffUserRecord }).staffUser = staff;
-      next();
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Staff auth middleware error: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Authentication verification failed.' });
-    }
-  }
-
-  app.get('/api/staff/workspace', requireStaff, async (req, res) => {
-    const staffUser = (req as express.Request & { staffUser?: StaffUserRecord }).staffUser!;
-    if (!supabaseAdmin) {
-      res.setHeader('Cache-Control', 'no-store');
-      res.json({
-        ok: true,
-        staff: sanitizeStaffForClient(staffUser),
-        supabaseConfigured: false,
-        orders: [],
-        products: [],
-      });
-      return;
-    }
-    try {
-      const runOrdersQuery = () =>
-        supabaseAdmin!
-          .from('orders')
-          .select(getOrderAdminColumns() as '*')
-          .order('created_at', { ascending: false })
-          .limit(60);
-      const runProductsQuery = () =>
-        supabaseAdmin!
-          .from('products')
-          .select(getProductColumns('list'))
-          .order('created_at', { ascending: false })
-          .limit(100);
-
-      let [ordersRes, productsRes] = await Promise.all([runOrdersQuery(), runProductsQuery()]);
-      if (ordersRes.error && detectAndDisableUnsupportedOrderColumn(ordersRes.error)) {
-        ordersRes = await runOrdersQuery();
-      }
-      for (
-        let attempt = 0;
-        attempt < 5 && productsRes.error && detectAndDisableUnsupportedProductColumn(productsRes.error);
-        attempt++
-      ) {
-        productsRes = await runProductsQuery();
-      }
-      if (ordersRes.error) throw ordersRes.error;
-      if (productsRes.error) throw productsRes.error;
-
-      res.setHeader('Cache-Control', 'no-store');
-      res.json({
-        ok: true,
-        staff: sanitizeStaffForClient(staffUser),
-        supabaseConfigured: true,
-        orders: ((ordersRes.data || []) as Array<Record<string, unknown>>).map(mapOrderRowToClient),
-        products: ((productsRes.data || []) as Array<Record<string, unknown>>).map((row) =>
-          toStoreListProduct(row)
-        ),
-      });
-    } catch (err) {
-      console.error('Staff workspace load failed:', err);
-      res.status(500).json({ error: 'Could not load staff workspace data.' });
-    }
-  });
-
-  app.patch('/api/staff/orders/:id', requireStaff, async (req, res) => {
-    const staffUser = (req as express.Request & { staffUser?: StaffUserRecord }).staffUser!;
-    if (!supabaseAdmin) {
-      res.status(503).json({ error: 'Database is not configured on server.' });
-      return;
-    }
-    try {
-      const orderId = String(req.params.id || '').trim();
-      const allowedStatuses = new Set(['Pending', 'Paid', 'Shipped', 'Delivered', 'Cancelled']);
-      const nextStatus = typeof req.body?.orderStatus === 'string' ? req.body.orderStatus.trim() : '';
-      if (!allowedStatuses.has(nextStatus)) {
-        res.status(400).json({ error: 'Invalid order status.' });
-        return;
-      }
-
-      const { data: existing, error: fetchErr } = await supabaseAdmin
-        .from('orders')
-        .select(getOrderAdminColumns() as '*')
-        .eq('id', orderId)
-        .maybeSingle();
-      if (fetchErr) throw fetchErr;
-      if (!existing) {
-        res.status(404).json({ error: 'Order not found.' });
-        return;
-      }
-
-      const existingRow = existing as Record<string, unknown>;
-      const prevLog = Array.isArray(existingRow.activity_log) ? existingRow.activity_log : [];
-      const now = new Date().toISOString();
-      const nextLog = [
-        ...prevLog,
-        {
-          id: `act-${Date.now()}`,
-          action: `Order ${nextStatus}`,
-          detail: `Updated by staff (${staffUser.username})`,
-          timestamp: now,
-        },
-      ];
-
-      const updateFields: Record<string, unknown> = {
-        order_status: nextStatus,
-        activity_log: nextLog,
-      };
-      if (nextStatus === 'Paid' && !existingRow.paid_at) {
-        updateFields.payment_status = 'Paid';
-        updateFields.paid_at = now;
-      }
-      if (nextStatus === 'Shipped' && !existingRow.dispatched_at) {
-        updateFields.dispatched_at = now;
-      }
-
-      const { data: updated, error: updErr } = await supabaseAdmin
-        .from('orders')
-        .update(updateFields)
-        .eq('id', orderId)
-        .select(getOrderAdminColumns() as '*')
-        .maybeSingle();
-      if (updErr) throw updErr;
-      if (!updated) {
-        res.status(404).json({ error: 'Order not found.' });
-        return;
-      }
-
-      const clientOrder = mapOrderRowToClient(updated as Record<string, unknown>);
-      adminVersion += 1;
-      if (adminBootstrapCache) {
-        const nextOrders = adminBootstrapCache.data.orders.map((o) =>
-          o.id === clientOrder.id ? clientOrder : o
-        );
-        rebuildAdminCacheFromData({ ...adminBootstrapCache.data, orders: nextOrders });
-      }
-      adminFpNeedsReseed = true;
-      broadcastSse(adminSseClients, {
-        type: 'orders-updated',
-        storeVersion,
-        adminVersion,
-        order: clientOrder,
-      });
-
-      res.json({ ok: true, order: clientOrder });
-    } catch (err) {
-      console.error('Staff order update failed:', err);
-      res.status(500).json({ error: 'Could not update order status.' });
-    }
-  });
-
-  app.patch('/api/staff/products/:id/stock', requireStaff, async (req, res) => {
-    if (!supabaseAdmin) {
-      res.status(503).json({ error: 'Database is not configured on server.' });
-      return;
-    }
-    try {
-      const productId = String(req.params.id || '').trim();
-      const { data: existing, error: fetchErr } = await supabaseAdmin
-        .from('products')
-        .select(getProductColumns('detail'))
-        .eq('id', productId)
-        .maybeSingle();
-      if (fetchErr) throw fetchErr;
-      if (!existing) {
-        res.status(404).json({ error: 'Product not found.' });
-        return;
-      }
-
-      const body = (req.body || {}) as Record<string, unknown>;
-      const rec = existing as Record<string, unknown>;
-      const merged = normalizeServerProduct({
-        ...rec,
-        ...(body.size_stock !== undefined ? { size_stock: body.size_stock } : {}),
-        ...(body.stock_quantity !== undefined ? { stock_quantity: body.stock_quantity } : {}),
-        ...(body.out_of_stock !== undefined ? { out_of_stock: Boolean(body.out_of_stock) } : {}),
-      });
-
-      const { data: updated, error: updErr } = await supabaseAdmin
-        .from('products')
-        .update({
-          stock_quantity: merged.stock_quantity,
-          size_stock: merged.size_stock,
-          out_of_stock: merged.out_of_stock,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', productId)
-        .select(getProductColumns('list'))
-        .maybeSingle();
-      if (updErr) throw updErr;
-
-      applyProductWriteThrough('upsert', merged, Date.now(), { isNewProduct: false });
-
-      res.json({
-        ok: true,
-        product: toStoreListProduct((updated || merged) as Record<string, unknown>),
-      });
-    } catch (err) {
-      console.error('Staff stock update failed:', err);
-      res.status(500).json({ error: 'Could not update stock.' });
-    }
-  });
-
-  // =========================================================================
-  // CUSTOMER AUTH & ACCOUNT PROFILE ROUTES
-  // =========================================================================
-  app.get('/api/customer/auth/status', async (req, res) => {
-    try {
-      const customer = await getAuthenticatedCustomer(req);
-      const pendingGoogle = customer ? null : getPendingGoogleCustomerProfile(req);
-      res.setHeader('Cache-Control', 'no-store');
-      res.json({
-        authenticated: Boolean(customer),
-        customer: customer ? sanitizeCustomerForClient(customer) : null,
-        pendingGoogle,
-        googleOAuthConfigured: isGoogleOAuthConfigured(),
-        googleClientId: GOOGLE_CLIENT_ID || '',
-      });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Customer auth status failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Could not verify customer account status.' });
-    }
-  });
-
-  app.get('/api/customer/auth/google/url', (req, res) => {
-    const rawIntent = String(req.query.intent || '').trim().toLowerCase();
-    const intent: OAuthIntent =
-      rawIntent === 'register'
-        ? 'register'
-        : rawIntent === 'verify_owner'
-          ? 'verify_owner'
-          : 'login';
-    buildGoogleAuthUrlResponse(req, res, 'customer', intent);
-  });
-
-  app.post('/api/customer/auth/google/verify-id-token', async (req, res) => {
-    try {
-      const clientIp = req.ip || 'unknown';
-      if (!checkRateLimit(`cust-idtok:${clientIp}`)) {
-        res.status(429).json({ error: 'Too many Google verification attempts. Please wait a moment and try again.' });
-        return;
-      }
-
-      if (!GOOGLE_CLIENT_ID) {
-        res.status(500).json({
-          error: 'Google Sign-In is not configured yet. Please add GOOGLE_CLIENT_ID in Settings > Secrets.',
-        });
-        return;
-      }
-
-      const rawIdToken =
-        typeof req.body?.credential === 'string'
-          ? req.body.credential.trim()
-          : typeof req.body?.idToken === 'string'
-            ? req.body.idToken.trim()
-            : '';
-      const rawIntent = typeof req.body?.intent === 'string' ? req.body.intent.trim().toLowerCase() : 'login';
-      const intent: OAuthIntent =
-        rawIntent === 'register'
-          ? 'register'
-          : rawIntent === 'verify_owner'
-            ? 'verify_owner'
-            : 'login';
-
-      const verified = await verifyGoogleIdToken(rawIdToken);
-      if (!verified) {
-        res.status(401).json({ error: 'Invalid or expired Google ID token. Please sign in with Google again.' });
-        return;
-      }
-
-      if (intent === 'verify_owner') {
-        const ownerVerifyToken = signPayloadToken(
-          {
-            purpose: 'customer_owner_google_verify',
-            nonce: crypto.randomBytes(16).toString('hex'),
-            sub: verified.sub,
-            email: verified.email,
-          },
-          300
-        );
-        res.setHeader('Cache-Control', 'no-store');
-        res.json({
-          ok: true,
-          role: 'customer_owner_verify',
-          ownerVerifyToken,
-          profile: { email: verified.email, name: verified.name, picture: verified.picture },
-        });
-        return;
-      }
-
-      const custStore = await readCustomerAuthStore({ forceRefresh: true });
-      const custMatch =
-        custStore.customers.find((c) => c.googleSub && c.googleSub === verified.sub) ||
-        custStore.customers.find(
-          (c) =>
-            !c.googleSub &&
-            ((c.googleEmail && normalizeGoogleEmail(c.googleEmail) === verified.email) ||
-              (c.email && normalizeGoogleEmail(c.email) === verified.email))
-        );
-
-      if (custMatch && intent !== 'register') {
-        if (!custMatch.googleSub || !custMatch.googleEmail || (!custMatch.avatarUrl && verified.picture)) {
-          const now = new Date().toISOString();
-          const nextEmail = custMatch.googleEmail || verified.email;
-          const nextPic = custMatch.avatarUrl || verified.picture;
-          if (supabaseAdmin && custStore.source === 'supabase') {
-            await supabaseAdmin
-              .from('customer_users')
-              .update({
-                google_sub: verified.sub,
-                google_email: nextEmail,
-                avatar_url: nextPic,
-                updated_at: now,
-              })
-              .eq('id', custMatch.id);
-            invalidateCustomerStoreCache();
-          } else {
-            custStore.customers = custStore.customers.map((c) =>
-              c.id === custMatch.id
-                ? { ...c, googleSub: verified.sub, googleEmail: nextEmail, avatarUrl: nextPic, updatedAt: now }
-                : c
-            );
-            writeLocalCustomerAuthStore(custStore);
-          }
-        }
-        clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
-        const token = await issueCustomerSession(req, res, custMatch);
-        res.setHeader('Cache-Control', 'no-store');
-        res.json({
-          ok: true,
-          authenticated: true,
-          customer: sanitizeCustomerForClient(custMatch),
-          token,
-        });
-        return;
-      }
-
-      const pendingToken = signPayloadToken(
-        {
-          purpose: 'customer_google_register',
-          sub: verified.sub,
-          email: verified.email,
-          name: verified.name,
-          picture: verified.picture,
-        },
-        900
-      );
-      setSignedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, pendingToken, 900, '/');
-      res.setHeader('Cache-Control', 'no-store');
-      res.json({
-        ok: true,
-        authenticated: false,
-        needsRegister: true,
-        pendingToken,
-        profile: { email: verified.email, name: verified.name, picture: verified.picture },
-      });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Google ID token verification failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Could not verify Google sign-in token.' });
-    }
-  });
-
-  app.post('/api/customer/auth/login', async (req, res) => {
-    try {
-      const clientIp = req.ip || 'unknown';
-      if (!checkRateLimit(`cust-login:${clientIp}`)) {
-        res.status(429).json({ error: 'Too many sign-in attempts. Please wait a few minutes and try again.' });
-        return;
-      }
-
-      const rawIdentifier =
-        typeof req.body?.identifier === 'string' ? req.body.identifier.trim() : '';
-      const password = typeof req.body?.password === 'string' ? req.body.password : '';
-
-      if (!rawIdentifier) {
-        res.status(400).json({ error: 'Please enter your WhatsApp number or email address.' });
-        return;
-      }
-
-      const identEmail = rawIdentifier.includes('@') ? rawIdentifier.toLowerCase() : '';
-      const identPhone = normalizePhoneDigits(rawIdentifier);
-      const store = await readCustomerAuthStore();
-
-      const customer = store.customers.find((c) => {
-        if (identEmail) {
-          return (
-            (c.email && c.email.toLowerCase() === identEmail) ||
-            (c.googleEmail && c.googleEmail.toLowerCase() === identEmail)
-          );
-        }
-        return Boolean(identPhone && identPhone.length >= 10 && c.whatsappNumber === identPhone);
-      });
-
-      if (!customer) {
-        res.status(404).json({
-          error: 'No registered customer account found. Please register to continue.',
-          code: 'NOT_REGISTERED',
-          identifier: rawIdentifier,
-        });
-        return;
-      }
-
-      if (!customer.passwordHash || customer.passwordHash.startsWith(RECOVERY_PIN_FALLBACK_PREFIX) || !customer.salt) {
-        res.status(400).json({
-          error: 'This account was registered with Google. Please use "Sign in with Google".',
-          code: 'USE_GOOGLE',
-        });
-        return;
-      }
-
-      if (!verifySecret(password, customer.passwordHash, customer.salt)) {
-        res.status(401).json({ error: 'Incorrect password. Please try again.' });
-        return;
-      }
-
-      const token = await issueCustomerSession(req, res, customer);
-      clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
-      res.json({ ok: true, customer: sanitizeCustomerForClient(customer), token });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Customer login failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Customer sign-in failed. Please try again.' });
-    }
-  });
-
-  interface CustomerRecoveryOrderRow {
-    id: string;
-    orderNumber: string;
-    pincode: string;
-    paymentUtr: string;
-  }
-
-  async function fetchOrdersForCustomerRecovery(
-    customer: CustomerUserRecord
-  ): Promise<CustomerRecoveryOrderRow[]> {
-    if (!supabaseAdmin) return [];
-    const wa10 = normalizePhoneDigits(customer.whatsappNumber);
-    const waVariants = Array.from(
-      new Set(
-        [
-          customer.whatsappNumber,
-          wa10,
-          wa10.length === 10 ? `91${wa10}` : '',
-          wa10.length === 10 ? `+91${wa10}` : '',
-        ].filter(Boolean)
-      )
-    );
-
-    const run = async (): Promise<CustomerRecoveryOrderRow[]> => {
-      const queries: Array<PromiseLike<{ data: unknown[] | null; error: unknown }>> = [];
-      const cols = ordersCustomerColumnsSupported
-        ? ('id, order_number, pincode, payment_utr, customer_id, customer_phone, customer_phone_wa' as '*')
-        : ('id, order_number, pincode, payment_utr, customer_phone, customer_phone_wa' as '*');
-
-      if (ordersCustomerColumnsSupported && customer.id) {
-        queries.push(
-          supabaseAdmin!
-            .from('orders')
-            .select(cols)
-            .eq('customer_id', customer.id)
-            .order('created_at', { ascending: false })
-            .limit(100)
-        );
-      }
-      if (waVariants.length > 0) {
-        queries.push(
-          supabaseAdmin!
-            .from('orders')
-            .select(cols)
-            .in('customer_phone_wa', waVariants)
-            .order('created_at', { ascending: false })
-            .limit(100)
-        );
-        queries.push(
-          supabaseAdmin!
-            .from('orders')
-            .select(cols)
-            .in('customer_phone', waVariants)
-            .order('created_at', { ascending: false })
-            .limit(100)
-        );
-      }
-
-      if (queries.length === 0) return [];
-      const results = await Promise.all(queries);
-      for (const r of results) {
-        if (r.error && detectAndDisableUnsupportedOrderColumn(r.error)) {
-          return run();
-        }
-        if (r.error) throw r.error;
-      }
-
-      const byId = new Map<string, CustomerRecoveryOrderRow>();
-      for (const r of results) {
-        (r.data || []).forEach((row) => {
-          const rec = row as Record<string, unknown>;
-          const id = String(rec.id || '').trim();
-          const orderNumber = String(rec.order_number || '').trim().toUpperCase();
-          const pincode = String(rec.pincode || '').replace(/\D+/g, '');
-          const paymentUtr = String(rec.payment_utr || '').trim();
-          if (id && !byId.has(id)) {
-            byId.set(id, { id, orderNumber, pincode, paymentUtr });
-          }
-        });
-      }
-      return Array.from(byId.values());
-    };
-
-    try {
-      return await run();
-    } catch (err) {
-      console.warn(
-        '[Customer Recovery] Failed to inspect customer orders:',
-        err instanceof Error ? err.message : err
-      );
-      return [];
-    }
-  }
-
-  async function doesCustomerHaveRecoveryOrders(customer: CustomerUserRecord): Promise<boolean> {
-    const orders = await fetchOrdersForCustomerRecovery(customer);
-    return orders.some((o) => o.orderNumber.length >= 3 && o.pincode.length === 6);
-  }
-
-  async function persistCustomerRecoveryPinToSupabase(
-    customerId: string,
-    pinHash: string,
-    pinSalt: string,
-    nowIso: string
-  ): Promise<void> {
-    if (!supabaseAdmin) return;
-    if (customerRecoveryPinColsSupported) {
-      const res = await supabaseAdmin
-        .from('customer_users')
-        .update({
-          recovery_pin_hash: pinHash,
-          recovery_pin_salt: pinSalt,
-          updated_at: nowIso,
-        })
-        .eq('id', customerId);
-      if (!res.error) return;
-      if (
-        !isMissingColumnNamedError(res.error, 'recovery_pin_hash') &&
-        !isMissingColumnNamedError(res.error, 'recovery_pin_salt')
-      ) {
-        throw res.error;
-      }
-      customerRecoveryPinColsSupported = false;
-    }
-
-    // Fallback when recovery_pin_hash/recovery_pin_salt columns are not yet applied in Supabase
-    const fallbackRes = await supabaseAdmin
-      .from('customer_users')
-      .update({
-        password_hash: pinHash ? `${RECOVERY_PIN_FALLBACK_PREFIX}${pinHash}` : '',
-        salt: pinHash ? pinSalt : '',
-        updated_at: nowIso,
-      })
-      .eq('id', customerId);
-    if (fallbackRes.error) throw fallbackRes.error;
-  }
-
-  app.post('/api/customer/auth/verify-phone-owner-recovery', async (req, res) => {
-    try {
-      if (!isSameOriginStateChange(req)) {
-        res.status(403).json({ error: 'Cross-origin recovery requests are not allowed.' });
-        return;
-      }
-
-      const clientIp = req.ip || 'unknown';
-      if (!checkRateLimit(`cust-rec-ip:${clientIp}`, 12, 15 * 60 * 1000)) {
-        res.status(429).json({
-          error: 'Too many recovery verification attempts. Please wait 15 minutes and try again.',
-        });
-        return;
-      }
-
-      const directIdToken =
-        typeof req.body?.googleIdToken === 'string'
-          ? req.body.googleIdToken.trim()
-          : typeof req.body?.credential === 'string'
-            ? req.body.credential.trim()
-            : '';
-
-      let pendingGoogle = directIdToken ? null : getPendingGoogleCustomerProfile(req);
-      if (directIdToken) {
-        const verifiedDirect = await verifyGoogleIdToken(directIdToken);
-        if (!verifiedDirect) {
-          res.status(401).json({
-            error: 'Your Google ID token is invalid or expired. Please sign in with Google again.',
-          });
-          return;
-        }
-        pendingGoogle = {
-          sub: verifiedDirect.sub,
-          email: verifiedDirect.email,
-          name: verifiedDirect.name,
-          picture: verifiedDirect.picture,
-        };
-      }
-
-      if (!pendingGoogle) {
-        res.status(401).json({
-          error: 'Please sign in with your new Google account before verifying account ownership.',
-        });
-        return;
-      }
-
-      const whatsappNumber = normalizePhoneDigits(req.body?.whatsappNumber ?? req.body?.phoneNumber);
-      if (whatsappNumber.length < 10 || whatsappNumber.length > 15) {
-        res.status(400).json({ error: 'Please enter a valid 10-digit mobile number.' });
-        return;
-      }
-
-      if (!checkRateLimit(`cust-rec-acct:${clientIp}:${whatsappNumber}`, 5, 15 * 60 * 1000)) {
-        res.status(429).json({
-          error:
-            'Too many recovery attempts for this mobile number. Please wait 15 minutes before trying again.',
-        });
-        return;
-      }
-
-      const method = typeof req.body?.method === 'string' ? req.body.method.trim().toLowerCase() : '';
-      const store = await readCustomerAuthStore({ forceRefresh: true });
-      const existingByWhatsapp = store.customers.find((c) => c.whatsappNumber === whatsappNumber);
-
-      if (!existingByWhatsapp) {
-        res.status(404).json({
-          error: 'No existing account matched that mobile number. Please submit registration normally.',
-        });
-        return;
-      }
-
-      let verifiedBy: 'recovery_pin' | 'order_details' | null = null;
-      if (method === 'pin') {
-        const pin = typeof req.body?.recoveryPin === 'string' ? req.body.recoveryPin.trim() : '';
-        if (!isValidRecoveryPin(pin)) {
-          res.status(400).json({ error: 'Please enter a valid 6-digit Recovery PIN.' });
-          return;
-        }
-        if (!customerHasRecoveryPin(existingByWhatsapp)) {
-          res.status(400).json({
-            error:
-              'This account does not have a Recovery PIN set. Please verify using Past Order Details or your original Google account.',
-          });
-          return;
-        }
-        if (!verifySecret(pin, existingByWhatsapp.recoveryPinHash, existingByWhatsapp.recoveryPinSalt)) {
-          res.status(403).json({
-            error: 'Incorrect 6-digit Account Recovery PIN. Please check and try again.',
-          });
-          return;
-        }
-        verifiedBy = 'recovery_pin';
-      } else if (method === 'order') {
-        const orderNumberInput =
-          typeof req.body?.orderNumber === 'string' ? req.body.orderNumber.trim().toUpperCase() : '';
-        const pincodeInput = String(req.body?.pincode || '').replace(/\D+/g, '');
-        if (orderNumberInput.length < 3 || pincodeInput.length !== 6) {
-          res.status(400).json({
-            error: 'Please enter a valid Order Number and 6-digit Delivery Pincode.',
-          });
-          return;
-        }
-        const orders = await fetchOrdersForCustomerRecovery(existingByWhatsapp);
-        if (orders.length === 0) {
-          res.status(400).json({
-            error:
-              'No past orders were found on this account. Please verify with your Recovery PIN or original Google account.',
-          });
-          return;
-        }
-        const matchedOrder = orders.find(
-          (o) =>
-            o.orderNumber &&
-            o.orderNumber === orderNumberInput &&
-            o.pincode &&
-            o.pincode === pincodeInput
-        );
-        if (!matchedOrder) {
-          res.status(403).json({
-            error:
-              'Order Number and Delivery Pincode did not match any order on this account. Please check and try again.',
-          });
-          return;
-        }
-        verifiedBy = 'order_details';
-      } else {
-        res.status(400).json({ error: 'Unsupported recovery verification method.' });
-        return;
-      }
-
-      const ownerVerifyToken = signPayloadToken(
-        {
-          purpose: 'customer_owner_recovery_verify',
-          nonce: crypto.randomBytes(16).toString('hex'),
-          customerId: existingByWhatsapp.id,
-          whatsappNumber,
-          forGoogleSub: pendingGoogle.sub,
-          verifiedBy,
-        },
-        300
-      );
-
-      res.setHeader('Cache-Control', 'no-store');
-      res.json({
-        ok: true,
-        verifiedBy,
-        ownerVerifyToken,
-      });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Customer recovery verification failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Could not verify recovery details. Please try again.' });
-    }
-  });
-
-  app.post('/api/customer/auth/register', async (req, res) => {
-    try {
-      const clientIp = req.ip || 'unknown';
-      if (!checkRateLimit(`cust-reg:${clientIp}`)) {
-        res.status(429).json({ error: 'Too many registration attempts. Please wait a few minutes and try again.' });
-        return;
-      }
-
-      const directIdToken =
-        typeof req.body?.googleIdToken === 'string'
-          ? req.body.googleIdToken.trim()
-          : typeof req.body?.credential === 'string'
-            ? req.body.credential.trim()
-            : '';
-
-      let pendingGoogle = directIdToken ? null : getPendingGoogleCustomerProfile(req);
-      if (directIdToken) {
-        const verifiedDirect = await verifyGoogleIdToken(directIdToken);
-        if (!verifiedDirect) {
-          res.status(401).json({
-            error: 'Your Google ID token is invalid or expired. Please click "Sign up with Google" again.',
-          });
-          return;
-        }
-        pendingGoogle = {
-          sub: verifiedDirect.sub,
-          email: verifiedDirect.email,
-          name: verifiedDirect.name,
-          picture: verifiedDirect.picture,
-        };
-      }
-
-      if (!pendingGoogle) {
-        res.status(401).json({
-          error: 'Google Sign-In verification is required. Please sign in with Google first.',
-        });
-        return;
-      }
-
-      const fullNameRaw = typeof req.body?.fullName === 'string' ? req.body.fullName.trim() : '';
-      const fullName = (fullNameRaw || pendingGoogle.name || '').slice(0, 100);
-      const whatsappNumber = normalizePhoneDigits(req.body?.whatsappNumber ?? req.body?.phoneNumber);
-      const upiNumberRaw = typeof req.body?.upiNumber === 'string' ? req.body.upiNumber.trim() : '';
-      const upiNumber = upiNumberRaw.slice(0, 100);
-      const recoveryPin = typeof req.body?.recoveryPin === 'string' ? req.body.recoveryPin.trim() : '';
-      const useBothForCheckout = req.body?.useBothForCheckout !== false;
-      const email = normalizeGoogleEmail(pendingGoogle.email);
-
-      if (fullName.length < 2) {
-        res.status(400).json({ error: 'Please enter your full name.' });
-        return;
-      }
-      if (whatsappNumber.length < 10 || whatsappNumber.length > 15) {
-        res.status(400).json({ error: 'Please enter a valid 10-digit mobile number.' });
-        return;
-      }
-      if (!upiNumber || upiNumber.length < 5) {
-        res.status(400).json({ error: 'Please enter a valid UPI number or UPI ID.' });
-        return;
-      }
-      if (!isValidRecoveryPin(recoveryPin)) {
-        res.status(400).json({
-          error: 'Please set a 6-digit Account Recovery PIN (numbers only) for future account recovery.',
-        });
-        return;
-      }
-      if (!email || !isValidEmailAddress(email)) {
-        res.status(400).json({ error: 'A verified Google email address is required.' });
-        return;
-      }
-
-      const store = await readCustomerAuthStore({ forceRefresh: true });
-      const existingByWhatsapp = store.customers.find((c) => c.whatsappNumber === whatsappNumber);
-      const existingByGoogleSub = store.customers.find(
-        (c) => c.googleSub && c.googleSub === pendingGoogle!.sub
-      );
-      const existingByLegacyEmail = !existingByGoogleSub
-        ? store.customers.find(
-            (c) =>
-              !c.googleSub &&
-              ((c.googleEmail && normalizeGoogleEmail(c.googleEmail) === email) ||
-                (c.email && normalizeGoogleEmail(c.email) === email))
-          )
-        : undefined;
-      const existingByGoogle = existingByGoogleSub || existingByLegacyEmail;
-
-      if (existingByWhatsapp || existingByGoogle) {
-        const matchedCustomers = [existingByGoogle, existingByWhatsapp].filter(
-          (v, idx, arr): v is CustomerUserRecord =>
-            Boolean(v) && arr.findIndex((item) => item?.id === v?.id) === idx
-        );
-        const matchedCustomerIds = matchedCustomers.map((c) => c.id);
-
-        // Ownership rule without SMS OTP or staff interaction:
-        // - Verified Google ID token proves ownership of existingByGoogle.
-        // - If existingByWhatsapp exists and is NOT owned by pendingGoogle, verify via:
-        //   (1) original Google account sign-in, OR
-        //   (2) automated 6-digit Account Recovery PIN, OR
-        //   (3) automated Past Order Number + Delivery Pincode verification.
-        const phoneNeedsSeparateOwnerVerification = Boolean(
-          existingByWhatsapp && !doesGoogleIdentityOwnCustomer(existingByWhatsapp, pendingGoogle.sub, email)
-        );
-
-        let verifiedPhoneOwner: VerifiedOwnerProof | null = null;
-        if (phoneNeedsSeparateOwnerVerification && existingByWhatsapp) {
-          const candidateOwnerProof = getVerifiedOwnerProof(req, req.body?.ownerVerifyToken);
-          if (candidateOwnerProof) {
-            let ownershipValid = false;
-            if (candidateOwnerProof.kind === 'google') {
-              ownershipValid = doesGoogleIdentityOwnCustomer(
-                existingByWhatsapp,
-                candidateOwnerProof.sub,
-                candidateOwnerProof.email
-              );
-            } else if (candidateOwnerProof.kind === 'recovery') {
-              ownershipValid =
-                candidateOwnerProof.customerId === existingByWhatsapp.id &&
-                candidateOwnerProof.whatsappNumber === whatsappNumber &&
-                candidateOwnerProof.forGoogleSub === pendingGoogle.sub;
-            }
-            if (!ownershipValid) {
-              res.status(403).json({
-                code: 'PHONE_OWNER_MISMATCH',
-                error:
-                  candidateOwnerProof.kind === 'google'
-                    ? 'The Google account you verified does not match the owner of that mobile number. Verify with the original Google account, your Recovery PIN, or Past Order Details, or use a different mobile number.'
-                    : 'Your recovery verification did not match this mobile number or Google sign-in session. Please verify again.',
-              });
-              return;
-            }
-            verifiedPhoneOwner = candidateOwnerProof;
-          } else {
-            const canVerifyWithExistingGoogle = Boolean(
-              existingByWhatsapp.googleSub || existingByWhatsapp.googleEmail || existingByWhatsapp.email
-            );
-            const canVerifyWithRecoveryPin = customerHasRecoveryPin(existingByWhatsapp);
-            const canVerifyWithOrderDetails = await doesCustomerHaveRecoveryOrders(existingByWhatsapp);
-            const maskedOwnerEmail = maskEmailForDisplay(
-              existingByWhatsapp.googleEmail || existingByWhatsapp.email
-            );
-
-            const methodHints: string[] = [];
-            if (canVerifyWithRecoveryPin) methodHints.push('your 6-digit Recovery PIN');
-            if (canVerifyWithOrderDetails) methodHints.push('past Order Details');
-            if (canVerifyWithExistingGoogle) methodHints.push('your original Google account');
-
-            const guidanceMsg =
-              methodHints.length > 0
-                ? `This mobile number is already registered with another account${maskedOwnerEmail ? ` (${maskedOwnerEmail})` : ''}. Verify ownership automatically using ${methodHints.join(', or ')}, or use a different mobile number.`
-                : 'This mobile number is already registered to an account with no Recovery PIN, past orders, or linked Google account. Please use a different mobile number.';
-
-            res.status(409).json({
-              code: 'PHONE_OWNERSHIP_VERIFICATION_REQUIRED',
-              requiresRebindConfirmation: false,
-              requiresExistingGoogleVerification: canVerifyWithExistingGoogle,
-              canVerifyWithRecoveryPin,
-              canVerifyWithOrderDetails,
-              conflict: {
-                matchedByGoogle: Boolean(existingByGoogle),
-                matchedByPhone: true,
-                distinctAccountCount: matchedCustomerIds.length,
-                ...(maskedOwnerEmail ? { maskedPhoneOwnerEmail: maskedOwnerEmail } : {}),
-              },
-              error: guidanceMsg,
-            });
-            return;
-          }
-        }
-
-        const anchorCustomerId = existingByWhatsapp?.id || existingByGoogle!.id;
-        const registeredEmail = normalizeGoogleEmail(
-          existingByWhatsapp?.googleEmail ||
-            existingByWhatsapp?.email ||
-            existingByGoogle?.googleEmail ||
-            existingByGoogle?.email ||
-            email
-        );
-        const registeredWhatsapp = String(
-          existingByGoogle?.whatsappNumber || existingByWhatsapp?.whatsappNumber || ''
-        ).trim();
-
-        const hashedRecoveryPin = hashSecret(recoveryPin);
-        const rebindNonce = crypto.randomBytes(16).toString('hex');
-        const rebindToken = signPayloadToken(
-          {
-            purpose: 'customer_account_rebind',
-            nonce: rebindNonce,
-            anchorCustomerId,
-            matchedCustomerIds,
-            verifiedOwnerAccountIds: matchedCustomerIds,
-            ...(verifiedPhoneOwner && existingByWhatsapp
-              ? verifiedPhoneOwner.kind === 'google'
-                ? {
-                    verifiedPhoneOwnerId: existingByWhatsapp.id,
-                    verifiedPhoneOwnerMethod: 'google',
-                    verifiedPhoneOwnerGoogleSub: verifiedPhoneOwner.sub,
-                    verifiedPhoneOwnerGoogleEmail: verifiedPhoneOwner.email,
-                    ownershipNonce: verifiedPhoneOwner.nonce,
-                  }
-                : {
-                    verifiedPhoneOwnerId: existingByWhatsapp.id,
-                    verifiedPhoneOwnerMethod: verifiedPhoneOwner.verifiedBy,
-                    verifiedPhoneOwnerForGoogleSub: verifiedPhoneOwner.forGoogleSub,
-                    ownershipNonce: verifiedPhoneOwner.nonce,
-                  }
-              : {}),
-            googleSub: pendingGoogle.sub,
-            googleEmail: pendingGoogle.email,
-            avatarUrl: pendingGoogle.picture || '',
-            fullName,
-            whatsappNumber,
-            upiNumber,
-            useBothForCheckout,
-            recoveryPinHash: hashedRecoveryPin.hash,
-            recoveryPinSalt: hashedRecoveryPin.salt,
-          },
-          300
-        );
-
-        const primaryConflictMsg =
-          existingByGoogle && existingByWhatsapp && existingByGoogle.id !== existingByWhatsapp.id
-            ? 'Ownership verified. Your Google account and mobile number belong to two existing accounts and will be merged into your new details.'
-            : existingByGoogle && registeredWhatsapp
-              ? `Your Google account is already registered with mobile number ${registeredWhatsapp}.`
-              : existingByWhatsapp && registeredEmail
-                ? `Ownership verified for mobile number ${whatsappNumber}.`
-                : 'An existing account matches your verified details.';
-
-        res.status(409).json({
-          code: 'ACCOUNT_CONFLICT_REBIND_REQUIRED',
-          requiresRebindConfirmation: true,
-          rebindToken,
-          conflict: {
-            matchedByGoogle: Boolean(existingByGoogle),
-            matchedByPhone: Boolean(existingByWhatsapp),
-            distinctAccountCount: matchedCustomerIds.length,
-            ...(registeredEmail ? { existingGoogleEmail: registeredEmail } : {}),
-            ...(registeredWhatsapp ? { existingWhatsappNumber: registeredWhatsapp } : {}),
-          },
-          preview: {
-            fullName,
-            whatsappNumber,
-            upiNumber,
-            googleEmail: pendingGoogle.email,
-            avatarUrl: pendingGoogle.picture || '',
-          },
-          error: primaryConflictMsg,
-          ...(registeredEmail ? { registeredEmail } : {}),
-          ...(registeredWhatsapp ? { registeredWhatsapp } : {}),
-        });
-        return;
-      }
-
-      const now = new Date().toISOString();
-      const hashedRecoveryPin = hashSecret(recoveryPin);
-      const created: CustomerUserRecord = {
-        id: `cus-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
-        fullName,
-        email,
-        whatsappNumber,
-        upiNumber,
-        useBothForCheckout,
-        passwordHash: '',
-        salt: '',
-        recoveryPinHash: hashedRecoveryPin.hash,
-        recoveryPinSalt: hashedRecoveryPin.salt,
-        googleSub: pendingGoogle.sub,
-        googleEmail: pendingGoogle.email,
-        avatarUrl: pendingGoogle.picture || '',
-        savedAddresses: [],
-        sessionVersion: 1,
-        createdAt: now,
-        updatedAt: now,
-      };
-
-      if (supabaseAdmin && store.source === 'supabase') {
-        const insertRow: Record<string, unknown> = {
-          id: created.id,
-          full_name: created.fullName,
-          email: created.email,
-          whatsapp_number: created.whatsappNumber,
-          upi_number: created.upiNumber,
-          use_both_for_checkout: created.useBothForCheckout,
-          password_hash: customerRecoveryPinColsSupported
-            ? ''
-            : `${RECOVERY_PIN_FALLBACK_PREFIX}${created.recoveryPinHash}`,
-          salt: customerRecoveryPinColsSupported ? '' : created.recoveryPinSalt,
-          ...(customerRecoveryPinColsSupported
-            ? {
-                recovery_pin_hash: created.recoveryPinHash,
-                recovery_pin_salt: created.recoveryPinSalt,
-              }
-            : {}),
-          google_sub: created.googleSub,
-          google_email: created.googleEmail,
-          avatar_url: created.avatarUrl,
-          ...(customerAddressColSupported ? { saved_addresses: [] } : {}),
-          ...(customerSessionVersionColSupported ? { session_version: 1 } : {}),
-          created_at: created.createdAt,
-          updated_at: created.updatedAt,
-        };
-        let insRes = await supabaseAdmin.from('customer_users').insert([insertRow]);
-        for (let attempt = 0; attempt < 3 && insRes.error; attempt += 1) {
-          let retried = false;
-          if (
-            customerRecoveryPinColsSupported &&
-            (isMissingColumnNamedError(insRes.error, 'recovery_pin_hash') ||
-              isMissingColumnNamedError(insRes.error, 'recovery_pin_salt'))
-          ) {
-            customerRecoveryPinColsSupported = false;
-            delete insertRow.recovery_pin_hash;
-            delete insertRow.recovery_pin_salt;
-            insertRow.password_hash = `${RECOVERY_PIN_FALLBACK_PREFIX}${created.recoveryPinHash}`;
-            insertRow.salt = created.recoveryPinSalt;
-            retried = true;
-          }
-          if (customerAddressColSupported && isMissingColumnNamedError(insRes.error, 'saved_addresses')) {
-            customerAddressColSupported = false;
-            delete insertRow.saved_addresses;
-            retried = true;
-          }
-          if (
-            customerSessionVersionColSupported &&
-            isMissingColumnNamedError(insRes.error, 'session_version')
-          ) {
-            customerSessionVersionColSupported = false;
-            delete insertRow.session_version;
-            retried = true;
-          }
-          if (!retried) break;
-          insRes = await supabaseAdmin.from('customer_users').insert([insertRow]);
-        }
-        if (insRes.error) throw insRes.error;
-        invalidateCustomerStoreCache();
-      } else {
-        store.customers.push(created);
-        writeLocalCustomerAuthStore(store);
-      }
-
-      clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
-      const token = await issueCustomerSession(req, res, created);
-      res.status(201).json({ ok: true, customer: sanitizeCustomerForClient(created), token });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Customer registration failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Could not complete registration. Please try again.' });
-    }
-  });
-
-  app.post('/api/customer/auth/rebind', async (req, res) => {
-    try {
-      if (!isSameOriginStateChange(req)) {
-        res.status(403).json({ error: 'Cross-origin account rebinding requests are not allowed.' });
-        return;
-      }
-
-      const clientIp = req.ip || 'unknown';
-      if (!checkRateLimit(`cust-rebind:${clientIp}`)) {
-        res.status(429).json({ error: 'Too many rebind attempts. Please wait a few minutes and try again.' });
-        return;
-      }
-
-      const directIdToken =
-        typeof req.body?.googleIdToken === 'string'
-          ? req.body.googleIdToken.trim()
-          : typeof req.body?.credential === 'string'
-            ? req.body.credential.trim()
-            : '';
-
-      let pendingGoogle = directIdToken ? null : getPendingGoogleCustomerProfile(req);
-      if (directIdToken) {
-        const verifiedDirect = await verifyGoogleIdToken(directIdToken);
-        if (verifiedDirect) {
-          pendingGoogle = {
-            sub: verifiedDirect.sub,
-            email: verifiedDirect.email,
-            name: verifiedDirect.name,
-            picture: verifiedDirect.picture,
-          };
-        }
-      }
-
-      if (!pendingGoogle) {
-        res.status(401).json({
-          error: 'Google account ownership verification expired. Please click "Sign up with Google" again.',
-        });
-        return;
-      }
-
-      const rawRebindToken =
-        typeof req.body?.rebindToken === 'string' ? req.body.rebindToken.trim() : '';
-      const verifiedRebind = verifyPayloadToken<{
-        purpose?: string;
-        nonce?: string;
-        anchorCustomerId?: string;
-        matchedCustomerIds?: string[];
-        verifiedOwnerAccountIds?: string[];
-        verifiedPhoneOwnerId?: string;
-        verifiedPhoneOwnerMethod?: string;
-        verifiedPhoneOwnerGoogleSub?: string;
-        verifiedPhoneOwnerGoogleEmail?: string;
-        verifiedPhoneOwnerForGoogleSub?: string;
-        ownershipNonce?: string;
-        googleSub?: string;
-        googleEmail?: string;
-        avatarUrl?: string;
-        fullName?: string;
-        whatsappNumber?: string;
-        upiNumber?: string;
-        useBothForCheckout?: boolean;
-        recoveryPinHash?: string;
-        recoveryPinSalt?: string;
-        exp?: number;
-      }>(rawRebindToken);
-
-      if (
-        !verifiedRebind ||
-        verifiedRebind.purpose !== 'customer_account_rebind' ||
-        !verifiedRebind.nonce ||
-        !verifiedRebind.googleSub ||
-        !verifiedRebind.googleEmail
-      ) {
-        res.status(400).json({
-          error: 'Account rebind confirmation expired or is invalid. Please submit your registration again.',
-        });
-        return;
-      }
-
-      if (
-        verifiedRebind.googleSub !== pendingGoogle.sub ||
-        normalizeGoogleEmail(verifiedRebind.googleEmail) !== pendingGoogle.email
-      ) {
-        res.status(403).json({
-          error: 'Verified Google account does not match this rebind confirmation.',
-        });
-        return;
-      }
-
-      if (!markRebindNonceConsumed(verifiedRebind.nonce, verifiedRebind.exp)) {
-        res.status(409).json({
-          error: 'This account rebind confirmation has already been used. Please submit again if needed.',
-        });
-        return;
-      }
-
-      if (verifiedRebind.ownershipNonce && !markRebindNonceConsumed(verifiedRebind.ownershipNonce, verifiedRebind.exp)) {
-        res.status(409).json({
-          error: 'Ownership verification has already been used. Please verify again.',
-        });
-        return;
-      }
-
-      const fullName = String(verifiedRebind.fullName || '').trim().slice(0, 100);
-      const whatsappNumber = normalizePhoneDigits(verifiedRebind.whatsappNumber);
-      const upiNumber = String(verifiedRebind.upiNumber || '').trim().slice(0, 100);
-      const useBothForCheckout = verifiedRebind.useBothForCheckout !== false;
-      const recoveryPinHash = String(verifiedRebind.recoveryPinHash || '').trim();
-      const recoveryPinSalt = String(verifiedRebind.recoveryPinSalt || '').trim();
-      const googleSub = pendingGoogle.sub;
-      const googleEmail = pendingGoogle.email;
-      const avatarUrl = String(verifiedRebind.avatarUrl || pendingGoogle.picture || '').trim();
-      const preferredAnchorId = String(verifiedRebind.anchorCustomerId || '').trim();
-
-      if (fullName.length < 2 || whatsappNumber.length < 10 || whatsappNumber.length > 15 || upiNumber.length < 5) {
-        res.status(400).json({ error: 'Invalid registration details in rebind request.' });
-        return;
-      }
-
-      const store = await readCustomerAuthStore({ forceRefresh: true });
-      const matchingCustomers = store.customers.filter(
-        (c) =>
-          (c.googleSub && c.googleSub === googleSub) ||
-          c.whatsappNumber === whatsappNumber ||
-          (!c.googleSub &&
-            googleEmail &&
-            ((c.googleEmail && normalizeGoogleEmail(c.googleEmail) === googleEmail) ||
-              (c.email && normalizeGoogleEmail(c.email) === googleEmail)))
-      );
-
-      if (matchingCustomers.length === 0) {
-        res.status(404).json({
-          error: 'No existing account matched anymore. Please click "Sign up with Google" to register cleanly.',
-        });
-        return;
-      }
-
-      // Defense-in-depth ownership enforcement on rebind:
-      // Every matched account must either be owned by pendingGoogle (google_sub / unlinked email)
-      // or explicitly authorized by verifiedPhoneOwnerId via original Google sign-in, Recovery PIN, or Past Order details.
-      const authorizedIdSet = new Set(
-        Array.isArray(verifiedRebind.verifiedOwnerAccountIds) ? verifiedRebind.verifiedOwnerAccountIds : []
-      );
-      for (const matched of matchingCustomers) {
-        if (!authorizedIdSet.has(matched.id)) {
-          res.status(409).json({
-            error: 'Account state changed during confirmation. Please re-submit your registration to re-verify.',
-          });
-          return;
-        }
-        const ownedByPrimaryGoogle = doesGoogleIdentityOwnCustomer(matched, googleSub, googleEmail);
-        const ownerMethod = verifiedRebind.verifiedPhoneOwnerMethod || (verifiedRebind.verifiedPhoneOwnerGoogleSub ? 'google' : '');
-        const ownedByVerifiedGoogleOwner = Boolean(
-          ownerMethod === 'google' &&
-            verifiedRebind.verifiedPhoneOwnerId &&
-            verifiedRebind.verifiedPhoneOwnerGoogleSub &&
-            matched.id === verifiedRebind.verifiedPhoneOwnerId &&
-            doesGoogleIdentityOwnCustomer(
-              matched,
-              verifiedRebind.verifiedPhoneOwnerGoogleSub,
-              verifiedRebind.verifiedPhoneOwnerGoogleEmail || ''
-            )
-        );
-        const ownedByVerifiedRecoveryOwner = Boolean(
-          (ownerMethod === 'recovery_pin' || ownerMethod === 'order_details') &&
-            verifiedRebind.verifiedPhoneOwnerId &&
-            matched.id === verifiedRebind.verifiedPhoneOwnerId &&
-            matched.whatsappNumber === whatsappNumber &&
-            verifiedRebind.verifiedPhoneOwnerForGoogleSub === googleSub
-        );
-        if (!ownedByPrimaryGoogle && !ownedByVerifiedGoogleOwner && !ownedByVerifiedRecoveryOwner) {
-          res.status(403).json({
-            error:
-              'Cannot overwrite an account matched only by mobile number without completing ownership verification first.',
-          });
-          return;
-        }
-      }
-
-      const matchedIds = matchingCustomers.map((c) => c.id);
-      const anchorRecord =
-        (preferredAnchorId ? matchingCustomers.find((c) => c.id === preferredAnchorId) : undefined) ||
-        matchingCustomers.find((c) => c.whatsappNumber === whatsappNumber) ||
-        matchingCustomers[0];
-      const secondaryIds = matchedIds.filter((id) => id !== anchorRecord.id);
-      const nextSessionVersion = (anchorRecord.sessionVersion || 1) + 1;
-      const now = new Date().toISOString();
-      const formattedPhoneWa = whatsappNumber.length === 10 ? `91${whatsappNumber}` : whatsappNumber;
-
-      let reboundCustomer: CustomerUserRecord = {
-        id: anchorRecord.id,
-        fullName,
-        email: googleEmail,
-        whatsappNumber,
-        upiNumber,
-        useBothForCheckout,
-        passwordHash: '',
-        salt: '',
-        recoveryPinHash,
-        recoveryPinSalt,
-        googleSub,
-        googleEmail,
-        avatarUrl,
-        savedAddresses: [],
-        sessionVersion: nextSessionVersion,
-        createdAt: anchorRecord.createdAt,
-        updatedAt: now,
-      };
-
-      if (supabaseAdmin && store.source === 'supabase') {
-        let handledByRpc = false;
-        if (customerRebindRpcSupported) {
-          let rpcRes = customerRebind10ParamRpcSupported
-            ? await supabaseAdmin.rpc('rebind_customer_account', {
-                p_google_sub: googleSub,
-                p_google_email: googleEmail,
-                p_avatar_url: avatarUrl,
-                p_whatsapp_number: whatsappNumber,
-                p_full_name: fullName,
-                p_upi_number: upiNumber,
-                p_use_both_for_checkout: useBothForCheckout,
-                p_preferred_anchor_id: anchorRecord.id,
-                p_recovery_pin_hash: customerRecoveryPinColsSupported ? recoveryPinHash : '',
-                p_recovery_pin_salt: customerRecoveryPinColsSupported ? recoveryPinSalt : '',
-              })
-            : await supabaseAdmin.rpc('rebind_customer_account', {
-                p_google_sub: googleSub,
-                p_google_email: googleEmail,
-                p_avatar_url: avatarUrl,
-                p_whatsapp_number: whatsappNumber,
-                p_full_name: fullName,
-                p_upi_number: upiNumber,
-                p_use_both_for_checkout: useBothForCheckout,
-                p_preferred_anchor_id: anchorRecord.id,
-              });
-
-          if (
-            rpcRes.error &&
-            customerRebind10ParamRpcSupported &&
-            isMissingFunctionNamedError(rpcRes.error, 'rebind_customer_account')
-          ) {
-            customerRebind10ParamRpcSupported = false;
-            rpcRes = await supabaseAdmin.rpc('rebind_customer_account', {
-              p_google_sub: googleSub,
-              p_google_email: googleEmail,
-              p_avatar_url: avatarUrl,
-              p_whatsapp_number: whatsappNumber,
-              p_full_name: fullName,
-              p_upi_number: upiNumber,
-              p_use_both_for_checkout: useBothForCheckout,
-              p_preferred_anchor_id: anchorRecord.id,
-            });
-          }
-
-          if (rpcRes.error) {
-            if (isMissingFunctionNamedError(rpcRes.error, 'rebind_customer_account')) {
-              customerRebindRpcSupported = false;
-            } else {
-              throw rpcRes.error;
-            }
-          } else if (Array.isArray(rpcRes.data) && rpcRes.data.length > 0) {
-            if (
-              recoveryPinHash &&
-              recoveryPinSalt &&
-              (!customerRebind10ParamRpcSupported || !customerRecoveryPinColsSupported)
-            ) {
-              await persistCustomerRecoveryPinToSupabase(
-                anchorRecord.id,
-                recoveryPinHash,
-                recoveryPinSalt,
-                now
-              );
-            }
-            reboundCustomer = mapSupabaseCustomerRowToRecord(
-              rpcRes.data[0] as Record<string, unknown>
-            );
-            reboundCustomer.recoveryPinHash = recoveryPinHash;
-            reboundCustomer.recoveryPinSalt = recoveryPinSalt;
-            handledByRpc = true;
-          }
-        }
-
-        if (!handledByRpc) {
-          // Ordered fallback when rebind_customer_account RPC is not yet applied in Supabase SQL Editor:
-          // 1. Delete all sessions for matched accounts
-          await revokeCustomerSessionsForIds(matchedIds);
-
-          // 2. Re-point orders & product_reviews from secondary accounts onto surviving anchor & map contact data
-          if (secondaryIds.length > 0 && ordersCustomerColumnsSupported) {
-            await supabaseAdmin
-              .from('orders')
-              .update({
-                customer_id: anchorRecord.id,
-                customer_email: googleEmail,
-                customer_phone: whatsappNumber,
-                customer_phone_wa: formattedPhoneWa,
-              })
-              .in('customer_id', secondaryIds);
-          }
-          if (secondaryIds.length > 0 && productReviewsTableSupported) {
-            await supabaseAdmin
-              .from('product_reviews')
-              .update({ customer_id: anchorRecord.id })
-              .in('customer_id', secondaryIds);
-          }
-          if (ordersCustomerColumnsSupported) {
-            await supabaseAdmin
-              .from('orders')
-              .update({
-                customer_email: googleEmail,
-                customer_phone: whatsappNumber,
-                customer_phone_wa: formattedPhoneWa,
-              })
-              .eq('customer_id', anchorRecord.id);
-          }
-
-          // 3. Delete secondary conflicting accounts BEFORE updating anchor to prevent UNIQUE constraint collisions
-          if (secondaryIds.length > 0) {
-            const delRes = await supabaseAdmin
-              .from('customer_users')
-              .delete()
-              .in('id', secondaryIds);
-            if (delRes.error) throw delRes.error;
-          }
-
-          // 4. Update anchor user_id row & wipe old credentials and saved profile addresses
-          const updateRow: Record<string, unknown> = {
-            full_name: fullName,
-            email: googleEmail,
-            whatsapp_number: whatsappNumber,
-            upi_number: upiNumber,
-            use_both_for_checkout: useBothForCheckout,
-            password_hash:
-              !customerRecoveryPinColsSupported && recoveryPinHash
-                ? `${RECOVERY_PIN_FALLBACK_PREFIX}${recoveryPinHash}`
-                : '',
-            salt: !customerRecoveryPinColsSupported && recoveryPinHash ? recoveryPinSalt : '',
-            ...(customerRecoveryPinColsSupported
-              ? {
-                  recovery_pin_hash: recoveryPinHash,
-                  recovery_pin_salt: recoveryPinSalt,
-                }
-              : {}),
-            google_sub: googleSub,
-            google_email: googleEmail,
-            avatar_url: avatarUrl,
-            ...(customerAddressColSupported ? { saved_addresses: [] } : {}),
-            ...(customerSessionVersionColSupported ? { session_version: nextSessionVersion } : {}),
-            updated_at: now,
-          };
-          let updRes = await supabaseAdmin
-            .from('customer_users')
-            .update(updateRow)
-            .eq('id', anchorRecord.id);
-          for (let attempt = 0; attempt < 3 && updRes.error; attempt += 1) {
-            let retried = false;
-            if (
-              customerRecoveryPinColsSupported &&
-              (isMissingColumnNamedError(updRes.error, 'recovery_pin_hash') ||
-                isMissingColumnNamedError(updRes.error, 'recovery_pin_salt'))
-            ) {
-              customerRecoveryPinColsSupported = false;
-              delete updateRow.recovery_pin_hash;
-              delete updateRow.recovery_pin_salt;
-              if (recoveryPinHash) {
-                updateRow.password_hash = `${RECOVERY_PIN_FALLBACK_PREFIX}${recoveryPinHash}`;
-                updateRow.salt = recoveryPinSalt;
-              }
-              retried = true;
-            }
-            if (
-              customerAddressColSupported &&
-              isMissingColumnNamedError(updRes.error, 'saved_addresses')
-            ) {
-              customerAddressColSupported = false;
-              delete updateRow.saved_addresses;
-              retried = true;
-            }
-            if (
-              customerSessionVersionColSupported &&
-              isMissingColumnNamedError(updRes.error, 'session_version')
-            ) {
-              customerSessionVersionColSupported = false;
-              delete updateRow.session_version;
-              retried = true;
-            }
-            if (!retried) break;
-            updRes = await supabaseAdmin
-              .from('customer_users')
-              .update(updateRow)
-              .eq('id', anchorRecord.id);
-          }
-          if (updRes.error) throw updRes.error;
-        }
-
-        // Also purge any local session entries & local fallback store copies for merged/old accounts
-        const existingLocal = readLocalCustomerSessions();
-        if (existingLocal.length > 0) {
-          const matchedSet = new Set(matchedIds);
-          writeLocalCustomerSessions(existingLocal.filter((s) => !matchedSet.has(s.customerId)));
-        }
-        invalidateCustomerStoreCache();
-      } else {
-        const localSessions = readLocalCustomerSessions();
-        if (localSessions.length > 0) {
-          const matchedSet = new Set(matchedIds);
-          writeLocalCustomerSessions(localSessions.filter((s) => !matchedSet.has(s.customerId)));
-        }
-        const secondarySet = new Set(secondaryIds);
-        store.customers = store.customers
-          .filter((c) => !secondarySet.has(c.id))
-          .map((c) => (c.id === anchorRecord.id ? reboundCustomer : c));
-        writeLocalCustomerAuthStore(store);
-      }
-
-      clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
-      const token = await issueCustomerSession(req, res, reboundCustomer);
-      res.json({
-        ok: true,
-        rebound: true,
-        anchorCustomerId: reboundCustomer.id,
-        mergedCount: secondaryIds.length,
-        customer: sanitizeCustomerForClient(reboundCustomer),
-        token,
-      });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Customer account rebind failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Could not complete account rebinding. Please try again.' });
-    }
-  });
-
-  app.post('/api/customer/auth/logout', async (req, res) => {
-    await revokeSingleCustomerSession(req).catch(() => {});
-    clearNamedCookie(req, res, CUSTOMER_SESSION_COOKIE_NAME, '/');
-    clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
-    res.json({ ok: true });
-  });
-
-  app.delete('/api/customer/auth/google-pending', (req, res) => {
-    clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
-    res.json({ ok: true });
-  });
-
-  async function requireCustomer(
-    req: express.Request,
-    res: express.Response,
-    next: express.NextFunction
-  ): Promise<void> {
-    try {
-      const customer = await getAuthenticatedCustomer(req);
-      if (!customer) {
-        res.status(401).json({ error: 'Customer sign-in required.' });
-        return;
-      }
-      (req as express.Request & { customerUser?: CustomerUserRecord }).customerUser = customer;
-      next();
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Customer auth middleware error: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Authentication verification failed.' });
-    }
-  }
-
-  app.get('/api/customer/orders', requireCustomer, async (req, res) => {
-    const customer = (req as express.Request & { customerUser?: CustomerUserRecord }).customerUser!;
-    if (!supabaseAdmin) {
-      res.set('Cache-Control', 'no-store');
-      res.json({
-        ok: true,
-        customer: sanitizeCustomerForClient(customer),
-        orders: [],
-      });
-      return;
-    }
-
-    try {
-      const wa10 = normalizePhoneDigits(customer.whatsappNumber);
-      const waVariants = Array.from(
-        new Set(
-          [
-            customer.whatsappNumber,
-            wa10,
-            wa10.length === 10 ? `91${wa10}` : '',
-            wa10.length === 10 ? `+91${wa10}` : '',
-          ].filter(Boolean)
-        )
-      );
-      const emailVariants = Array.from(
-        new Set(
-          [normalizeGoogleEmail(customer.email), normalizeGoogleEmail(customer.googleEmail)].filter(Boolean)
-        )
-      );
-
-      const runOrderQueries = async (): Promise<Array<Record<string, unknown>>> => {
-        const queries: Array<PromiseLike<{ data: unknown[] | null; error: unknown }>> = [];
-        const cols = getOrderAdminColumns() as '*';
-
-        if (ordersCustomerColumnsSupported && customer.id) {
-          queries.push(
-            supabaseAdmin!
-              .from('orders')
-              .select(cols)
-              .eq('customer_id', customer.id)
-              .order('created_at', { ascending: false })
-              .limit(100)
-          );
-        }
-        if (ordersCustomerColumnsSupported) {
-          for (const email of emailVariants) {
-            queries.push(
-              supabaseAdmin!
-                .from('orders')
-                .select(cols)
-                .ilike('customer_email', email)
-                .order('created_at', { ascending: false })
-                .limit(100)
-            );
-          }
-        }
-        if (waVariants.length > 0) {
-          queries.push(
-            supabaseAdmin!
-              .from('orders')
-              .select(cols)
-              .in('customer_phone_wa', waVariants)
-              .order('created_at', { ascending: false })
-              .limit(100)
-          );
-          queries.push(
-            supabaseAdmin!
-              .from('orders')
-              .select(cols)
-              .in('customer_phone', waVariants)
-              .order('created_at', { ascending: false })
-              .limit(100)
-          );
-        }
-
-        const results = await Promise.all(queries);
-        for (const r of results) {
-          if (r.error && detectAndDisableUnsupportedOrderColumn(r.error)) {
-            return runOrderQueries();
-          }
-          if (r.error) throw r.error;
-        }
-
-        const byId = new Map<string, Record<string, unknown>>();
-        for (const r of results) {
-          (r.data || []).forEach((row) => {
-            const rec = row as Record<string, unknown>;
-            const id = String(rec.id || '');
-            if (id && !byId.has(id)) {
-              byId.set(id, rec);
-            }
-          });
-        }
-        return Array.from(byId.values());
-      };
-
-      const rawRows = await runOrderQueries();
-      const mappedOrders = rawRows
-        .map(mapOrderRowToClient)
-        .sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || ''))
-        .map((found) => ({
-          id: found.id,
-          orderNumber: found.orderNumber,
-          createdAt: found.createdAt,
-          customerId: found.customerId,
-          customerName: found.customerName,
-          customerEmail: found.customerEmail,
-          customerPhone: found.customerPhone,
-          customerPhoneWa: found.customerPhoneWa,
-          doorNumber: found.doorNumber,
-          streetName: found.streetName,
-          townVillage: found.townVillage,
-          cityName: found.cityName,
-          deliveryState: found.deliveryState,
-          pincode: found.pincode,
-          deliveryNotes: found.deliveryNotes,
-          deliveryAddress: found.deliveryAddress,
-          items: found.items,
-          totalUnits: found.totalUnits,
-          itemsSubtotal: found.itemsSubtotal,
-          deliveryCharge: found.deliveryCharge,
-          subtotal: found.subtotal,
-          totalSavings: found.totalSavings,
-          orderStatus: found.orderStatus,
-          paymentStatus: found.paymentStatus,
-          refundStatus: found.refundStatus,
-          paymentMode: found.paymentMode,
-          paymentUtr: found.paymentUtr,
-          razorpayOrderId: found.razorpayOrderId,
-          razorpayPaymentId: found.razorpayPaymentId,
-          paidAt: found.paidAt,
-          dispatchDetails: found.dispatchDetails,
-          dispatchedAt: found.dispatchedAt,
-          cancellationReason: found.cancellationReason,
-          cancelledAt: found.cancelledAt,
-          refundDetails: found.refundDetails,
-          refundedAt: found.refundedAt,
-        }));
-
-      res.set('Cache-Control', 'no-store');
-      res.json({
-        ok: true,
-        customer: sanitizeCustomerForClient(customer),
-        orders: mappedOrders,
-      });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Customer orders fetch failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Could not load your orders right now.' });
-    }
-  });
-
-  app.patch('/api/customer/profile', requireCustomer, async (req, res) => {
-    try {
-      const current = (req as express.Request & { customerUser?: CustomerUserRecord }).customerUser!;
-      const store = await readCustomerAuthStore({ forceRefresh: true });
-      const idx = store.customers.findIndex((c) => c.id === current.id);
-      if (idx === -1) {
-        res.status(404).json({ error: 'Customer account not found.' });
-        return;
-      }
-
-      const fullName =
-        typeof req.body?.fullName === 'string' ? req.body.fullName.trim().slice(0, 100) : current.fullName;
-      const whatsappNumber =
-        req.body?.whatsappNumber !== undefined
-          ? normalizePhoneDigits(req.body.whatsappNumber)
-          : current.whatsappNumber;
-      const upiNumber =
-        typeof req.body?.upiNumber === 'string' ? req.body.upiNumber.trim().slice(0, 100) : current.upiNumber;
-      const useBothForCheckout =
-        typeof req.body?.useBothForCheckout === 'boolean'
-          ? req.body.useBothForCheckout
-          : current.useBothForCheckout;
-      const email =
-        typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : current.email;
-
-      if (fullName.length < 2) {
-        res.status(400).json({ error: 'Please enter your full name.' });
-        return;
-      }
-      if (whatsappNumber.length < 10 || whatsappNumber.length > 15) {
-        res.status(400).json({ error: 'Please enter a valid 10-digit WhatsApp number.' });
-        return;
-      }
-      if (!upiNumber || upiNumber.length < 5) {
-        res.status(400).json({ error: 'Please enter a valid UPI number or UPI ID.' });
-        return;
-      }
-      if (email && !isValidEmailAddress(email)) {
-        res.status(400).json({ error: 'Please enter a valid email address.' });
-        return;
-      }
-
-      if (store.customers.some((c) => c.id !== current.id && c.whatsappNumber === whatsappNumber)) {
-        res.status(409).json({ error: 'That WhatsApp number is already used by another account.' });
-        return;
-      }
-      if (
-        email &&
-        store.customers.some(
-          (c) =>
-            c.id !== current.id &&
-            ((c.email && c.email.toLowerCase() === email) ||
-              (c.googleEmail && c.googleEmail.toLowerCase() === email))
-        )
-      ) {
-        res.status(409).json({ error: 'That email address is already used by another account.' });
-        return;
-      }
-
-      const now = new Date().toISOString();
-      const updated: CustomerUserRecord = {
-        ...store.customers[idx],
-        fullName,
-        email,
-        whatsappNumber,
-        upiNumber,
-        useBothForCheckout,
-        updatedAt: now,
-      };
-
-      if (supabaseAdmin && store.source === 'supabase') {
-        const { error } = await supabaseAdmin
-          .from('customer_users')
-          .update({
-            full_name: updated.fullName,
-            email: updated.email,
-            whatsapp_number: updated.whatsappNumber,
-            upi_number: updated.upiNumber,
-            use_both_for_checkout: updated.useBothForCheckout,
-            updated_at: now,
-          })
-          .eq('id', current.id);
-        if (error) throw error;
-        invalidateCustomerStoreCache();
-      } else {
-        store.customers[idx] = updated;
-        writeLocalCustomerAuthStore(store);
-      }
-
-      res.json({ ok: true, customer: sanitizeCustomerForClient(updated) });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Update customer profile failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Could not update profile.' });
-    }
-  });
-
-  app.post('/api/customer/recovery-pin', requireCustomer, async (req, res) => {
-    try {
-      if (!isSameOriginStateChange(req)) {
-        res.status(403).json({ error: 'Cross-origin PIN updates are not allowed.' });
-        return;
-      }
-
-      const current = (req as express.Request & { customerUser?: CustomerUserRecord }).customerUser!;
-      const recoveryPin = typeof req.body?.recoveryPin === 'string' ? req.body.recoveryPin.trim() : '';
-      if (!isValidRecoveryPin(recoveryPin)) {
-        res.status(400).json({ error: 'Please enter a valid 6-digit Recovery PIN (numbers only).' });
-        return;
-      }
-
-      const store = await readCustomerAuthStore({ forceRefresh: true });
-      const idx = store.customers.findIndex((c) => c.id === current.id);
-      if (idx === -1) {
-        res.status(404).json({ error: 'Customer account not found.' });
-        return;
-      }
-
-      const hashed = hashSecret(recoveryPin);
-      const now = new Date().toISOString();
-      const updated: CustomerUserRecord = {
-        ...store.customers[idx],
-        recoveryPinHash: hashed.hash,
-        recoveryPinSalt: hashed.salt,
-        updatedAt: now,
-      };
-
-      if (supabaseAdmin && store.source === 'supabase') {
-        await persistCustomerRecoveryPinToSupabase(current.id, hashed.hash, hashed.salt, now);
-        invalidateCustomerStoreCache();
-      } else {
-        store.customers[idx] = updated;
-        writeLocalCustomerAuthStore(store);
-      }
-
-      res.setHeader('Cache-Control', 'no-store');
-      res.json({ ok: true, customer: sanitizeCustomerForClient(updated) });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Update customer recovery PIN failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Could not save Account Recovery PIN. Please try again.' });
-    }
-  });
-
-  async function persistCustomerAddresses(
-    customerId: string,
-    nextAddresses: CustomerSavedAddress[]
-  ): Promise<CustomerUserRecord> {
-    const store = await readCustomerAuthStore({ forceRefresh: true });
-    const idx = store.customers.findIndex((c) => c.id === customerId);
-    if (idx === -1) {
-      throw new Error('Customer account not found.');
-    }
-    const sanitized = sanitizeCustomerSavedAddresses(nextAddresses);
-    const now = new Date().toISOString();
-    const updated: CustomerUserRecord = {
-      ...store.customers[idx],
-      savedAddresses: sanitized,
-      updatedAt: now,
-    };
-
-    if (supabaseAdmin && store.source === 'supabase') {
-      if (customerAddressColSupported) {
-        const updRes = await supabaseAdmin
-          .from('customer_users')
-          .update({ saved_addresses: sanitized, updated_at: now })
-          .eq('id', customerId);
-        if (updRes.error && isMissingColumnNamedError(updRes.error, 'saved_addresses')) {
-          customerAddressColSupported = false;
-        } else if (updRes.error) {
-          throw updRes.error;
-        }
-      }
-      if (!customerAddressColSupported) {
-        const localMirror = readLocalCustomerAuthStore();
-        const localIdx = localMirror.customers.findIndex((c) => c.id === customerId);
-        if (localIdx >= 0) {
-          localMirror.customers[localIdx] = {
-            ...localMirror.customers[localIdx],
-            savedAddresses: sanitized,
-            updatedAt: now,
-          };
-        } else {
-          localMirror.customers.push(updated);
-        }
-        writeLocalCustomerAuthStore(localMirror);
-      }
-      invalidateCustomerStoreCache();
-    } else {
-      store.customers[idx] = updated;
-      writeLocalCustomerAuthStore(store);
-    }
-
-    return updated;
-  }
-
-  function validateCustomerAddressBody(body: Record<string, unknown> | undefined) {
-    const label = typeof body?.label === 'string' ? body.label.trim().slice(0, 40) : '';
-    const recipientName =
-      typeof body?.recipientName === 'string' ? body.recipientName.trim().slice(0, 100) : '';
-    const phone = body?.phone !== undefined ? normalizePhoneDigits(body.phone).slice(0, 15) : '';
-    const doorNumber =
-      typeof body?.doorNumber === 'string' ? body.doorNumber.trim().slice(0, 120) : '';
-    const streetName =
-      typeof body?.streetName === 'string' ? body.streetName.trim().slice(0, 160) : '';
-    const townVillage =
-      typeof body?.townVillage === 'string' ? body.townVillage.trim().slice(0, 120) : '';
-    const cityName = typeof body?.cityName === 'string' ? body.cityName.trim().slice(0, 120) : '';
-    const deliveryState =
-      typeof body?.deliveryState === 'string' ? body.deliveryState.trim().slice(0, 80) : '';
-    const pincode =
-      typeof body?.pincode === 'string'
-        ? body.pincode.replace(/\D+/g, '').slice(0, 6)
-        : String(body?.pincode || '')
-            .replace(/\D+/g, '')
-            .slice(0, 6);
-    const isDefault = Boolean(body?.isDefault);
-
-    if (!doorNumber) return { error: 'Please enter door / flat / house number.' };
-    if (!streetName) return { error: 'Please enter street / colony name.' };
-    if (!townVillage) return { error: 'Please enter town / village name.' };
-    if (!cityName) return { error: 'Please enter city name.' };
-    if (!deliveryState) return { error: 'Please select a delivery state / union territory.' };
-    if (pincode.length !== 6) return { error: 'Please enter a valid 6-digit pincode.' };
-    if (phone && phone.length < 10) return { error: 'Please enter a valid 10-digit mobile number.' };
-
-    return {
-      address: {
-        label,
-        recipientName,
-        phone,
-        doorNumber,
-        streetName,
-        townVillage,
-        cityName,
-        deliveryState,
-        pincode,
-        isDefault,
-      },
-    };
-  }
-
-  app.post('/api/customer/addresses', requireCustomer, async (req, res) => {
-    try {
-      const current = (req as express.Request & { customerUser?: CustomerUserRecord }).customerUser!;
-      const store = await readCustomerAuthStore({ forceRefresh: true });
-      const liveCustomer = store.customers.find((c) => c.id === current.id);
-      if (!liveCustomer) {
-        res.status(404).json({ error: 'Customer account not found.' });
-        return;
-      }
-
-      const existing = sanitizeCustomerSavedAddresses(liveCustomer.savedAddresses);
-      if (existing.length >= 5) {
-        res.status(400).json({ error: 'You can save up to 5 delivery addresses. Edit or remove an existing one.' });
-        return;
-      }
-
-      const parsed = validateCustomerAddressBody(req.body);
-      if ('error' in parsed) {
-        res.status(400).json({ error: parsed.error });
-        return;
-      }
-
-      const makeDefault = parsed.address.isDefault || existing.length === 0;
-      const now = new Date().toISOString();
-      const createdAddr: CustomerSavedAddress = {
-        id: `addr-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
-        ...parsed.address,
-        isDefault: makeDefault,
-        updatedAt: now,
-      };
-      const nextList = makeDefault
-        ? existing.map((a) => ({ ...a, isDefault: false })).concat(createdAddr)
-        : existing.concat(createdAddr);
-
-      const updated = await persistCustomerAddresses(current.id, nextList);
-      res.status(201).json({ ok: true, customer: sanitizeCustomerForClient(updated) });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Add customer address failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Could not save address.' });
-    }
-  });
-
-  app.patch('/api/customer/addresses/:id', requireCustomer, async (req, res) => {
-    try {
-      const current = (req as express.Request & { customerUser?: CustomerUserRecord }).customerUser!;
-      const addrId = String(req.params.id || '').trim();
-      const store = await readCustomerAuthStore({ forceRefresh: true });
-      const liveCustomer = store.customers.find((c) => c.id === current.id);
-      if (!liveCustomer) {
-        res.status(404).json({ error: 'Customer account not found.' });
-        return;
-      }
-
-      const existing = sanitizeCustomerSavedAddresses(liveCustomer.savedAddresses);
-      const targetIdx = existing.findIndex((a) => a.id === addrId);
-      if (targetIdx === -1) {
-        res.status(404).json({ error: 'Saved address not found.' });
-        return;
-      }
-
-      const isOnlyDefaultToggle =
-        req.body?.isDefault === true &&
-        req.body?.doorNumber === undefined &&
-        req.body?.streetName === undefined;
-
-      const now = new Date().toISOString();
-      let nextList: CustomerSavedAddress[];
-      if (isOnlyDefaultToggle) {
-        nextList = existing.map((a) => ({
-          ...a,
-          isDefault: a.id === addrId,
-          updatedAt: a.id === addrId ? now : a.updatedAt,
-        }));
-      } else {
-        const parsed = validateCustomerAddressBody(req.body);
-        if ('error' in parsed) {
-          res.status(400).json({ error: parsed.error });
-          return;
-        }
-        const makeDefault = parsed.address.isDefault || existing[targetIdx].isDefault;
-        nextList = existing.map((a) => {
-          if (a.id !== addrId) {
-            return makeDefault ? { ...a, isDefault: false } : a;
-          }
-          return {
-            ...a,
-            ...parsed.address,
-            isDefault: makeDefault,
-            updatedAt: now,
-          };
-        });
-      }
-
-      const updated = await persistCustomerAddresses(current.id, nextList);
-      res.json({ ok: true, customer: sanitizeCustomerForClient(updated) });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Update customer address failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Could not update saved address.' });
-    }
-  });
-
-  app.delete('/api/customer/addresses/:id', requireCustomer, async (req, res) => {
-    try {
-      const current = (req as express.Request & { customerUser?: CustomerUserRecord }).customerUser!;
-      const addrId = String(req.params.id || '').trim();
-      const store = await readCustomerAuthStore({ forceRefresh: true });
-      const liveCustomer = store.customers.find((c) => c.id === current.id);
-      if (!liveCustomer) {
-        res.status(404).json({ error: 'Customer account not found.' });
-        return;
-      }
-
-      const existing = sanitizeCustomerSavedAddresses(liveCustomer.savedAddresses);
-      const nextList = existing.filter((a) => a.id !== addrId);
-      if (nextList.length === existing.length) {
-        res.status(404).json({ error: 'Saved address not found.' });
-        return;
-      }
-
-      const updated = await persistCustomerAddresses(current.id, nextList);
-      res.json({ ok: true, customer: sanitizeCustomerForClient(updated) });
-    } catch (err) {
-      const diag = getSupabaseDiagnostic(err);
-      console.error(`Delete customer address failed: ${diag.rawMessage}`);
-      res.status(500).json({ error: 'Could not remove saved address.' });
-    }
-  });
-
-  // =========================================================================
-  // SHARED GOOGLE OAUTH 2.0 CALLBACK ROUTE (/auth/callback)
-  // =========================================================================
-  async function completeGoogleOAuthCallback(
-    req: express.Request,
-    res: express.Response,
-    code: string,
-    stateEntry: PendingOAuthStateEntry
-  ): Promise<void> {
-    if (!isGoogleOAuthConfigured()) {
-      const msg = 'Google OAuth credentials are not configured on the server.';
-      res.status(200).type('text/html; charset=utf-8').send(
-        renderGoogleOAuthCallbackHtml({ type: 'OAUTH_AUTH_ERROR', error: msg }, '/', msg)
-      );
-      return;
-    }
-
-    try {
-      const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          code,
-          client_id: GOOGLE_CLIENT_ID,
-          client_secret: GOOGLE_CLIENT_SECRET,
-          redirect_uri: getGoogleRedirectUri(req),
-          grant_type: 'authorization_code',
-        }).toString(),
-      });
-
-      const tokenJson = (await tokenRes.json().catch(() => ({}))) as {
-        access_token?: string;
-        id_token?: string;
-        error_description?: string;
-        error?: string;
-      };
-      if (!tokenRes.ok || !tokenJson.access_token) {
-        const msg = tokenJson.error_description || tokenJson.error || 'Could not complete Google token exchange.';
-        res.status(200).type('text/html; charset=utf-8').send(
-          renderGoogleOAuthCallbackHtml(
-            { type: 'OAUTH_AUTH_ERROR', role: stateEntry.role, error: msg },
-            '/',
-            msg
-          )
-        );
-        return;
-      }
-
-      type GoogleUserInfoPayload = {
-        sub?: string;
-        email?: string;
-        email_verified?: boolean | string;
-        name?: string;
-        picture?: string;
-        aud?: string;
-        iss?: string;
-      };
-
-      const fetchGoogleUserInfo = async (url: string): Promise<GoogleUserInfoPayload | null> => {
-        try {
-          const response = await fetch(url, {
-            headers: { Authorization: `Bearer ${tokenJson.access_token}` },
-          });
-          if (!response.ok) {
-            console.warn(`[Google OAuth] UserInfo request failed (${response.status}) for ${url}`);
-            return null;
-          }
-          const parsed = (await response.json().catch(() => null)) as GoogleUserInfoPayload | null;
-          return parsed && typeof parsed === 'object' ? parsed : null;
-        } catch (err) {
-          console.warn(`[Google OAuth] UserInfo fetch error for ${url}:`, err instanceof Error ? err.message : err);
-          return null;
-        }
-      };
-
-      let userJson: GoogleUserInfoPayload | null = null;
-
-      // Primary identity verification: cryptographically verify Google ID token via Google OAuth 2.0 public keys
-      if (typeof tokenJson.id_token === 'string' && tokenJson.id_token.trim()) {
-        const verifiedIdToken = await verifyGoogleIdToken(tokenJson.id_token);
-        if (!verifiedIdToken) {
-          const msg = 'Google ID token signature or claims could not be verified.';
-          res.status(200).type('text/html; charset=utf-8').send(
-            renderGoogleOAuthCallbackHtml(
-              { type: 'OAUTH_AUTH_ERROR', role: stateEntry.role, error: msg },
-              '/',
-              msg
-            )
-          );
-          return;
-        }
-        userJson = {
-          sub: verifiedIdToken.sub,
-          email: verifiedIdToken.email,
-          email_verified: verifiedIdToken.emailVerified,
-          name: verifiedIdToken.name,
-          picture: verifiedIdToken.picture,
-        };
-      } else {
-        userJson = await fetchGoogleUserInfo('https://openidconnect.googleapis.com/v1/userinfo');
-        if (!userJson?.sub || !userJson?.email) {
-          userJson = await fetchGoogleUserInfo('https://www.googleapis.com/oauth2/v3/userinfo');
-        }
-      }
-
-      const googleSub = String(userJson?.sub || '').trim();
-      const googleEmail = normalizeGoogleEmail(userJson?.email);
-      const googleName = String(userJson?.name || '').trim().slice(0, 100);
-      const googlePicture = String(userJson?.picture || '').trim();
-      const isEmailVerified =
-        userJson?.email_verified === true || userJson?.email_verified === 'true';
-
-      if (!googleSub || !googleEmail || !isEmailVerified) {
-        const msg = 'Could not verify your Google account email.';
-        res.status(200).type('text/html; charset=utf-8').send(
-          renderGoogleOAuthCallbackHtml(
-            { type: 'OAUTH_AUTH_ERROR', role: stateEntry.role, error: msg },
-            '/',
-            msg
-          )
-        );
-        return;
-      }
-
-      if (stateEntry.role === 'admin') {
-        const store = await readAuthStore({ forceRefresh: true });
-        const match = store.admins.find(
-          (a) =>
-            (a.googleSub && a.googleSub === googleSub) ||
-            (a.googleEmail && normalizeGoogleEmail(a.googleEmail) === googleEmail)
-        );
-        if (!match) {
-          const msg = `Google account "${googleEmail}" is not authorized in the Admins Ledger.`;
-          res.status(200).type('text/html; charset=utf-8').send(
-            renderGoogleOAuthCallbackHtml(
-              { type: 'OAUTH_AUTH_ERROR', role: 'admin', error: msg },
-              '/admin-login.html',
-              msg
-            )
-          );
-          return;
-        }
-        if (!match.googleSub || !match.googleEmail) {
-          const now = new Date().toISOString();
-          const nextEmail = match.googleEmail || googleEmail;
-          if (supabaseAdmin && store.source === 'supabase' && adminExtendedColsSupported) {
-            await supabaseAdmin
-              .from('admin_users')
-              .update({ google_sub: googleSub, google_email: nextEmail, updated_at: now })
-              .eq('id', match.id);
-            invalidateAuthStoreCache();
-          } else {
-            const localStore = readLocalAuthStore();
-            localStore.admins = (localStore.admins.length > 0 ? localStore.admins : store.admins).map((a) =>
-              a.id === match.id ? { ...a, googleSub, googleEmail: nextEmail, updatedAt: now } : a
-            );
-            writeLocalAuthStore(localStore);
-          }
-        }
-        const token = setSessionCookie(req, res, match.username);
-        const handoffCode = createOAuthHandoffCode({ role: 'admin', token });
-        res.status(200).type('text/html; charset=utf-8').send(
-          renderGoogleOAuthCallbackHtml(
-            { type: 'OAUTH_AUTH_SUCCESS', role: 'admin', username: match.username, handoffCode },
-            '/admin.html',
-            'Signed in. Returning to console...'
-          )
-        );
-        return;
-      }
-
-      if (stateEntry.role === 'staff') {
-        const store = await readStaffAuthStore({ forceRefresh: true });
-        const match = store.staffs.find(
-          (s) =>
-            (s.googleSub && s.googleSub === googleSub) ||
-            (s.googleEmail && normalizeGoogleEmail(s.googleEmail) === googleEmail)
-        );
-        if (!match) {
-          const msg = `Google account "${googleEmail}" is not authorized in the Staff Ledger.`;
-          res.status(200).type('text/html; charset=utf-8').send(
-            renderGoogleOAuthCallbackHtml(
-              { type: 'OAUTH_AUTH_ERROR', role: 'staff', error: msg },
-              '/staff-login.html',
-              msg
-            )
-          );
-          return;
-        }
-        if (!match.isActive) {
-          const msg = 'This staff account is currently disabled.';
-          res.status(200).type('text/html; charset=utf-8').send(
-            renderGoogleOAuthCallbackHtml(
-              { type: 'OAUTH_AUTH_ERROR', role: 'staff', error: msg },
-              '/staff-login.html',
-              msg
-            )
-          );
-          return;
-        }
-        if (!match.googleSub || !match.googleEmail) {
-          const now = new Date().toISOString();
-          const nextEmail = match.googleEmail || googleEmail;
-          if (supabaseAdmin && store.source === 'supabase') {
-            await supabaseAdmin
-              .from('staff_users')
-              .update({ google_sub: googleSub, google_email: nextEmail, updated_at: now })
-              .eq('id', match.id);
-            invalidateStaffStoreCache();
-          } else {
-            store.staffs = store.staffs.map((s) =>
-              s.id === match.id ? { ...s, googleSub, googleEmail: nextEmail, updatedAt: now } : s
-            );
-            writeLocalStaffAuthStore(store);
-          }
-        }
-        const token = setStaffSessionCookie(req, res, match);
-        const handoffCode = createOAuthHandoffCode({ role: 'staff', token });
-        res.status(200).type('text/html; charset=utf-8').send(
-          renderGoogleOAuthCallbackHtml(
-            { type: 'OAUTH_AUTH_SUCCESS', role: 'staff', username: match.username, handoffCode },
-            '/admin.html?portal=staff',
-            'Signed in. Opening staff portal...'
-          )
-        );
-        return;
-      }
-
-      // Customer Google Sign-In / Sign-Up / Ownership Verification
-      if (stateEntry.intent === 'verify_owner') {
-        const ownerVerifyToken = signPayloadToken(
-          {
-            purpose: 'customer_owner_google_verify',
-            nonce: crypto.randomBytes(16).toString('hex'),
-            sub: googleSub,
-            email: googleEmail,
-          },
-          300
-        );
-        const handoffCode = createOAuthHandoffCode({
-          role: 'customer_owner_verify',
-          token: ownerVerifyToken,
-        });
-        res.status(200).type('text/html; charset=utf-8').send(
-          renderGoogleOAuthCallbackHtml(
-            {
-              type: 'OAUTH_OWNER_VERIFIED',
-              role: 'customer',
-              handoffCode,
-              profile: { email: googleEmail, name: googleName, picture: googlePicture },
-            },
-            '/customer-login.html?tab=register',
-            'Existing Google account verified. Returning to registration...'
-          )
-        );
-        return;
-      }
-
-      const custStore = await readCustomerAuthStore({ forceRefresh: true });
-      const custMatch =
-        custStore.customers.find((c) => c.googleSub && c.googleSub === googleSub) ||
-        custStore.customers.find(
-          (c) =>
-            !c.googleSub &&
-            ((c.googleEmail && normalizeGoogleEmail(c.googleEmail) === googleEmail) ||
-              (c.email && normalizeGoogleEmail(c.email) === googleEmail))
-        );
-
-      if (custMatch && stateEntry.intent !== 'register') {
-        if (!custMatch.googleSub || !custMatch.googleEmail || (!custMatch.avatarUrl && googlePicture)) {
-          const now = new Date().toISOString();
-          const nextEmail = custMatch.googleEmail || googleEmail;
-          const nextPic = custMatch.avatarUrl || googlePicture;
-          if (supabaseAdmin && custStore.source === 'supabase') {
-            await supabaseAdmin
-              .from('customer_users')
-              .update({
-                google_sub: googleSub,
-                google_email: nextEmail,
-                avatar_url: nextPic,
-                updated_at: now,
-              })
-              .eq('id', custMatch.id);
-            invalidateCustomerStoreCache();
-          } else {
-            custStore.customers = custStore.customers.map((c) =>
-              c.id === custMatch.id
-                ? { ...c, googleSub, googleEmail: nextEmail, avatarUrl: nextPic, updatedAt: now }
-                : c
-            );
-            writeLocalCustomerAuthStore(custStore);
-          }
-        }
-        clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
-        const token = await issueCustomerSession(req, res, custMatch);
-        const handoffCode = createOAuthHandoffCode({ role: 'customer', token });
-        res.status(200).type('text/html; charset=utf-8').send(
-          renderGoogleOAuthCallbackHtml(
-            { type: 'OAUTH_AUTH_SUCCESS', role: 'customer', customerId: custMatch.id, handoffCode },
-            '/my-account.html',
-            'Signed in. Opening My Account...'
-          )
-        );
-        return;
-      }
-
-      // Unregistered customer (or explicit register flow) -> save short-lived signed Google profile and route to Register tab
-      const pendingToken = signPayloadToken(
-        {
-          purpose: 'customer_google_register',
-          sub: googleSub,
-          email: googleEmail,
-          name: googleName,
-          picture: googlePicture,
-        },
-        900
-      );
-      setSignedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, pendingToken, 900, '/');
-      const handoffCode = createOAuthHandoffCode({ role: 'customer_pending', token: pendingToken });
-      const msgType =
-        stateEntry.intent === 'register' ? 'OAUTH_GOOGLE_PROFILE_READY' : 'OAUTH_AUTH_NEEDS_REGISTER';
-      res.status(200).type('text/html; charset=utf-8').send(
-        renderGoogleOAuthCallbackHtml(
-          {
-            type: msgType,
-            role: 'customer',
-            handoffCode,
-            profile: { email: googleEmail, name: googleName, picture: googlePicture },
-          },
-          '/customer-login.html?tab=register',
-          'Google account verified. Please complete your registration.'
-        )
-      );
-    } catch (err) {
-      console.error('Google OAuth callback error:', err);
-      const msg = 'Google authentication encountered an error. Please try again.';
-      res.status(200).type('text/html; charset=utf-8').send(
-        renderGoogleOAuthCallbackHtml({ type: 'OAUTH_AUTH_ERROR', role: stateEntry.role, error: msg }, '/', msg)
-      );
-    }
-  }
-
-  app.get(
-    ['/auth/callback', '/auth/callback/', '/api/auth/callback', '/api/auth/callback/'],
-    async (req, res) => {
-      const cookies = parseCookies(req.headers.cookie);
-      const cookieNonce = cookies[OAUTH_STATE_COOKIE_NAME];
-      clearNamedCookie(req, res, OAUTH_STATE_COOKIE_NAME, '/');
-      clearNamedCookie(req, res, OAUTH_STATE_COOKIE_NAME, '/auth/callback');
-      res.setHeader('Cache-Control', 'no-store');
-
-      const oauthErr = typeof req.query.error === 'string' ? req.query.error : '';
-      if (oauthErr) {
-        const desc =
-          typeof req.query.error_description === 'string' && req.query.error_description
-            ? req.query.error_description
-            : oauthErr === 'access_denied'
-              ? 'Google sign-in was cancelled.'
-              : 'Google sign-in failed.';
-        res.status(200).type('text/html; charset=utf-8').send(
-          renderGoogleOAuthCallbackHtml({ type: 'OAUTH_AUTH_ERROR', error: desc }, '/', desc)
-        );
-        return;
-      }
-
-      const code = typeof req.query.code === 'string' ? req.query.code.trim() : '';
-      const incomingState = typeof req.query.state === 'string' ? req.query.state.trim() : '';
-      if (!code || !incomingState) {
-        const msg = 'Sign-in verification expired or was invalid. Please try again.';
-        res.status(200).type('text/html; charset=utf-8').send(
-          renderGoogleOAuthCallbackHtml({ type: 'OAUTH_AUTH_ERROR', error: msg }, '/', msg)
-        );
-        return;
-      }
-
-      if (!cookieNonce) {
-        res.status(200).type('text/html; charset=utf-8').send(
-          renderGoogleOAuthChallengeBridgeHtml(code, incomingState)
-        );
-        return;
-      }
-
-      const stateEntry = consumeGoogleOAuthState(incomingState, cookieNonce);
-      if (!stateEntry) {
-        const msg = 'Sign-in verification expired or was invalid. Please try again.';
-        res.status(200).type('text/html; charset=utf-8').send(
-          renderGoogleOAuthCallbackHtml({ type: 'OAUTH_AUTH_ERROR', error: msg }, '/', msg)
-        );
-        return;
-      }
-
-      await completeGoogleOAuthCallback(req, res, code, stateEntry);
-    }
-  );
-
-  app.post(
-    ['/auth/callback/complete', '/api/auth/callback/complete'],
-    express.urlencoded({ extended: false }),
-    async (req, res) => {
-      res.setHeader('Cache-Control', 'no-store');
-      const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
-      const incomingState = typeof req.body?.state === 'string' ? req.body.state.trim() : '';
-      const clientNonce = typeof req.body?.clientNonce === 'string' ? req.body.clientNonce.trim() : '';
-      const challengeToken =
-        typeof req.body?.challengeToken === 'string' ? req.body.challengeToken.trim() : '';
-
-      const stateEntry = consumeGoogleOAuthChallenge(incomingState, clientNonce, challengeToken);
-      if (!code || !stateEntry) {
-        const msg = 'Sign-in verification expired or was invalid. Please try again.';
-        res.status(200).type('text/html; charset=utf-8').send(
-          renderGoogleOAuthCallbackHtml({ type: 'OAUTH_AUTH_ERROR', error: msg }, '/', msg)
-        );
-        return;
-      }
-
-      await completeGoogleOAuthCallback(req, res, code, stateEntry);
-    }
-  );
-
-  app.post('/api/auth/exchange-handoff', (req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-    const handoffCode = typeof req.body?.handoffCode === 'string' ? req.body.handoffCode.trim() : '';
-    const entry = consumeOAuthHandoffCode(handoffCode);
-    if (!entry) {
-      res.status(400).json({ error: 'Google sign-in handoff expired. Please try again.' });
-      return;
-    }
-
-    if (entry.role === 'admin') {
-      setSignedCookie(req, res, SESSION_COOKIE_NAME, entry.token, SESSION_TTL_SECONDS, '/');
-      res.json({ ok: true, role: 'admin', token: entry.token });
-      return;
-    }
-    if (entry.role === 'staff') {
-      setSignedCookie(req, res, STAFF_SESSION_COOKIE_NAME, entry.token, SESSION_TTL_SECONDS, '/');
-      res.json({ ok: true, role: 'staff', token: entry.token });
-      return;
-    }
-    if (entry.role === 'customer') {
-      clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
-      setSignedCookie(req, res, CUSTOMER_SESSION_COOKIE_NAME, entry.token, CUSTOMER_SESSION_TTL_SECONDS, '/');
-      res.json({ ok: true, role: 'customer', token: entry.token });
-      return;
-    }
-    if (entry.role === 'customer_owner_verify') {
-      res.json({ ok: true, role: 'customer_owner_verify', ownerVerifyToken: entry.token });
-      return;
-    }
-    setSignedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, entry.token, 900, '/');
-    res.json({ ok: true, role: 'customer_pending', pendingToken: entry.token });
   });
 
   app.put('/api/admin/reset-passcode', requireAdmin, async (req, res) => {
@@ -14764,7 +6378,7 @@ export function createApiApp(): express.Express {
     res.send(fs.readFileSync(resolvedSchema, 'utf8'));
   });
 
-  app.get('/api/admin/version', requireConsoleActor, async (req, res) => {
+  app.get('/api/admin/version', requireAdmin, async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     if (req.query.probe === '1' && supabaseAdmin) {
       await probeAdminDbForChanges();
@@ -14777,7 +6391,7 @@ export function createApiApp(): express.Express {
     });
   });
 
-  app.get('/api/admin/events', requireConsoleActor, (req, res) => {
+  app.get('/api/admin/events', requireAdmin, (req, res) => {
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
@@ -14806,29 +6420,11 @@ export function createApiApp(): express.Express {
     });
   });
 
-  app.get('/api/admin/bootstrap', requireConsoleActor, async (req, res) => {
-    const actor = (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor!;
-    const staffStore = await readStaffAuthStore().catch(() => ({ staffs: [] as StaffUserRecord[] }));
-    const staffBucketMembers = (staffStore.staffs || []).map((s) => ({
-      id: s.id,
-      username: s.username,
-      fullName: s.fullName || s.username,
-      isActive: Boolean(s.isActive),
-    }));
-
+  app.get('/api/admin/bootstrap', requireAdmin, async (req, res) => {
     if (!supabaseAdmin) {
-      res.setHeader('Cache-Control', 'no-store');
       res.json({
         supabaseConfigured: false,
         version: adminVersion,
-        actorRole: actor.role,
-        actorId: actor.actorId,
-        actorUsername: actor.username,
-        actorDisplayName: actor.displayName,
-        actorPermissions: actor.permissions,
-        staffBucketMembers:
-          actor.role === 'admin' || actor.permissions.staff_buckets.view ? staffBucketMembers : [],
-        ...(actor.role === 'admin' ? { staffPermissions: actor.staffPermissionsConfig } : {}),
         ...(supabaseInitIssue ? { supabaseWarning: supabaseInitIssue } : {}),
       });
       return;
@@ -14837,65 +6433,14 @@ export function createApiApp(): express.Express {
     try {
       const forceFresh = req.query.fresh === '1';
       const entry = await fetchAndBuildAdminBootstrap(forceFresh);
-      const baseData = entry.data;
-      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-
-      if (actor.role === 'admin') {
-        res.json({
-          ...baseData,
-          staffBucketMembers,
-          staffPermissions: actor.staffPermissionsConfig,
-          actorRole: 'admin',
-          actorId: actor.actorId,
-          actorUsername: actor.username,
-          actorDisplayName: actor.displayName,
-          actorPermissions: actor.permissions,
-        });
-        return;
-      }
-
-      const perms = actor.permissions;
-      const canViewOrders = perms.staff_buckets.view || perms.analytics.view;
-      const canViewCatalog =
-        perms.inventory.view || perms.offers.view || perms.staff_buckets.view;
-      const canViewNotifs = perms.notifications.view;
-      const canViewCouriers = perms.settings_delivery.view || perms.staff_buckets.view;
-      const canViewBanners = perms.settings_banners.view;
-      const canViewDelivery = perms.settings_delivery.view;
-
-      res.json({
-        ...baseData,
-        products: canViewCatalog ? baseData.products : [],
-        categories: canViewCatalog ? baseData.categories : { saree: [], blouse: [] },
-        categoryImages: canViewCatalog ? baseData.categoryImages : {},
-        hiddenCategories: canViewCatalog ? baseData.hiddenCategories : [],
-        notices: canViewBanners ? baseData.notices : [],
-        orders: canViewOrders ? baseData.orders : [],
-        couriers: canViewCouriers ? baseData.couriers : [],
-        notifications: canViewNotifs ? baseData.notifications : [],
-        settings: {
-          whatsappNumber:
-            canViewBanners || canViewDelivery || perms.staff_buckets.view
-              ? baseData.settings.whatsappNumber
-              : '',
-          socialLinks: canViewBanners
-            ? baseData.settings.socialLinks
-            : { instagram: '', facebook: '', youtube: '', whatsapp: '' },
-          youtubeShorts: canViewBanners ? baseData.settings.youtubeShorts : [],
-          homeBanners: canViewBanners ? baseData.settings.homeBanners : [],
-          hiddenCategories: canViewCatalog ? baseData.settings.hiddenCategories : [],
-          orderDeletionLocked: true,
-          deliveryCharges: canViewDelivery
-            ? baseData.settings.deliveryCharges
-            : { defaultPrice: 0, statePrices: {} },
-        },
-        staffBucketMembers: perms.staff_buckets.view ? staffBucketMembers : [],
-        actorRole: 'staff',
-        actorId: actor.actorId,
-        actorUsername: actor.username,
-        actorDisplayName: actor.displayName,
-        actorPermissions: perms,
-      });
+      sendCachedJsonWithEtag(
+        req,
+        res,
+        entry.etag,
+        entry.payloadJson,
+        forceFresh ? 'no-store, no-cache, must-revalidate' : PRIVATE_ADMIN_CACHE_CONTROL,
+        forceFresh
+      );
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
       console.warn(`[Admin Bootstrap] Falling back to local store: ${diag.friendlyMessage}`);
@@ -14903,19 +6448,11 @@ export function createApiApp(): express.Express {
         supabaseConfigured: false,
         supabaseSchemaMissing: diag.schemaMissing,
         supabaseWarning: diag.friendlyMessage,
-        actorRole: actor.role,
-        actorId: actor.actorId,
-        actorUsername: actor.username,
-        actorDisplayName: actor.displayName,
-        actorPermissions: actor.permissions,
       });
     }
   });
 
-  app.get(
-    '/api/admin/products',
-    requireConsoleAccess(['inventory', 'offers', 'staff_buckets'], 'view'),
-    async (req, res) => {
+  app.get('/api/admin/products', requireAdmin, async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -14950,21 +6487,19 @@ export function createApiApp(): express.Express {
           ? Promise.resolve(rawSettingsCache.row)
           : fetchStoreSettingsRow(supabaseAdmin, 'admin'),
       ]);
-      for (let attempt = 0; attempt < 5 && prodRes.error && detectAndDisableUnsupportedProductColumn(prodRes.error); attempt++) {
-        prodRes = await runAdminProductsQuery(getProductColumns('list'));
+      if (prodRes.error && isMissingImagesColumnError(prodRes.error)) {
+        productsImagesColumnSupported = false;
+        prodRes = await runAdminProductsQuery(PRODUCT_LIST_COLUMNS_BASE as '*');
       }
       if (prodRes.error) throw prodRes.error;
 
       const vis = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
       const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
-      const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
-      const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
-      const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(settingsRow as Record<string, unknown>);
       const hiddenProdSet = new Set(vis.hiddenProducts);
       const rows = (prodRes.data || []) as Array<Record<string, unknown>>;
       const total = prodRes.count ?? rows.length;
       const products = rows.map((row) => {
-        const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap));
+        const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap));
         return { ...norm, hidden: hiddenProdSet.has(norm.id) };
       });
       res.setHeader('Cache-Control', PRIVATE_ADMIN_CACHE_CONTROL);
@@ -14980,10 +6515,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.get(
-    '/api/admin/products/:id',
-    requireConsoleAccess(['inventory', 'offers', 'staff_buckets'], 'view'),
-    async (req, res) => {
+  app.get('/api/admin/products/:id', requireAdmin, async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -15000,10 +6532,11 @@ export function createApiApp(): express.Express {
           ? Promise.resolve(rawSettingsCache.row)
           : fetchStoreSettingsRow(supabaseAdmin, 'admin'),
       ]);
-      for (let attempt = 0; attempt < 5 && detailRes.error && detectAndDisableUnsupportedProductColumn(detailRes.error); attempt++) {
+      if (detailRes.error && isMissingImagesColumnError(detailRes.error)) {
+        productsImagesColumnSupported = false;
         detailRes = await supabaseAdmin
           .from('products')
-          .select(getProductColumns('detail'))
+          .select(PRODUCT_DETAIL_COLUMNS_BASE as '*')
           .eq('id', productId)
           .maybeSingle();
       }
@@ -15014,11 +6547,8 @@ export function createApiApp(): express.Express {
       }
       const vis = extractVisibilityFromSettingsRow(settingsRow as Record<string, unknown>);
       const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow as Record<string, unknown>);
-      const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
-      const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
-      const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(settingsRow as Record<string, unknown>);
       const norm = normalizeServerProduct(
-        mergeFallbackProductImagesRow(detailRes.data as Record<string, unknown>, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap)
+        mergeFallbackProductImagesRow(detailRes.data as Record<string, unknown>, fallbackImagesMap)
       );
       res.setHeader('Cache-Control', PRIVATE_ADMIN_CACHE_CONTROL);
       res.json({
@@ -15031,10 +6561,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.get(
-    '/api/admin/orders',
-    requireConsoleAccess(['staff_buckets', 'analytics'], 'view'),
-    async (req, res) => {
+  app.get('/api/admin/orders', requireAdmin, async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -15046,21 +6573,14 @@ export function createApiApp(): express.Express {
         MAX_PAGE_LIMIT
       );
       const status = String(req.query.status || '').trim();
-      const runOrdersQuery = () => {
-        let q = supabaseAdmin!
-          .from('orders')
-          .select(getOrderAdminColumns() as '*', { count: 'exact' })
-          .order('created_at', { ascending: false });
-        if (status && status !== 'ALL') {
-          q = q.eq('order_status', status);
-        }
-        return q.range(from, to);
-      };
-      let ordersRes = await runOrdersQuery();
-      if (ordersRes.error && detectAndDisableUnsupportedOrderColumn(ordersRes.error)) {
-        ordersRes = await runOrdersQuery();
+      let q = supabaseAdmin
+        .from('orders')
+        .select(ORDER_ADMIN_COLUMNS, { count: 'exact' })
+        .order('created_at', { ascending: false });
+      if (status && status !== 'ALL') {
+        q = q.eq('order_status', status);
       }
-      const { data, count, error } = ordersRes;
+      const { data, count, error } = await q.range(from, to);
       if (error) throw error;
       const rows = (data || []) as Array<Record<string, unknown>>;
       const total = count ?? rows.length;
@@ -15078,7 +6598,7 @@ export function createApiApp(): express.Express {
   });
 
   // Products CRUD
-  app.post('/api/admin/products', requireConsoleAccess('inventory', 'write'), async (req, res) => {
+  app.post('/api/admin/products', requireAdmin, async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -15134,11 +6654,15 @@ export function createApiApp(): express.Express {
         (c) => c.toLowerCase() === normalized.subcategory.toLowerCase()
       );
 
-      const buildInsertPayload = () => [stripUnsupportedProductFields(normalized)];
+      const buildInsertPayload = (includeImagesCol: boolean) => {
+        if (includeImagesCol) return [normalized];
+        const { images: _omitImages, ...withoutImages } = normalized;
+        return [withoutImages];
+      };
 
       const productInsertPromise = supabaseAdmin
         .from('products')
-        .insert(buildInsertPayload())
+        .insert(buildInsertPayload(productsImagesColumnSupported))
         .select(getProductColumns('detail'))
         .single();
 
@@ -15158,11 +6682,12 @@ export function createApiApp(): express.Express {
             ])
           )[1];
 
-      for (let attempt = 0; attempt < 5 && productInsertRes.error && detectAndDisableUnsupportedProductColumn(productInsertRes.error); attempt++) {
+      if (productInsertRes.error && isMissingImagesColumnError(productInsertRes.error)) {
+        productsImagesColumnSupported = false;
         productInsertRes = await supabaseAdmin
           .from('products')
-          .insert(buildInsertPayload())
-          .select(getProductColumns('detail'))
+          .insert(buildInsertPayload(false))
+          .select(PRODUCT_DETAIL_COLUMNS_BASE as '*')
           .single();
       }
 
@@ -15171,88 +6696,14 @@ export function createApiApp(): express.Express {
       if (!productsImagesColumnSupported && normalized.images.length > 1) {
         await persistFallbackProductImagesUpdates({ [normalized.id]: normalized.images });
       }
-      if (!productsColorVariantsColumnSupported && normalized.color_variants.length > 0) {
-        await persistFallbackProductColorVariantsUpdates({ [normalized.id]: normalized.color_variants });
-      }
-      if (!productsOfferZoneColumnSupported && normalized.offer_zone) {
-        await persistFallbackOfferZoneUpdates({ [normalized.id]: true });
-        rawSettingsCache = null;
-      }
-      if (
-        normalized.category === 'saree' &&
-        (!productsSareeLengthColumnSupported || !productsWithBlouseColumnSupported)
-      ) {
-        await persistFallbackSareeAttrsUpdates({
-          [normalized.id]: {
-            saree_length: normalized.saree_length,
-            with_blouse: normalized.with_blouse,
-          },
-        });
-        rawSettingsCache = null;
-      }
       await syncProductImagesTable(normalized.id, normalized.images);
-      const savedProduct = normalizeServerProduct({
-        ...insertedRec,
-        ...(!productsImagesColumnSupported ? { images: normalized.images, image_url: normalized.image_url } : {}),
-        ...(!productsColorVariantsColumnSupported ? { color_variants: normalized.color_variants } : {}),
-        ...(!productsOfferZoneColumnSupported ? { offer_zone: normalized.offer_zone } : {}),
-        ...(!productsSareeLengthColumnSupported ? { saree_length: normalized.saree_length } : {}),
-        ...(!productsWithBlouseColumnSupported ? { with_blouse: normalized.with_blouse } : {}),
-      });
+      const savedProduct = normalizeServerProduct(
+        !productsImagesColumnSupported
+          ? { ...insertedRec, images: normalized.images, image_url: normalized.image_url }
+          : insertedRec
+      );
       const updatedMs = toTsMs(insertedRec.updated_at) || toTsMs(insertedRec.created_at);
       applyProductWriteThrough('upsert', savedProduct, updatedMs, { isNewProduct: true });
-
-      const updatedLinkedProducts: Array<ReturnType<typeof normalizeServerProduct> & { hidden?: boolean }> = [];
-      if (savedProduct.color_variants.length > 0) {
-        const settingsForSync = await getCachedAdminSettingsRow().catch(() => null);
-        const visForSync = extractVisibilityFromSettingsRow(settingsForSync);
-        const fbImgsSync = extractFallbackProductImagesMap(settingsForSync);
-        const fbVarsSync = extractFallbackProductColorVariantsMap(settingsForSync);
-        const fbOfferSync = extractFallbackOfferZoneSet(settingsForSync);
-        const fbSareeSync = extractFallbackSareeAttrsMap(settingsForSync);
-        let linkedRowsRes = await supabaseAdmin
-          .from('products')
-          .select(getProductColumns('list'))
-          .in('id', savedProduct.color_variants);
-        for (let attempt = 0; attempt < 5 && linkedRowsRes.error && detectAndDisableUnsupportedProductColumn(linkedRowsRes.error); attempt++) {
-          linkedRowsRes = await supabaseAdmin
-            .from('products')
-            .select(getProductColumns('list'))
-            .in('id', savedProduct.color_variants);
-        }
-        const fbVariantUpdates: Record<string, string[] | null> = {};
-        for (const lRow of (linkedRowsRes.data || []) as Array<Record<string, unknown>>) {
-          const mergedL = mergeFallbackProductImagesRow(lRow, fbImgsSync, fbVarsSync, fbOfferSync, fbSareeSync);
-          const normL = normalizeServerProduct(mergedL);
-          const nextVars = sanitizeColorVariantsList([...normL.color_variants, savedProduct.id], normL.id);
-          if (nextVars.length === normL.color_variants.length && nextVars.every((v, i) => v === normL.color_variants[i])) {
-            continue;
-          }
-          if (productsColorVariantsColumnSupported) {
-            const { error: lUpdErr } = await supabaseAdmin
-              .from('products')
-              .update({ color_variants: nextVars, updated_at: new Date().toISOString() })
-              .eq('id', normL.id);
-            if (lUpdErr && isMissingColorVariantsColumnError(lUpdErr)) {
-              productsColorVariantsColumnSupported = false;
-            }
-          }
-          if (!productsColorVariantsColumnSupported) {
-            fbVariantUpdates[normL.id] = nextVars;
-          }
-          const updatedTarget = {
-            ...normL,
-            color_variants: nextVars,
-            hidden: visForSync.hiddenProducts.includes(normL.id),
-          };
-          applyProductWriteThrough('upsert', updatedTarget, Date.now());
-          updatedLinkedProducts.push(updatedTarget);
-        }
-        if (Object.keys(fbVariantUpdates).length > 0) {
-          await persistFallbackProductColorVariantsUpdates(fbVariantUpdates);
-        }
-      }
-
       if (body.hidden !== true && !savedProduct.out_of_stock && Number(savedProduct.stock_quantity || 0) > 0) {
         const effPrice =
           savedProduct.discount_price !== null &&
@@ -15273,42 +6724,21 @@ export function createApiApp(): express.Express {
         }).catch(() => {});
       }
       await flushR2CatalogSync();
-      res.status(201).json({ ok: true, product: savedProduct, updatedLinkedProducts, storeVersion, adminVersion });
+      res.status(201).json({ ok: true, product: savedProduct, storeVersion, adminVersion });
     } catch (err) {
       console.error('Create product failed:', err);
       res.status(500).json({ error: 'Could not create product in Supabase.' });
     }
   });
 
-  app.patch(
-    '/api/admin/products/:id',
-    requireConsoleAccess(['inventory', 'offers'], 'write'),
-    async (req, res) => {
+  app.patch('/api/admin/products/:id', requireAdmin, async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
     }
     try {
-      const actor = (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor!;
       const productId = String(req.params.id || '').trim();
       const body = (req.body || {}) as Record<string, unknown>;
-      if (actor.role === 'staff' && !actor.permissions.inventory.write) {
-        const offerAllowedFields = new Set([
-          'offer_zone',
-          'offerZone',
-          'discount_price',
-          'discountPrice',
-          'discount_percent',
-          'discountPercent',
-        ]);
-        const disallowedKeys = Object.keys(body).filter((k) => !offerAllowedFields.has(k));
-        if (disallowedKeys.length > 0) {
-          res.status(403).json({
-            error: 'Your staff account only has Offers edit permission and cannot edit general inventory fields.',
-          });
-          return;
-        }
-      }
 
       const cachedExisting =
         adminBootstrapCache?.data.products.find((p) => p.id === productId) ||
@@ -15349,10 +6779,11 @@ export function createApiApp(): express.Express {
           .eq('id', productId)
           .limit(1)
           .maybeSingle();
-        for (let attempt = 0; attempt < 5 && existingFetch.error && detectAndDisableUnsupportedProductColumn(existingFetch.error); attempt++) {
+        if (existingFetch.error && isMissingImagesColumnError(existingFetch.error)) {
+          productsImagesColumnSupported = false;
           existingFetch = await supabaseAdmin
             .from('products')
-            .select(getProductColumns('detail'))
+            .select(PRODUCT_DETAIL_COLUMNS_BASE as '*')
             .eq('id', productId)
             .limit(1)
             .maybeSingle();
@@ -15362,26 +6793,13 @@ export function createApiApp(): express.Express {
           res.status(404).json({ error: 'Product not found.' });
           return;
         }
-        if (
-          !fallbackSettingsRow &&
-          (!productsImagesColumnSupported ||
-            !productsOfferZoneColumnSupported ||
-            !productsColorVariantsColumnSupported ||
-            !productsSareeLengthColumnSupported ||
-            !productsWithBlouseColumnSupported)
-        ) {
+        if (!fallbackSettingsRow && !productsImagesColumnSupported) {
           fallbackSettingsRow = await fetchStoreSettingsRow(supabaseAdmin, 'admin').catch(() => null);
         }
         const fbMap = extractFallbackProductImagesMap(fallbackSettingsRow);
-        const fbVarsMap = extractFallbackProductColorVariantsMap(fallbackSettingsRow);
-        const fbOfferSet = extractFallbackOfferZoneSet(fallbackSettingsRow);
-        const fbSareeAttrsMap = extractFallbackSareeAttrsMap(fallbackSettingsRow);
         const existingRec = mergeFallbackProductImagesRow(
           existingFetch.data as Record<string, unknown>,
-          fbMap,
-          fbVarsMap,
-          fbOfferSet,
-          fbSareeAttrsMap
+          fbMap
         );
         prevStockQty = Number(existingRec.stock_quantity || 0);
         prevOutOfStock = Boolean(existingRec.out_of_stock);
@@ -15431,20 +6849,6 @@ export function createApiApp(): express.Express {
         }
       }
 
-      let prevColorVariants: string[] = [];
-      if (cachedExisting) {
-        prevColorVariants = sanitizeColorVariantsList((cachedExisting as { color_variants?: unknown }).color_variants, productId);
-      } else {
-        const fbVarsExisting = extractFallbackProductColorVariantsMap(fallbackSettingsRow);
-        prevColorVariants = sanitizeColorVariantsList(baseRecord.color_variants ?? fbVarsExisting[productId], productId);
-      }
-      if (!cachedExisting && fallbackSettingsRow) {
-        const fbVarsExisting = extractFallbackProductColorVariantsMap(fallbackSettingsRow);
-        if (sanitizeColorVariantsList(baseRecord.color_variants, productId).length === 0 && fbVarsExisting[productId]) {
-          baseRecord.color_variants = fbVarsExisting[productId];
-        }
-      }
-
       const updateFields: Record<string, unknown> = {
         sku: merged.sku,
         category: merged.category,
@@ -15460,10 +6864,6 @@ export function createApiApp(): express.Express {
         size_prices: merged.size_prices,
         image_url: merged.image_url,
         ...(productsImagesColumnSupported ? { images: merged.images } : {}),
-        ...(productsColorVariantsColumnSupported ? { color_variants: merged.color_variants } : {}),
-        ...(productsOfferZoneColumnSupported ? { offer_zone: merged.offer_zone } : {}),
-        ...(productsSareeLengthColumnSupported ? { saree_length: merged.saree_length } : {}),
-        ...(productsWithBlouseColumnSupported ? { with_blouse: merged.with_blouse } : {}),
         out_of_stock: merged.out_of_stock,
         updated_at: new Date().toISOString(),
       };
@@ -15472,27 +6872,26 @@ export function createApiApp(): express.Express {
       }
 
       const needSettingsForUpdate =
-        body.hidden !== undefined ||
-        body.color_variants !== undefined ||
-        body.colorVariants !== undefined ||
-        (!cachedExisting && !rawSettingsCache);
+        body.hidden !== undefined || (!cachedExisting && !rawSettingsCache);
 
       let [updateRes, fetchedSettings] = await Promise.all([
         supabaseAdmin
           .from('products')
-          .update(stripUnsupportedProductFields(updateFields))
+          .update(updateFields)
           .eq('id', productId)
           .select(getProductColumns('detail'))
           .maybeSingle(),
         needSettingsForUpdate ? getCachedAdminSettingsRow() : Promise.resolve(null),
       ]);
 
-      for (let attempt = 0; attempt < 5 && updateRes.error && detectAndDisableUnsupportedProductColumn(updateRes.error); attempt++) {
+      if (updateRes.error && isMissingImagesColumnError(updateRes.error)) {
+        productsImagesColumnSupported = false;
+        const { images: _omitImages, ...fallbackUpdateFields } = updateFields;
         updateRes = await supabaseAdmin
           .from('products')
-          .update(stripUnsupportedProductFields(updateFields))
+          .update(fallbackUpdateFields)
           .eq('id', productId)
-          .select(getProductColumns('detail'))
+          .select(PRODUCT_DETAIL_COLUMNS_BASE as '*')
           .maybeSingle();
       }
 
@@ -15505,35 +6904,14 @@ export function createApiApp(): express.Express {
 
       if (!productsImagesColumnSupported) {
         await persistFallbackProductImagesUpdates({ [productId]: merged.images });
-        rawSettingsCache = null;
-      }
-      if (!productsColorVariantsColumnSupported && (body.color_variants !== undefined || body.colorVariants !== undefined)) {
-        await persistFallbackProductColorVariantsUpdates({ [productId]: merged.color_variants });
-        rawSettingsCache = null;
-      }
-      if (!productsOfferZoneColumnSupported && (body.offer_zone !== undefined || body.offerZone !== undefined)) {
-        await persistFallbackOfferZoneUpdates({ [productId]: merged.offer_zone });
-        rawSettingsCache = null;
-      }
-      if (!productsSareeLengthColumnSupported || !productsWithBlouseColumnSupported) {
-        await persistFallbackSareeAttrsUpdates({
-          [productId]:
-            merged.category === 'saree'
-              ? { saree_length: merged.saree_length, with_blouse: merged.with_blouse }
-              : null,
-        });
-        rawSettingsCache = null;
       }
       await syncProductImagesTable(productId, merged.images);
       const savedRec = data as Record<string, unknown>;
-      const savedBase = normalizeServerProduct({
-        ...savedRec,
-        ...(!productsImagesColumnSupported ? { images: merged.images, image_url: merged.image_url } : {}),
-        ...(!productsColorVariantsColumnSupported ? { color_variants: merged.color_variants } : {}),
-        ...(!productsOfferZoneColumnSupported ? { offer_zone: merged.offer_zone } : {}),
-        ...(!productsSareeLengthColumnSupported ? { saree_length: merged.saree_length } : {}),
-        ...(!productsWithBlouseColumnSupported ? { with_blouse: merged.with_blouse } : {}),
-      });
+      const savedBase = normalizeServerProduct(
+        !productsImagesColumnSupported
+          ? { ...savedRec, images: merged.images, image_url: merged.image_url }
+          : savedRec
+      );
       let isProductHidden = Boolean((cachedExisting as { hidden?: boolean } | null)?.hidden);
       if (body.hidden !== undefined && fetchedSettings) {
         isProductHidden = Boolean(body.hidden);
@@ -15569,67 +6947,6 @@ export function createApiApp(): express.Express {
         toTsMs((data as Record<string, unknown>).updated_at) ||
         toTsMs((data as Record<string, unknown>).created_at);
       applyProductWriteThrough('upsert', savedProduct, updatedMs);
-
-      const updatedLinkedProducts: Array<ReturnType<typeof normalizeServerProduct> & { hidden?: boolean }> = [];
-      if (body.color_variants !== undefined || body.colorVariants !== undefined) {
-        const prevSet = new Set(prevColorVariants);
-        const nextSet = new Set(savedProduct.color_variants);
-        const addedIds = savedProduct.color_variants.filter((id) => id !== productId && !prevSet.has(id));
-        const removedIds = prevColorVariants.filter((id) => id !== productId && !nextSet.has(id));
-        const affectedIds = Array.from(new Set([...addedIds, ...removedIds]));
-        if (affectedIds.length > 0) {
-          const settingsForSync = fetchedSettings || (await getCachedAdminSettingsRow().catch(() => null));
-          const visForSync = extractVisibilityFromSettingsRow(settingsForSync);
-          const fbImgsSync = extractFallbackProductImagesMap(settingsForSync);
-          const fbVarsSync = extractFallbackProductColorVariantsMap(settingsForSync);
-          const fbOfferSync = extractFallbackOfferZoneSet(settingsForSync);
-          const fbSareeSync = extractFallbackSareeAttrsMap(settingsForSync);
-          let linkedRowsRes = await supabaseAdmin
-            .from('products')
-            .select(getProductColumns('list'))
-            .in('id', affectedIds);
-          for (let attempt = 0; attempt < 5 && linkedRowsRes.error && detectAndDisableUnsupportedProductColumn(linkedRowsRes.error); attempt++) {
-            linkedRowsRes = await supabaseAdmin
-              .from('products')
-              .select(getProductColumns('list'))
-              .in('id', affectedIds);
-          }
-          const addedSet = new Set(addedIds);
-          const fbVariantUpdates: Record<string, string[] | null> = {};
-          for (const lRow of (linkedRowsRes.data || []) as Array<Record<string, unknown>>) {
-            const mergedL = mergeFallbackProductImagesRow(lRow, fbImgsSync, fbVarsSync, fbOfferSync, fbSareeSync);
-            const normL = normalizeServerProduct(mergedL);
-            const nextVars = addedSet.has(normL.id)
-              ? sanitizeColorVariantsList([...normL.color_variants, productId], normL.id)
-              : normL.color_variants.filter((id) => id !== productId);
-            if (nextVars.length === normL.color_variants.length && nextVars.every((v, i) => v === normL.color_variants[i])) {
-              continue;
-            }
-            if (productsColorVariantsColumnSupported) {
-              const { error: lUpdErr } = await supabaseAdmin
-                .from('products')
-                .update({ color_variants: nextVars, updated_at: new Date().toISOString() })
-                .eq('id', normL.id);
-              if (lUpdErr && isMissingColorVariantsColumnError(lUpdErr)) {
-                productsColorVariantsColumnSupported = false;
-              }
-            }
-            if (!productsColorVariantsColumnSupported) {
-              fbVariantUpdates[normL.id] = nextVars;
-            }
-            const updatedTarget = {
-              ...normL,
-              color_variants: nextVars,
-              hidden: visForSync.hiddenProducts.includes(normL.id),
-            };
-            applyProductWriteThrough('upsert', updatedTarget, Date.now());
-            updatedLinkedProducts.push(updatedTarget);
-          }
-          if (Object.keys(fbVariantUpdates).length > 0) {
-            await persistFallbackProductColorVariantsUpdates(fbVariantUpdates);
-          }
-        }
-      }
 
       if (prevStockQty !== null) {
         const nextQty = Number(savedProduct.stock_quantity || 0);
@@ -15732,14 +7049,14 @@ export function createApiApp(): express.Express {
       }
 
       await flushR2CatalogSync();
-      res.json({ ok: true, product: savedProduct, updatedLinkedProducts, storeVersion, adminVersion });
+      res.json({ ok: true, product: savedProduct, storeVersion, adminVersion });
     } catch (err) {
       console.error('Update product failed:', err);
       res.status(500).json({ error: 'Could not update product in Supabase.' });
     }
   });
 
-  app.delete('/api/admin/products/:id', requireConsoleAccess('inventory', 'write'), async (req, res) => {
+  app.delete('/api/admin/products/:id', requireAdmin, async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -15782,12 +7099,7 @@ export function createApiApp(): express.Express {
 
       const [deleteRes, settingsRow] = await Promise.all([
         supabaseAdmin.from('products').delete().eq('id', productId),
-        skipSettingsFetch &&
-        productsImagesColumnSupported &&
-        productsOfferZoneColumnSupported &&
-        productsColorVariantsColumnSupported &&
-        productsSareeLengthColumnSupported &&
-        productsWithBlouseColumnSupported
+        skipSettingsFetch && productsImagesColumnSupported
           ? Promise.resolve(null)
           : getCachedAdminSettingsRow().catch(() => null),
       ]);
@@ -15799,25 +7111,6 @@ export function createApiApp(): express.Express {
           fbMap[productId].forEach(addTargetImg);
           await persistFallbackProductImagesUpdates({ [productId]: null });
         }
-        const fbVarMap = extractFallbackProductColorVariantsMap(settingsRow);
-        const fbVarUpdates: Record<string, string[] | null> = {};
-        if (fbVarMap[productId]) fbVarUpdates[productId] = null;
-        Object.entries(fbVarMap).forEach(([otherId, list]) => {
-          if (otherId !== productId && list.includes(productId)) {
-            fbVarUpdates[otherId] = list.filter((id) => id !== productId);
-          }
-        });
-        if (Object.keys(fbVarUpdates).length > 0) {
-          await persistFallbackProductColorVariantsUpdates(fbVarUpdates);
-        }
-        const fbOfferSet = extractFallbackOfferZoneSet(settingsRow);
-        if (fbOfferSet.has(productId)) {
-          await persistFallbackOfferZoneUpdates({ [productId]: false });
-        }
-        const fbSareeMap = extractFallbackSareeAttrsMap(settingsRow);
-        if (fbSareeMap[productId]) {
-          await persistFallbackSareeAttrsUpdates({ [productId]: null });
-        }
         try {
           const vis = extractVisibilityFromSettingsRow(settingsRow);
           if (vis.hiddenProducts.includes(productId)) {
@@ -15827,26 +7120,6 @@ export function createApiApp(): express.Express {
             });
           }
         } catch (_) {}
-      }
-
-      // Clean up dangling references to deleted product from any linked colour variants
-      const referencingCached = (
-        adminBootstrapCache?.data.products ||
-        storeBootstrapCache?.data.products ||
-        []
-      ).filter((p) => p.id !== productId && Array.isArray(p.color_variants) && p.color_variants.includes(productId));
-      for (const refProd of referencingCached) {
-        const nextVars = refProd.color_variants.filter((id) => id !== productId);
-        if (productsColorVariantsColumnSupported) {
-          const { error: cleanErr } = await supabaseAdmin
-            .from('products')
-            .update({ color_variants: nextVars, updated_at: new Date().toISOString() })
-            .eq('id', refProd.id);
-          if (cleanErr && isMissingColorVariantsColumnError(cleanErr)) {
-            productsColorVariantsColumnSupported = false;
-          }
-        }
-        applyProductWriteThrough('upsert', { ...refProd, description: '', color_variants: nextVars }, Date.now());
       }
 
       const deletedR2Images =
@@ -15864,7 +7137,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.post('/api/admin/products/restore-defaults', requireConsoleAccess('inventory', 'write'), async (req, res) => {
+  app.post('/api/admin/products/restore-defaults', requireAdmin, async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -15882,12 +7155,16 @@ export function createApiApp(): express.Express {
         }
       }
       if (normalized.length > 0) {
-        const buildRows = () => normalized.map((item) => stripUnsupportedProductFields(item));
+        const buildRows = (includeImagesCol: boolean) =>
+          includeImagesCol
+            ? normalized
+            : normalized.map(({ images: _omitImages, ...rest }) => rest);
         let { error } = await supabaseAdmin
           .from('products')
-          .upsert(buildRows(), { onConflict: 'id' });
-        for (let attempt = 0; attempt < 5 && error && detectAndDisableUnsupportedProductColumn(error); attempt++) {
-          const retry = await supabaseAdmin.from('products').upsert(buildRows(), { onConflict: 'id' });
+          .upsert(buildRows(productsImagesColumnSupported), { onConflict: 'id' });
+        if (error && isMissingImagesColumnError(error)) {
+          productsImagesColumnSupported = false;
+          const retry = await supabaseAdmin.from('products').upsert(buildRows(false), { onConflict: 'id' });
           error = retry.error;
         }
         if (error) throw error;
@@ -15898,26 +7175,6 @@ export function createApiApp(): express.Express {
           });
           if (Object.keys(fbUpdates).length > 0) {
             await persistFallbackProductImagesUpdates(fbUpdates);
-          }
-        }
-        if (!productsColorVariantsColumnSupported) {
-          const fbVarUpdates: Record<string, string[] | null> = {};
-          normalized.forEach((item) => {
-            if (item.color_variants.length > 0) fbVarUpdates[item.id] = item.color_variants;
-          });
-          if (Object.keys(fbVarUpdates).length > 0) {
-            await persistFallbackProductColorVariantsUpdates(fbVarUpdates);
-          }
-        }
-        if (!productsSareeLengthColumnSupported || !productsWithBlouseColumnSupported) {
-          const fbSareeUpdates: Record<string, { saree_length?: string; with_blouse?: boolean } | null> = {};
-          normalized.forEach((item) => {
-            if (item.category === 'saree') {
-              fbSareeUpdates[item.id] = { saree_length: item.saree_length, with_blouse: item.with_blouse };
-            }
-          });
-          if (Object.keys(fbSareeUpdates).length > 0) {
-            await persistFallbackSareeAttrsUpdates(fbSareeUpdates);
           }
         }
         await Promise.all(normalized.map((item) => syncProductImagesTable(item.id, item.images)));
@@ -15932,7 +7189,7 @@ export function createApiApp(): express.Express {
   });
 
   // Categories CRUD
-  app.post('/api/admin/categories', requireConsoleAccess('inventory', 'write'), async (req, res) => {
+  app.post('/api/admin/categories', requireAdmin, async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -15968,7 +7225,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.patch('/api/admin/categories', requireConsoleAccess('inventory', 'write'), async (req, res) => {
+  app.patch('/api/admin/categories', requireAdmin, async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -16030,7 +7287,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.delete('/api/admin/categories', requireConsoleAccess('inventory', 'write'), async (req, res) => {
+  app.delete('/api/admin/categories', requireAdmin, async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -16178,7 +7435,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.put('/api/admin/categories/visibility', requireConsoleAccess('inventory', 'write'), async (req, res) => {
+  app.put('/api/admin/categories/visibility', requireAdmin, async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -16216,7 +7473,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.put('/api/admin/categories/image', requireConsoleAccess('inventory', 'write'), async (req, res) => {
+  app.put('/api/admin/categories/image', requireAdmin, async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -16269,7 +7526,7 @@ export function createApiApp(): express.Express {
   });
 
   // Notices
-  app.put('/api/admin/notices', requireConsoleAccess('settings_banners', 'write'), async (req, res) => {
+  app.put('/api/admin/notices', requireAdmin, async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -16338,151 +7595,35 @@ export function createApiApp(): express.Express {
     }
   });
 
-  const executeOrderUpdateWithSchemaFallback = async (
-    targetOrderId: string,
-    initialPayload: Record<string, unknown>
-  ): Promise<{ data: Record<string, unknown> | null }> => {
-    const candidate: Record<string, unknown> = { ...initialPayload };
-    let lastErr: unknown = null;
-
-    for (let attempt = 0; attempt < 4; attempt += 1) {
-      const { data, error } = await supabaseAdmin!
-        .from('orders')
-        .update(candidate)
-        .eq('id', targetOrderId)
-        .select(getOrderAdminColumns() as '*')
-        .maybeSingle();
-
-      if (!error) {
-        return { data: (data as Record<string, unknown> | null) || null };
-      }
-      if (detectAndDisableUnsupportedOrderColumn(error)) {
-        continue;
-      }
-
-      lastErr = error;
-      const diag = getSupabaseDiagnostic(error);
-      const msgLower = diag.rawMessage.toLowerCase();
-      let adjusted = false;
-
-      if (
-        diag.code === '23514' ||
-        msgLower.includes('check constraint') ||
-        msgLower.includes('orders_order_status_check') ||
-        msgLower.includes('orders_payment_status_check')
-      ) {
-        if (
-          candidate.order_status === 'Refunded' &&
-          (msgLower.includes('order_status') || !msgLower.includes('payment_status'))
-        ) {
-          candidate.order_status = 'Cancelled';
-          adjusted = true;
-        }
-        if (
-          candidate.payment_status === 'Refunded' &&
-          (msgLower.includes('payment_status') || !adjusted)
-        ) {
-          candidate.payment_status = 'Paid';
-          adjusted = true;
-        }
-      }
-
-      if (
-        diag.code === 'PGRST204' ||
-        diag.code === '42703' ||
-        (msgLower.includes('column') && (msgLower.includes('does not exist') || msgLower.includes('schema cache')))
-      ) {
-        for (const col of ['refund_details', 'refunded_at', 'cancelled_at', 'cancellation_reason']) {
-          if (col in candidate && msgLower.includes(col)) {
-            delete candidate[col];
-            adjusted = true;
-          }
-        }
-      }
-
-      if (!adjusted || Object.keys(candidate).length === 0) {
-        throw error;
-      }
-    }
-
-    throw lastErr;
-  };
-
   // Orders Management
-  app.patch('/api/admin/orders/:id', requireConsoleAccess('staff_buckets', 'write'), async (req, res) => {
+  app.patch('/api/admin/orders/:id', requireAdmin, async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
     }
     try {
-      const actor = (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor!;
       const orderId = String(req.params.id || '').trim();
       const cachedOrder = adminBootstrapCache?.data.orders.find((o) => o.id === orderId) || null;
       const patch = req.body || {};
 
       let existingPaidAt: unknown = cachedOrder?.paidAt ?? null;
-      let existingAssignedStaffId = String(
-        cachedOrder?.assignedStaffId || cachedOrderAssignmentsFallback[orderId]?.assignedStaffId || ''
-      ).trim();
-      if ((patch.paidAt !== undefined || actor.role === 'staff') && !cachedOrder) {
-        let fetchRes = await supabaseAdmin
+      if (patch.paidAt !== undefined && !cachedOrder) {
+        const { data: existing, error: fetchErr } = await supabaseAdmin
           .from('orders')
-          .select(
-            (ordersAssignmentColumnsSupported
-              ? 'id, paid_at, assigned_staff_id'
-              : 'id, paid_at') as '*'
-          )
+          .select('id, paid_at')
           .eq('id', orderId)
           .maybeSingle();
-        if (fetchRes.error && detectAndDisableUnsupportedOrderColumn(fetchRes.error)) {
-          fetchRes = await supabaseAdmin
-            .from('orders')
-            .select('id, paid_at' as '*')
-            .eq('id', orderId)
-            .maybeSingle();
-        }
-        if (fetchRes.error) throw fetchRes.error;
-        if (!fetchRes.data) {
+        if (fetchErr) throw fetchErr;
+        if (!existing) {
           res.status(404).json({ error: 'Order not found.' });
           return;
         }
-        const existingRow = fetchRes.data as unknown as Record<string, unknown>;
-        existingPaidAt = existingRow.paid_at;
-        existingAssignedStaffId = String(
-          existingRow.assigned_staff_id || cachedOrderAssignmentsFallback[orderId]?.assignedStaffId || ''
-        ).trim();
-      }
-      if (
-        actor.role === 'staff' &&
-        existingAssignedStaffId &&
-        existingAssignedStaffId !== actor.actorId
-      ) {
-        res.status(403).json({
-          error: 'This order is currently assigned to another staff member.',
-        });
-        return;
+        existingPaidAt = (existing as Record<string, unknown>).paid_at;
       }
 
       const dbUpdate: Record<string, unknown> = {};
-      if (patch.orderStatus !== undefined) {
-        const rawSt = String(patch.orderStatus);
-        dbUpdate.order_status = rawSt === 'Paid' ? 'Confirmed' : rawSt;
-        if (rawSt === 'Paid' && patch.paymentStatus === undefined) {
-          dbUpdate.payment_status = 'Paid';
-        }
-      }
-      if (patch.paymentStatus !== undefined) {
-        dbUpdate.payment_status = String(patch.paymentStatus);
-        if (
-          String(patch.paymentStatus) === 'Paid' &&
-          dbUpdate.order_status === undefined
-        ) {
-          const curSt = String(cachedOrder?.orderStatus || '');
-          if (curSt !== 'Dispatched' && curSt !== 'Cancelled' && curSt !== 'Refunded') {
-            dbUpdate.order_status = 'Confirmed';
-          }
-        }
-      }
+      if (patch.orderStatus !== undefined) dbUpdate.order_status = String(patch.orderStatus);
+      if (patch.paymentStatus !== undefined) dbUpdate.payment_status = String(patch.paymentStatus);
       if (patch.paymentMode !== undefined) dbUpdate.payment_mode = String(patch.paymentMode || '');
       if (patch.paymentUtr !== undefined) dbUpdate.payment_utr = String(patch.paymentUtr || '');
       if (patch.paymentRequestCount !== undefined || patch.paymentSendCount !== undefined) {
@@ -16531,7 +7672,73 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      const { data: updated } = await executeOrderUpdateWithSchemaFallback(orderId, dbUpdate);
+      const executeOrderUpdateWithSchemaFallback = async (
+        initialPayload: Record<string, unknown>
+      ): Promise<{ data: Record<string, unknown> | null }> => {
+        const candidate: Record<string, unknown> = { ...initialPayload };
+        let lastErr: unknown = null;
+
+        for (let attempt = 0; attempt < 4; attempt += 1) {
+          const { data, error } = await supabaseAdmin!
+            .from('orders')
+            .update(candidate)
+            .eq('id', orderId)
+            .select(ORDER_ADMIN_COLUMNS)
+            .maybeSingle();
+
+          if (!error) {
+            return { data: (data as Record<string, unknown> | null) || null };
+          }
+
+          lastErr = error;
+          const diag = getSupabaseDiagnostic(error);
+          const msgLower = diag.rawMessage.toLowerCase();
+          let adjusted = false;
+
+          if (
+            diag.code === '23514' ||
+            msgLower.includes('check constraint') ||
+            msgLower.includes('orders_order_status_check') ||
+            msgLower.includes('orders_payment_status_check')
+          ) {
+            if (
+              candidate.order_status === 'Refunded' &&
+              (msgLower.includes('order_status') || !msgLower.includes('payment_status'))
+            ) {
+              candidate.order_status = 'Cancelled';
+              adjusted = true;
+            }
+            if (
+              candidate.payment_status === 'Refunded' &&
+              (msgLower.includes('payment_status') || !adjusted)
+            ) {
+              candidate.payment_status = 'Paid';
+              adjusted = true;
+            }
+          }
+
+          if (
+            diag.code === 'PGRST204' ||
+            diag.code === '42703' ||
+            (msgLower.includes('column') && (msgLower.includes('does not exist') || msgLower.includes('schema cache')))
+          ) {
+            for (const col of ['refund_details', 'refunded_at', 'cancelled_at', 'cancellation_reason']) {
+              if (col in candidate && msgLower.includes(col)) {
+                delete candidate[col];
+                adjusted = true;
+              }
+            }
+          }
+
+          if (!adjusted || Object.keys(candidate).length === 0) {
+            throw error;
+          }
+        }
+
+        throw lastErr;
+      };
+
+      const { data: updated } = await executeOrderUpdateWithSchemaFallback(dbUpdate);
       if (!updated) {
         res.status(404).json({ error: 'Order not found.' });
         return;
@@ -16582,526 +7789,6 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.post(
-    '/api/admin/orders/:id/razorpay-refund',
-    requireConsoleAccess('staff_buckets', 'write'),
-    async (req, res) => {
-      if (!supabaseAdmin) {
-        res.status(503).json({ error: 'Supabase not configured on server.' });
-        return;
-      }
-      const rzpStatus = getRazorpayConfigStatus();
-      if (!rzpStatus.configured) {
-        res.status(503).json({
-          error: 'Razorpay API credentials (RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET) are not configured on the server.',
-        });
-        return;
-      }
-
-      try {
-        const actor = (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor!;
-        const orderId = String(req.params.id || '').trim();
-        if (!orderId) {
-          res.status(400).json({ error: 'Order ID is required.' });
-          return;
-        }
-
-        const existingRow = await findOrderRowById(orderId);
-        if (!existingRow) {
-          res.status(404).json({ error: 'Order not found.' });
-          return;
-        }
-
-        const existingAssignedStaffId = String(
-          existingRow.assigned_staff_id || cachedOrderAssignmentsFallback[orderId]?.assignedStaffId || ''
-        ).trim();
-        if (
-          actor.role === 'staff' &&
-          existingAssignedStaffId &&
-          existingAssignedStaffId !== actor.actorId
-        ) {
-          res.status(403).json({
-            error: 'This order is currently assigned to another staff member.',
-          });
-          return;
-        }
-
-        const mapped = mapOrderRowToClient(existingRow);
-        if (
-          mapped.orderStatus === 'Refunded' ||
-          mapped.paymentStatus === 'Refunded' ||
-          Boolean(mapped.refundedAt) ||
-          Boolean(mapped.refundDetails && (mapped.refundDetails as Record<string, unknown>).razorpayRefundId)
-        ) {
-          res.status(409).json({
-            error: 'A refund has already been initiated/completed for this order.',
-          });
-          return;
-        }
-
-        if (mapped.paymentStatus !== 'Paid' && !mapped.paidAt && !mapped.razorpayPaymentId) {
-          res.status(400).json({
-            error: 'Refund can only be triggered for orders that have been paid.',
-          });
-          return;
-        }
-
-        let paymentId = String(mapped.razorpayPaymentId || '').trim();
-        if (!/^pay_[A-Za-z0-9]+$/.test(paymentId)) {
-          const utrCandidate = String(mapped.paymentUtr || '').trim();
-          if (/^pay_[A-Za-z0-9]+$/.test(utrCandidate)) {
-            paymentId = utrCandidate;
-          }
-        }
-        if (!/^pay_[A-Za-z0-9]+$/.test(paymentId) && /^order_[A-Za-z0-9]+$/.test(mapped.razorpayOrderId)) {
-          try {
-            const orderPayments = await razorpayApiRequest<{
-              items?: Array<{ id?: string; status?: string }>;
-            }>('GET', `/orders/${encodeURIComponent(mapped.razorpayOrderId)}/payments`);
-            const items = Array.isArray(orderPayments.items) ? orderPayments.items : [];
-            const captured =
-              items.find((it) => String(it?.status || '').toLowerCase() === 'captured' && it?.id) ||
-              items.find((it) => String(it?.status || '').toLowerCase() === 'authorized' && it?.id) ||
-              null;
-            if (captured?.id) {
-              paymentId = String(captured.id).trim();
-            }
-          } catch {
-            // Fall through to missing payment ID error below
-          }
-        }
-
-        if (!/^pay_[A-Za-z0-9]+$/.test(paymentId)) {
-          res.status(400).json({
-            error:
-              'No Razorpay Payment ID was found on this order. Use Manual Refund recording for offline/cash orders.',
-          });
-          return;
-        }
-
-        const paymentEntity = await razorpayApiRequest<{
-          id: string;
-          status?: string;
-          amount?: number;
-          amount_refunded?: number;
-          currency?: string;
-        }>('GET', `/payments/${encodeURIComponent(paymentId)}`);
-
-        const paymentStatusLower = String(paymentEntity.status || '').toLowerCase();
-        if (paymentStatusLower === 'refunded') {
-          res.status(409).json({
-            error: 'This payment is already marked as fully refunded on Razorpay.',
-          });
-          return;
-        }
-        if (paymentStatusLower !== 'captured') {
-          res.status(400).json({
-            error: `Razorpay payment ${paymentId} is currently "${paymentEntity.status || 'unknown'}" and cannot be refunded yet.`,
-          });
-          return;
-        }
-
-        const paidPaise = Number(paymentEntity.amount || 0);
-        const alreadyRefundedPaise = Number(paymentEntity.amount_refunded || 0);
-        const remainingPaise = Math.max(0, paidPaise - alreadyRefundedPaise);
-        if (remainingPaise < 100) {
-          res.status(409).json({
-            error: 'No remaining refundable balance is available on this Razorpay payment.',
-          });
-          return;
-        }
-
-        const body = (req.body || {}) as Record<string, unknown>;
-        const rawSpeed = String(body.speed || 'normal').trim().toLowerCase();
-        if (rawSpeed !== 'normal' && rawSpeed !== 'instant' && rawSpeed !== 'optimum') {
-          res.status(400).json({ error: 'Refund speed must be either "normal" or "instant".' });
-          return;
-        }
-        const speedChoice: 'normal' | 'instant' =
-          rawSpeed === 'instant' || rawSpeed === 'optimum' ? 'instant' : 'normal';
-        const rzpSpeed: 'normal' | 'optimum' = speedChoice === 'instant' ? 'optimum' : 'normal';
-        const includeDeliveryCharge = body.includeDeliveryCharge !== false;
-
-        const deliveryCharge = Math.max(0, Math.round(Number(mapped.deliveryCharge) || 0));
-        const totalPaidInr = Math.max(0, Math.round(Number(mapped.subtotal) || Math.round(paidPaise / 100)));
-        const itemsAmount =
-          mapped.itemsSubtotal > 0
-            ? Math.round(Number(mapped.itemsSubtotal))
-            : Math.max(0, totalPaidInr - deliveryCharge);
-        const maxRefundableInr = Math.floor(remainingPaise / 100);
-
-        const defaultInr = Math.min(
-          maxRefundableInr,
-          includeDeliveryCharge ? itemsAmount + deliveryCharge : itemsAmount
-        );
-        const rawRequestedAmount = body.refundAmount;
-        let refundAmountInr = defaultInr;
-        if (rawRequestedAmount !== undefined && rawRequestedAmount !== null && String(rawRequestedAmount).trim() !== '') {
-          const parsed = Number(rawRequestedAmount);
-          if (!Number.isFinite(parsed) || parsed < 1) {
-            res.status(400).json({ error: 'Refund amount must be at least ₹1.' });
-            return;
-          }
-          if (parsed > maxRefundableInr) {
-            res.status(400).json({
-              error: `Refund amount (₹${parsed}) exceeds Razorpay refundable balance (₹${maxRefundableInr}).`,
-            });
-            return;
-          }
-          refundAmountInr = Math.round(parsed * 100) / 100;
-        }
-
-        const amountPaise = Math.round(refundAmountInr * 100);
-        if (amountPaise < 100 || amountPaise > remainingPaise) {
-          res.status(400).json({
-            error: `Refund amount must be between ₹1 and ₹${maxRefundableInr}.`,
-          });
-          return;
-        }
-
-        const deliveryChargeRefunded = includeDeliveryCharge
-          ? Math.min(
-              deliveryCharge,
-              refundAmountInr >= itemsAmount + deliveryCharge
-                ? deliveryCharge
-                : Math.max(0, Math.round((refundAmountInr - itemsAmount) * 100) / 100)
-            )
-          : 0;
-        const itemsRefunded = Math.max(
-          0,
-          Math.round((refundAmountInr - deliveryChargeRefunded) * 100) / 100
-        );
-
-        const rzpRefund = await razorpayApiRequest<{
-          id: string;
-          entity?: string;
-          amount?: number;
-          currency?: string;
-          payment_id?: string;
-          status?: string;
-          speed_requested?: string;
-          speed_processed?: string;
-          receipt?: string;
-        }>('POST', `/payments/${encodeURIComponent(paymentId)}/refund`, {
-          amount: amountPaise,
-          speed: rzpSpeed,
-          receipt: `${mapped.orderNumber || mapped.id}-RFND-${Date.now().toString(36).toUpperCase()}`.slice(0, 40),
-          notes: {
-            order_id: mapped.id,
-            order_number: mapped.orderNumber,
-            refund_speed: speedChoice,
-            include_delivery_charge: includeDeliveryCharge ? 'yes' : 'no',
-            delivery_charge_refunded: String(deliveryChargeRefunded),
-            initiated_by: actor.username || actor.role,
-          },
-        });
-
-        const refundedAtIso = new Date().toISOString();
-        const speedProcessed = String(rzpRefund.speed_processed || (speedChoice === 'instant' ? 'instant' : 'normal'));
-        const speedRequested = String(rzpRefund.speed_requested || rzpSpeed);
-        const modeLabel =
-          speedChoice === 'instant' ? 'Razorpay Instant Refund' : 'Razorpay Normal Refund';
-        const refundDetails = {
-          amount: refundAmountInr,
-          itemsAmount: itemsRefunded,
-          deliveryChargeRefunded,
-          includeDeliveryCharge,
-          speed: speedChoice,
-          speedRequested,
-          speedProcessed,
-          mode: modeLabel,
-          refNumber: String(rzpRefund.id || paymentId),
-          razorpayRefundId: String(rzpRefund.id || ''),
-          razorpayPaymentId: paymentId,
-          razorpayStatus: String(rzpRefund.status || 'processed'),
-          refundedAt: refundedAtIso,
-        };
-
-        const existingLog = Array.isArray(existingRow.activity_log) ? [...existingRow.activity_log] : [];
-        existingLog.push({
-          id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
-          timestamp: refundedAtIso,
-          action:
-            speedChoice === 'instant'
-              ? 'Razorpay Instant Refund Initiated'
-              : 'Razorpay Normal Refund Initiated',
-          details: `Amount: ₹${refundAmountInr.toLocaleString('en-IN')} (Items ₹${itemsRefunded.toLocaleString('en-IN')} + Delivery ₹${deliveryChargeRefunded.toLocaleString('en-IN')}) · Mode: ${modeLabel} · Speed: ${speedProcessed} · Ref No: ${refundDetails.refNumber} · Status: ${refundDetails.razorpayStatus} · By: ${actor.username}`,
-        });
-
-        const dbUpdate: Record<string, unknown> = {
-          order_status: 'Refunded',
-          payment_status: 'Refunded',
-          refund_details: refundDetails,
-          refunded_at: refundedAtIso,
-          activity_log: existingLog,
-        };
-        if (ordersRazorpayColumnsSupported && !existingRow.razorpay_payment_id) {
-          dbUpdate.razorpay_payment_id = paymentId;
-        }
-
-        const { data: updated } = await executeOrderUpdateWithSchemaFallback(orderId, dbUpdate);
-        const rawUpdated = (updated || existingRow) as Record<string, unknown>;
-        const mergedRow: Record<string, unknown> = {
-          ...rawUpdated,
-          order_status: 'Refunded',
-          payment_status: 'Refunded',
-          refund_details: refundDetails,
-          refunded_at: refundedAtIso,
-          activity_log: existingLog,
-        };
-
-        const clientOrder = mapOrderRowToClient(mergedRow);
-        adminVersion += 1;
-        if (adminBootstrapCache) {
-          const nextOrders = adminBootstrapCache.data.orders.map((o) =>
-            o.id === clientOrder.id ? clientOrder : o
-          );
-          rebuildAdminCacheFromData({ ...adminBootstrapCache.data, orders: nextOrders });
-        }
-        const updatedMs = toTsMs(rawUpdated.updated_at);
-        if (lastAdminDbFp && updatedMs) {
-          lastAdminDbFp = {
-            ...lastAdminDbFp,
-            oMs: Math.max(lastAdminDbFp.oMs, updatedMs),
-          };
-        } else {
-          adminFpNeedsReseed = true;
-        }
-
-        broadcastSse(adminSseClients, {
-          type: 'orders-updated',
-          storeVersion,
-          adminVersion,
-          order: clientOrder,
-        });
-
-        res.json({
-          ok: true,
-          order: clientOrder,
-          razorpayRefund: {
-            id: refundDetails.razorpayRefundId,
-            paymentId,
-            status: refundDetails.razorpayStatus,
-            speedRequested,
-            speedProcessed,
-            amount: refundAmountInr,
-            amountPaise,
-            itemsAmount: itemsRefunded,
-            deliveryChargeRefunded,
-          },
-          adminVersion,
-        });
-      } catch (err) {
-        const msg = err instanceof Error && err.message ? err.message : 'Could not initiate Razorpay refund.';
-        console.error('Razorpay refund initiation error:', err);
-        res.status(400).json({ error: msg });
-      }
-    }
-  );
-
-  app.post(
-    '/api/admin/orders/:id/assign',
-    requireConsoleAccess('staff_buckets', 'write'),
-    async (req, res) => {
-      if (!supabaseAdmin) {
-        res.status(503).json({ error: 'Supabase not configured on server.' });
-        return;
-      }
-      try {
-        const actor = (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor!;
-        const orderId = String(req.params.id || '').trim();
-        const action = String(req.body?.action || '').trim().toLowerCase();
-        const requestedStaffId = String(req.body?.staffId || '').trim();
-
-        if (!orderId) {
-          res.status(400).json({ error: 'Order ID is required.' });
-          return;
-        }
-        if (action !== 'assign_to_me' && action !== 'unassign' && action !== 'assign_to_staff') {
-          res.status(400).json({ error: 'Unsupported assignment action.' });
-          return;
-        }
-
-        let existingRes = await supabaseAdmin
-          .from('orders')
-          .select(getOrderAdminColumns() as '*')
-          .eq('id', orderId)
-          .maybeSingle();
-        if (existingRes.error && detectAndDisableUnsupportedOrderColumn(existingRes.error)) {
-          existingRes = await supabaseAdmin
-            .from('orders')
-            .select(getOrderAdminColumns() as '*')
-            .eq('id', orderId)
-            .maybeSingle();
-        }
-        if (existingRes.error) throw existingRes.error;
-        if (!existingRes.data) {
-          res.status(404).json({ error: 'Order not found.' });
-          return;
-        }
-
-        const existingRow = existingRes.data as Record<string, unknown>;
-        const existingAssignedId = String(
-          existingRow.assigned_staff_id || cachedOrderAssignmentsFallback[orderId]?.assignedStaffId || ''
-        ).trim();
-
-        let nextStaffId = '';
-        let nextStaffUsername = '';
-        let nextAssignedAt: string | null = null;
-        let logAction = 'Order Assigned';
-        let logNote = '';
-
-        if (action === 'assign_to_me') {
-          if (actor.role === 'staff' && existingAssignedId && existingAssignedId !== actor.actorId) {
-            res.status(409).json({
-              error: 'This order is already assigned to another staff member.',
-            });
-            return;
-          }
-          nextStaffId = actor.actorId;
-          nextStaffUsername = actor.username;
-          nextAssignedAt = new Date().toISOString();
-          logNote = `Assigned to @${actor.username} (${actor.role === 'admin' ? 'Admin' : 'Staff'}) via Assign to Me`;
-        } else if (action === 'unassign') {
-          if (actor.role === 'staff' && existingAssignedId && existingAssignedId !== actor.actorId) {
-            res.status(403).json({
-              error: 'Only an admin or the assigned staff member can unassign this order.',
-            });
-            return;
-          }
-          nextStaffId = '';
-          nextStaffUsername = '';
-          nextAssignedAt = null;
-          logAction = 'Order Unassigned';
-          logNote = `Returned to Unassigned bucket by @${actor.username}`;
-        } else {
-          if (actor.role !== 'admin') {
-            res.status(403).json({
-              error: 'Only an administrator can assign an order to another staff member.',
-            });
-            return;
-          }
-          if (!requestedStaffId) {
-            nextStaffId = '';
-            nextStaffUsername = '';
-            nextAssignedAt = null;
-            logAction = 'Order Unassigned';
-            logNote = `Returned to Unassigned bucket by @${actor.username}`;
-          } else {
-            const staffStore = await readStaffAuthStore();
-            const targetStaff = staffStore.staffs.find((s) => s.id === requestedStaffId);
-            if (!targetStaff) {
-              res.status(404).json({ error: 'Selected staff account was not found.' });
-              return;
-            }
-            nextStaffId = targetStaff.id;
-            nextStaffUsername = targetStaff.username;
-            nextAssignedAt = new Date().toISOString();
-            logNote = `Assigned to @${targetStaff.username} by @${actor.username}`;
-          }
-        }
-
-        const existingLog = Array.isArray(existingRow.activity_log) ? existingRow.activity_log : [];
-        const nextLog = [
-          ...existingLog,
-          {
-            id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
-            timestamp: new Date().toISOString(),
-            action: logAction,
-            details: logNote,
-          },
-        ].slice(-60);
-
-        const updatePayload: Record<string, unknown> = {
-          activity_log: nextLog,
-          ...(ordersAssignmentColumnsSupported
-            ? {
-                assigned_staff_id: nextStaffId,
-                assigned_staff_username: nextStaffUsername,
-                assigned_at: nextAssignedAt,
-              }
-            : {}),
-        };
-
-        let updateRes = await supabaseAdmin
-          .from('orders')
-          .update(updatePayload)
-          .eq('id', orderId)
-          .select(getOrderAdminColumns() as '*')
-          .maybeSingle();
-        if (updateRes.error && detectAndDisableUnsupportedOrderColumn(updateRes.error)) {
-          delete updatePayload.assigned_staff_id;
-          delete updatePayload.assigned_staff_username;
-          delete updatePayload.assigned_at;
-          updateRes = await supabaseAdmin
-            .from('orders')
-            .update(updatePayload)
-            .eq('id', orderId)
-            .select(getOrderAdminColumns() as '*')
-            .maybeSingle();
-        }
-        if (updateRes.error) throw updateRes.error;
-        if (!updateRes.data) {
-          res.status(404).json({ error: 'Order not found.' });
-          return;
-        }
-
-        if (!ordersAssignmentColumnsSupported) {
-          await persistFallbackOrderAssignment(
-            orderId,
-            nextStaffId
-              ? {
-                  assignedStaffId: nextStaffId,
-                  assignedStaffUsername: nextStaffUsername,
-                  assignedAt: nextAssignedAt,
-                }
-              : null
-          );
-        } else if (!nextStaffId && cachedOrderAssignmentsFallback[orderId]) {
-          await persistFallbackOrderAssignment(orderId, null);
-        }
-
-        const rawUpdated = updateRes.data as Record<string, unknown>;
-        const clientOrder = mapOrderRowToClient({
-          ...rawUpdated,
-          assigned_staff_id: ordersAssignmentColumnsSupported ? rawUpdated.assigned_staff_id ?? nextStaffId : nextStaffId,
-          assigned_staff_username: ordersAssignmentColumnsSupported
-            ? rawUpdated.assigned_staff_username ?? nextStaffUsername
-            : nextStaffUsername,
-          assigned_at: ordersAssignmentColumnsSupported ? rawUpdated.assigned_at ?? nextAssignedAt : nextAssignedAt,
-        });
-
-        adminVersion += 1;
-        if (adminBootstrapCache) {
-          const nextOrders = adminBootstrapCache.data.orders.map((o) =>
-            o.id === clientOrder.id ? clientOrder : o
-          );
-          rebuildAdminCacheFromData({ ...adminBootstrapCache.data, orders: nextOrders });
-        }
-        const updatedMs = toTsMs(rawUpdated.updated_at);
-        if (lastAdminDbFp && updatedMs) {
-          lastAdminDbFp = {
-            ...lastAdminDbFp,
-            oMs: Math.max(lastAdminDbFp.oMs, updatedMs),
-          };
-        } else {
-          adminFpNeedsReseed = true;
-        }
-
-        broadcastSse(adminSseClients, {
-          type: 'orders-updated',
-          storeVersion,
-          adminVersion,
-          order: clientOrder,
-        });
-        res.json({ ok: true, order: clientOrder, adminVersion });
-      } catch (err) {
-        console.error('Assign order failed:', err);
-        res.status(500).json({ error: 'Could not update order assignment.' });
-      }
-    }
-  );
-
   app.delete('/api/admin/orders/:id', requireAdmin, async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
@@ -17128,7 +7815,7 @@ export function createApiApp(): express.Express {
   });
 
   // Couriers CRUD
-  app.post('/api/admin/couriers', requireConsoleAccess('settings_delivery', 'write'), async (req, res) => {
+  app.post('/api/admin/couriers', requireAdmin, async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -17142,25 +7829,23 @@ export function createApiApp(): express.Express {
         res.status(400).json({ error: 'Courier partner name is required.' });
         return;
       }
-      const trackingUrlTemplate = String(req.body?.trackingLink || req.body?.trackingUrlTemplate || '').trim();
-      const baseRow: Record<string, unknown> = {
+      const row = {
         id,
         name,
-        tracking_url_template: trackingUrlTemplate,
+        tracking_url_template: String(req.body?.trackingLink || req.body?.trackingUrlTemplate || '').trim(),
         address: String(req.body?.address || '').trim(),
         customer_care_phone: String(req.body?.customerCarePhone || '').trim(),
       };
-      const saveRes = await supabaseAdmin
+      const { data, error } = await supabaseAdmin
         .from('couriers')
-        .upsert(baseRow, { onConflict: 'id' })
-        .select(getCourierColumns())
+        .upsert(row, { onConflict: 'id' })
+        .select(COURIER_COLUMNS)
         .single();
-      if (saveRes.error) throw saveRes.error;
+      if (error) throw error;
       notifyAdminDataChanged('orders-updated');
-      const mapped = mapCourierRowToClient((saveRes.data || baseRow) as unknown as Record<string, unknown>);
       res.status(201).json({
         ok: true,
-        courier: mapped,
+        courier: mapCourierRowToClient(data as Record<string, unknown>),
         adminVersion,
       });
     } catch (err) {
@@ -17169,7 +7854,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.delete('/api/admin/couriers/:id', requireConsoleAccess('settings_delivery', 'write'), async (req, res) => {
+  app.delete('/api/admin/couriers/:id', requireAdmin, async (req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -17187,40 +7872,13 @@ export function createApiApp(): express.Express {
   });
 
   // Store Settings
-  app.put(
-    '/api/admin/settings',
-    requireConsoleAccess(['settings_banners', 'settings_delivery'], 'write'),
-    async (req, res) => {
-    const actor = (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor!;
-    const body = req.body || {};
-    if (actor.role !== 'admin') {
-      if (body.orderDeletionLocked !== undefined) {
-        res.status(403).json({ error: 'Only an administrator can change order deletion lock settings.' });
-        return;
-      }
-      const hasBannerKeys =
-        body.homeBanners !== undefined ||
-        body.youtubeShorts !== undefined ||
-        body.socialLinks !== undefined ||
-        body.whatsappNumber !== undefined;
-      if (hasBannerKeys && !hasFeatureAccess(actor.permissions, 'settings_banners', 'write')) {
-        res.status(403).json({
-          error: 'Your staff account does not have edit permission for Banners, Shorts & Social settings.',
-        });
-        return;
-      }
-      if (body.deliveryCharges !== undefined && !hasFeatureAccess(actor.permissions, 'settings_delivery', 'write')) {
-        res.status(403).json({
-          error: 'Your staff account does not have edit permission for Delivery & Payment settings.',
-        });
-        return;
-      }
-    }
+  app.put('/api/admin/settings', requireAdmin, async (req, res) => {
     if (!supabaseAdmin) {
       res.json({ ok: true, localOnly: true });
       return;
     }
     try {
+      const body = req.body || {};
       const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
       const dbUpdate: Record<string, unknown> = {};
       let nextSocialLinks: StoreSocialLinks | null = null;
@@ -17228,6 +7886,9 @@ export function createApiApp(): express.Express {
       if (body.whatsappNumber !== undefined) {
         dbUpdate.whatsapp_number = String(body.whatsappNumber || '').replace(/[^\d]/g, '') || '919876543210';
       }
+      if (body.payeeName !== undefined) dbUpdate.payee_name = String(body.payeeName || '').trim();
+      if (body.upiId !== undefined) dbUpdate.upi_id = String(body.upiId || '').trim();
+      if (body.upiDetails !== undefined) dbUpdate.upi_details = String(body.upiDetails || '').trim();
       if (body.orderDeletionLocked !== undefined) {
         dbUpdate.order_deletion_locked = Boolean(body.orderDeletionLocked);
       }
@@ -17266,17 +7927,6 @@ export function createApiApp(): express.Express {
         void Promise.allSettled(nextYoutubeShorts.map((s) => resolveAndCacheYoutubeThumb(s.videoId)));
       }
 
-      const prevHomeBanners = extractHomeBannersFromSettingsRow(currentSettings);
-      let nextHomeBanners: StoreHomeBanner[] | null = null;
-      if (body.homeBanners !== undefined) {
-        const sanitizedBanners = sanitizeHomeBanners(body.homeBanners);
-        nextHomeBanners = await offloadHomeBannersToR2(sanitizedBanners);
-        writeHomeBannersFallbackFile(nextHomeBanners);
-        if (storeSettingsHomeBannersColumnSupported) {
-          dbUpdate.home_banners = nextHomeBanners;
-        }
-      }
-
       if (body.deliveryCharges && typeof body.deliveryCharges === 'object') {
         if (body.deliveryCharges.defaultPrice !== undefined) {
           dbUpdate.delivery_default_price = Math.max(
@@ -17297,22 +7947,18 @@ export function createApiApp(): express.Express {
           if (nextYoutubeShorts !== null) {
             nextMap.__youtubeShorts = nextYoutubeShorts;
           }
-          if (nextHomeBanners !== null) {
-            nextMap.__homeBanners = nextHomeBanners;
-          }
           dbUpdate.delivery_state_prices = nextMap;
         }
       }
 
-      if ((nextYoutubeShorts !== null || nextHomeBanners !== null) && !dbUpdate.delivery_state_prices) {
+      if (nextYoutubeShorts !== null && !dbUpdate.delivery_state_prices) {
         const cleanExisting = extractCleanStatePrices(currentSettings.delivery_state_prices);
         const preservedMeta = extractInternalStatePriceMeta(existingMap);
         dbUpdate.delivery_state_prices = {
           ...preservedMeta,
           ...cleanExisting,
           ...(nextSocialLinks ? { __socialLinks: nextSocialLinks } : {}),
-          ...(nextYoutubeShorts !== null ? { __youtubeShorts: nextYoutubeShorts } : {}),
-          ...(nextHomeBanners !== null ? { __homeBanners: nextHomeBanners } : {}),
+          __youtubeShorts: nextYoutubeShorts,
         };
       }
 
@@ -17326,12 +7972,7 @@ export function createApiApp(): express.Express {
         .update(dbUpdate)
         .eq('id', 'default');
 
-      if (
-        error &&
-        (/social_links/i.test(String(error.message || '')) ||
-          isMissingYoutubeShortsColumnError(error) ||
-          isMissingHomeBannersColumnError(error))
-      ) {
+      if (error && (/social_links/i.test(String(error.message || '')) || isMissingYoutubeShortsColumnError(error))) {
         const fallbackUpdate = { ...dbUpdate };
         if (/social_links/i.test(String(error.message || ''))) {
           delete fallbackUpdate.social_links;
@@ -17340,11 +7981,7 @@ export function createApiApp(): express.Express {
           storeSettingsYoutubeShortsColumnSupported = false;
           delete fallbackUpdate.youtube_shorts;
         }
-        if (isMissingHomeBannersColumnError(error)) {
-          storeSettingsHomeBannersColumnSupported = false;
-          delete fallbackUpdate.home_banners;
-        }
-        if ((nextSocialLinks || nextYoutubeShorts !== null || nextHomeBanners !== null) && !fallbackUpdate.delivery_state_prices) {
+        if ((nextSocialLinks || nextYoutubeShorts !== null) && !fallbackUpdate.delivery_state_prices) {
           const cleanExisting = extractCleanStatePrices(currentSettings.delivery_state_prices);
           const preservedMeta = extractInternalStatePriceMeta(existingMap);
           fallbackUpdate.delivery_state_prices = {
@@ -17352,7 +7989,6 @@ export function createApiApp(): express.Express {
             ...cleanExisting,
             ...(nextSocialLinks ? { __socialLinks: nextSocialLinks } : {}),
             ...(nextYoutubeShorts !== null ? { __youtubeShorts: nextYoutubeShorts } : {}),
-            ...(nextHomeBanners !== null ? { __homeBanners: nextHomeBanners } : {}),
           };
         }
         if (Object.keys(fallbackUpdate).length > 0) {
@@ -17368,24 +8004,9 @@ export function createApiApp(): express.Express {
 
       if (error) throw error;
 
-      if (nextHomeBanners !== null) {
-        const nextBannerImgs = new Set(nextHomeBanners.map((b) => String(b.imageUrl || '').trim()).filter(Boolean));
-        const removedBannerImgs = prevHomeBanners
-          .map((b) => String(b.imageUrl || '').trim())
-          .filter((u) => u && !nextBannerImgs.has(u));
-        if (removedBannerImgs.length > 0) {
-          await deleteR2MediaUrlsIfUnused(removedBannerImgs).catch(() => {});
-        }
-      }
-
       notifyStoreDataChanged('catalog-updated');
       await flushR2CatalogSync();
-      res.json({
-        ok: true,
-        storeVersion,
-        adminVersion,
-        ...(nextHomeBanners !== null ? { homeBanners: nextHomeBanners } : {}),
-      });
+      res.json({ ok: true, storeVersion, adminVersion });
     } catch (err) {
       console.error('Update store settings failed:', err);
       res.status(500).json({ error: 'Could not update store settings in Supabase.' });
@@ -17393,7 +8014,7 @@ export function createApiApp(): express.Express {
   });
 
   // Notifications
-  app.patch('/api/admin/notifications/read-all', requireConsoleAccess('notifications', 'write'), async (_req, res) => {
+  app.patch('/api/admin/notifications/read-all', requireAdmin, async (_req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -17412,7 +8033,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.delete('/api/admin/notifications', requireConsoleAccess('notifications', 'write'), async (_req, res) => {
+  app.delete('/api/admin/notifications', requireAdmin, async (_req, res) => {
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
@@ -17429,7 +8050,7 @@ export function createApiApp(): express.Express {
   });
 
   // Web Push Notifications (Background / Closed-Browser Alerts)
-  app.get('/api/admin/push/config', requireConsoleAccess('notifications', 'view'), async (req, res) => {
+  app.get('/api/admin/push/config', requireAdmin, async (req, res) => {
     try {
       const [vapid, subs] = await Promise.all([
         getOrInitVapidConfig(),
@@ -17455,16 +8076,16 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.post('/api/admin/push/subscribe', requireConsoleAccess('notifications', 'write'), async (req, res) => {
+  app.post('/api/admin/push/subscribe', requireAdmin, async (req, res) => {
     try {
-      const actor = (req as express.Request & { consoleActor?: ConsoleActor }).consoleActor!;
+      const adminUser = (req as express.Request & { adminUser?: AdminUserRecord }).adminUser!;
       const validSub = validateIncomingPushSubscription(req.body?.subscription);
       if (!validSub) {
         res.status(400).json({ error: 'Invalid browser push subscription payload.' });
         return;
       }
       const userAgent = String(req.get('user-agent') || '');
-      const subscriptionCount = await upsertPushSubscription(validSub, actor.username, userAgent);
+      const subscriptionCount = await upsertPushSubscription(validSub, adminUser.username, userAgent);
       res.json({ ok: true, subscriptionCount });
     } catch (err) {
       console.error('Web Push subscribe failed:', err);
@@ -17472,7 +8093,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.post('/api/admin/push/unsubscribe', requireConsoleAccess('notifications', 'write'), async (req, res) => {
+  app.post('/api/admin/push/unsubscribe', requireAdmin, async (req, res) => {
     try {
       const endpoint = typeof req.body?.endpoint === 'string' ? req.body.endpoint.trim() : '';
       if (!endpoint) {
@@ -17487,7 +8108,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.post('/api/admin/push/test', requireConsoleAccess('notifications', 'write'), async (req, res) => {
+  app.post('/api/admin/push/test', requireAdmin, async (req, res) => {
     try {
       const rawDelay = Number(req.body?.delayMs || 0);
       const delayMs = Number.isFinite(rawDelay) ? Math.max(0, Math.min(8000, Math.round(rawDelay))) : 0;
@@ -17604,12 +8225,14 @@ export function createApiApp(): express.Express {
             item.image_url = offloaded.image_url;
           }
         }
-        const buildRows = () => prodRows.map((item) => stripUnsupportedProductFields(item));
+        const buildRows = (includeImagesCol: boolean) =>
+          includeImagesCol ? prodRows : prodRows.map(({ images: _omitImages, ...rest }) => rest);
         let { error } = await supabaseAdmin
           .from('products')
-          .upsert(buildRows(), { onConflict: 'id' });
-        for (let attempt = 0; attempt < 5 && error && detectAndDisableUnsupportedProductColumn(error); attempt++) {
-          const retry = await supabaseAdmin.from('products').upsert(buildRows(), { onConflict: 'id' });
+          .upsert(buildRows(productsImagesColumnSupported), { onConflict: 'id' });
+        if (error && isMissingImagesColumnError(error)) {
+          productsImagesColumnSupported = false;
+          const retry = await supabaseAdmin.from('products').upsert(buildRows(false), { onConflict: 'id' });
           error = retry.error;
         }
         if (error) throw error;
@@ -17620,35 +8243,6 @@ export function createApiApp(): express.Express {
           });
           if (Object.keys(fbUpdates).length > 0) {
             await persistFallbackProductImagesUpdates(fbUpdates);
-          }
-        }
-        if (!productsColorVariantsColumnSupported) {
-          const fbVarUpdates: Record<string, string[] | null> = {};
-          prodRows.forEach((item) => {
-            if (item.color_variants.length > 0) fbVarUpdates[item.id] = item.color_variants;
-          });
-          if (Object.keys(fbVarUpdates).length > 0) {
-            await persistFallbackProductColorVariantsUpdates(fbVarUpdates);
-          }
-        }
-        if (!productsOfferZoneColumnSupported) {
-          const fbOfferUpdates: Record<string, boolean> = {};
-          prodRows.forEach((item) => {
-            if (item.offer_zone) fbOfferUpdates[item.id] = true;
-          });
-          if (Object.keys(fbOfferUpdates).length > 0) {
-            await persistFallbackOfferZoneUpdates(fbOfferUpdates);
-          }
-        }
-        if (!productsSareeLengthColumnSupported || !productsWithBlouseColumnSupported) {
-          const fbSareeUpdates: Record<string, { saree_length?: string; with_blouse?: boolean } | null> = {};
-          prodRows.forEach((item) => {
-            if (item.category === 'saree') {
-              fbSareeUpdates[item.id] = { saree_length: item.saree_length, with_blouse: item.with_blouse };
-            }
-          });
-          if (Object.keys(fbSareeUpdates).length > 0) {
-            await persistFallbackSareeAttrsUpdates(fbSareeUpdates);
           }
         }
         await Promise.all(prodRows.map((item) => syncProductImagesTable(item.id, item.images)));
@@ -17779,38 +8373,27 @@ export function createApiApp(): express.Express {
           writeYoutubeShortsFallbackFile(youtubeShorts);
           void Promise.allSettled(youtubeShorts.map((item) => resolveAndCacheYoutubeThumb(item.videoId)));
         }
-        const homeBanners =
-          s.homeBanners !== undefined
-            ? await offloadHomeBannersToR2(sanitizeHomeBanners(s.homeBanners))
-            : extractHomeBannersFromSettingsRow(existingRow);
-        if (s.homeBanners !== undefined) {
-          writeHomeBannersFallbackFile(homeBanners);
-        }
         const preservedStateMap: Record<string, unknown> = {
           ...preservedMeta,
           ...cleanStatePrices,
           __youtubeShorts: youtubeShorts,
-          __homeBanners: homeBanners,
         };
         const updatePayload: Record<string, unknown> = {
           whatsapp_number: socialLinks.whatsapp || waNum,
+          payee_name: String(s.payeeName || 'Neydhal Clothing'),
+          upi_id: String(s.upiId || 'neydhalclothing@upi'),
+          upi_details: String(s.upiDetails || ''),
           delivery_default_price: Math.max(0, Math.round(Number(delivery.defaultPrice) || 0)),
           delivery_state_prices: preservedStateMap,
           social_links: socialLinks,
           ...(storeSettingsYoutubeShortsColumnSupported ? { youtube_shorts: youtubeShorts } : {}),
-          ...(storeSettingsHomeBannersColumnSupported ? { home_banners: homeBanners } : {}),
           order_deletion_locked: s.orderDeletionLocked !== false,
         };
         let { error } = await supabaseAdmin
           .from('store_settings')
           .update(updatePayload)
           .eq('id', 'default');
-        if (
-          error &&
-          (/social_links/i.test(String(error.message || '')) ||
-            isMissingYoutubeShortsColumnError(error) ||
-            isMissingHomeBannersColumnError(error))
-        ) {
+        if (error && (/social_links/i.test(String(error.message || '')) || isMissingYoutubeShortsColumnError(error))) {
           if (/social_links/i.test(String(error.message || ''))) {
             delete updatePayload.social_links;
           }
@@ -17818,15 +8401,10 @@ export function createApiApp(): express.Express {
             storeSettingsYoutubeShortsColumnSupported = false;
             delete updatePayload.youtube_shorts;
           }
-          if (isMissingHomeBannersColumnError(error)) {
-            storeSettingsHomeBannersColumnSupported = false;
-            delete updatePayload.home_banners;
-          }
           updatePayload.delivery_state_prices = {
             ...preservedStateMap,
             __socialLinks: socialLinks,
             __youtubeShorts: youtubeShorts,
-            __homeBanners: homeBanners,
           };
           const retry = await supabaseAdmin
             .from('store_settings')
@@ -17856,10 +8434,7 @@ export function createApiApp(): express.Express {
   });
 
   // Cloudflare R2 Media Offload & Catalog Snapshot Routes
-  app.get(
-    '/api/admin/r2/status',
-    requireConsoleAccess(['inventory', 'settings_banners', 'settings_delivery'], 'view'),
-    async (req, res) => {
+  app.get('/api/admin/r2/status', requireAdmin, async (req, res) => {
     const configured = isR2Configured();
     let stats: { base64Products: number; base64Categories: number; base64Orders: number } | undefined;
     if (req.query.scan === '1' && supabaseAdmin) {
@@ -17909,25 +8484,7 @@ export function createApiApp(): express.Express {
     });
   });
 
-  app.get(
-    '/api/admin/razorpay/status',
-    requireConsoleAccess(['settings_delivery', 'staff_buckets'], 'view'),
-    (_req, res) => {
-    const status = getRazorpayConfigStatus();
-    res.set('Cache-Control', 'no-store');
-    res.json({
-      ok: true,
-      configured: status.configured,
-      webhookConfigured: status.webhookConfigured,
-      mode: status.mode,
-      maskedKeyId: status.maskedKeyId,
-    });
-  });
-
-  app.post(
-    '/api/admin/r2/presign',
-    requireConsoleAccess(['inventory', 'offers', 'settings_banners'], 'write'),
-    async (req, res) => {
+  app.post('/api/admin/r2/presign', requireAdmin, async (req, res) => {
     if (!isR2Configured()) {
       res.status(503).json({
         error: 'Cloudflare R2 environment variables are not configured on the server.',
@@ -17936,8 +8493,7 @@ export function createApiApp(): express.Express {
       return;
     }
     try {
-      const rawScope = String(req.body?.scope || '').trim();
-      const scope = rawScope === 'category' ? 'categories' : rawScope === 'banner' ? 'banners' : 'products';
+      const scope = req.body?.scope === 'category' ? 'categories' : 'products';
       const entityId = String(req.body?.entityId || `${scope}-${Date.now()}`).trim();
       const rawType = String(req.body?.contentType || '').trim();
       const byteSize = Number(req.body?.byteSize);
@@ -17950,10 +8506,7 @@ export function createApiApp(): express.Express {
         res.status(400).json({ error: 'Image file size must be between 1 byte and 5 MB.' });
         return;
       }
-      const safeName = sanitizeR2EntitySegment(
-        entityId,
-        scope === 'products' ? 'item' : scope === 'banners' ? 'banner' : 'category'
-      );
+      const safeName = sanitizeR2EntitySegment(entityId, scope === 'products' ? 'item' : 'category');
       const rand8 = crypto.randomBytes(4).toString('hex');
       const key = `${scope}/${safeName}-${rand8}.${fmt.ext}`;
       const { uploadUrl, publicUrl } = createR2PresignedPutUrl(key, 300);
@@ -17973,7 +8526,7 @@ export function createApiApp(): express.Express {
 
   app.post(
     '/api/admin/r2/upload-binary',
-    requireConsoleAccess(['inventory', 'offers', 'settings_banners'], 'write'),
+    requireAdmin,
     express.raw({ type: ['image/*', 'application/octet-stream'], limit: '5500kb' }),
     async (req, res) => {
       if (!isR2Configured()) {
@@ -17995,13 +8548,9 @@ export function createApiApp(): express.Express {
           res.status(400).json({ error: 'Unsupported image format. Use JPEG, PNG, WebP, AVIF, or GIF.' });
           return;
         }
-        const rawScope = String(req.get('x-r2-scope') || '').trim();
-        const scope = rawScope === 'category' ? 'categories' : rawScope === 'banner' ? 'banners' : 'products';
+        const scope = String(req.get('x-r2-scope') || '').trim() === 'category' ? 'categories' : 'products';
         const entityId = String(req.get('x-r2-entity-id') || `${scope}-${Date.now()}`).trim();
-        const safeName = sanitizeR2EntitySegment(
-          entityId,
-          scope === 'products' ? 'item' : scope === 'banners' ? 'banner' : 'category'
-        );
+        const safeName = sanitizeR2EntitySegment(entityId, scope === 'products' ? 'item' : 'category');
         const hash8 = sha256Hex(buffer).slice(0, 8);
         const key = `${scope}/${safeName}-${hash8}.${fmt.ext}`;
         const url = await r2PutObject(key, buffer, fmt.contentType, 'public, max-age=31536000, immutable');
@@ -18014,10 +8563,7 @@ export function createApiApp(): express.Express {
     }
   );
 
-  app.post(
-    '/api/admin/r2/upload',
-    requireConsoleAccess(['inventory', 'offers', 'settings_banners'], 'write'),
-    async (req, res) => {
+  app.post('/api/admin/r2/upload', requireAdmin, async (req, res) => {
     if (!isR2Configured()) {
       res.status(503).json({
         error: 'Cloudflare R2 environment variables are not configured on the server.',
@@ -18027,8 +8573,7 @@ export function createApiApp(): express.Express {
     }
     try {
       const dataUrl = typeof req.body?.dataUrl === 'string' ? req.body.dataUrl.trim() : '';
-      const rawScope = String(req.body?.scope || '').trim();
-      const scope = rawScope === 'category' ? 'categories' : rawScope === 'banner' ? 'banners' : 'products';
+      const scope = req.body?.scope === 'category' ? 'categories' : 'products';
       const entityId = String(req.body?.entityId || `${scope}-${Date.now()}`).trim();
       if (!dataUrl.startsWith('data:image/')) {
         res.status(400).json({ error: 'Valid base64 image data URI is required.' });
@@ -18043,10 +8588,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.post(
-    '/api/admin/r2/delete-unused',
-    requireConsoleAccess(['inventory', 'offers', 'settings_banners'], 'write'),
-    async (req, res) => {
+  app.post('/api/admin/r2/delete-unused', requireAdmin, async (req, res) => {
     if (!isR2Configured()) {
       res.json({ ok: true, deleted: 0 });
       return;
@@ -18204,11 +8746,6 @@ export function createApiApp(): express.Express {
           'User-agent: *',
           'Allow: /',
           'Disallow: /admin.html',
-          'Disallow: /admin-login.html',
-          'Disallow: /staff.html',
-          'Disallow: /staff-login.html',
-          'Disallow: /my-account.html',
-          'Disallow: /customer-login.html',
           'Disallow: /api/',
           sitemapLine.trimEnd(),
         ].join('\n') + '\n'
@@ -18230,6 +8767,7 @@ export function createApiApp(): express.Express {
       { loc: `${origin}/category.html`, changefreq: 'daily', priority: '0.9' },
       { loc: `${origin}/search.html`, changefreq: 'daily', priority: '0.9' },
       { loc: `${origin}/products.html`, changefreq: 'daily', priority: '0.8' },
+      { loc: `${origin}/payment-guide.html`, changefreq: 'monthly', priority: '0.6' },
     ];
 
     if (supabaseAdmin) {
@@ -18269,14 +8807,6 @@ export function createApiApp(): express.Express {
               entries.push({ loc, changefreq: 'weekly', priority: '0.7' });
             }
           });
-          (entry.data.settings?.homeBanners || []).slice(0, 15).forEach((bn) => {
-            if (!bn?.id) return;
-            const loc = `${origin}/banner.html?id=${encodeURIComponent(bn.id)}`;
-            if (!seenLocs.has(loc)) {
-              seenLocs.add(loc);
-              entries.push({ loc, changefreq: 'weekly', priority: '0.8' });
-            }
-          });
         }
       } catch {
         // Return core page sitemap entries cleanly if Supabase is busy
@@ -18301,97 +8831,6 @@ export function createApiApp(): express.Express {
       .send(xml);
   });
 
-  // ST Courier Shipment Tracking API (server-side scraping + DB caching)
-  app.get('/api/tracking/:awb', async (req, res) => {
-    const cleanAwb = normalizeStAwb(req.params.awb);
-    if (!ST_AWB_REGEX.test(cleanAwb)) {
-      res.status(400).json({
-        error: 'Invalid AWB format. Expected an 8 to 15 digit ST Courier AWB number.',
-      });
-      return;
-    }
-
-    const forceRefresh = req.query.refresh === '1' || req.query.force === '1';
-    const stored = await getStoredStTracking(cleanAwb);
-
-    if (stored && (stored.isDelivered || (!forceRefresh && isStTrackingCacheFresh(stored)))) {
-      res.set('Cache-Control', 'no-store');
-      res.json({
-        ...stored,
-        cached: true,
-        fallbackUrl: ST_COURIER_FALLBACK_URL,
-      });
-      return;
-    }
-
-    try {
-      const live = await fetchAndPersistStTracking(cleanAwb);
-      res.set('Cache-Control', 'no-store');
-      res.json({
-        ...live,
-        cached: false,
-        fallbackUrl: ST_COURIER_FALLBACK_URL,
-        ...(live.timeline.length === 0
-          ? {
-              warning:
-                'No tracking checkpoints returned by ST Courier yet. You can check directly on ST Courier.',
-            }
-          : {}),
-      });
-    } catch (err) {
-      console.warn(
-        `[ST Courier Tracking] Live scrape failed for AWB ${cleanAwb}:`,
-        err instanceof Error ? err.message : err
-      );
-      res.set('Cache-Control', 'no-store');
-      if (stored) {
-        res.json({
-          ...stored,
-          cached: true,
-          stale: true,
-          warning: 'ST Courier is temporarily unreachable. Showing last saved tracking update.',
-          fallbackUrl: ST_COURIER_FALLBACK_URL,
-        });
-        return;
-      }
-
-      res.json({
-        awb: cleanAwb,
-        headingText: '',
-        currentStatus: 'Unavailable',
-        currentLocation: '',
-        isDelivered: false,
-        timeline: [],
-        checkedAt: new Date().toISOString(),
-        cached: false,
-        stale: true,
-        warning:
-          'Unable to fetch live checkpoints from ST Courier right now. Please try Track on ST Courier.',
-        fallbackUrl: ST_COURIER_FALLBACK_URL,
-      });
-    }
-  });
-
-  // Periodic background refresh endpoint (protected by CRON_SECRET)
-  app.get('/api/cron/refresh-tracking', async (req, res) => {
-    if (!isValidCronBearerToken(req.headers.authorization)) {
-      res.status(401).json({ error: 'Unauthorized' });
-      return;
-    }
-
-    try {
-      const summary = await refreshActiveStCourierShipments();
-      res.set('Cache-Control', 'no-store');
-      res.json({
-        ok: true,
-        ...summary,
-      });
-    } catch (err) {
-      console.error('[ST Courier Cron] Refresh failed:', err);
-      res.status(500).json({ error: 'Failed to refresh active shipments.' });
-    }
-  });
-
   app.get('/collection.html', (req, res) => {
     const qsIndex = req.originalUrl.indexOf('?');
     const qs = qsIndex >= 0 ? req.originalUrl.slice(qsIndex) : '';
@@ -18404,20 +8843,15 @@ export function createApiApp(): express.Express {
 const HTML_PAGE_FILE_BY_PATH: Record<string, string> = {
   '/': 'index.html',
   '/index.html': 'index.html',
-  '/banner.html': 'banner.html',
   '/category.html': 'category.html',
   '/short.html': 'short.html',
   '/search.html': 'search.html',
   '/products.html': 'products.html',
   '/product.html': 'product.html',
   '/place-order.html': 'place-order.html',
+  '/payment-guide.html': 'payment-guide.html',
   '/wishlist.html': 'wishlist.html',
   '/my-orders.html': 'my-orders.html',
-  '/my-account.html': 'my-account.html',
-  '/customer-login.html': 'customer-login.html',
-  '/staff-login.html': 'staff-login.html',
-  '/staff.html': 'staff.html',
-  '/admin-login.html': 'admin-login.html',
   '/admin.html': 'admin.html',
 };
 
@@ -18543,20 +8977,6 @@ async function startServer(): Promise<void> {
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server listening on http://0.0.0.0:${PORT}`);
-
-    // Background periodic refresh for active ST Courier shipments in persistent server mode
-    const refreshTimer = setInterval(() => {
-      if (stPeriodicRefreshRunning) return;
-      stPeriodicRefreshRunning = true;
-      refreshActiveStCourierShipments()
-        .catch((err) => {
-          console.warn('[ST Courier Background Refresh] Error:', err);
-        })
-        .finally(() => {
-          stPeriodicRefreshRunning = false;
-        });
-    }, ST_TRACKING_CACHE_TTL_MS);
-    refreshTimer.unref();
   });
 }
 

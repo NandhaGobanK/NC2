@@ -64,14 +64,8 @@
           extend: {
             colors: {
               ivory: '#FAF7FC',
-              'ivory-warm': '#FDFBF7',
               sand: '#F3ECF8',
               stonewarm: '#E2D6EC',
-              champagne: {
-                DEFAULT: '#FAF4E8',
-                soft: '#F6EBD8',
-                border: '#E6D3B3',
-              },
               rosewood: {
                 DEFAULT: '#431067',
                 dark: '#2F094B',
@@ -80,8 +74,7 @@
               gold: {
                 DEFAULT: '#B8863B',
                 soft: '#E3C17D',
-                deep: '#8F621E',
-                muted: '#FAF4E8',
+                muted: '#F5EFFA',
               },
             },
             fontFamily: {
@@ -181,7 +174,7 @@
           <img
             src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
             alt="Neydhal Clothing logo"
-            class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white p-0.5 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
+            class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white p-0.5 object-contain shrink-0 shadow-sm"
           />
           <span class="truncate">Neydhal Clothing</span>
         </a>
@@ -206,10 +199,16 @@
           >
             My Orders
           </a>
+          <a
+            href="payment-guide.html"
+            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            Payment Guide
+          </a>
         </nav>
 
-        <!-- Zone 3: Wishlist, Search, Updates, Bag & My Account -->
-        <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+        <!-- Zone 3: Wishlist, Search, Updates & Shopping Bag -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <a
             href="wishlist.html"
             id="header-wishlist-btn"
@@ -241,25 +240,22 @@
             title="New Stock, Restock &amp; Notice Board Alerts"
             class="relative inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
           >
-            <span class="relative inline-flex items-center justify-center">
-              <i class="fa-solid fa-bell text-gold-soft text-xs" aria-hidden="true"></i>
-              <span
-                id="nc-header-notif-badge"
-                class="hidden absolute -top-2 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[16px] text-center tabular-nums shadow-sm ring-1 ring-[#431067] pointer-events-none"
-              >0</span>
-            </span>
-            <span class="hidden md:inline ml-2.5">Updates</span>
+            <i class="fa-solid fa-bell text-gold-soft text-xs" aria-hidden="true"></i>
+            <span class="hidden md:inline ml-1.5">Updates</span>
+            <span
+              id="nc-header-notif-badge"
+              class="hidden ml-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[18px] text-center tabular-nums"
+            >0</span>
           </button>
-          <a
-            href="my-account.html"
-            id="header-account-btn"
-            aria-label="My Account"
-            title="My Account"
-            class="inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-2.5 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          <button
+            id="open-bag-btn"
+            type="button"
+            aria-label="Open Shopping Bag"
+            class="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg border border-gold-soft/60 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft focus-visible:ring-offset-2 focus-visible:ring-offset-[#431067]"
           >
-            <i class="fa-solid fa-user text-gold-soft text-xs" aria-hidden="true"></i>
-            <span class="hidden md:inline ml-1.5">My Account</span>
-          </a>
+            <i class="fa-solid fa-bag-shopping text-[#431067] text-xs" aria-hidden="true"></i>
+            <span>Bag (<span id="header-bag-count" class="tabular-nums">0</span>)</span>
+          </button>
         </div>
       </div>
     </header>
@@ -381,19 +377,6 @@
           </div>
         </div>
 
-        <!-- Same Pattern · Different Colours Section -->
-        <section id="color-variants-section" class="hidden space-y-5 pt-6 border-t border-stonewarm">
-          <div class="flex items-baseline justify-between gap-4">
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#431067]">Same Pattern · Different Colours</p>
-              <h2 id="color-variants-title" class="font-display text-xl sm:text-2xl font-semibold text-stone-900 mt-0.5">
-                Other Colourways
-              </h2>
-            </div>
-          </div>
-          <div id="color-variants-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4"></div>
-        </section>
-
         <!-- Blouse Size Guide Section (Blouses Only) -->
         <section id="sizing" class="hidden pt-8 border-t border-stonewarm">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start bg-sand/40 border border-stonewarm rounded-2xl p-5 sm:p-8">
@@ -462,136 +445,6 @@
           </div>
         </section>
 
-        <!-- Customer Reviews & Ratings Section -->
-        <section id="product-reviews-section" class="hidden pt-8 border-t border-stonewarm space-y-6">
-          <div class="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#431067]">Verified Storefront Feedback</p>
-              <h2 class="font-display text-xl sm:text-2xl font-semibold text-stone-900 mt-0.5">
-                Customer Reviews &amp; Ratings
-              </h2>
-            </div>
-            <p id="reviews-section-meta" class="text-xs font-medium text-stone-500 tabular-nums"></p>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-            <!-- Left Column: Overall Rating Summary + Write a Review Form -->
-            <div class="lg:col-span-5 space-y-5">
-              <div class="bg-white border border-stonewarm rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
-                <div class="flex items-center gap-4">
-                  <div class="shrink-0 text-center px-3 py-2 rounded-xl bg-sand/70 border border-stonewarm min-w-[84px]">
-                    <div id="reviews-avg-score" class="font-display text-3xl font-bold text-[#431067] tabular-nums leading-none">0.0</div>
-                    <div class="text-[10px] font-semibold uppercase tracking-wider text-stone-500 mt-1">out of 5</div>
-                  </div>
-                  <div class="min-w-0 flex-1 space-y-1">
-                    <div id="reviews-avg-stars" class="flex items-center gap-1 text-amber-500 text-sm" aria-hidden="true"></div>
-                    <p id="reviews-total-count-label" class="text-xs sm:text-sm font-medium text-stone-700 tabular-nums">No reviews yet</p>
-                  </div>
-                </div>
-
-                <div id="reviews-breakdown-bars" class="space-y-1.5 pt-2 border-t border-stonewarm/60 text-xs"></div>
-              </div>
-
-              <form id="product-review-form" class="bg-white border border-stonewarm rounded-2xl p-5 sm:p-6 shadow-sm space-y-4" novalidate>
-                <div>
-                  <h3 class="font-display text-lg font-semibold text-stone-900">Write a Review</h3>
-                  <p class="text-xs text-stone-500 mt-0.5">Share your experience with the fabric, drape, or finish.</p>
-                </div>
-
-                <div class="space-y-1.5">
-                  <label class="block text-xs font-semibold text-stone-700">Your Rating <span class="text-rose-600">*</span></label>
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <div id="review-star-picker" role="radiogroup" aria-label="Select rating from 1 to 5 stars" class="inline-flex items-center gap-1">
-                      <button type="button" data-review-star="1" role="radio" aria-checked="false" aria-label="1 star" class="w-9 h-9 rounded-lg border border-stonewarm bg-ivory text-stone-400 hover:border-amber-400 hover:text-amber-500 flex items-center justify-center transition-colors cursor-pointer">
-                        <i class="fa-solid fa-star text-sm" aria-hidden="true"></i>
-                      </button>
-                      <button type="button" data-review-star="2" role="radio" aria-checked="false" aria-label="2 stars" class="w-9 h-9 rounded-lg border border-stonewarm bg-ivory text-stone-400 hover:border-amber-400 hover:text-amber-500 flex items-center justify-center transition-colors cursor-pointer">
-                        <i class="fa-solid fa-star text-sm" aria-hidden="true"></i>
-                      </button>
-                      <button type="button" data-review-star="3" role="radio" aria-checked="false" aria-label="3 stars" class="w-9 h-9 rounded-lg border border-stonewarm bg-ivory text-stone-400 hover:border-amber-400 hover:text-amber-500 flex items-center justify-center transition-colors cursor-pointer">
-                        <i class="fa-solid fa-star text-sm" aria-hidden="true"></i>
-                      </button>
-                      <button type="button" data-review-star="4" role="radio" aria-checked="false" aria-label="4 stars" class="w-9 h-9 rounded-lg border border-stonewarm bg-ivory text-stone-400 hover:border-amber-400 hover:text-amber-500 flex items-center justify-center transition-colors cursor-pointer">
-                        <i class="fa-solid fa-star text-sm" aria-hidden="true"></i>
-                      </button>
-                      <button type="button" data-review-star="5" role="radio" aria-checked="true" aria-label="5 stars" class="w-9 h-9 rounded-lg border border-amber-400 bg-amber-50 text-amber-500 flex items-center justify-center transition-colors cursor-pointer">
-                        <i class="fa-solid fa-star text-sm" aria-hidden="true"></i>
-                      </button>
-                    </div>
-                    <span id="review-star-label" class="text-xs font-semibold text-[#431067]">5 Stars · Loved it</span>
-                  </div>
-                </div>
-
-                <div class="space-y-1.5">
-                  <label for="review-author-input" class="block text-xs font-semibold text-stone-700">Your Name <span class="text-rose-600">*</span></label>
-                  <input
-                    id="review-author-input"
-                    type="text"
-                    maxlength="80"
-                    required
-                    placeholder="e.g., Priya Raman"
-                    class="w-full px-3.5 py-2.5 text-sm bg-ivory border border-stonewarm rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                  />
-                </div>
-
-                <div class="space-y-1.5">
-                  <label for="review-title-input" class="block text-xs font-semibold text-stone-700">Review Headline <span class="text-stone-400 font-normal">(Optional)</span></label>
-                  <input
-                    id="review-title-input"
-                    type="text"
-                    maxlength="120"
-                    placeholder="e.g., Rich zari border & smooth drape"
-                    class="w-full px-3.5 py-2.5 text-sm bg-ivory border border-stonewarm rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                  />
-                </div>
-
-                <div class="space-y-1.5">
-                  <label for="review-comment-input" class="block text-xs font-semibold text-stone-700">Your Review <span class="text-rose-600">*</span></label>
-                  <textarea
-                    id="review-comment-input"
-                    rows="3"
-                    maxlength="1200"
-                    required
-                    placeholder="Tell other shoppers about the colour accuracy, weave quality, or sizing..."
-                    class="w-full px-3.5 py-2.5 text-sm bg-ivory border border-stonewarm rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] resize-y"
-                  ></textarea>
-                </div>
-
-                <p id="review-form-feedback" class="hidden text-xs font-medium rounded-lg px-3 py-2"></p>
-
-                <button
-                  id="review-submit-btn"
-                  type="submit"
-                  class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white shadow-sm transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                >
-                  <i class="fa-regular fa-paper-plane text-xs text-gold-soft" aria-hidden="true"></i>
-                  <span>Submit Review</span>
-                </button>
-              </form>
-            </div>
-
-            <!-- Right Column: Submitted Customer Reviews -->
-            <div class="lg:col-span-7 space-y-4">
-              <div id="product-reviews-loading" class="hidden bg-white border border-stonewarm rounded-2xl p-6 text-center text-xs text-stone-500">
-                <i class="fa-solid fa-spinner fa-spin mr-1.5 text-[#431067]" aria-hidden="true"></i>
-                <span>Loading customer reviews...</span>
-              </div>
-
-              <div id="product-reviews-empty" class="bg-sand/40 border border-stonewarm rounded-2xl p-8 text-center space-y-2">
-                <div class="w-11 h-11 rounded-full bg-white border border-stonewarm text-[#431067] mx-auto flex items-center justify-center shadow-xs">
-                  <i class="fa-regular fa-star text-base" aria-hidden="true"></i>
-                </div>
-                <h3 class="font-display text-lg font-semibold text-stone-900">No reviews yet</h3>
-                <p class="text-xs sm:text-sm text-stone-600 max-w-md mx-auto">
-                  Be the first to review this piece and help fellow shoppers know about its fabric, shade, and fit.
-                </p>
-              </div>
-
-              <div id="product-reviews-list" class="space-y-3"></div>
-            </div>
-          </div>
-        </section>
-
         <!-- Related Items in Same Collection -->
         <section id="related-products-section" class="hidden space-y-5 pt-6 border-t border-stonewarm">
           <div class="flex items-baseline justify-between gap-4">
@@ -609,7 +462,7 @@
               View Category →
             </a>
           </div>
-          <div id="related-products-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4"></div>
+          <div id="related-products-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6"></div>
         </section>
       </section>
     </main>
@@ -622,7 +475,7 @@
             <img
               src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
               alt="Neydhal Clothing logo"
-              class="w-7 h-7 rounded-full bg-white p-0.5 object-contain shrink-0 ring-1 ring-gold-soft/80"
+              class="w-7 h-7 rounded-full bg-white p-0.5 object-contain shrink-0"
             />
             <span class="font-display text-lg font-semibold text-white">Neydhal Clothing</span>
           </div>
@@ -715,7 +568,7 @@
               class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white shadow-sm transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2"
             >
               <i class="fa-solid fa-bag-shopping text-sm text-gold-soft" aria-hidden="true"></i>
-              <span>Buy</span>
+              <span>Place Order</span>
             </button>
           </div>
         </div>
@@ -726,14 +579,14 @@
     <nav
       id="mobile-bottom-nav"
       aria-label="Mobile Navigation"
-      class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-ivory-warm/95 backdrop-blur-md border-t border-gold/35 shadow-[0_-4px_20px_rgba(47,9,75,0.06)] pb-[env(safe-area-inset-bottom)]"
+      class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E] backdrop-blur-md border-t border-[#9E6F24]/50 shadow-[0_-4px_20px_rgba(184,134,59,0.28)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto px-1 h-16">
+      <div class="grid grid-cols-6 items-stretch max-w-xl mx-auto px-1 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]">
         <a
           href="index.html"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-house text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Home</span>
@@ -741,9 +594,9 @@
 
         <a
           href="category.html"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-table-cells-large text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Category</span>
@@ -751,13 +604,13 @@
 
         <a
           href="wishlist.html"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
+          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-heart text-sm" aria-hidden="true"></i>
             <span
               id="bottom-wishlist-count"
-              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-rosewood text-white ring-1 ring-gold-soft/80 text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
+              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-[#431067] text-[#F5E0A1] text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
             >0</span>
           </span>
           <span class="whitespace-nowrap leading-tight">Wishlist</span>
@@ -765,25 +618,35 @@
 
         <a
           href="my-orders.html"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-box-open text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">My Orders</span>
+        </a>
+
+        <a
+          href="payment-guide.html"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+        >
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+            <i class="fa-solid fa-book-open text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Guide</span>
         </a>
 
         <button
           id="bottom-nav-bag-btn"
           type="button"
           aria-label="Open Shopping Bag"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
+          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-bag-shopping text-sm" aria-hidden="true"></i>
             <span
               id="bottom-bag-count"
-              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-rosewood text-white ring-1 ring-gold-soft/80 text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
+              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-[#431067] text-[#F5E0A1] text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
             >0</span>
           </span>
           <span class="whitespace-nowrap leading-tight">Bag</span>
@@ -952,7 +815,7 @@
         const STORE_CACHE_TTL_MS = 5 * 1000;
         const SB_PRODUCT_DETAIL_COLUMNS_BASE =
           'id, sku, category, subcategory, title, fabric, description, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, out_of_stock, updated_at';
-        const SB_PRODUCT_DETAIL_COLUMNS = `${SB_PRODUCT_DETAIL_COLUMNS_BASE}, images, color_variants, offer_zone`;
+        const SB_PRODUCT_DETAIL_COLUMNS = `${SB_PRODUCT_DETAIL_COLUMNS_BASE}, images`;
 
         const SYNC_CHANNEL_NAME = 'ananta_couture_sync';
         const DEFAULT_WHATSAPP_NUMBER = '919876543210';
@@ -1011,8 +874,6 @@
             discount_price: 12760,
             sizes: ['Standard'],
             size_stock: { Standard: 6 },
-            saree_length: '6.2m',
-            with_blouse: true,
             image_url: '/src/assets/images/saree_kanjivaram_plum_gold_1796205997384.jpg',
           },
           {
@@ -1039,8 +900,6 @@
             discount_price: null,
             sizes: ['Standard'],
             size_stock: { Standard: 3 },
-            saree_length: '6.2m',
-            with_blouse: true,
             image_url: '/src/assets/images/saree_banarasi_crimson_1796205997451.jpg',
           },
           {
@@ -1067,8 +926,6 @@
             discount_price: 8330,
             sizes: ['Standard'],
             size_stock: { Standard: 6 },
-            saree_length: '5.5m',
-            with_blouse: false,
             image_url: '/src/assets/images/saree_pastel_organza_1796205997567.jpg',
           },
           {
@@ -1108,8 +965,6 @@
             discount_price: null,
             sizes: ['Standard'],
             size_stock: { Standard: 0 },
-            saree_length: '6.2m',
-            with_blouse: true,
             image_url: createTextileSvgUri('#431067', '#E3C17D', '#F3D8A4', 'PAITHANI SAREE'),
           },
           {
@@ -1176,7 +1031,6 @@
           productSku: '',
           selectedSize: '',
           selectedQty: 1,
-          relatedSelectedSizes: {},
           galleryProductId: '',
           activeImageIndex: 0,
           returnUrl: '',
@@ -1195,11 +1049,6 @@
           lastBootstrapSignature: '',
           loadProductsInFlight: null,
           fetchedDetailKeys: new Set(),
-          reviewsByProduct: {},
-          reviewsLoadingForId: '',
-          reviewDraftRating: 5,
-          reviewSubmitting: false,
-          customerProfileName: '',
         };
 
         const els = {
@@ -1209,27 +1058,7 @@
           backNavigationBtn: document.getElementById('back-navigation-btn'),
           productDetailContainer: document.getElementById('product-detail-container'),
           productNotFound: document.getElementById('product-not-found'),
-          colorVariantsSection: document.getElementById('color-variants-section'),
-          colorVariantsTitle: document.getElementById('color-variants-title'),
-          colorVariantsGrid: document.getElementById('color-variants-grid'),
           sizeGuideSection: document.getElementById('sizing'),
-          productReviewsSection: document.getElementById('product-reviews-section'),
-          reviewsSectionMeta: document.getElementById('reviews-section-meta'),
-          reviewsAvgScore: document.getElementById('reviews-avg-score'),
-          reviewsAvgStars: document.getElementById('reviews-avg-stars'),
-          reviewsTotalCountLabel: document.getElementById('reviews-total-count-label'),
-          reviewsBreakdownBars: document.getElementById('reviews-breakdown-bars'),
-          productReviewForm: document.getElementById('product-review-form'),
-          reviewStarPicker: document.getElementById('review-star-picker'),
-          reviewStarLabel: document.getElementById('review-star-label'),
-          reviewAuthorInput: document.getElementById('review-author-input'),
-          reviewTitleInput: document.getElementById('review-title-input'),
-          reviewCommentInput: document.getElementById('review-comment-input'),
-          reviewFormFeedback: document.getElementById('review-form-feedback'),
-          reviewSubmitBtn: document.getElementById('review-submit-btn'),
-          productReviewsLoading: document.getElementById('product-reviews-loading'),
-          productReviewsEmpty: document.getElementById('product-reviews-empty'),
-          productReviewsList: document.getElementById('product-reviews-list'),
           relatedProductsSection: document.getElementById('related-products-section'),
           relatedSectionTitle: document.getElementById('related-section-title'),
           relatedViewAllLink: document.getElementById('related-view-all-link'),
@@ -1437,51 +1266,6 @@
           return `NC-BLS-${200 + num}`;
         }
 
-        function sanitizeColorVariantsList(rawVal, selfId) {
-          let list = rawVal;
-          if (typeof rawVal === 'string') {
-            const trimmed = rawVal.trim();
-            if (!trimmed) return [];
-            if (trimmed.startsWith('[')) {
-              try {
-                list = JSON.parse(trimmed);
-              } catch (_) {
-                list = [];
-              }
-            } else {
-              list = trimmed.split(',').map((s) => s.trim()).filter(Boolean);
-            }
-          }
-          if (!Array.isArray(list)) return [];
-          const out = [];
-          const seen = new Set();
-          const selfKey = selfId ? String(selfId).trim() : '';
-          list.forEach((item) => {
-            const clean = typeof item === 'string' || typeof item === 'number' ? String(item).trim() : '';
-            if (!clean || (selfKey && clean === selfKey) || seen.has(clean)) return;
-            seen.add(clean);
-            out.push(clean);
-          });
-          return out.slice(0, 24);
-        }
-
-        function parseSareeWithBlouse(rawVal, fallback = true) {
-          if (typeof rawVal === 'boolean') return rawVal;
-          if (typeof rawVal === 'number') return rawVal !== 0;
-          if (typeof rawVal === 'string') {
-            const clean = rawVal.trim().toLowerCase();
-            if (['false', '0', 'no', 'without', 'without blouse', 'without_blouse', 'n'].includes(clean)) return false;
-            if (['true', '1', 'yes', 'with', 'with blouse', 'with_blouse', 'y'].includes(clean)) return true;
-          }
-          return fallback;
-        }
-
-        function normalizeSareeLength(rawVal, withBlouse = true) {
-          const clean = String(rawVal || '').trim().replace(/\s+/g, ' ').slice(0, 40);
-          if (clean && !/^(standard|free\s*size)$/i.test(clean)) return clean;
-          return withBlouse ? '6.2m' : '5.5m';
-        }
-
         function normalizeProduct(raw) {
           const category = normalizeCategory(raw.category, raw.title);
           const subcategory = String(raw.subcategory || '').trim() || inferSubcategory(category, raw.title, raw.fabric);
@@ -1491,14 +1275,6 @@
           const size_stock = normalizeSizeStock(raw.size_stock, sizes, raw.stock_quantity, category);
           const size_prices = category === 'blouse' ? normalizeSizePrices(raw.size_prices, sizes) : {};
           const stock_quantity = sizes.reduce((sum, sz) => sum + (size_stock[sz] || 0), 0);
-          const with_blouse =
-            category === 'saree'
-              ? parseSareeWithBlouse(raw.with_blouse ?? raw.withBlouse ?? raw.saree_blouse, true)
-              : false;
-          const saree_length =
-            category === 'saree'
-              ? normalizeSareeLength(raw.saree_length ?? raw.sareeLength, with_blouse)
-              : '';
 
           const price = Math.max(0, Number(raw.price) || 0);
           const rawDiscount = raw.discount_price !== undefined && raw.discount_price !== null && raw.discount_price !== ''
@@ -1547,15 +1323,6 @@
             return out;
           })();
           const image_url = images[0] || '';
-          const color_variants = sanitizeColorVariantsList(raw.color_variants, id);
-
-          const rawReviewCount = parseInt(raw.review_count ?? raw.reviewCount ?? '0', 10);
-          const review_count = Number.isFinite(rawReviewCount) && rawReviewCount > 0 ? rawReviewCount : 0;
-          const rawReviewAvg = Number(raw.review_average ?? raw.reviewAverage);
-          const review_average =
-            review_count > 0 && Number.isFinite(rawReviewAvg) && rawReviewAvg >= 0 && rawReviewAvg <= 5
-              ? Math.round(rawReviewAvg * 10) / 10
-              : 0;
 
           return {
             id,
@@ -1570,17 +1337,11 @@
             sizes,
             size_stock,
             size_prices,
-            saree_length,
-            with_blouse,
-            review_average,
-            review_count,
             stock_quantity,
             out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
             hidden: Boolean(raw.hidden),
-            offer_zone: Boolean(raw.offer_zone ?? raw.offerZone),
             image_url,
             images,
-            color_variants,
             description: String(raw.description || '').trim(),
           };
         }
@@ -1990,45 +1751,40 @@
 
         function createRelatedCard(product) {
           const isSaree = product.category === 'saree';
-          const selectedOption = isSaree
+          const defaultSize = isSaree
             ? 'Standard'
-            : (state.relatedSelectedSizes && state.relatedSelectedSizes[product.id]) ||
-              product.sizes.find((sz) => getSizeStock(product, sz) > 0) ||
-              product.sizes[0] ||
-              'M';
-          const pricing = getPricingInfo(product, selectedOption);
-          const selectedSizeQty = getSizeStock(product, selectedOption);
-          const isProductOutOfStock = Boolean(product.out_of_stock) || product.stock_quantity <= 0 || pricing.finalPrice <= 0;
-          const isOut = isProductOutOfStock || selectedSizeQty <= 0;
+            : product.sizes.find((sz) => getSizeStock(product, sz) > 0) || product.sizes[0] || 'M';
+          const pricing = getPricingInfo(product, defaultSize);
+          const isOut = Boolean(product.out_of_stock) || product.stock_quantity <= 0 || pricing.finalPrice <= 0;
 
           const card = document.createElement('article');
           card.setAttribute('tabindex', '0');
           card.setAttribute('aria-label', `View full details for ${product.title}`);
           card.className = [
-            'w-full h-full group cursor-pointer flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]',
-            isProductOutOfStock ? 'grayscale opacity-80 bg-stone-50' : 'hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067]/50',
+            'group cursor-pointer flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]',
+            isOut ? 'grayscale opacity-80 bg-stone-50' : 'hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067]/50',
           ].join(' ');
           card.addEventListener('click', (e) => {
             if (e.target.closest('button, a')) return;
-            window.location.href = buildProductUrl(product.id, selectedOption);
+            window.location.href = buildProductUrl(product.id, defaultSize);
           });
           card.addEventListener('keydown', (e) => {
             if (e.target !== card) return;
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
-              window.location.href = buildProductUrl(product.id, selectedOption);
+              window.location.href = buildProductUrl(product.id, defaultSize);
             }
           });
 
           const mediaBox = document.createElement('div');
-          mediaBox.className = 'relative aspect-square w-full shrink-0 bg-[#FAF7F2] overflow-hidden border-b border-stonewarm/70 flex items-center justify-center';
+          mediaBox.className = 'relative aspect-[4/3] w-full bg-[#FAF7F2] overflow-hidden border-b border-stonewarm/70 flex items-center justify-center';
           if (product.image_url) {
             const img = document.createElement('img');
             img.src = product.image_url;
             img.alt = `${product.title} — ${product.fabric}`;
             img.setAttribute('referrerpolicy', 'no-referrer');
             img.loading = 'lazy';
-            img.className = 'w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300';
+            img.className = 'w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-300';
             img.addEventListener('error', () => {
               img.remove();
               mediaBox.appendChild(createFallbackCardVisual(product.title, product.fabric, product.category));
@@ -2038,196 +1794,40 @@
             mediaBox.appendChild(createFallbackCardVisual(product.title, product.fabric, product.category));
           }
 
-          if (product.offer_zone && !isProductOutOfStock) {
-            const offerTag = document.createElement('span');
-            offerTag.className =
-              'absolute top-2 left-2 sm:top-2.5 sm:left-2.5 px-1.5 sm:px-2 py-0.5 bg-gold-soft text-[#2F094B] text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded shadow-sm border border-[#431067]/20';
-            offerTag.textContent = 'Offer Zone';
-            mediaBox.appendChild(offerTag);
-          }
-
-          if (pricing.hasDiscount && !isProductOutOfStock) {
-            const discountTag = document.createElement('span');
-            discountTag.className = product.offer_zone
-              ? 'absolute bottom-2 left-2 sm:bottom-2.5 sm:left-2.5 px-1.5 sm:px-2 py-0.5 bg-[#431067] text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded shadow-sm border border-gold-soft/45 tabular-nums'
-              : 'absolute top-2 left-2 sm:top-2.5 sm:left-2.5 px-1.5 sm:px-2 py-0.5 bg-[#431067] text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded shadow-sm border border-gold-soft/45 tabular-nums';
-            discountTag.textContent = `${pricing.discountPercent}% OFF`;
-            mediaBox.appendChild(discountTag);
-          }
-
-          if (isProductOutOfStock) {
+          if (isOut) {
             const overlay = document.createElement('div');
-            overlay.className = 'absolute inset-0 bg-stone-900/35 flex items-center justify-center p-2 pointer-events-none';
+            overlay.className = 'absolute inset-0 bg-stone-900/35 flex items-center justify-center p-3 pointer-events-none';
             overlay.innerHTML =
-              '<span class="px-2 sm:px-3 py-1 bg-stone-950/90 text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.14em] rounded border border-white/25">OUT OF STOCK</span>';
+              '<span class="px-3.5 py-1 bg-stone-950/90 text-white text-[11px] font-bold uppercase tracking-[0.16em] rounded border border-white/25">OUT OF STOCK</span>';
             mediaBox.appendChild(overlay);
           }
 
           if (window.NeydhalWishlist && typeof window.NeydhalWishlist.createHeartButton === 'function') {
             mediaBox.appendChild(
               window.NeydhalWishlist.createHeartButton(product, {
-                preferredSize: selectedOption,
+                preferredSize: defaultSize,
+                className:
+                  'absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-20 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/95 hover:bg-white border border-stonewarm/90 shadow-sm flex items-center justify-center transition-all duration-150 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] cursor-pointer',
               })
             );
           }
 
-          const priceHtml =
-            pricing.finalPrice <= 0
-              ? '<div class="flex items-baseline gap-1 sm:gap-1.5 flex-wrap"><span class="text-xs sm:text-sm font-semibold text-stone-500">Price Unavailable</span></div>'
-              : pricing.hasDiscount
-                ? `<div class="flex items-baseline gap-1 sm:gap-1.5 flex-wrap"><span class="text-sm sm:text-lg font-bold text-[#431067] tabular-nums">₹${formatInr(pricing.finalPrice)}</span><span class="text-[10px] sm:text-[11px] text-stone-400 line-through tabular-nums">₹${formatInr(pricing.originalPrice)}</span></div>`
-                : `<div class="flex items-baseline gap-1 sm:gap-1.5 flex-wrap"><span class="text-sm sm:text-lg font-bold text-stone-900 tabular-nums">₹${formatInr(pricing.finalPrice)}</span></div>`;
-
           const body = document.createElement('div');
-          body.className = 'p-2.5 sm:p-3.5 md:p-4 flex flex-col flex-1 justify-between gap-2 sm:gap-2.5 min-w-0';
-
-          const infoDiv = document.createElement('div');
-          infoDiv.className = 'space-y-1.5 sm:space-y-2 min-w-0';
-          infoDiv.innerHTML = `
-            <div class="min-w-0">
-              <p class="text-[9px] sm:text-[11px] font-semibold uppercase tracking-[0.06em] sm:tracking-[0.1em] text-[#431067] truncate">
-                ${escapeHtml(product.sku)} · ${escapeHtml(product.subcategory)}
-              </p>
-              <h3 class="mt-0.5 sm:mt-1 font-display text-xs sm:text-sm md:text-base font-semibold text-stone-900 leading-snug line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem] group-hover:text-[#431067] transition-colors">
-                <a href="${escapeHtml(buildProductUrl(product.id, selectedOption))}">${escapeHtml(product.title)}</a>
+          body.className = 'p-2.5 sm:p-4 flex flex-col flex-1 justify-between gap-2';
+          body.innerHTML = `
+            <div>
+              <p class="text-[10px] sm:text-[11px] font-mono font-semibold text-[#431067] truncate">${escapeHtml(product.sku)} · ${escapeHtml(product.subcategory)}</p>
+              <h3 class="mt-1 font-display text-sm sm:text-base font-semibold text-stone-900 line-clamp-2 group-hover:text-[#431067] transition-colors">
+                <a href="${escapeHtml(buildProductUrl(product.id, defaultSize))}">${escapeHtml(product.title)}</a>
               </h3>
+              <p class="mt-0.5 text-[11px] sm:text-xs text-stone-500 truncate">${escapeHtml(product.fabric)}</p>
+            </div>
+            <div class="pt-2 border-t border-stonewarm/60 flex items-center justify-between gap-1.5 flex-wrap">
+              <span class="text-sm sm:text-base font-bold text-[#431067] tabular-nums">${pricing.finalPrice > 0 ? `₹${formatInr(pricing.finalPrice)}` : 'Price Unavailable'}</span>
+              <span class="text-[11px] sm:text-xs font-medium ${isOut ? 'text-rose-700' : 'text-emerald-700'}">${isOut ? 'Out of Stock' : 'Available'}</span>
             </div>
           `;
 
-          const sizeSelectorBlock = document.createElement('div');
-          sizeSelectorBlock.className = 'pt-1.5 border-t border-stonewarm/50 space-y-1';
-
-          const sizeHeader = document.createElement('div');
-          sizeHeader.className = 'flex items-center justify-between gap-1.5 text-[10px] sm:text-[11px]';
-          sizeHeader.innerHTML = `
-            <span class="text-stone-400 shrink-0">${isSaree ? 'Length' : 'Select Size'}</span>
-            <span class="font-semibold tabular-nums whitespace-nowrap ${!isOut ? 'text-emerald-700' : 'text-rose-700'}">
-              ${isOut ? 'Out of stock' : `${selectedSizeQty} in stock`}
-            </span>
-          `;
-          sizeSelectorBlock.appendChild(sizeHeader);
-
-          const pillsWrap = document.createElement('div');
-          pillsWrap.className = 'flex items-center flex-wrap gap-1';
-
-          if (isSaree) {
-            const sareeLength = product.saree_length || (product.with_blouse === false ? '5.5m' : '6.2m');
-            const withBlouse = product.with_blouse !== false;
-            const blouseLabel = withBlouse ? 'With Blouse' : 'Without Blouse';
-            const stockCount = isProductOutOfStock ? 0 : selectedSizeQty;
-            pillsWrap.setAttribute(
-              'aria-label',
-              `Saree length ${sareeLength}, ${blouseLabel}, ${stockCount > 0 ? `${stockCount} in stock` : 'Out of stock'}`
-            );
-
-            const lenChip = document.createElement('span');
-            lenChip.className = isProductOutOfStock
-              ? 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-md border border-stone-200 bg-stone-100 text-stone-400 whitespace-nowrap'
-              : 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold rounded-md border border-[#431067] bg-[#431067] text-white shadow-sm whitespace-nowrap';
-            lenChip.innerHTML = `<span>${escapeHtml(sareeLength)}</span><span class="text-[8px] sm:text-[9px] tabular-nums opacity-85">(${stockCount})</span>`;
-            pillsWrap.appendChild(lenChip);
-
-            const blouseBadge = document.createElement('span');
-            blouseBadge.className = isProductOutOfStock
-              ? 'inline-flex items-center px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-md border border-stone-200 bg-stone-100 text-stone-400 whitespace-nowrap'
-              : withBlouse
-                ? 'inline-flex items-center px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold rounded-md border border-emerald-200 bg-emerald-50 text-emerald-800 whitespace-nowrap'
-                : 'inline-flex items-center px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold rounded-md border border-amber-200 bg-amber-50 text-amber-800 whitespace-nowrap';
-            blouseBadge.textContent = blouseLabel;
-            pillsWrap.appendChild(blouseBadge);
-          } else {
-            pillsWrap.setAttribute('role', 'radiogroup');
-            pillsWrap.setAttribute('aria-label', `Select size for ${product.title}`);
-
-            const displaySizes = product.sizes.length > 0 ? product.sizes : ['M'];
-            displaySizes.forEach((sz) => {
-              const pill = document.createElement('button');
-              pill.type = 'button';
-              const szQty = isProductOutOfStock ? 0 : getSizeStock(product, sz);
-              const szPricing = getPricingInfo(product, sz);
-              const szAvailable = !isProductOutOfStock && szQty > 0;
-              const isSelected = sz === selectedOption && !isProductOutOfStock;
-              pill.disabled = isProductOutOfStock;
-              pill.setAttribute('role', 'radio');
-              pill.setAttribute('aria-checked', isSelected ? 'true' : 'false');
-              pill.setAttribute('aria-label', `${sz}, ${szAvailable ? `${szQty} in stock` : 'Out of stock'}`);
-              pill.title =
-                szPricing.finalPrice > 0
-                  ? `${sz}: ₹${formatInr(szPricing.finalPrice)} (${szAvailable ? `${szQty} in stock` : 'Out of stock'})`
-                  : `${sz}: ${szAvailable ? `${szQty} in stock` : 'Out of stock'}`;
-              pill.innerHTML = `<span>${escapeHtml(sz)}</span><span class="text-[8px] sm:text-[9px] tabular-nums opacity-80">(${szQty})</span>`;
-
-              pill.className = isProductOutOfStock
-                ? 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-md border border-stone-200 bg-stone-100 text-stone-400 cursor-not-allowed whitespace-nowrap'
-                : isSelected
-                  ? szQty <= 0
-                    ? 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold rounded-md border border-stone-400 bg-stone-600 text-white line-through cursor-pointer whitespace-nowrap'
-                    : 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold rounded-md border border-[#431067] bg-[#431067] text-white shadow-sm cursor-pointer whitespace-nowrap'
-                  : szQty <= 0
-                    ? 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-md border border-stone-200 bg-stone-100 text-stone-400 line-through cursor-pointer whitespace-nowrap'
-                    : 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-md border border-stonewarm bg-ivory text-stone-700 hover:border-[#431067] hover:text-[#431067] cursor-pointer whitespace-nowrap';
-
-              if (!isProductOutOfStock) {
-                pill.addEventListener('click', (e) => {
-                  e.stopPropagation();
-                  state.relatedSelectedSizes[product.id] = sz;
-                  card.replaceWith(createRelatedCard(product));
-                });
-              }
-              pillsWrap.appendChild(pill);
-            });
-          }
-
-          sizeSelectorBlock.appendChild(pillsWrap);
-          infoDiv.appendChild(sizeSelectorBlock);
-          body.appendChild(infoDiv);
-
-          const bottomStack = document.createElement('div');
-          bottomStack.className = 'mt-auto pt-2 sm:pt-2.5 border-t border-stonewarm/60 space-y-2 shrink-0';
-
-          const reviewCount = Math.max(0, parseInt(product.review_count || '0', 10) || 0);
-          const reviewAverage = reviewCount > 0 ? Math.max(0, Math.min(5, Number(product.review_average) || 0)) : 0;
-
-          const priceStockRow = document.createElement('div');
-          priceStockRow.className = 'flex items-center justify-between gap-1 sm:gap-2 flex-wrap';
-          priceStockRow.innerHTML = `
-            ${priceHtml}
-            <span
-              class="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold ${reviewCount > 0 ? 'text-stone-800' : 'text-stone-400'} tabular-nums whitespace-nowrap"
-              aria-label="${reviewCount > 0 ? `Rated ${reviewAverage.toFixed(1)} out of 5 from ${reviewCount} reviews` : 'No reviews yet'}"
-            >
-              <i class="${reviewCount > 0 ? 'fa-solid text-amber-500' : 'fa-regular text-stone-300'} fa-star text-[10px]" aria-hidden="true"></i>
-              <span>${reviewCount > 0 ? `${reviewAverage.toFixed(1)} (${reviewCount})` : '0.0 (0)'}</span>
-            </span>
-          `;
-          bottomStack.appendChild(priceStockRow);
-
-          const actionsRow = document.createElement('div');
-          actionsRow.className = 'w-full';
-          if (isOut) {
-            const disabledBtn = document.createElement('button');
-            disabledBtn.type = 'button';
-            disabledBtn.disabled = true;
-            disabledBtn.className =
-              'w-full min-h-[34px] sm:min-h-[36px] inline-flex items-center justify-center py-1.5 sm:py-2 px-2 sm:px-3 text-[11px] sm:text-xs font-medium rounded-lg bg-stone-200 text-stone-500 border border-stone-300 cursor-not-allowed whitespace-nowrap';
-            disabledBtn.textContent = 'Sold Out';
-            actionsRow.appendChild(disabledBtn);
-          } else {
-            const inBagQty = getBagQtyFor(product.id, selectedOption);
-            const bagBtn = document.createElement('button');
-            bagBtn.type = 'button';
-            bagBtn.className =
-              'w-full min-h-[34px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 py-1.5 sm:py-2 px-2 sm:px-3 text-[11px] sm:text-xs font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-1';
-            bagBtn.innerHTML = `<i class="fa-solid fa-bag-shopping text-[10px] text-gold-soft" aria-hidden="true"></i><span>${inBagQty > 0 ? `In Bag (${inBagQty})` : 'Add to Bag'}</span>`;
-            bagBtn.addEventListener('click', (e) => {
-              e.stopPropagation();
-              addToBag(product.id, selectedOption);
-            });
-            actionsRow.appendChild(bagBtn);
-          }
-
-          bottomStack.appendChild(actionsRow);
-          body.appendChild(bottomStack);
           card.appendChild(mediaBox);
           card.appendChild(body);
           return card;
@@ -2761,33 +2361,6 @@
           });
         }
 
-        function resolveProductColorVariants(product) {
-          if (!product) return [];
-          const byId = new Map();
-          (state.products || []).forEach((p) => {
-            if (p && p.id) byId.set(p.id, p);
-          });
-          const seen = new Set([product.id]);
-          const variants = [];
-          const pushCandidate = (candidate) => {
-            if (!candidate || !candidate.id || seen.has(candidate.id)) return;
-            if (isProductHiddenOnStorefront(candidate)) return;
-            seen.add(candidate.id);
-            variants.push(candidate);
-          };
-          const directIds = Array.isArray(product.color_variants) ? product.color_variants : [];
-          directIds.forEach((vid) => {
-            pushCandidate(byId.get(vid));
-          });
-          (state.products || []).forEach((p) => {
-            if (!p || p.id === product.id) return;
-            if (Array.isArray(p.color_variants) && p.color_variants.includes(product.id)) {
-              pushCandidate(p);
-            }
-          });
-          return variants;
-        }
-
         function renderProductDetailPage() {
           const product = findActiveProduct();
           if (!els.productDetailContainer || !els.productNotFound) return;
@@ -2795,9 +2368,7 @@
           if (!product) {
             els.productDetailContainer.innerHTML = '';
             els.productNotFound.classList.remove('hidden');
-            if (els.colorVariantsSection) els.colorVariantsSection.classList.add('hidden');
             if (els.sizeGuideSection) els.sizeGuideSection.classList.add('hidden');
-            if (els.productReviewsSection) els.productReviewsSection.classList.add('hidden');
             if (els.relatedProductsSection) els.relatedProductsSection.classList.add('hidden');
             document.title = 'Product Not Found — Neydhal Clothing';
             return;
@@ -3083,7 +2654,7 @@
           if (pricing.hasDiscount && !isProductOutOfStock) {
             const discountTag = document.createElement('div');
             discountTag.className =
-              'absolute bottom-3 left-3 z-20 px-3 py-1 bg-[#431067] text-white text-xs font-bold uppercase tracking-wider rounded shadow-md border border-gold-soft/50 tabular-nums pointer-events-none';
+              'absolute top-3 left-3 z-10 px-3 py-1 bg-[#431067] text-white text-xs font-bold uppercase tracking-wider rounded shadow-md border border-gold-soft/50 tabular-nums pointer-events-none';
             discountTag.textContent = `${pricing.discountPercent}% OFF`;
             mediaFrame.appendChild(discountTag);
           }
@@ -3139,22 +2710,10 @@
                 ? 'Out of Stock'
                 : `Out of Stock (${selectedOption})`
               : isSaree
-                ? `In Stock (${selectedSizeQty})`
-                : `In Stock (${selectedOption}: ${selectedSizeQty})`;
+                ? 'Available'
+                : `Available (${selectedOption})`;
 
           const availabilityColor = !isProductOutOfStock && selectedSizeQty > 0 ? 'text-emerald-700' : 'text-rose-700';
-
-          const offerZoneBadgeHtml =
-            product.offer_zone && !isProductOutOfStock
-              ? '<a href="search.html?offer=1" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-gold-soft text-[#2F094B] text-[10px] font-bold uppercase tracking-wider border border-[#431067]/20 hover:bg-[#EDD090] transition-colors"><i class="fa-solid fa-tag text-[9px]" aria-hidden="true"></i><span>Offer Zone</span></a>'
-              : '';
-          const cachedReviewState = state.reviewsByProduct && state.reviewsByProduct[product.id];
-          const pdpRevAvg = cachedReviewState
-            ? Number(cachedReviewState.summary.average || 0)
-            : Number(product.review_average || 0);
-          const pdpRevCount = cachedReviewState
-            ? parseInt(cachedReviewState.summary.count || '0', 10)
-            : parseInt(product.review_count || '0', 10);
 
           const headerSection = document.createElement('div');
           headerSection.className = 'space-y-2.5 pb-5 border-b border-stonewarm';
@@ -3165,22 +2724,11 @@
               <a href="${catHref}" class="hover:text-[#431067] hover:underline font-medium">${escapeHtml(product.subcategory)}</a>
               <span aria-hidden="true">·</span>
               <span class="font-mono font-semibold text-[#431067]">SKU: ${escapeHtml(product.sku)}</span>
-              ${offerZoneBadgeHtml}
             </div>
             <h1 class="font-display text-2xl sm:text-4xl font-semibold text-stone-900 text-balance leading-tight">
               ${escapeHtml(product.title)}
             </h1>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="text-sm sm:text-base text-stone-600">${escapeHtml(product.fabric)}</p>
-              <a
-                id="pdp-rating-badge"
-                href="#product-reviews-section"
-                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sand/70 hover:bg-sand border border-stonewarm text-xs font-semibold text-stone-800 transition-colors tabular-nums"
-              >
-                <i class="${pdpRevCount > 0 ? 'fa-solid text-amber-500' : 'fa-regular text-stone-400'} fa-star text-[11px]" aria-hidden="true"></i>
-                <span>${pdpRevCount > 0 ? `${pdpRevAvg.toFixed(1)} (${pdpRevCount} ${pdpRevCount === 1 ? 'review' : 'reviews'})` : 'No reviews yet'}</span>
-              </a>
-            </div>
+            <p class="text-sm sm:text-base text-stone-600">${escapeHtml(product.fabric)}</p>
             <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
               ${priceBlockHtml}
               <span class="inline-flex items-center gap-1.5 text-sm font-semibold ${availabilityColor}">
@@ -3191,106 +2739,8 @@
           `;
           infoCol.appendChild(headerSection);
 
-          // Same Pattern · Different Colourways Quick Switcher
-          const colorVariants = resolveProductColorVariants(product);
-          if (colorVariants.length > 0) {
-            const variantsStrip = document.createElement('div');
-            variantsStrip.className = 'space-y-2.5 pb-1';
-            variantsStrip.innerHTML = `
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wider text-stone-700">Same Pattern · Other Colours</span>
-                <a href="#color-variants-section" class="text-xs font-semibold text-[#431067] hover:underline underline-offset-4">
-                  ${colorVariants.length + 1} Colourways
-                </a>
-              </div>
-            `;
-            const stripGrid = document.createElement('div');
-            stripGrid.className = 'flex flex-wrap gap-2.5';
-
-            const buildVariantThumb = (item, isCurrent) => {
-              const vIsSaree = item.category === 'saree';
-              const vDefaultSize = vIsSaree
-                ? 'Standard'
-                : (item.sizes || []).find((sz) => getSizeStock(item, sz) > 0) || (item.sizes && item.sizes[0]) || 'M';
-              const vPricing = getPricingInfo(item, vDefaultSize);
-              const vOut = Boolean(item.out_of_stock) || item.stock_quantity <= 0 || vPricing.finalPrice <= 0;
-
-              const el = document.createElement(isCurrent ? 'div' : 'a');
-              if (!isCurrent) {
-                el.href = buildProductUrl(item.id, vDefaultSize);
-              }
-              el.title = `${item.title}${vOut ? ' (Out of Stock)' : ''}`;
-              el.className = [
-                'group flex items-center gap-2.5 p-1.5 pr-3 rounded-xl border transition-all text-left max-w-[230px]',
-                isCurrent
-                  ? 'border-[#431067] bg-sand/70 ring-1 ring-[#431067]/25 shadow-sm'
-                  : 'border-stonewarm bg-white hover:border-[#431067]/70 hover:bg-ivory shadow-xs',
-                vOut && !isCurrent ? 'opacity-70' : '',
-              ].join(' ');
-
-              const thumb = document.createElement('div');
-              thumb.className = 'w-11 h-11 rounded-lg bg-[#FAF7F2] border border-stonewarm/80 overflow-hidden shrink-0 flex items-center justify-center';
-              if (item.image_url) {
-                const tImg = document.createElement('img');
-                tImg.src = item.image_url;
-                tImg.alt = item.title;
-                tImg.setAttribute('referrerpolicy', 'no-referrer');
-                tImg.className = `w-full h-full object-cover object-center ${vOut ? 'grayscale' : ''}`;
-                tImg.addEventListener('error', () => {
-                  tImg.remove();
-                  thumb.innerHTML = `<i class="fa-solid ${vIsSaree ? 'fa-rug' : 'fa-vest-patches'} text-xs text-[#431067]" aria-hidden="true"></i>`;
-                });
-                thumb.appendChild(tImg);
-              } else {
-                thumb.innerHTML = `<i class="fa-solid ${vIsSaree ? 'fa-rug' : 'fa-vest-patches'} text-xs text-[#431067]" aria-hidden="true"></i>`;
-              }
-
-              const meta = document.createElement('div');
-              meta.className = 'min-w-0';
-              meta.innerHTML = `
-                <p class="text-[11px] font-semibold ${isCurrent ? 'text-[#431067]' : 'text-stone-900 group-hover:text-[#431067]'} truncate">${escapeHtml(item.title)}</p>
-                <p class="text-[10px] ${isCurrent ? 'text-[#431067]/90 font-semibold' : vOut ? 'text-rose-700 font-medium' : 'text-stone-500'} tabular-nums truncate">
-                  ${isCurrent ? 'Viewing Now' : vOut ? 'Out of Stock' : vPricing.finalPrice > 0 ? `₹${formatInr(vPricing.finalPrice)}` : item.sku}
-                </p>
-              `;
-
-              el.appendChild(thumb);
-              el.appendChild(meta);
-              return el;
-            };
-
-            stripGrid.appendChild(buildVariantThumb(product, true));
-            colorVariants.forEach((variant) => {
-              stripGrid.appendChild(buildVariantThumb(variant, false));
-            });
-            variantsStrip.appendChild(stripGrid);
-            infoCol.appendChild(variantsStrip);
-          }
-
-          // Saree Length & Blouse Info OR Blouse Size Picker
-          if (isSaree) {
-            const sareeLength = product.saree_length || (product.with_blouse === false ? '5.5m' : '6.2m');
-            const withBlouse = product.with_blouse !== false;
-            const sareeSpecsStrip = document.createElement('div');
-            sareeSpecsStrip.className = 'space-y-2';
-            sareeSpecsStrip.innerHTML = `
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wider text-stone-700">Saree Length &amp; Blouse</span>
-                <span class="text-xs font-semibold tabular-nums ${!isSelectedSizeOut ? 'text-emerald-700' : 'text-rose-700'}">
-                  ${isSelectedSizeOut ? 'Out of Stock' : `${selectedSizeQty} in stock`}
-                </span>
-              </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-[#431067] bg-[#431067] text-white shadow-sm">
-                  <span>Length: ${escapeHtml(sareeLength)}</span>
-                </span>
-                <span class="inline-flex items-center px-3.5 py-1.5 text-xs font-semibold rounded-lg border ${withBlouse ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800'}">
-                  ${withBlouse ? 'With Blouse' : 'Without Blouse'}
-                </span>
-              </div>
-            `;
-            infoCol.appendChild(sareeSpecsStrip);
-          } else {
+          // Size Picker (Blouses)
+          if (!isSaree) {
             const sizeSection = document.createElement('div');
             sizeSection.className = 'space-y-2.5';
             sizeSection.innerHTML = `
@@ -3311,7 +2761,7 @@
               const btn = document.createElement('button');
               btn.type = 'button';
               btn.disabled = isProductOutOfStock;
-              btn.title = `${sz}: ${szAvailable ? `In Stock (${szQty})` : 'Out of Stock'}${szPricing.finalPrice > 0 ? ` · ₹${formatInr(szPricing.finalPrice)}` : ''}`;
+              btn.title = `${sz}: ${szAvailable ? 'Available' : 'Out of Stock'}${szPricing.finalPrice > 0 ? ` · ₹${formatInr(szPricing.finalPrice)}` : ''}`;
               btn.textContent = sz;
               btn.className = isProductOutOfStock
                 ? 'px-4 py-2 text-xs font-medium rounded-lg border border-stone-200 bg-stone-100 text-stone-400 cursor-not-allowed whitespace-nowrap'
@@ -3434,7 +2884,7 @@
             orderBtn.className =
               'w-full h-12 inline-flex items-center justify-center gap-2 px-6 text-sm font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white shadow-sm transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-2';
             orderBtn.innerHTML =
-              `<i class="fa-solid fa-bag-shopping text-xs text-gold-soft" aria-hidden="true"></i><span>Buy · ₹${formatInr(totalFinalPrice)}</span>`;
+              `<i class="fa-solid fa-bag-shopping text-xs text-gold-soft" aria-hidden="true"></i><span>Place Order · ₹${formatInr(totalFinalPrice)}</span>`;
             orderBtn.addEventListener('click', () => {
               navigateToPlaceOrder([{ productId: product.id, size: selectedOption, quantity: activeQty }], 'product');
             });
@@ -3458,28 +2908,14 @@
           // Full Product Details & Specifications
           const specsCard = document.createElement('div');
           specsCard.className = 'bg-white border border-stonewarm rounded-xl p-5 space-y-3 text-sm';
-          const sareeLengthVal = product.saree_length || (product.with_blouse === false ? '5.5m' : '6.2m');
-          const sareeBlouseText = product.with_blouse !== false ? 'With Blouse' : 'Without Blouse';
           const availabilityBreakdown = isSaree
-            ? `Length: ${sareeLengthVal} (${sareeBlouseText}) · ${isProductOutOfStock ? 'Out of Stock' : `In Stock (${getSizeStock(product, 'Standard')})`}`
+            ? `Standard Saree Length · ${isProductOutOfStock ? 'Out of Stock' : 'Available'}`
             : product.sizes
                 .map(
                   (sz) =>
-                    `${sz} (${!isProductOutOfStock && getSizeStock(product, sz) > 0 ? `In Stock (${getSizeStock(product, sz)})` : 'Out of Stock'} · ₹${formatInr(getPricingInfo(product, sz).finalPrice)})`
+                    `${sz} (${!isProductOutOfStock && getSizeStock(product, sz) > 0 ? 'Available' : 'Out of Stock'} · ₹${formatInr(getPricingInfo(product, sz).finalPrice)})`
                 )
                 .join(' · ');
-
-          const sareeExtraSpecRows = isSaree
-            ? `
-              <div>
-                <dt class="text-stone-500">Saree Length</dt>
-                <dd class="font-semibold text-stone-900 mt-0.5">${escapeHtml(sareeLengthVal)}</dd>
-              </div>
-              <div>
-                <dt class="text-stone-500">Blouse Option</dt>
-                <dd class="font-semibold ${product.with_blouse !== false ? 'text-emerald-700' : 'text-amber-700'} mt-0.5">${sareeBlouseText}</dd>
-              </div>`
-            : '';
 
           specsCard.innerHTML = `
             <h2 class="text-xs font-bold uppercase tracking-[0.14em] text-[#431067]">Product Details &amp; Specifications</h2>
@@ -3501,7 +2937,6 @@
                 <dt class="text-stone-500">SKU Code</dt>
                 <dd class="font-mono font-semibold text-[#431067] mt-0.5">${escapeHtml(product.sku)}</dd>
               </div>
-              ${sareeExtraSpecRows}
               <div class="sm:col-span-2 pt-1">
                 <dt class="text-stone-500">Availability</dt>
                 <dd class="font-medium text-stone-800 mt-0.5 leading-relaxed">${escapeHtml(availabilityBreakdown)}</dd>
@@ -3556,367 +2991,19 @@
           layout.appendChild(infoCol);
           els.productDetailContainer.appendChild(layout);
 
-          // Render Same Pattern · Different Colours Section Separately
-          if (els.colorVariantsSection && els.colorVariantsGrid) {
-            if (colorVariants.length > 0) {
-              els.colorVariantsSection.classList.remove('hidden');
-              if (els.colorVariantsTitle) {
-                els.colorVariantsTitle.textContent = isSaree
-                  ? 'Same Saree Pattern in Other Colours'
-                  : 'Same Blouse Pattern in Other Colours';
-              }
-              els.colorVariantsGrid.innerHTML = '';
-              colorVariants.forEach((variant) => els.colorVariantsGrid.appendChild(createRelatedCard(variant)));
-            } else {
-              els.colorVariantsSection.classList.add('hidden');
-              els.colorVariantsGrid.innerHTML = '';
-            }
-          }
-
-          // Render Related Pieces (Same Category Below)
+          // Render Related Pieces
           if (els.relatedProductsSection && els.relatedProductsGrid) {
-            const variantIdSet = new Set(colorVariants.map((v) => v.id));
-            const sameSubcategory = state.products.filter(
-              (p) =>
-                p.id !== product.id &&
-                !variantIdSet.has(p.id) &&
-                p.category === product.category &&
-                p.subcategory === product.subcategory &&
-                !isProductHiddenOnStorefront(p)
-            );
-            const otherSameCategory = state.products.filter(
-              (p) =>
-                p.id !== product.id &&
-                !variantIdSet.has(p.id) &&
-                p.category === product.category &&
-                p.subcategory !== product.subcategory &&
-                !isProductHiddenOnStorefront(p)
-            );
-            const related = [...sameSubcategory, ...otherSameCategory].slice(0, 4);
-
+            const related = state.products
+              .filter((p) => p.id !== product.id && p.category === product.category && p.subcategory === product.subcategory && !isProductHiddenOnStorefront(p))
+              .slice(0, 4);
             if (related.length > 0) {
               els.relatedProductsSection.classList.remove('hidden');
-              if (els.relatedSectionTitle) {
-                els.relatedSectionTitle.textContent =
-                  sameSubcategory.length > 0
-                    ? `More in ${product.subcategory}`
-                    : `More ${isSaree ? 'Sarees' : 'Blouses'}`;
-              }
-              if (els.relatedViewAllLink) {
-                els.relatedViewAllLink.href =
-                  sameSubcategory.length > 0
-                    ? catHref
-                    : `category.html?type=${encodeURIComponent(product.category)}`;
-              }
+              if (els.relatedSectionTitle) els.relatedSectionTitle.textContent = `More in ${product.subcategory}`;
+              if (els.relatedViewAllLink) els.relatedViewAllLink.href = catHref;
               els.relatedProductsGrid.innerHTML = '';
               related.forEach((rel) => els.relatedProductsGrid.appendChild(createRelatedCard(rel)));
             } else {
               els.relatedProductsSection.classList.add('hidden');
-            }
-          }
-
-          renderProductReviewsSection(product);
-          if (!state.reviewsByProduct[product.id] && state.reviewsLoadingForId !== product.id) {
-            void loadProductReviews(product.id);
-          }
-        }
-
-        const STAR_RATING_LABELS = {
-          1: '1 Star · Poor',
-          2: '2 Stars · Fair',
-          3: '3 Stars · Good',
-          4: '4 Stars · Very Good',
-          5: '5 Stars · Loved it',
-        };
-
-        function buildStarIconsHtml(avgOrRating, iconSizeClass = 'text-xs') {
-          const score = Math.max(0, Math.min(5, Number(avgOrRating) || 0));
-          let html = '';
-          for (let i = 1; i <= 5; i += 1) {
-            if (score >= i - 0.25) {
-              html += `<i class="fa-solid fa-star ${iconSizeClass} text-amber-500" aria-hidden="true"></i>`;
-            } else if (score >= i - 0.75) {
-              html += `<i class="fa-solid fa-star-half-stroke ${iconSizeClass} text-amber-500" aria-hidden="true"></i>`;
-            } else {
-              html += `<i class="fa-regular fa-star ${iconSizeClass} text-stone-300" aria-hidden="true"></i>`;
-            }
-          }
-          return html;
-        }
-
-        function formatReviewDate(isoStr) {
-          if (!isoStr) return '';
-          const dt = new Date(isoStr);
-          if (!Number.isFinite(dt.getTime())) return '';
-          return dt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-        }
-
-        function updateReviewStarPickerUI(selectedVal) {
-          const rating = Math.max(1, Math.min(5, parseInt(selectedVal, 10) || 5));
-          state.reviewDraftRating = rating;
-          if (els.reviewStarPicker) {
-            els.reviewStarPicker.querySelectorAll('[data-review-star]').forEach((btn) => {
-              const val = parseInt(btn.getAttribute('data-review-star') || '0', 10);
-              const active = val <= rating;
-              const isExact = val === rating;
-              btn.setAttribute('aria-checked', isExact ? 'true' : 'false');
-              btn.className = active
-                ? 'w-9 h-9 rounded-lg border border-amber-400 bg-amber-50 text-amber-500 flex items-center justify-center transition-colors cursor-pointer'
-                : 'w-9 h-9 rounded-lg border border-stonewarm bg-ivory text-stone-400 hover:border-amber-400 hover:text-amber-500 flex items-center justify-center transition-colors cursor-pointer';
-            });
-          }
-          if (els.reviewStarLabel) {
-            els.reviewStarLabel.textContent = STAR_RATING_LABELS[rating] || `${rating} Stars`;
-          }
-        }
-
-        function setReviewFormFeedback(message, isError = false) {
-          if (!els.reviewFormFeedback) return;
-          if (!message) {
-            els.reviewFormFeedback.className = 'hidden text-xs font-medium rounded-lg px-3 py-2';
-            els.reviewFormFeedback.textContent = '';
-            return;
-          }
-          els.reviewFormFeedback.textContent = message;
-          els.reviewFormFeedback.className = isError
-            ? 'text-xs font-medium rounded-lg px-3 py-2 bg-rose-50 text-rose-700 border border-rose-200'
-            : 'text-xs font-medium rounded-lg px-3 py-2 bg-emerald-50 text-emerald-800 border border-emerald-200';
-        }
-
-        function updatePdpRatingBadgeUI(summary) {
-          const badge = document.getElementById('pdp-rating-badge');
-          if (!badge) return;
-          const cnt = Math.max(0, parseInt(summary?.count || '0', 10) || 0);
-          const avg = cnt > 0 ? Number(summary?.average || 0) : 0;
-          badge.innerHTML = `
-            <i class="${cnt > 0 ? 'fa-solid text-amber-500' : 'fa-regular text-stone-400'} fa-star text-[11px]" aria-hidden="true"></i>
-            <span>${cnt > 0 ? `${avg.toFixed(1)} (${cnt} ${cnt === 1 ? 'review' : 'reviews'})` : 'No reviews yet'}</span>
-          `;
-        }
-
-        function syncProductReviewSummaryIntoState(productId, summary) {
-          if (!productId || !summary) return;
-          let changed = false;
-          const nextAvg = summary.count > 0 ? Math.round(Number(summary.average || 0) * 10) / 10 : 0;
-          const nextCnt = Math.max(0, parseInt(summary.count || '0', 10) || 0);
-          state.products = (state.products || []).map((p) => {
-            if (!p || p.id !== productId) return p;
-            if (p.review_average === nextAvg && p.review_count === nextCnt) return p;
-            changed = true;
-            return { ...p, review_average: nextAvg, review_count: nextCnt };
-          });
-          if (changed) {
-            saveLocalProducts(state.products);
-          }
-          updatePdpRatingBadgeUI({ average: nextAvg, count: nextCnt });
-        }
-
-        function renderProductReviewsSection(product) {
-          if (!els.productReviewsSection || !product) return;
-          els.productReviewsSection.classList.remove('hidden');
-
-          const cached = state.reviewsByProduct[product.id];
-          const isLoading = state.reviewsLoadingForId === product.id && !cached;
-          const reviews = cached && Array.isArray(cached.reviews) ? cached.reviews : [];
-          const summary = (cached && cached.summary) || {
-            average: Number(product.review_average || 0),
-            count: parseInt(product.review_count || '0', 10) || 0,
-            distribution: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
-          };
-          const count = Math.max(0, parseInt(summary.count || '0', 10) || 0);
-          const average = count > 0 ? Number(summary.average || 0) : 0;
-
-          if (els.reviewsSectionMeta) {
-            els.reviewsSectionMeta.textContent =
-              count > 0 ? `${average.toFixed(1)} ★ · ${count} ${count === 1 ? 'Review' : 'Reviews'}` : 'Be the first to review';
-          }
-          if (els.reviewsAvgScore) {
-            els.reviewsAvgScore.textContent = average.toFixed(1);
-          }
-          if (els.reviewsAvgStars) {
-            els.reviewsAvgStars.innerHTML = buildStarIconsHtml(average, 'text-sm');
-          }
-          if (els.reviewsTotalCountLabel) {
-            els.reviewsTotalCountLabel.textContent =
-              count > 0
-                ? `Based on ${count} customer ${count === 1 ? 'review' : 'reviews'}`
-                : 'No customer reviews yet';
-          }
-          if (els.reviewsBreakdownBars) {
-            const dist = summary.distribution || { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
-            els.reviewsBreakdownBars.innerHTML = [5, 4, 3, 2, 1]
-              .map((star) => {
-                const n = Math.max(0, parseInt(dist[star] || '0', 10) || 0);
-                const pct = count > 0 ? Math.round((n / count) * 100) : 0;
-                return `
-                  <div class="flex items-center gap-2.5">
-                    <span class="w-8 shrink-0 font-semibold text-stone-700 tabular-nums">${star} ★</span>
-                    <div class="flex-1 h-2 bg-stone-100 rounded-full overflow-hidden border border-stonewarm/50">
-                      <div class="h-full bg-amber-400 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
-                    </div>
-                    <span class="w-8 text-right text-stone-500 tabular-nums">${n}</span>
-                  </div>
-                `;
-              })
-              .join('');
-          }
-
-          if (els.productReviewsLoading) {
-            els.productReviewsLoading.classList.toggle('hidden', !isLoading);
-          }
-          if (els.productReviewsEmpty) {
-            els.productReviewsEmpty.classList.toggle('hidden', isLoading || reviews.length > 0);
-          }
-          if (els.productReviewsList) {
-            els.productReviewsList.innerHTML = '';
-            reviews.forEach((rev) => {
-              const card = document.createElement('article');
-              card.className = 'bg-white border border-stonewarm rounded-2xl p-4 sm:p-5 shadow-xs space-y-2.5';
-              const verifiedBadge = rev.verified_purchase
-                ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold whitespace-nowrap"><i class="fa-solid fa-circle-check text-[9px]" aria-hidden="true"></i><span>Verified Buyer</span></span>'
-                : '';
-              const dateText = formatReviewDate(rev.created_at);
-              const titleHtml = rev.title
-                ? `<h4 class="font-display text-base font-semibold text-stone-900">${escapeHtml(rev.title)}</h4>`
-                : '';
-              card.innerHTML = `
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <div class="flex items-center gap-0.5 shrink-0" aria-label="${Number(rev.rating)} out of 5 stars">${buildStarIconsHtml(rev.rating, 'text-xs')}</div>
-                    <span class="text-xs font-bold text-stone-900 truncate">${escapeHtml(rev.reviewer_name)}</span>
-                    ${verifiedBadge}
-                  </div>
-                  ${dateText ? `<time class="text-[11px] text-stone-400 tabular-nums shrink-0">${escapeHtml(dateText)}</time>` : ''}
-                </div>
-                ${titleHtml}
-                <p class="text-xs sm:text-sm text-stone-700 leading-relaxed whitespace-pre-line">${escapeHtml(rev.comment)}</p>
-              `;
-              els.productReviewsList.appendChild(card);
-            });
-          }
-
-          if (els.reviewAuthorInput && !els.reviewAuthorInput.value.trim() && state.customerProfileName) {
-            els.reviewAuthorInput.value = state.customerProfileName;
-          }
-          updatePdpRatingBadgeUI({ average, count });
-        }
-
-        async function loadProductReviews(productId, forceFresh = false) {
-          if (!productId) return;
-          if (!forceFresh && state.reviewsLoadingForId === productId) return;
-          state.reviewsLoadingForId = productId;
-          const active = findActiveProduct();
-          if (active && active.id === productId) {
-            renderProductReviewsSection(active);
-          }
-          try {
-            const resp = await fetch(`/api/store/products/${encodeURIComponent(productId)}/reviews`, {
-              cache: 'no-store',
-            });
-            if (resp.ok) {
-              const data = await resp.json();
-              if (data && data.ok) {
-                state.reviewsByProduct[productId] = {
-                  reviews: Array.isArray(data.reviews) ? data.reviews : [],
-                  summary: data.summary || { average: 0, count: 0, distribution: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 } },
-                };
-                syncProductReviewSummaryIntoState(productId, state.reviewsByProduct[productId].summary);
-              }
-            }
-          } catch (_) {
-            // Leave fallback summary intact if transient error occurs
-          } finally {
-            if (state.reviewsLoadingForId === productId) {
-              state.reviewsLoadingForId = '';
-            }
-            const current = findActiveProduct();
-            if (current && current.id === productId) {
-              renderProductReviewsSection(current);
-            }
-          }
-        }
-
-        async function prefillCustomerReviewAuthor() {
-          try {
-            const resp = await fetch('/api/customer/auth/status', { credentials: 'include', cache: 'no-store' });
-            if (!resp.ok) return;
-            const data = await resp.json();
-            if (data && data.authenticated && data.customer && data.customer.fullName) {
-              state.customerProfileName = String(data.customer.fullName).trim();
-              if (els.reviewAuthorInput && !els.reviewAuthorInput.value.trim()) {
-                els.reviewAuthorInput.value = state.customerProfileName;
-              }
-            }
-          } catch (_) {}
-        }
-
-        async function handleReviewFormSubmit(e) {
-          e.preventDefault();
-          const product = findActiveProduct();
-          if (!product || state.reviewSubmitting) return;
-
-          const rating = Math.max(1, Math.min(5, parseInt(state.reviewDraftRating, 10) || 5));
-          const reviewerName = els.reviewAuthorInput ? els.reviewAuthorInput.value.trim() : '';
-          const title = els.reviewTitleInput ? els.reviewTitleInput.value.trim() : '';
-          const comment = els.reviewCommentInput ? els.reviewCommentInput.value.trim() : '';
-
-          if (!reviewerName) {
-            setReviewFormFeedback('Please enter your name before submitting.', true);
-            if (els.reviewAuthorInput) els.reviewAuthorInput.focus();
-            return;
-          }
-          if (comment.length < 3) {
-            setReviewFormFeedback('Please write at least a short review comment (3+ characters).', true);
-            if (els.reviewCommentInput) els.reviewCommentInput.focus();
-            return;
-          }
-
-          setReviewFormFeedback('', false);
-          state.reviewSubmitting = true;
-          if (els.reviewSubmitBtn) {
-            els.reviewSubmitBtn.disabled = true;
-            els.reviewSubmitBtn.innerHTML =
-              '<i class="fa-solid fa-spinner fa-spin text-xs" aria-hidden="true"></i><span>Submitting...</span>';
-          }
-
-          try {
-            const resp = await fetch(`/api/store/products/${encodeURIComponent(product.id)}/reviews`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              credentials: 'include',
-              body: JSON.stringify({ rating, reviewerName, title, comment }),
-            });
-            const data = await resp.json().catch(() => ({}));
-            if (!resp.ok || !data || !data.ok) {
-              setReviewFormFeedback((data && data.error) || 'Could not submit review right now.', true);
-              return;
-            }
-
-            state.reviewsByProduct[product.id] = {
-              reviews: Array.isArray(data.reviews) ? data.reviews : [],
-              summary: data.summary || { average: rating, count: 1, distribution: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 } },
-            };
-            syncProductReviewSummaryIntoState(product.id, state.reviewsByProduct[product.id].summary);
-            writeStoreCacheTimestamp(0);
-            if (syncChannel) {
-              try {
-                syncChannel.postMessage({ type: 'CATALOG_UPDATED' });
-              } catch (_) {}
-            }
-            if (els.reviewTitleInput) els.reviewTitleInput.value = '';
-            if (els.reviewCommentInput) els.reviewCommentInput.value = '';
-            updateReviewStarPickerUI(5);
-            setReviewFormFeedback('Thank you! Your review has been published.', false);
-            showToast('Review submitted — thank you!');
-            renderProductReviewsSection(product);
-          } catch (_) {
-            setReviewFormFeedback('Network error while saving your review. Please try again.', true);
-          } finally {
-            state.reviewSubmitting = false;
-            if (els.reviewSubmitBtn) {
-              els.reviewSubmitBtn.disabled = false;
-              els.reviewSubmitBtn.innerHTML =
-                '<i class="fa-regular fa-paper-plane text-xs text-gold-soft" aria-hidden="true"></i><span>Submit Review</span>';
             }
           }
         }
@@ -3977,11 +3064,7 @@
             const details = document.createElement('div');
             details.className = 'flex-1 min-w-0';
             const catLabel = prod.category === 'saree' ? 'Saree' : 'Blouse';
-            const sareeLen = prod.saree_length || (prod.with_blouse === false ? '5.5m' : '6.2m');
-            const optionSuffix =
-              prod.category === 'saree'
-                ? ` · Length: ${escapeHtml(sareeLen)} · ${prod.with_blouse !== false ? 'With Blouse' : 'Without Blouse'}`
-                : ` · Size: ${escapeHtml(entry.size)}`;
+            const optionSuffix = prod.category === 'saree' ? '' : ` · Size: ${escapeHtml(entry.size)}`;
             const unitPriceHtml = pricing.hasDiscount
               ? `<span class="font-semibold text-[#431067] tabular-nums">₹${formatInr(pricing.finalPrice)}</span> <span class="line-through text-stone-400 text-[11px] tabular-nums">₹${formatInr(pricing.originalPrice)}</span>`
               : `<span class="font-semibold text-stone-800 tabular-nums">₹${formatInr(pricing.finalPrice)}</span>`;
@@ -3989,7 +3072,7 @@
             details.innerHTML = `
               <p class="text-[10px] font-bold uppercase tracking-wider text-[#431067]">${catLabel} · ${escapeHtml(prod.sku)}${optionSuffix}</p>
               <h4 class="font-display text-sm font-semibold text-stone-900 truncate">${escapeHtml(prod.title)}</h4>
-              <p class="text-xs text-stone-600 mt-0.5">${unitPriceHtml} <span class="text-stone-400">·</span> <span class="text-[11px] ${maxStock > 0 && !prod.out_of_stock ? 'text-emerald-700 font-medium' : 'text-rose-700 font-medium'}">${maxStock > 0 && !prod.out_of_stock ? `In Stock (${maxStock})` : 'Out of Stock'}</span></p>
+              <p class="text-xs text-stone-600 mt-0.5">${unitPriceHtml} <span class="text-stone-400">·</span> <span class="text-[11px] ${maxStock > 0 && !prod.out_of_stock ? 'text-emerald-700 font-medium' : 'text-rose-700 font-medium'}">${maxStock > 0 && !prod.out_of_stock ? 'Available' : 'Out of Stock'}</span></p>
             `;
 
             const controlsRow = document.createElement('div');
@@ -4111,85 +3194,11 @@
           } catch (_) {}
         }
 
-        async function hydrateMissingVariantProducts(variantIds, forceFresh = false) {
-          if (!Array.isArray(variantIds) || variantIds.length === 0 || !state.isSupabaseActive) return;
-          const existingIds = new Set((state.products || []).map((p) => p && p.id).filter(Boolean));
-          const missingIds = variantIds.filter((vid) => {
-            if (!vid || existingIds.has(vid)) return false;
-            const key = `variant::${String(vid).toLowerCase()}`;
-            if (!forceFresh && state.fetchedDetailKeys.has(key)) return false;
-            state.fetchedDetailKeys.add(key);
-            return true;
-          });
-          if (missingIds.length === 0) return;
-
-          const fetchedList = await Promise.all(
-            missingIds.map(async (vid) => {
-              try {
-                const resp = await fetch(
-                  `/api/store/products/${encodeURIComponent(vid)}${forceFresh ? '?fresh=1' : ''}`,
-                  { cache: forceFresh ? 'no-store' : 'no-cache' }
-                );
-                if (resp.ok) {
-                  const data = await resp.json();
-                  if (data && data.product) return normalizeProduct(data.product);
-                }
-              } catch (_) {}
-              if (state.supabaseClient) {
-                try {
-                  let sbRes = await state.supabaseClient
-                    .from('products')
-                    .select(SB_PRODUCT_DETAIL_COLUMNS)
-                    .eq('id', vid)
-                    .limit(1)
-                    .maybeSingle();
-                  if (
-                    sbRes.error &&
-                    (String(sbRes.error.message || '').toLowerCase().includes('images') ||
-                      String(sbRes.error.message || '').toLowerCase().includes('color_variants'))
-                  ) {
-                    sbRes = await state.supabaseClient
-                      .from('products')
-                      .select(SB_PRODUCT_DETAIL_COLUMNS_BASE)
-                      .eq('id', vid)
-                      .limit(1)
-                      .maybeSingle();
-                  }
-                  if (!sbRes.error && sbRes.data) return normalizeProduct(sbRes.data);
-                } catch (_) {}
-              }
-              return null;
-            })
-          );
-
-          let added = false;
-          fetchedList.forEach((norm) => {
-            if (!norm) return;
-            const idx = (state.products || []).findIndex((p) => p && p.id === norm.id);
-            if (idx >= 0) {
-              state.products[idx] = norm;
-            } else {
-              state.products.push(norm);
-            }
-            added = true;
-          });
-          if (added) {
-            saveLocalProducts(state.products);
-            renderCatalogAndBag();
-          }
-        }
-
         async function fetchActiveProductDetailIfNeeded(forceFresh = false) {
           const targetKey = state.productId || state.productSku;
           if (!targetKey || !state.isSupabaseActive) return;
           const dedupeKey = `${targetKey.toLowerCase()}`;
-          if (!forceFresh && state.fetchedDetailKeys.has(dedupeKey)) {
-            const active = findActiveProduct();
-            if (active && Array.isArray(active.color_variants) && active.color_variants.length > 0) {
-              await hydrateMissingVariantProducts(active.color_variants, false);
-            }
-            return;
-          }
+          if (!forceFresh && state.fetchedDetailKeys.has(dedupeKey)) return;
           state.fetchedDetailKeys.add(dedupeKey);
 
           try {
@@ -4209,9 +3218,6 @@
                 }
                 saveLocalProducts(state.products);
                 renderCatalogAndBag();
-                if (Array.isArray(norm.color_variants) && norm.color_variants.length > 0) {
-                  await hydrateMissingVariantProducts(norm.color_variants, forceFresh);
-                }
                 return;
               }
             }
@@ -4226,11 +3232,7 @@
                 .eq(col, targetKey)
                 .limit(1)
                 .maybeSingle();
-              if (
-                sbDetailRes.error &&
-                (String(sbDetailRes.error.message || '').toLowerCase().includes('images') ||
-                  String(sbDetailRes.error.message || '').toLowerCase().includes('color_variants'))
-              ) {
+              if (sbDetailRes.error && String(sbDetailRes.error.message || '').toLowerCase().includes('images')) {
                 sbDetailRes = await state.supabaseClient
                   .from('products')
                   .select(SB_PRODUCT_DETAIL_COLUMNS_BASE)
@@ -4248,9 +3250,6 @@
                   state.products.unshift(norm);
                 }
                 renderCatalogAndBag();
-                if (Array.isArray(norm.color_variants) && norm.color_variants.length > 0) {
-                  await hydrateMissingVariantProducts(norm.color_variants, forceFresh);
-                }
               }
             } catch (_) {}
           }
@@ -4356,11 +3355,7 @@
                   .select(SB_PRODUCT_DETAIL_COLUMNS)
                   .order('created_at', { ascending: false })
                   .range(0, 23);
-                if (
-                  sbListRes.error &&
-                  (String(sbListRes.error.message || '').toLowerCase().includes('images') ||
-                    String(sbListRes.error.message || '').toLowerCase().includes('color_variants'))
-                ) {
+                if (sbListRes.error && String(sbListRes.error.message || '').toLowerCase().includes('images')) {
                   sbListRes = await state.supabaseClient
                     .from('products')
                     .select(SB_PRODUCT_DETAIL_COLUMNS_BASE)
@@ -4605,7 +3600,7 @@
             }
           })();
 
-          els.openBagBtn?.addEventListener('click', openBagDrawer);
+          els.openBagBtn.addEventListener('click', openBagDrawer);
           if (els.bottomNavBagBtn) els.bottomNavBagBtn.addEventListener('click', openBagDrawer);
           els.closeBagBtn.addEventListener('click', closeBagDrawer);
           els.bagDrawer.addEventListener('click', (e) => {
@@ -4617,18 +3612,6 @@
             }
           });
           bindFocusViewEvents();
-
-          if (els.reviewStarPicker) {
-            els.reviewStarPicker.querySelectorAll('[data-review-star]').forEach((btn) => {
-              btn.addEventListener('click', () => {
-                const val = parseInt(btn.getAttribute('data-review-star') || '5', 10);
-                updateReviewStarPickerUI(val);
-              });
-            });
-          }
-          if (els.productReviewForm) {
-            els.productReviewForm.addEventListener('submit', handleReviewFormSubmit);
-          }
 
           els.clearBagBtn.addEventListener('click', () => {
             state.bag = [];
@@ -4773,28 +3756,7 @@
         }
 
         function connectStoreLiveSync() {
-          window.addEventListener('nc:store-event', (event) => {
-            const payload = event && event.detail;
-            if (!payload || typeof payload !== 'object') return;
-            if (payload.type === 'product-updated' && payload.product && payload.product.id) {
-              applyStoreDeltaProduct('upsert', payload.product);
-              return;
-            }
-            if (payload.type === 'product-deleted' && payload.productId) {
-              applyStoreDeltaProduct('delete', payload.productId);
-              return;
-            }
-            if (
-              payload.type === 'catalog-updated' ||
-              payload.type === 'categories-updated' ||
-              payload.type === 'settings-updated' ||
-              payload.type === 'notices-updated'
-            ) {
-              writeStoreCacheTimestamp(0);
-              state.fetchedDetailKeys.clear();
-              loadProducts(true);
-            }
-          });
+          // Product detail syncs on load, BroadcastChannel updates, and throttled focus/visibility version checks.
         }
 
         function init() {
@@ -4812,8 +3774,6 @@
           renderNoticeBoard();
           hydrateImmediateFromLocal();
           bindEvents();
-          updateReviewStarPickerUI(state.reviewDraftRating);
-          void prefillCustomerReviewAuthor();
           connectStoreLiveSync();
           loadProducts();
         }

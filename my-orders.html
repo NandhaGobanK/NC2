@@ -58,14 +58,8 @@
           extend: {
             colors: {
               ivory: '#FAF7FC',
-              'ivory-warm': '#FDFBF7',
               sand: '#F3ECF8',
               stonewarm: '#E2D6EC',
-              champagne: {
-                DEFAULT: '#FAF4E8',
-                soft: '#F6EBD8',
-                border: '#E6D3B3',
-              },
               rosewood: {
                 DEFAULT: '#431067',
                 dark: '#2F094B',
@@ -74,8 +68,7 @@
               gold: {
                 DEFAULT: '#B8863B',
                 soft: '#E3C17D',
-                deep: '#8F621E',
-                muted: '#FAF4E8',
+                muted: '#F5EFFA',
               },
             },
             fontFamily: {
@@ -159,7 +152,7 @@
           <img
             src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
             alt="Neydhal Clothing logo"
-            class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white p-0.5 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
+            class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white p-0.5 object-contain shrink-0 shadow-sm"
           />
           <span class="truncate">Neydhal Clothing</span>
         </a>
@@ -185,10 +178,16 @@
           >
             My Orders
           </a>
+          <a
+            href="payment-guide.html"
+            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            Payment Guide
+          </a>
         </nav>
 
-        <!-- Zone 3: Wishlist, Search, Updates, Bag & My Account -->
-        <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+        <!-- Zone 3: Wishlist, Search, Updates & Shopping Bag -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <a
             href="wishlist.html"
             id="header-wishlist-btn"
@@ -220,25 +219,22 @@
             title="New Stock, Restock &amp; Notice Board Alerts"
             class="relative inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
           >
-            <span class="relative inline-flex items-center justify-center">
-              <i class="fa-solid fa-bell text-gold-soft text-xs" aria-hidden="true"></i>
-              <span
-                id="nc-header-notif-badge"
-                class="hidden absolute -top-2 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[16px] text-center tabular-nums shadow-sm ring-1 ring-[#431067] pointer-events-none"
-              >0</span>
-            </span>
-            <span class="hidden md:inline ml-2.5">Updates</span>
+            <i class="fa-solid fa-bell text-gold-soft text-xs" aria-hidden="true"></i>
+            <span class="hidden md:inline ml-1.5">Updates</span>
+            <span
+              id="nc-header-notif-badge"
+              class="hidden ml-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[18px] text-center tabular-nums"
+            >0</span>
           </button>
-          <a
-            href="my-account.html"
-            id="header-account-btn"
-            aria-label="My Account"
-            title="My Account"
-            class="inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-2.5 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          <button
+            id="open-bag-btn"
+            type="button"
+            aria-label="Open Shopping Bag"
+            class="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg border border-gold-soft/60 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft focus-visible:ring-offset-2 focus-visible:ring-offset-[#431067]"
           >
-            <i class="fa-solid fa-user text-gold-soft text-xs" aria-hidden="true"></i>
-            <span class="hidden md:inline ml-1.5">My Account</span>
-          </a>
+            <i class="fa-solid fa-bag-shopping text-[#431067] text-xs" aria-hidden="true"></i>
+            <span>Bag (<span id="header-bag-count" class="tabular-nums">0</span>)</span>
+          </button>
         </div>
       </div>
     </header>
@@ -277,13 +273,13 @@
               <div class="flex items-center gap-8 pr-8 whitespace-nowrap">
                 <span>Track your order verification, courier dispatch, and AWB tracking link right here anytime</span>
                 <span class="text-gold-soft" aria-hidden="true">✦</span>
-                <span>Need order help? Verify your Order ID &amp; 10-digit Mobile below or contact us on WhatsApp</span>
+                <span>Need payment help? Check the Payment Guide or verify your Order ID &amp; 10-digit Mobile below</span>
                 <span class="text-gold-soft" aria-hidden="true">✦</span>
               </div>
               <div class="flex items-center gap-8 pr-8 whitespace-nowrap" aria-hidden="true">
                 <span>Track your order verification, courier dispatch, and AWB tracking link right here anytime</span>
                 <span class="text-gold-soft">✦</span>
-                <span>Need order help? Verify your Order ID &amp; 10-digit Mobile below or contact us on WhatsApp</span>
+                <span>Need payment help? Check the Payment Guide or verify your Order ID &amp; 10-digit Mobile below</span>
                 <span class="text-gold-soft">✦</span>
               </div>
             </div>
@@ -355,11 +351,6 @@
             </button>
           </div>
         </div>
-
-        <div
-          id="customer-orders-sync-banner"
-          class="hidden px-4 py-2.5 rounded-xl bg-[#FAF5FF] border border-[#E5D4F7] text-xs text-[#431067] flex flex-wrap items-center justify-between gap-2"
-        ></div>
 
         <!-- Find / Track Any Order Card -->
         <div id="lookup-card" class="bg-white border border-stonewarm rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
@@ -474,6 +465,12 @@
               <i class="fa-solid fa-magnifying-glass text-xs text-gold-soft" aria-hidden="true"></i>
               <span>Search Collection</span>
             </a>
+            <a
+              href="payment-guide.html"
+              class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#431067] bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors"
+            >
+              <span>Payment Guide</span>
+            </a>
           </div>
         </div>
       </section>
@@ -487,7 +484,7 @@
             <img
               src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
               alt="Neydhal Clothing logo"
-              class="w-7 h-7 rounded-full bg-white p-0.5 object-contain shrink-0 ring-1 ring-gold-soft/80"
+              class="w-7 h-7 rounded-full bg-white p-0.5 object-contain shrink-0"
             />
             <span class="font-display text-lg font-semibold text-white">Neydhal Clothing</span>
           </div>
@@ -586,7 +583,7 @@
               class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white shadow-sm transition-colors whitespace-nowrap"
             >
               <i class="fa-solid fa-bag-shopping text-sm text-gold-soft" aria-hidden="true"></i>
-              <span>Buy</span>
+              <span>Place Order</span>
             </button>
           </div>
         </div>
@@ -597,14 +594,14 @@
     <nav
       id="mobile-bottom-nav"
       aria-label="Mobile Navigation"
-      class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-ivory-warm/95 backdrop-blur-md border-t border-gold/35 shadow-[0_-4px_20px_rgba(47,9,75,0.06)] pb-[env(safe-area-inset-bottom)]"
+      class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E] backdrop-blur-md border-t border-[#9E6F24]/50 shadow-[0_-4px_20px_rgba(184,134,59,0.28)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto px-1 h-16">
+      <div class="grid grid-cols-6 items-stretch max-w-xl mx-auto px-1 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]">
         <a
           href="index.html"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-house text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Home</span>
@@ -612,9 +609,9 @@
 
         <a
           href="category.html"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-table-cells-large text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Category</span>
@@ -622,13 +619,13 @@
 
         <a
           href="wishlist.html"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
+          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-heart text-sm" aria-hidden="true"></i>
             <span
               id="bottom-wishlist-count"
-              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-rosewood text-white ring-1 ring-gold-soft/80 text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
+              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-[#431067] text-[#F5E0A1] text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
             >0</span>
           </span>
           <span class="whitespace-nowrap leading-tight">Wishlist</span>
@@ -637,25 +634,35 @@
         <a
           href="my-orders.html"
           aria-current="page"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-bold text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-bold text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-rosewood text-white ring-1 ring-gold-soft/75 shadow-sm transition-colors">
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-[#431067] text-[#F5E0A1] shadow-sm transition-colors">
             <i class="fa-solid fa-box-open text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">My Orders</span>
+        </a>
+
+        <a
+          href="payment-guide.html"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+        >
+          <span class="inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
+            <i class="fa-solid fa-book-open text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Guide</span>
         </a>
 
         <button
           id="bottom-nav-bag-btn"
           type="button"
           aria-label="Open Shopping Bag"
-          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
+          class="group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
         >
-          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
+          <span class="relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
             <i class="fa-solid fa-bag-shopping text-sm" aria-hidden="true"></i>
             <span
               id="bottom-bag-count"
-              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-rosewood text-white ring-1 ring-gold-soft/80 text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
+              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-[#431067] text-[#F5E0A1] text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
             >0</span>
           </span>
           <span class="whitespace-nowrap leading-tight">Bag</span>
@@ -702,7 +709,7 @@
         const DEFAULT_WHATSAPP_NUMBER = '918110858697';
         const DEFAULT_NOTICES = [
           'Track your order verification, courier dispatch, and AWB tracking link right here anytime',
-          'Need order help? Verify your Order ID & 10-digit Mobile below or contact us on WhatsApp',
+          'Need payment help? Check the Payment Guide or verify your Order ID & 10-digit Mobile below',
         ];
 
         const state = {
@@ -739,7 +746,6 @@
           lookupPhoneInput: document.getElementById('lookup-phone'),
           lookupSubmitBtn: document.getElementById('lookup-submit-btn'),
           lookupFeedback: document.getElementById('lookup-feedback'),
-          customerSyncBanner: document.getElementById('customer-orders-sync-banner'),
           footerSocialLinks: document.getElementById('footer-social-links'),
           openBagBtn: document.getElementById('open-bag-btn'),
           headerBagCount: document.getElementById('header-bag-count'),
@@ -905,45 +911,14 @@
           showToast(`Removed ${target} from this device`);
         }
 
-        function isOrderPaidFlag(order) {
-          if (!order || typeof order !== 'object') return false;
-          const st = String(order.orderStatus || '').trim();
-          const ps = String(order.paymentStatus || '').trim();
-          return (
-            ps === 'Paid' ||
-            st === 'Paid' ||
-            Boolean(order.paidAt) ||
-            Boolean(String(order.razorpayPaymentId || '').trim()) ||
-            String(order.paymentUtr || '').trim().startsWith('pay_')
-          );
-        }
-
-        function getNormalizedOrderStatus(order) {
-          const st = String((order && order.orderStatus) || 'New').trim();
-          if (st === 'Dispatched' || st === 'Cancelled' || st === 'Refunded') return st;
-          if (isOrderPaidFlag(order)) return 'Confirmed';
-          return st || 'New';
-        }
-
-        function getOrderStatusLabel(order) {
-          const st = getNormalizedOrderStatus(order);
-          if (st === 'Confirmed' && isOrderPaidFlag(order)) {
-            return 'Confirmed & Paid';
-          }
-          return st;
-        }
-
-        function getOrderStatusTone(status, isPaid) {
+        function getOrderStatusTone(status) {
           const st = String(status || 'New').trim();
           switch (st) {
             case 'Dispatched':
               return { cls: 'bg-emerald-50 text-emerald-800 border-emerald-200', icon: 'fa-truck-fast' };
             case 'Paid':
-              return { cls: 'bg-emerald-50 text-emerald-800 border-emerald-200', icon: 'fa-circle-check' };
+              return { cls: 'bg-indigo-50 text-indigo-800 border-indigo-200', icon: 'fa-circle-check' };
             case 'Confirmed':
-              return isPaid
-                ? { cls: 'bg-emerald-50 text-emerald-800 border-emerald-200', icon: 'fa-circle-check' }
-                : { cls: 'bg-amber-50 text-amber-800 border-amber-200', icon: 'fa-clock' };
             case 'Payment Sent':
               return { cls: 'bg-amber-50 text-amber-800 border-amber-200', icon: 'fa-clock' };
             case 'Cancelled':
@@ -956,16 +931,15 @@
         }
 
         function getPaymentBadgeHtml(order) {
-          const st = getNormalizedOrderStatus(order);
-          const ps = String(order.paymentStatus || (isOrderPaidFlag(order) || st === 'Dispatched' ? 'Paid' : 'Pending')).trim();
-          if (order.refundStatus === 'Refunded' || ps === 'Refunded' || st === 'Refunded') {
+          const ps = String(order.paymentStatus || (order.orderStatus === 'Paid' || order.orderStatus === 'Dispatched' ? 'Paid' : 'Pending')).trim();
+          if (order.refundStatus === 'Refunded' || ps === 'Refunded') {
             return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-[#431067] border border-stonewarm"><i class="fa-solid fa-rotate-left text-[10px]" aria-hidden="true"></i><span>Refunded</span></span>';
           }
-          if (ps === 'Paid' || isOrderPaidFlag(order)) {
+          if (ps === 'Paid') {
             return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200"><i class="fa-solid fa-check text-[10px]" aria-hidden="true"></i><span>Payment Verified</span></span>';
           }
           if (ps === 'Link Sent') {
-            return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200"><i class="fa-regular fa-clock text-[10px]" aria-hidden="true"></i><span>Awaiting Payment</span></span>';
+            return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200"><i class="fa-solid fa-link text-[10px]" aria-hidden="true"></i><span>UPI Link Sent</span></span>';
           }
           return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-700 border border-stone-200"><i class="fa-regular fa-clock text-[10px]" aria-hidden="true"></i><span>Payment Pending</span></span>';
         }
@@ -1035,10 +1009,8 @@
           const card = document.createElement('article');
           card.className = 'bg-white border border-stonewarm rounded-2xl shadow-sm overflow-hidden';
 
-          const st = getNormalizedOrderStatus(order);
-          const isPaid = isOrderPaidFlag(order);
-          const statusLabel = getOrderStatusLabel(order);
-          const tone = getOrderStatusTone(st, isPaid);
+          const st = String(order.orderStatus || 'New').trim();
+          const tone = getOrderStatusTone(st);
           const createdLabel = formatOrderTimestamp(order.createdAt || order.savedAt);
           const items = Array.isArray(order.items) ? order.items : [];
           const itemsCount = Number(order.totalUnits) || items.reduce((s, it) => s + (Number(it && it.quantity) || 0), 0);
@@ -1049,14 +1021,6 @@
               .join(', ');
 
           const dispatch = order.dispatchDetails && typeof order.dispatchDetails === 'object' ? order.dispatchDetails : null;
-          const dispatchAwb = String((dispatch && dispatch.awbNumber) || '').trim();
-          const hasStAwb = /^\d{8,15}$/.test(dispatchAwb);
-          const isStCourier = Boolean(
-            hasStAwb &&
-              dispatch &&
-              (/st[\s_-]*courier/i.test(String(dispatch.courierName || '')) ||
-                /stcourier\.com/i.test(String(dispatch.trackingLink || '')))
-          );
           const hasDispatchInfo = Boolean(
             st === 'Dispatched' ||
               (dispatch && (dispatch.courierName || dispatch.awbNumber || dispatch.trackingLink))
@@ -1071,36 +1035,31 @@
           let dispatchHtml = '';
           if (hasDispatchInfo) {
             dispatchHtml = `
-              <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 sm:p-4 space-y-3">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div class="space-y-1 min-w-0">
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-900">
-                        <i class="fa-solid fa-truck-fast text-emerald-700" aria-hidden="true"></i>
-                        <span>Courier Dispatch Details</span>
-                      </span>
-                      ${order.dispatchedAt || (dispatch && dispatch.dispatchedAt)
-                        ? `<span class="text-[11px] text-emerald-800/80">${escapeHtml(formatOrderTimestamp(order.dispatchedAt || dispatch.dispatchedAt))}</span>`
-                        : ''}
-                    </div>
-                    <div class="text-xs sm:text-sm text-stone-800 flex flex-wrap items-center gap-x-4 gap-y-1">
-                      ${dispatch && dispatch.courierName ? `<span><strong>Partner:</strong> ${escapeHtml(dispatch.courierName)}</span>` : ''}
-                      ${dispatch && dispatch.awbNumber ? `<span class="inline-flex items-center gap-1.5"><strong>AWB:</strong> <code class="font-mono font-semibold text-[#431067]">${escapeHtml(dispatch.awbNumber)}</code> <button type="button" data-copy-text="${escapeHtml(dispatch.awbNumber)}" data-copy-label="AWB" class="text-[11px] text-[#431067] hover:underline font-medium cursor-pointer">Copy</button></span>` : ''}
-                      ${dispatch && dispatch.customerCarePhone ? `<span><strong>Care:</strong> ${escapeHtml(dispatch.customerCarePhone)}</span>` : ''}
-                    </div>
+              <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="space-y-1 min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-900">
+                      <i class="fa-solid fa-truck-fast text-emerald-700" aria-hidden="true"></i>
+                      <span>Courier Dispatch Details</span>
+                    </span>
+                    ${order.dispatchedAt || (dispatch && dispatch.dispatchedAt)
+                      ? `<span class="text-[11px] text-emerald-800/80">${escapeHtml(formatOrderTimestamp(order.dispatchedAt || dispatch.dispatchedAt))}</span>`
+                      : ''}
                   </div>
-                  <div class="flex flex-wrap items-center gap-2 shrink-0">
-                    ${
-                      safeTrackHref
-                        ? `<a href="${escapeHtml(safeTrackHref)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-semibold text-emerald-900 bg-white hover:bg-emerald-100 border border-emerald-300 rounded-lg transition-colors whitespace-nowrap shrink-0">
-                             <i class="fa-solid fa-arrow-up-right-from-square text-[11px]" aria-hidden="true"></i>
-                             <span>Courier Portal</span>
-                           </a>`
-                        : ''
-                    }
+                  <div class="text-xs sm:text-sm text-stone-800 flex flex-wrap items-center gap-x-4 gap-y-1">
+                    ${dispatch && dispatch.courierName ? `<span><strong>Partner:</strong> ${escapeHtml(dispatch.courierName)}</span>` : ''}
+                    ${dispatch && dispatch.awbNumber ? `<span class="inline-flex items-center gap-1.5"><strong>AWB:</strong> <code class="font-mono font-semibold text-[#431067]">${escapeHtml(dispatch.awbNumber)}</code> <button type="button" data-copy-text="${escapeHtml(dispatch.awbNumber)}" data-copy-label="AWB" class="text-[11px] text-[#431067] hover:underline font-medium cursor-pointer">Copy</button></span>` : ''}
+                    ${dispatch && dispatch.customerCarePhone ? `<span><strong>Care:</strong> ${escapeHtml(dispatch.customerCarePhone)}</span>` : ''}
                   </div>
                 </div>
-                ${isStCourier ? `<div data-st-tracker-mount="true"></div>` : ''}
+                ${
+                  safeTrackHref
+                    ? `<a href="${escapeHtml(safeTrackHref)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0">
+                         <i class="fa-solid fa-arrow-up-right-from-square text-[11px]" aria-hidden="true"></i>
+                         <span>Track Shipment</span>
+                       </a>`
+                    : ''
+                }
               </div>
             `;
           }
@@ -1161,8 +1120,11 @@
             })
             .join('');
 
-          const paymentRefId = String(order.razorpayPaymentId || order.paymentUtr || '').trim();
-          const paymentModeLabel = String(order.paymentMode || '').trim();
+          const paymentPending =
+            !isOrderClosedStatus(order) &&
+            st !== 'Paid' &&
+            st !== 'Dispatched' &&
+            String(order.paymentStatus || '').trim() !== 'Paid';
 
           card.innerHTML = `
             <div class="px-4 sm:px-5 py-3.5 bg-sand/65 border-b border-stonewarm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -1187,7 +1149,7 @@
               <div class="flex flex-wrap items-center gap-2">
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${tone.cls}">
                   <i class="fa-solid ${tone.icon} text-[10px]" aria-hidden="true"></i>
-                  <span>${escapeHtml(statusLabel)}</span>
+                  <span>${escapeHtml(st)}</span>
                 </span>
                 ${getPaymentBadgeHtml(order)}
               </div>
@@ -1209,10 +1171,8 @@
                 <div class="space-y-1 text-stone-600">
                   <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500">Delivery To</p>
                   <p class="font-semibold text-stone-900">${escapeHtml(order.customerName || 'Customer')}${order.customerPhone ? ` · <span class="tabular-nums font-normal text-stone-600">${escapeHtml(order.customerPhone)}</span>` : ''}</p>
-                  ${order.customerEmail ? `<p class="text-xs text-stone-600 break-all">${escapeHtml(order.customerEmail)}</p>` : ''}
                   ${addressText ? `<p class="text-xs text-stone-600 leading-relaxed">${escapeHtml(addressText)}</p>` : ''}
-                  ${paymentModeLabel ? `<p class="text-[11px] text-stone-600 font-medium">Payment Method: <span class="text-stone-900 font-semibold">${escapeHtml(paymentModeLabel)}</span></p>` : ''}
-                  ${paymentRefId ? `<p class="text-[11px] text-emerald-700 font-medium">Payment ID / Ref: <code class="font-mono">${escapeHtml(paymentRefId)}</code> <button type="button" data-copy-text="${escapeHtml(paymentRefId)}" data-copy-label="Payment ID" class="text-[11px] text-[#431067] hover:underline font-medium cursor-pointer ml-1">Copy</button></p>` : ''}
+                  ${order.paymentUtr ? `<p class="text-[11px] text-emerald-700 font-medium">UTR / Ref: <code class="font-mono">${escapeHtml(order.paymentUtr)}</code></p>` : ''}
                 </div>
 
                 <div class="bg-ivory border border-stonewarm/80 rounded-xl p-3.5 space-y-1.5 tabular-nums">
@@ -1229,7 +1189,17 @@
                 </div>
               </div>
 
-              <div class="pt-2 flex flex-wrap items-center justify-end gap-2 text-xs">
+              <div class="pt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                  ${
+                    paymentPending
+                      ? `<a href="payment-guide.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 rounded-lg border border-stonewarm transition-colors">
+                           <i class="fa-solid fa-book-open text-[11px]" aria-hidden="true"></i>
+                           <span>Payment Guide</span>
+                         </a>`
+                      : ''
+                  }
+                </div>
                 <button
                   type="button"
                   data-remove-order="${escapeHtml(order.orderNumber)}"
@@ -1255,53 +1225,7 @@
             });
           }
 
-          if (isStCourier) {
-            const trackerMountEl = card.querySelector('[data-st-tracker-mount]');
-            if (trackerMountEl) {
-              const trackerProps = {
-                awb: dispatchAwb,
-                orderNumber: String(order.orderNumber || ''),
-                courierName: String((dispatch && dispatch.courierName) || 'ST Courier'),
-                initialData: dispatch && dispatch.stTracking ? dispatch.stTracking : null,
-                onUpdated: (payload) => {
-                  const orderKey = String(order.orderNumber || '').trim().toUpperCase();
-                  const idx = state.orders.findIndex(
-                    (o) => String((o && o.orderNumber) || '').trim().toUpperCase() === orderKey
-                  );
-                  if (idx >= 0) {
-                    const target = state.orders[idx];
-                    const existingDispatch =
-                      target.dispatchDetails && typeof target.dispatchDetails === 'object'
-                        ? target.dispatchDetails
-                        : {};
-                    state.orders[idx] = {
-                      ...target,
-                      dispatchDetails: {
-                        ...existingDispatch,
-                        stTracking: payload,
-                      },
-                    };
-                    writeMyOrders(state.orders);
-                  }
-                },
-              };
-              trackerMountEl.__neydhalTrackerProps = trackerProps;
-              if (typeof window.mountNeydhalShipmentTracker === 'function') {
-                window.mountNeydhalShipmentTracker(trackerMountEl, trackerProps);
-              }
-            }
-          }
-
           return card;
-        }
-
-        function mountPendingShipmentTrackers() {
-          if (typeof window.mountNeydhalShipmentTracker !== 'function' || !els.ordersList) return;
-          els.ordersList.querySelectorAll('[data-st-tracker-mount]').forEach((el) => {
-            if (el.__neydhalTrackerProps) {
-              window.mountNeydhalShipmentTracker(el, el.__neydhalTrackerProps);
-            }
-          });
         }
 
         function renderOrders() {
@@ -1342,11 +1266,6 @@
 
           const filtered = state.orders.filter((o) => filterMatches(o, state.filter));
           if (!els.ordersList) return;
-          if (typeof window.unmountNeydhalShipmentTracker === 'function') {
-            els.ordersList.querySelectorAll('[data-st-tracker-mount]').forEach((el) => {
-              window.unmountNeydhalShipmentTracker(el);
-            });
-          }
           els.ordersList.innerHTML = '';
 
           if (filtered.length === 0) {
@@ -1374,122 +1293,31 @@
           els.ordersList.appendChild(frag);
         }
 
-        function renderCustomerSyncBanner(customer) {
-          if (!els.customerSyncBanner) return;
-          if (!customer) {
-            els.customerSyncBanner.classList.add('hidden');
-            els.customerSyncBanner.replaceChildren();
-            return;
-          }
-          els.customerSyncBanner.replaceChildren();
-          const msgSpan = document.createElement('span');
-          msgSpan.className = 'inline-flex items-center gap-2 font-medium';
-          const icon = document.createElement('i');
-          icon.className = 'fa-solid fa-circle-check text-emerald-600';
-          icon.setAttribute('aria-hidden', 'true');
-          msgSpan.appendChild(icon);
-
-          const email = customer.googleEmail || customer.email || '';
-          const wa = customer.whatsappNumber || '';
-          const mappedBits = [email, wa ? `WhatsApp ${wa}` : ''].filter(Boolean).join(' & ');
-          const text = mappedBits
-            ? `Synced with ${customer.fullName || 'your account'} (${mappedBits}).`
-            : `Synced with ${customer.fullName || 'your account'}.`;
-          msgSpan.appendChild(document.createTextNode(text));
-
-          const accountLink = document.createElement('a');
-          accountLink.href = 'my-account.html';
-          accountLink.className = 'font-semibold underline hover:text-[#2F094B]';
-          accountLink.textContent = 'My Account';
-
-          els.customerSyncBanner.appendChild(msgSpan);
-          els.customerSyncBanner.appendChild(accountLink);
-          els.customerSyncBanner.classList.remove('hidden');
-        }
-
         async function syncStoredOrdersFromServer(showFeedback = false) {
           if (state.isRefreshing) return;
+          const lookups = state.orders
+            .map((o) => ({
+              orderNumber: String(o.orderNumber || '').trim().toUpperCase(),
+              phone: normalizeLast10(o.customerPhoneWa || o.customerPhone),
+            }))
+            .filter((x) => x.orderNumber && x.phone);
+
+          if (lookups.length === 0) {
+            if (showFeedback) showToast('No saved orders to refresh');
+            return;
+          }
 
           state.isRefreshing = true;
           if (els.refreshOrdersIcon) els.refreshOrdersIcon.classList.add('animate-spin');
 
-          let syncedFromAccount = false;
-          const accountOrderNumbers = new Set();
-
           try {
-            try {
-              let custBearer = '';
-              try {
-                custBearer = sessionStorage.getItem('nc_cust_bearer_v1') || '';
-              } catch (_) {}
-              const acctResp = await fetch('/api/customer/orders', {
-                credentials: 'include',
-                cache: 'no-store',
-                headers: custBearer ? { Authorization: `Bearer ${custBearer}` } : undefined,
-              });
-              if (acctResp.ok) {
-                const acctData = await acctResp.json().catch(() => null);
-                if (acctData && acctData.customer) {
-                  renderCustomerSyncBanner(acctData.customer);
-                }
-                if (acctData && Array.isArray(acctData.orders)) {
-                  syncedFromAccount = true;
-                  const mergedByNo = new Map();
-                  state.orders.forEach((existing) => {
-                    const key = String((existing && existing.orderNumber) || '').trim().toUpperCase();
-                    if (key) mergedByNo.set(key, { ...existing, orderNumber: key });
-                  });
-                  acctData.orders.forEach((live) => {
-                    const key = String((live && live.orderNumber) || '').trim().toUpperCase();
-                    if (!key) return;
-                    accountOrderNumbers.add(key);
-                    const prev = mergedByNo.get(key);
-                    mergedByNo.set(key, prev ? { ...prev, ...live, orderNumber: key } : { ...live, orderNumber: key });
-                  });
-                  const mergedList = Array.from(mergedByNo.values());
-                  mergedList.sort((a, b) => {
-                    const ta = new Date(a.createdAt || a.savedAt || 0).getTime() || 0;
-                    const tb = new Date(b.createdAt || b.savedAt || 0).getTime() || 0;
-                    return tb - ta;
-                  });
-                  state.orders = mergedList;
-                  writeMyOrders(state.orders);
-                  renderOrders();
-                  state.lastSyncAt = Date.now();
-                }
-              } else if (acctResp.status === 401) {
-                try {
-                  sessionStorage.removeItem('nc_cust_bearer_v1');
-                } catch (_) {}
-                renderCustomerSyncBanner(null);
-              }
-            } catch (_) {}
-
-            const lookups = state.orders
-              .map((o) => ({
-                orderNumber: String(o.orderNumber || '').trim().toUpperCase(),
-                phone: normalizeLast10(o.customerPhoneWa || o.customerPhone),
-              }))
-              .filter((x) => x.orderNumber && x.phone && !accountOrderNumbers.has(x.orderNumber));
-
-            if (lookups.length === 0) {
-              if (showFeedback) {
-                if (syncedFromAccount || state.orders.length > 0) {
-                  showToast('Order statuses refreshed');
-                } else {
-                  showToast('No saved orders to refresh');
-                }
-              }
-              return;
-            }
-
             const resp = await fetch('/api/store/orders/lookup', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ lookups }),
             });
             if (!resp.ok) {
-              if (showFeedback) showToast(syncedFromAccount ? 'Order statuses refreshed' : 'Using saved local order details');
+              if (showFeedback) showToast('Using saved local order details');
               return;
             }
             const data = await resp.json();
@@ -1964,7 +1792,6 @@
               closeBagDrawer();
             }
           });
-          window.addEventListener('neydhal:shipment-tracker-ready', mountPendingShipmentTrackers);
         }
 
         function init() {
@@ -1975,13 +1802,14 @@
           initNoticeBoardAndTopBtn();
           bindEvents();
           hydrateBootstrapNoticesAndProducts();
-          syncStoredOrdersFromServer(false);
+          if (state.orders.length > 0) {
+            syncStoredOrdersFromServer(false);
+          }
         }
 
         document.addEventListener('DOMContentLoaded', init);
       })();
     </script>
-    <script type="module" src="/src/mountShipmentTracker.tsx"></script>
     <script src="/admin-auth-gate.js"></script>
     <script src="/storefront-pwa.js?v=3" defer></script>
   </body>

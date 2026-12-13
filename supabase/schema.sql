@@ -34,10 +34,6 @@ create table if not exists public.products (
   size_prices jsonb not null default '{}'::jsonb,
   image_url text not null default '',
   images jsonb not null default '[]'::jsonb,
-  color_variants jsonb not null default '[]'::jsonb,
-  offer_zone boolean not null default false,
-  saree_length text not null default '',
-  with_blouse boolean not null default true,
   out_of_stock boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -46,10 +42,6 @@ create table if not exists public.products (
 create index if not exists idx_products_category_sub on public.products (category, subcategory);
 create index if not exists idx_products_sku on public.products (sku);
 alter table public.products add column if not exists images jsonb not null default '[]'::jsonb;
-alter table public.products add column if not exists color_variants jsonb not null default '[]'::jsonb;
-alter table public.products add column if not exists offer_zone boolean not null default false;
-alter table public.products add column if not exists saree_length text not null default '';
-alter table public.products add column if not exists with_blouse boolean not null default true;
 
 -- 2B. PRODUCT_IMAGES (Normalized Multiple Image URLs per Product — Cloudflare R2 URLs)
 create table if not exists public.product_images (
@@ -70,9 +62,7 @@ create index if not exists idx_product_images_product_sort
 create table if not exists public.orders (
   id text primary key,
   order_number text not null unique,
-  customer_id text not null default '',
   customer_name text not null,
-  customer_email text not null default '',
   customer_phone text not null,
   customer_phone_wa text not null,
   door_number text not null default '',
@@ -102,11 +92,6 @@ create table if not exists public.orders (
   cancelled_at timestamptz null,
   refund_details jsonb null,
   refunded_at timestamptz null,
-  razorpay_order_id text not null default '',
-  razorpay_payment_id text not null default '',
-  assigned_staff_id text not null default '',
-  assigned_staff_username text not null default '',
-  assigned_at timestamptz null,
   activity_log jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -115,30 +100,8 @@ create table if not exists public.orders (
 create index if not exists idx_orders_created_at on public.orders (created_at desc);
 create index if not exists idx_orders_status on public.orders (order_status);
 
-alter table public.orders add column if not exists customer_id text not null default '';
-alter table public.orders add column if not exists customer_email text not null default '';
 alter table public.orders add column if not exists refund_details jsonb null;
 alter table public.orders add column if not exists refunded_at timestamptz null;
-alter table public.orders add column if not exists razorpay_order_id text not null default '';
-alter table public.orders add column if not exists razorpay_payment_id text not null default '';
-alter table public.orders add column if not exists assigned_staff_id text not null default '';
-alter table public.orders add column if not exists assigned_staff_username text not null default '';
-alter table public.orders add column if not exists assigned_at timestamptz null;
-
-create index if not exists idx_orders_customer_id
-  on public.orders (customer_id) where customer_id <> '';
-create index if not exists idx_orders_lower_customer_email
-  on public.orders (lower(customer_email)) where customer_email <> '';
-create index if not exists idx_orders_customer_phone_wa
-  on public.orders (customer_phone_wa) where customer_phone_wa <> '';
-create index if not exists idx_orders_razorpay_order_id
-  on public.orders (razorpay_order_id) where razorpay_order_id <> '';
-create index if not exists idx_orders_assigned_staff_id
-  on public.orders (assigned_staff_id) where assigned_staff_id <> '';
-create index if not exists idx_orders_dispatch_awb
-  on public.orders ((dispatch_details->>'awbNumber'))
-  where dispatch_details is not null and coalesce(dispatch_details->>'awbNumber', '') <> '';
-
 alter table public.orders drop constraint if exists orders_order_status_check;
 alter table public.orders add constraint orders_order_status_check
   check (order_status in ('New', 'Confirmed', 'Payment Sent', 'Paid', 'Dispatched', 'Cancelled', 'Refunded'));
@@ -172,15 +135,13 @@ create table if not exists public.couriers (
 create table if not exists public.store_settings (
   id text primary key default 'default',
   whatsapp_number text not null default '919876543210',
-  payee_name text not null default '',
-  upi_id text not null default '',
+  payee_name text not null default 'Neydhal Clothing',
+  upi_id text not null default 'neydhalclothing@upi',
   upi_details text not null default '',
   delivery_default_price integer not null default 0 check (delivery_default_price >= 0),
   delivery_state_prices jsonb not null default '{}'::jsonb,
   social_links jsonb not null default '{}'::jsonb,
   youtube_shorts jsonb not null default '[]'::jsonb,
-  home_banners jsonb not null default '[]'::jsonb,
-  staff_permissions jsonb not null default '{}'::jsonb,
   order_deletion_locked boolean not null default true,
   reset_passcode_hash text null,
   reset_passcode_salt text null,
@@ -192,106 +153,18 @@ alter table public.store_settings
   add column if not exists social_links jsonb not null default '{}'::jsonb;
 alter table public.store_settings
   add column if not exists youtube_shorts jsonb not null default '[]'::jsonb;
-alter table public.store_settings
-  add column if not exists home_banners jsonb not null default '[]'::jsonb;
-alter table public.store_settings
-  add column if not exists staff_permissions jsonb not null default '{}'::jsonb;
 
--- 7. ADMIN USERS (Server-Verified Scrypt Credentials + Google OAuth Ledger)
+-- 7. ADMIN USERS (Server-Verified Scrypt Credentials)
 create table if not exists public.admin_users (
   id text primary key,
   username text not null unique,
   password_hash text not null,
   salt text not null,
-  google_email text not null default '',
-  google_sub text not null default '',
-  is_permanent boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-
-alter table public.admin_users add column if not exists google_email text not null default '';
-alter table public.admin_users add column if not exists google_sub text not null default '';
-alter table public.admin_users add column if not exists is_permanent boolean not null default false;
 
 create unique index if not exists idx_admin_users_lower_username on public.admin_users (lower(username));
-create index if not exists idx_admin_users_lower_google_email on public.admin_users (lower(google_email)) where google_email <> '';
-create index if not exists idx_admin_users_google_sub on public.admin_users (google_sub) where google_sub <> '';
-
--- 7B. STAFF USERS (Ledger-Managed Staff Credentials + Google OAuth)
-create table if not exists public.staff_users (
-  id text primary key,
-  username text not null unique,
-  full_name text not null default '',
-  password_hash text not null,
-  salt text not null,
-  google_email text not null default '',
-  google_sub text not null default '',
-  is_active boolean not null default true,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
-
-alter table public.staff_users add column if not exists full_name text not null default '';
-alter table public.staff_users add column if not exists google_email text not null default '';
-alter table public.staff_users add column if not exists google_sub text not null default '';
-alter table public.staff_users add column if not exists is_active boolean not null default true;
-
-create unique index if not exists idx_staff_users_lower_username on public.staff_users (lower(username));
-create index if not exists idx_staff_users_lower_google_email on public.staff_users (lower(google_email)) where google_email <> '';
-create index if not exists idx_staff_users_google_sub on public.staff_users (google_sub) where google_sub <> '';
-
--- 7C. CUSTOMER USERS (Registered Storefront Customers + Google OAuth)
-create table if not exists public.customer_users (
-  id text primary key,
-  full_name text not null,
-  email text not null default '',
-  whatsapp_number text not null,
-  upi_number text not null default '',
-  use_both_for_checkout boolean not null default true,
-  password_hash text not null default '',
-  salt text not null default '',
-  recovery_pin_hash text not null default '',
-  recovery_pin_salt text not null default '',
-  google_sub text not null default '',
-  google_email text not null default '',
-  avatar_url text not null default '',
-  saved_addresses jsonb not null default '[]'::jsonb,
-  session_version integer not null default 1,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
-
-alter table public.customer_users add column if not exists email text not null default '';
-alter table public.customer_users add column if not exists upi_number text not null default '';
-alter table public.customer_users add column if not exists use_both_for_checkout boolean not null default true;
-alter table public.customer_users add column if not exists recovery_pin_hash text not null default '';
-alter table public.customer_users add column if not exists recovery_pin_salt text not null default '';
-alter table public.customer_users add column if not exists google_sub text not null default '';
-alter table public.customer_users add column if not exists google_email text not null default '';
-alter table public.customer_users add column if not exists avatar_url text not null default '';
-alter table public.customer_users add column if not exists saved_addresses jsonb not null default '[]'::jsonb;
-alter table public.customer_users add column if not exists session_version integer not null default 1;
-
-create unique index if not exists idx_customer_users_whatsapp on public.customer_users (whatsapp_number);
-create index if not exists idx_customer_users_lower_email on public.customer_users (lower(email)) where email <> '';
-create index if not exists idx_customer_users_lower_google_email on public.customer_users (lower(google_email)) where google_email <> '';
-create index if not exists idx_customer_users_google_sub on public.customer_users (google_sub) where google_sub <> '';
-create unique index if not exists idx_customer_users_unique_google_sub on public.customer_users (google_sub) where google_sub <> '';
-
--- 7D. CUSTOMER SESSIONS (Active Sessions & Refresh Tokens)
-create table if not exists public.customer_sessions (
-  id text primary key,
-  customer_id text not null references public.customer_users(id) on delete cascade,
-  session_token_hash text not null unique,
-  refresh_token_hash text not null default '',
-  user_agent text not null default '',
-  expires_at timestamptz not null,
-  created_at timestamptz not null default now()
-);
-
-create index if not exists idx_customer_sessions_customer_id on public.customer_sessions (customer_id);
-create index if not exists idx_customer_sessions_expires_at on public.customer_sessions (expires_at);
 
 -- 8. ADMIN NOTIFICATIONS
 create table if not exists public.admin_notifications (
@@ -350,40 +223,6 @@ create table if not exists public.customer_push_subscriptions (
 
 create index if not exists idx_customer_push_subscriptions_updated on public.customer_push_subscriptions (updated_at desc);
 
--- 12. SHIPMENT TRACKING CACHE (ST Courier Server-Side Tracking)
-create table if not exists public.shipment_tracking (
-  awb text primary key,
-  courier text not null default 'stcourier',
-  heading_text text not null default '',
-  current_status text not null default 'Unknown',
-  current_location text not null default '',
-  is_delivered boolean not null default false,
-  timeline jsonb not null default '[]'::jsonb,
-  checked_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
-
-create index if not exists idx_shipment_tracking_active
-  on public.shipment_tracking (is_delivered, checked_at)
-  where is_delivered = false;
-
--- 13. PRODUCT REVIEWS (Customer Ratings & Reviews)
-create table if not exists public.product_reviews (
-  id text primary key,
-  product_id text not null references public.products(id) on delete cascade,
-  customer_id text not null default '',
-  reviewer_name text not null,
-  rating integer not null check (rating >= 1 and rating <= 5),
-  title text not null default '',
-  comment text not null,
-  verified_purchase boolean not null default false,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
-
-create index if not exists idx_product_reviews_product_created
-  on public.product_reviews (product_id, created_at desc);
-
 -- ============================================================================
 -- UPDATED_AT TRIGGER HELPER
 -- ============================================================================
@@ -427,16 +266,6 @@ create trigger trg_admin_users_updated_at
   before update on public.admin_users
   for each row execute function public.set_updated_at();
 
-drop trigger if exists trg_staff_users_updated_at on public.staff_users;
-create trigger trg_staff_users_updated_at
-  before update on public.staff_users
-  for each row execute function public.set_updated_at();
-
-drop trigger if exists trg_customer_users_updated_at on public.customer_users;
-create trigger trg_customer_users_updated_at
-  before update on public.customer_users
-  for each row execute function public.set_updated_at();
-
 drop trigger if exists trg_admin_push_subscriptions_updated_at on public.admin_push_subscriptions;
 create trigger trg_admin_push_subscriptions_updated_at
   before update on public.admin_push_subscriptions
@@ -445,16 +274,6 @@ create trigger trg_admin_push_subscriptions_updated_at
 drop trigger if exists trg_customer_push_subscriptions_updated_at on public.customer_push_subscriptions;
 create trigger trg_customer_push_subscriptions_updated_at
   before update on public.customer_push_subscriptions
-  for each row execute function public.set_updated_at();
-
-drop trigger if exists trg_shipment_tracking_updated_at on public.shipment_tracking;
-create trigger trg_shipment_tracking_updated_at
-  before update on public.shipment_tracking
-  for each row execute function public.set_updated_at();
-
-drop trigger if exists trg_product_reviews_updated_at on public.product_reviews;
-create trigger trg_product_reviews_updated_at
-  before update on public.product_reviews
   for each row execute function public.set_updated_at();
 
 -- ============================================================================
@@ -470,15 +289,10 @@ alter table public.notices enable row level security;
 alter table public.couriers enable row level security;
 alter table public.store_settings enable row level security;
 alter table public.admin_users enable row level security;
-alter table public.staff_users enable row level security;
-alter table public.customer_users enable row level security;
-alter table public.customer_sessions enable row level security;
 alter table public.admin_notifications enable row level security;
 alter table public.admin_push_subscriptions enable row level security;
 alter table public.customer_notifications enable row level security;
 alter table public.customer_push_subscriptions enable row level security;
-alter table public.shipment_tracking enable row level security;
-alter table public.product_reviews enable row level security;
 
 -- Public read-only access for catalog, notices & customer notifications (writes blocked for anon/authenticated)
 drop policy if exists "Public read categories" on public.categories;
@@ -511,15 +325,8 @@ create policy "Public read customer notifications"
   to anon, authenticated
   using (true);
 
-drop policy if exists "Public read product reviews" on public.product_reviews;
-create policy "Public read product reviews"
-  on public.product_reviews for select
-  to anon, authenticated
-  using (true);
-
 -- Explicitly no anon/authenticated policies on orders, couriers, store_settings,
--- admin_users, customer_users, customer_sessions, admin_notifications, or push subscriptions:
--- all writes go through the server proxy.
+-- admin_users, admin_notifications, or push subscriptions: all writes go through the server proxy.
 
 -- Ensure schema and table privileges are granted cleanly
 grant usage on schema public to postgres, anon, authenticated, service_role;
@@ -534,170 +341,14 @@ grant all on table
   public.couriers,
   public.store_settings,
   public.admin_users,
-  public.staff_users,
-  public.customer_users,
-  public.customer_sessions,
   public.admin_notifications,
   public.admin_push_subscriptions,
   public.customer_notifications,
-  public.customer_push_subscriptions,
-  public.shipment_tracking,
-  public.product_reviews
+  public.customer_push_subscriptions
   to service_role;
-grant select on public.categories, public.products, public.product_images, public.notices, public.customer_notifications, public.product_reviews to anon, authenticated;
+grant select on public.categories, public.products, public.product_images, public.notices, public.customer_notifications to anon, authenticated;
 alter default privileges for role postgres in schema public grant all on tables to service_role;
 alter default privileges for role postgres in schema public grant all on sequences to service_role;
-
--- ============================================================================
--- ATOMIC ACCOUNT REBINDING TRANSACTIONAL RPC
--- Preserves existing user_id anchor, maps orders & rebinds profile to new
--- Google account + mobile number, and permanently deletes old credentials,
--- old saved profile data, conflicting secondary rows, and all active sessions.
--- ============================================================================
-drop function if exists public.rebind_customer_account(text, text, text, text, text, text, boolean, text);
-
-create or replace function public.rebind_customer_account(
-  p_google_sub text,
-  p_google_email text,
-  p_avatar_url text,
-  p_whatsapp_number text,
-  p_full_name text,
-  p_upi_number text,
-  p_use_both_for_checkout boolean default true,
-  p_preferred_anchor_id text default '',
-  p_recovery_pin_hash text default '',
-  p_recovery_pin_salt text default ''
-)
-returns setof public.customer_users
-language plpgsql
-security definer
-set search_path = public
-as $$
-declare
-  v_clean_sub text := trim(coalesce(p_google_sub, ''));
-  v_clean_email text := lower(trim(coalesce(p_google_email, '')));
-  v_clean_wa text := trim(coalesce(p_whatsapp_number, ''));
-  v_matched_ids text[] := '{}';
-  v_delete_ids text[] := '{}';
-  v_anchor_id text := null;
-  v_google_id text := null;
-  v_phone_id text := null;
-begin
-  if v_clean_sub = '' or v_clean_email = '' or v_clean_wa = '' then
-    raise exception 'INVALID_REBIND_INPUT';
-  end if;
-
-  -- Lock all conflicting customer rows in deterministic order to avoid deadlocks
-  select coalesce(array_agg(id order by created_at asc, id asc), '{}')
-    into v_matched_ids
-  from (
-    select id, created_at
-    from public.customer_users
-    where (google_sub <> '' and google_sub = v_clean_sub)
-       or whatsapp_number = v_clean_wa
-       or (google_sub = '' and v_clean_email <> '' and (lower(google_email) = v_clean_email or lower(email) = v_clean_email))
-    order by id asc
-    for update
-  ) locked;
-
-  if coalesce(array_length(v_matched_ids, 1), 0) = 0 then
-    raise exception 'NO_MATCHING_ACCOUNT_FOUND';
-  end if;
-
-  select id into v_google_id
-  from public.customer_users
-  where id = any(v_matched_ids)
-    and ((google_sub <> '' and google_sub = v_clean_sub)
-      or (google_sub = '' and v_clean_email <> '' and (lower(google_email) = v_clean_email or lower(email) = v_clean_email)))
-  order by created_at asc, id asc
-  limit 1;
-
-  select id into v_phone_id
-  from public.customer_users
-  where id = any(v_matched_ids)
-    and whatsapp_number = v_clean_wa
-  order by created_at asc, id asc
-  limit 1;
-
-  if trim(coalesce(p_preferred_anchor_id, '')) <> ''
-     and trim(p_preferred_anchor_id) = any(v_matched_ids) then
-    v_anchor_id := trim(p_preferred_anchor_id);
-  else
-    v_anchor_id := coalesce(v_phone_id, v_google_id, v_matched_ids[1]);
-  end if;
-
-  select coalesce(array_agg(mid), '{}')
-    into v_delete_ids
-  from unnest(v_matched_ids) as mid
-  where mid <> v_anchor_id;
-
-  -- 1. Permanently delete all active sessions & refresh tokens across matched accounts
-  if to_regclass('public.customer_sessions') is not null then
-    delete from public.customer_sessions
-    where customer_id = any(v_matched_ids);
-  end if;
-
-  -- 2. Re-point orders & product reviews from any secondary merged account to the surviving user_id anchor
-  if coalesce(array_length(v_delete_ids, 1), 0) > 0 then
-    update public.orders
-    set
-      customer_id = v_anchor_id,
-      customer_email = v_clean_email,
-      customer_phone = v_clean_wa,
-      customer_phone_wa = case
-        when length(v_clean_wa) = 10 then '91' || v_clean_wa
-        else v_clean_wa
-      end
-    where customer_id = any(v_delete_ids);
-
-    if to_regclass('public.product_reviews') is not null then
-      update public.product_reviews
-      set customer_id = v_anchor_id
-      where customer_id = any(v_delete_ids);
-    end if;
-
-    -- 3. Delete secondary conflicting account rows BEFORE updating anchor so UNIQUE constraints never collide
-    delete from public.customer_users
-    where id = any(v_delete_ids);
-  end if;
-
-  -- Keep anchor account's orders mapped to the newly bound customer data
-  update public.orders
-  set
-    customer_email = v_clean_email,
-    customer_phone = v_clean_wa,
-    customer_phone_wa = case
-      when length(v_clean_wa) = 10 then '91' || v_clean_wa
-      else v_clean_wa
-    end
-  where customer_id = v_anchor_id;
-
-  -- 4. Update the existing user_id anchor & wipe old credentials, old saved addresses & old sessions
-  return query
-  update public.customer_users
-  set
-    full_name = trim(coalesce(p_full_name, '')),
-    email = v_clean_email,
-    whatsapp_number = v_clean_wa,
-    upi_number = trim(coalesce(p_upi_number, '')),
-    use_both_for_checkout = coalesce(p_use_both_for_checkout, true),
-    password_hash = '',
-    salt = '',
-    recovery_pin_hash = trim(coalesce(p_recovery_pin_hash, '')),
-    recovery_pin_salt = trim(coalesce(p_recovery_pin_salt, '')),
-    google_sub = v_clean_sub,
-    google_email = v_clean_email,
-    avatar_url = trim(coalesce(p_avatar_url, '')),
-    saved_addresses = '[]'::jsonb,
-    session_version = coalesce(session_version, 1) + 1,
-    updated_at = now()
-  where id = v_anchor_id
-  returning *;
-end;
-$$;
-
-revoke all on function public.rebind_customer_account(text, text, text, text, text, text, boolean, text, text, text) from public;
-grant execute on function public.rebind_customer_account(text, text, text, text, text, text, boolean, text, text, text) to service_role;
 
 -- Backfill products.images and product_images from existing product rows (safe & idempotent)
 update public.products
@@ -866,8 +517,8 @@ insert into public.store_settings (
 ) values (
   'default',
   '919876543210',
-  '',
-  '',
+  'Neydhal Clothing',
+  'neydhalclothing@upi',
   '',
   0,
   '{}'::jsonb,
