@@ -257,6 +257,7 @@ create table if not exists public.customer_users (
   google_email text not null default '',
   avatar_url text not null default '',
   saved_addresses jsonb not null default '[]'::jsonb,
+  bag_items jsonb not null default '[]'::jsonb,
   session_version integer not null default 1,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -271,6 +272,7 @@ alter table public.customer_users add column if not exists google_sub text not n
 alter table public.customer_users add column if not exists google_email text not null default '';
 alter table public.customer_users add column if not exists avatar_url text not null default '';
 alter table public.customer_users add column if not exists saved_addresses jsonb not null default '[]'::jsonb;
+alter table public.customer_users add column if not exists bag_items jsonb not null default '[]'::jsonb;
 alter table public.customer_users add column if not exists session_version integer not null default 1;
 
 create unique index if not exists idx_customer_users_whatsapp on public.customer_users (whatsapp_number);

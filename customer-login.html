@@ -65,12 +65,12 @@
       <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6">
         <a
           href="index.html"
-          class="inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap min-w-0 truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
+          class="inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap min-w-0 p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
         >
           <img
             src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
             alt="Neydhal Clothing logo"
-            class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white p-0.5 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
+            class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white p-1 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
           />
           <span class="truncate">Neydhal Clothing</span>
         </a>
@@ -113,6 +113,13 @@
         </div>
 
         <div class="p-5 sm:p-6 space-y-4">
+          <div
+            id="checkout-signin-context-banner"
+            class="hidden rounded-xl border border-[#431067]/25 bg-sand/70 px-3.5 py-2.5 text-xs text-[#2F094B] flex items-start gap-2.5"
+          >
+            <i class="fa-solid fa-bag-shopping text-[#431067] mt-0.5 shrink-0" aria-hidden="true"></i>
+            <span id="checkout-signin-context-text" class="leading-relaxed font-medium"></span>
+          </div>
           <p id="auth-error-msg" class="hidden text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3.5 py-2.5"></p>
           <p id="auth-info-msg" class="hidden text-xs font-medium text-[#431067] bg-sand border border-stonewarm rounded-lg px-3.5 py-2.5"></p>
 
@@ -455,6 +462,8 @@
           tabRegister: document.getElementById('tab-btn-register'),
           panelSignIn: document.getElementById('panel-signin'),
           panelRegister: document.getElementById('panel-register'),
+          checkoutContextBanner: document.getElementById('checkout-signin-context-banner'),
+          checkoutContextText: document.getElementById('checkout-signin-context-text'),
           errorMsg: document.getElementById('auth-error-msg'),
           infoMsg: document.getElementById('auth-info-msg'),
           phoneOwnerVerifyBox: document.getElementById('phone-owner-verify-box'),
@@ -701,6 +710,140 @@
 
         const CUST_BEARER_KEY = 'nc_cust_bearer_v1';
         const CUST_PENDING_KEY = 'nc_cust_pending_google_v1';
+        const LOGIN_NEXT_KEY = 'nc_customer_login_next_v1';
+        const BAG_STORAGE_KEY = 'ananta_couture_bag_v1';
+        const PENDING_CHECKOUT_KEY = 'ananta_couture_pending_checkout_v1';
+        const BAG_SYNCED_CUSTOMER_KEY = 'nc_bag_synced_customer_v1';
+        const GUEST_BAG_DIRTY_KEY = 'nc_guest_bag_dirty_v1';
+        const ALLOWED_POST_LOGIN_PATHS = new Set([
+          '/',
+          '/place-order.html',
+          '/my-account.html',
+          '/my-orders.html',
+          '/search.html',
+          '/wishlist.html',
+          '/index.html',
+          '/category.html',
+          '/products.html',
+          '/product.html',
+          '/offer-zone.html',
+          '/new-arrivals.html',
+          '/best-sellers.html',
+          '/banner.html',
+          '/short.html',
+        ]);
+
+        function sanitizeNextTarget(raw) {
+          if (typeof raw !== 'string') return '';
+          const trimmed = raw.trim();
+          if (!trimmed || trimmed.includes('\\') || trimmed.startsWith('//')) return '';
+          try {
+            const parsed = new URL(trimmed, window.location.origin);
+            if (parsed.origin !== window.location.origin) return '';
+            if (!ALLOWED_POST_LOGIN_PATHS.has(parsed.pathname)) return '';
+            return `${parsed.pathname}${parsed.search}${parsed.hash || ''}`;
+          } catch (_) {
+            return '';
+          }
+        }
+
+        function resolvePostLoginTarget() {
+          const params = new URLSearchParams(window.location.search);
+          const fromParam = sanitizeNextTarget(params.get('next') || '');
+          if (fromParam) {
+            try {
+              sessionStorage.setItem(LOGIN_NEXT_KEY, fromParam);
+            } catch (_) {}
+            return fromParam;
+          }
+          try {
+            const stored = sanitizeNextTarget(sessionStorage.getItem(LOGIN_NEXT_KEY) || '');
+            if (stored) return stored;
+          } catch (_) {}
+          if (params.get('reason') === 'checkout') {
+            return '/place-order.html';
+          }
+          return '/my-account.html';
+        }
+
+        function consumePostLoginTarget() {
+          const target = resolvePostLoginTarget();
+          try {
+            sessionStorage.removeItem(LOGIN_NEXT_KEY);
+          } catch (_) {}
+          return target || '/my-account.html';
+        }
+
+        function readLocalGuestBag() {
+          try {
+            const raw = localStorage.getItem(BAG_STORAGE_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            if (!Array.isArray(parsed)) return [];
+            return parsed
+              .filter((it) => it && (it.productId || it.id) && Number(it.quantity) > 0)
+              .map((it) => ({
+                productId: String(it.productId || it.id).trim(),
+                size: String(it.size || 'Standard').trim() || 'Standard',
+                quantity: Math.min(50, Math.max(1, parseInt(it.quantity, 10) || 1)),
+              }));
+          } catch (_) {
+            return [];
+          }
+        }
+
+        async function syncCustomerBagBeforeRedirect(customerObj) {
+          const guestBag = readLocalGuestBag();
+          const prevSyncedCid = (() => {
+            try {
+              return String(localStorage.getItem(BAG_SYNCED_CUSTOMER_KEY) || '');
+            } catch (_) {
+              return '';
+            }
+          })();
+          const guestDirty = (() => {
+            try {
+              return localStorage.getItem(GUEST_BAG_DIRTY_KEY) === '1';
+            } catch (_) {
+              return false;
+            }
+          })();
+          const customerId = customerObj && customerObj.id ? String(customerObj.id) : '';
+          let finalBag = Array.isArray(customerObj && customerObj.bagItems) ? customerObj.bagItems : guestBag;
+
+          try {
+            if (guestBag.length > 0 && (guestDirty || !prevSyncedCid || prevSyncedCid !== customerId)) {
+              const mergeRes = await apiRequest('/api/customer/bag/merge', 'POST', { items: guestBag });
+              if (mergeRes && Array.isArray(mergeRes.bag)) {
+                finalBag = mergeRes.bag;
+              }
+            } else if (!Array.isArray(customerObj && customerObj.bagItems)) {
+              const bagRes = await apiRequest('/api/customer/bag', 'GET');
+              if (bagRes && Array.isArray(bagRes.bag)) {
+                finalBag = bagRes.bag;
+              }
+            }
+          } catch (_) {}
+
+          try {
+            localStorage.setItem(BAG_STORAGE_KEY, JSON.stringify(Array.isArray(finalBag) ? finalBag : []));
+            if (customerId) localStorage.setItem(BAG_SYNCED_CUSTOMER_KEY, customerId);
+            localStorage.removeItem(GUEST_BAG_DIRTY_KEY);
+            const rawPending = localStorage.getItem(PENDING_CHECKOUT_KEY);
+            if (rawPending) {
+              const parsedPending = JSON.parse(rawPending);
+              if (parsedPending && parsedPending.source === 'bag') {
+                parsedPending.items = Array.isArray(finalBag) ? finalBag : [];
+                localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify(parsedPending));
+              }
+            }
+          } catch (_) {}
+        }
+
+        async function completeLoginAndRedirect(customerObj) {
+          await syncCustomerBagBeforeRedirect(customerObj);
+          const nextTarget = consumePostLoginTarget();
+          window.location.replace(nextTarget);
+        }
 
         function readCustToken(key) {
           try {
@@ -857,7 +1000,7 @@
             writeCustToken(CUST_PENDING_KEY, '');
             state.ownerVerifyToken = '';
             state.pendingRebind = null;
-            window.location.replace('/my-account.html');
+            await completeLoginAndRedirect(res && res.customer ? res.customer : null);
           } catch (err) {
             state.isRebinding = false;
             els.rebindConfirmBtn.disabled = false;
@@ -902,7 +1045,7 @@
             }
             writeCustToken(CUST_PENDING_KEY, '');
             state.ownerVerifyToken = '';
-            window.location.replace('/my-account.html');
+            await completeLoginAndRedirect(regRes && regRes.customer ? regRes.customer : null);
           } catch (err) {
             if (
               err &&
@@ -1004,11 +1147,15 @@
               try {
                 const status = await apiRequest('/api/customer/auth/status', 'GET');
                 if (status.authenticated) {
-                  window.location.replace('/my-account.html');
+                  await completeLoginAndRedirect(status.customer || null);
                   return;
                 }
               } catch (_) {}
-              showCookieBlockedNotice('/my-account.html', 'open My Account in a new tab');
+              const fallbackTarget = resolvePostLoginTarget();
+              const fallbackLabel = fallbackTarget.startsWith('/place-order.html')
+                ? 'open Place Order in a new tab'
+                : 'open My Account in a new tab';
+              showCookieBlockedNotice(fallbackTarget, fallbackLabel);
               return;
             }
             if (msg.type === 'OAUTH_AUTH_NEEDS_REGISTER' && msg.role === 'customer') {
@@ -1096,7 +1243,7 @@
             try {
               const status = await apiRequest('/api/customer/auth/status', 'GET');
               if (status.authenticated) {
-                window.location.replace('/my-account.html');
+                await completeLoginAndRedirect(status.customer || null);
               } else if (status.pendingGoogle) {
                 switchTab('register', { keepMessages: true });
                 syncPendingGoogleUi(status.pendingGoogle);
@@ -1286,6 +1433,19 @@
         async function init() {
           try {
             const params = new URLSearchParams(window.location.search);
+            const postLoginTarget = resolvePostLoginTarget();
+            const isCheckoutRedirect =
+              params.get('reason') === 'checkout' || postLoginTarget.startsWith('/place-order.html');
+            if (isCheckoutRedirect && els.checkoutContextBanner && els.checkoutContextText) {
+              const guestBag = readLocalGuestBag();
+              const totalPieces = guestBag.reduce((sum, it) => sum + (Number(it.quantity) || 1), 0);
+              els.checkoutContextText.textContent =
+                totalPieces > 0
+                  ? `Sign in or create an account to continue placing your order. Your ${totalPieces} ${totalPieces === 1 ? 'item' : 'items'} in the bag will reflect in your account and you will return straight to checkout.`
+                  : 'Sign in or create an account to continue placing your order. Once signed in, you will be taken straight to the checkout page.';
+              els.checkoutContextBanner.classList.remove('hidden');
+            }
+
             const initialTab = params.get('tab') === 'register' ? 'register' : 'signin';
             switchTab(initialTab);
             updateRegisterGoogleGate();
@@ -1301,7 +1461,7 @@
 
             const status = await apiRequest('/api/customer/auth/status', 'GET');
             if (status.authenticated) {
-              window.location.replace('/my-account.html');
+              await completeLoginAndRedirect(status.customer || null);
               return;
             }
             if (status.pendingGoogle && !oauthErrParam) {

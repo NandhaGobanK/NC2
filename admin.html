@@ -259,12 +259,12 @@
         <a
           id="header-brand-link"
           href="admin.html"
-          class="min-w-0 inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight leading-tight text-white sm:whitespace-nowrap"
+          class="min-w-0 inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight leading-tight text-white sm:whitespace-nowrap p-0.5"
         >
           <img
             src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
             alt="Neydhal Clothing logo"
-            class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white p-0.5 object-contain shrink-0 shadow-sm"
+            class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white p-1 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
           />
           <span id="header-brand-title" class="break-words">Neydhal Clothing · Admin</span>
         </a>
@@ -3939,12 +3939,11 @@
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
                       <label for="banner-title-input" class="block text-xs font-semibold text-stone-800 mb-1">
-                        Banner Headline *
+                        Banner Headline (Optional)
                       </label>
                       <input
                         id="banner-title-input"
                         type="text"
-                        required
                         maxlength="120"
                         placeholder="e.g. Pongal Silk Offer Zone Edit"
                         class="w-full px-3.5 py-2 text-sm bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
@@ -12752,7 +12751,7 @@
               : [];
             out.push({
               id,
-              title: title || 'Featured Collection',
+              title,
               eyebrow: String(raw.eyebrow || '').trim().slice(0, 60),
               subtitle: String(raw.subtitle || '').trim().slice(0, 200),
               ctaLabel: String(raw.ctaLabel || raw.cta_label || '').trim().slice(0, 40) || 'View Items',
@@ -13052,7 +13051,7 @@
             if (banner.imageUrl) {
               const img = document.createElement('img');
               img.src = banner.imageUrl;
-              img.alt = banner.title;
+              img.alt = banner.title || 'Home Banner';
               img.className = 'w-full h-full object-cover object-center';
               img.onerror = () => {
                 img.remove();
@@ -13071,7 +13070,11 @@
                   <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-sand text-[#431067]">Slide ${index + 1}</span>
                   ${banner.eyebrow ? `<span class="text-[10px] font-semibold text-stone-500 uppercase tracking-wider truncate">${escapeHtml(banner.eyebrow)}</span>` : ''}
                 </div>
-                <p class="font-display text-sm font-semibold text-stone-900 truncate mt-1">${escapeHtml(banner.title)}</p>
+                ${
+                  banner.title
+                    ? `<p class="font-display text-sm font-semibold text-stone-900 truncate mt-1">${escapeHtml(banner.title)}</p>`
+                    : '<p class="text-xs italic text-stone-500 mt-1">Image-only banner (no headline)</p>'
+                }
                 ${banner.subtitle ? `<p class="text-[11px] text-stone-600 line-clamp-1 mt-0.5">${escapeHtml(banner.subtitle)}</p>` : ''}
                 <p class="text-[11px] text-[#431067] font-semibold mt-1 tabular-nums">
                   ${totalLinked} ${totalLinked === 1 ? 'item' : 'items'} attached${linkedCount !== totalLinked ? ` (${linkedCount} loaded)` : ''} · CTA: ${escapeHtml(banner.ctaLabel || 'View Items')}
@@ -14680,14 +14683,25 @@
           return str;
         }
 
-        function downloadStageOrdersCsv(stage) {
-          const stageLabel = stage === 'ALL' ? 'All Orders' : stage === 'Confirmed' ? 'Confirmed and Paid' : stage;
-          const bucketOrders = getOrdersForBucket(state.orders || [], state.activeOrderBucket);
-          const stageOrders = getOrdersForStage(bucketOrders, stage);
-          if (stageOrders.length === 0) {
-            showToast(`No orders in "${stageLabel}" stage for ${getActiveBucketLabel(state.activeOrderBucket)}`);
-            return;
+        async function downloadStageOrdersCsv(stage, triggerBtn) {
+          if (triggerBtn && triggerBtn.dataset.exporting === '1') return;
+          if (triggerBtn) {
+            triggerBtn.dataset.exporting = '1';
+            triggerBtn.disabled = true;
           }
+          try {
+            if (state.isServerSupabase) {
+              try {
+                await syncFromSupabase({ silent: true, force: true, fresh: true });
+              } catch (_) {}
+            }
+            const stageLabel = stage === 'ALL' ? 'All Orders' : stage === 'Confirmed' ? 'Confirmed and Paid' : stage;
+            const bucketOrders = getOrdersForBucket(state.orders || [], state.activeOrderBucket);
+            const stageOrders = getOrdersForStage(bucketOrders, stage);
+            if (stageOrders.length === 0) {
+              showToast(`No orders in "${stageLabel}" stage for ${getActiveBucketLabel(state.activeOrderBucket)}`);
+              return;
+            }
 
           const headers = [
             'Order Number',
@@ -14796,6 +14810,12 @@
           setTimeout(() => URL.revokeObjectURL(url), 1000);
 
           showToast(`Downloaded ${stageOrders.length} ${stageLabel} order(s) as CSV`);
+          } finally {
+            if (triggerBtn) {
+              delete triggerBtn.dataset.exporting;
+              triggerBtn.disabled = false;
+            }
+          }
         }
 
         function updateOrderStageFilterBoxesUI(bucketOrdersInput) {
@@ -16466,10 +16486,37 @@
                     }
                   }
                 }
-                const extraLoadedOrders =
-                  state.ordersPagination && state.ordersPagination.page > 1
+                const loadedOrderPages = state.ordersPagination?.page || 1;
+                let extraLoadedOrders =
+                  loadedOrderPages > 1
                     ? (state.orders || []).filter((o) => o && o.id && !incomingOrderIds.has(o.id))
                     : [];
+                if (fresh && loadedOrderPages > 1) {
+                  try {
+                    const orderPagePromises = [];
+                    for (let oPageNum = 2; oPageNum <= Math.min(loadedOrderPages, 10); oPageNum += 1) {
+                      orderPagePromises.push(
+                        adminApiRequest(`/api/admin/orders?page=${encodeURIComponent(oPageNum)}&limit=${ADMIN_PAGE_LIMIT}`)
+                      );
+                    }
+                    const orderPageResults = await Promise.all(orderPagePromises);
+                    const refreshedExtraOrders = [];
+                    orderPageResults.forEach((oRes) => {
+                      const batch = Array.isArray(oRes?.orders) ? oRes.orders : [];
+                      batch.forEach((bo) => {
+                        if (bo && bo.id && !incomingOrderIds.has(bo.id)) {
+                          incomingOrderIds.add(bo.id);
+                          refreshedExtraOrders.push(
+                            pendingIds && pendingIds.has(bo.id) && localById.has(bo.id) ? localById.get(bo.id) : bo
+                          );
+                        }
+                      });
+                    });
+                    if (refreshedExtraOrders.length > 0) {
+                      extraLoadedOrders = refreshedExtraOrders;
+                    }
+                  } catch (_) {}
+                }
                 const nextOrders = [...preservedLiveOrders, ...mergedTopOrders, ...extraLoadedOrders].sort(
                   (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
                 );
@@ -19545,11 +19592,6 @@
               const editId = els.bannerEditId ? els.bannerEditId.value.trim() : '';
               const productIds = Array.isArray(state.bannerSelectedProductIds) ? [...new Set(state.bannerSelectedProductIds)] : [];
 
-              if (!title) {
-                showToast('Please enter a headline for this banner');
-                els.bannerTitleInput?.focus();
-                return;
-              }
               if (!imageUrl) {
                 showToast('Please upload a desktop banner image or provide a valid image URL');
                 els.bannerImageUrlInput?.focus();
@@ -19562,7 +19604,7 @@
                 );
                 saveHomeBannersList(updated);
                 resetHomeBannerForm();
-                showToast(`Updated Home Banner "${title}"`);
+                showToast(title ? `Updated Home Banner "${title}"` : 'Updated Home Banner');
               } else {
                 const newEntry = {
                   id: `banner-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
@@ -19576,7 +19618,7 @@
                 };
                 saveHomeBannersList([...(state.homeBanners || []), newEntry]);
                 resetHomeBannerForm();
-                showToast(`Published Home Banner "${title}"`);
+                showToast(title ? `Published Home Banner "${title}"` : 'Published Home Banner');
               }
             });
           }
@@ -20647,7 +20689,7 @@
             csvBtn.addEventListener('click', (e) => {
               e.stopPropagation();
               const stage = csvBtn.getAttribute('data-download-csv') || 'ALL';
-              downloadStageOrdersCsv(stage);
+              void downloadStageOrdersCsv(stage, csvBtn);
             });
           });
 

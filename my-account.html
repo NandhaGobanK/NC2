@@ -68,12 +68,12 @@
       <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6 lg:gap-8">
         <a
           href="index.html"
-          class="inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap min-w-0 truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
+          class="inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap min-w-0 p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
         >
           <img
             src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
             alt="Neydhal Clothing logo"
-            class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white p-0.5 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
+            class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white p-1 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
           />
           <span class="truncate">Neydhal Clothing</span>
         </a>
@@ -1429,6 +1429,9 @@
             headers: getCustomerAuthHeaders({ 'X-Requested-With': 'XMLHttpRequest' }),
           }).catch(() => {});
           clearCustomerBearer();
+          if (window.NeydhalAccountBag && typeof window.NeydhalAccountBag.clearLocalOnLogout === 'function') {
+            window.NeydhalAccountBag.clearLocalOnLogout();
+          }
           window.location.replace('/customer-login.html');
         });
 
@@ -1623,6 +1626,10 @@
           }
         });
 
+        window.addEventListener('nc:customer-auth-updated', () => {
+          syncBottomBagCount();
+        });
+
         async function init() {
           populateAddressStateSelect();
           hydrateFooterFromLocal();
@@ -1640,6 +1647,10 @@
               clearCustomerBearer();
               window.location.replace('/customer-login.html');
               return;
+            }
+            if (window.NeydhalAccountBag && typeof window.NeydhalAccountBag.syncFromStatus === 'function') {
+              await window.NeydhalAccountBag.syncFromStatus(status);
+              syncBottomBagCount();
             }
             renderCustomer(status.customer);
             setRecoveryPinTab('view');

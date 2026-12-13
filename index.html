@@ -213,12 +213,12 @@
         <!-- Zone 1: Logo (left) + Brand Wordmark -->
         <a
           href="index.html"
-          class="inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap min-w-0 truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
+          class="inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap min-w-0 p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
         >
           <img
             src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
             alt="Neydhal Clothing logo"
-            class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white p-0.5 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
+            class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white p-1 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
           />
           <span class="truncate">Neydhal Clothing</span>
         </a>
@@ -1668,7 +1668,7 @@
             : [];
           return {
             id,
-            title: title || 'Featured Collection',
+            title,
             eyebrow: String(raw.eyebrow || '').trim().slice(0, 60),
             subtitle: String(raw.subtitle || '').trim().slice(0, 200),
             ctaLabel: String(raw.ctaLabel || raw.cta_label || '').trim().slice(0, 40) || 'View Items',
@@ -2635,7 +2635,7 @@
             link.href = `banner.html?id=${encodeURIComponent(banner.id)}`;
             link.draggable = false;
             link.setAttribute('data-hero-card-inner', '');
-            link.setAttribute('aria-label', `${banner.title} — ${banner.ctaLabel || 'View Items'}`);
+            link.setAttribute('aria-label', `${banner.title || banner.eyebrow || `Banner ${idx + 1}`} — ${banner.ctaLabel || 'View Items'}`);
             link.className =
               'group relative block w-full min-h-[210px] aspect-[16/9] sm:min-h-0 sm:aspect-[21/8] max-h-[360px] overflow-hidden bg-[#2F094B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft';
 
@@ -2661,7 +2661,7 @@
 
               const img = document.createElement('img');
               img.src = desktopSrc || mobileSrc;
-              img.alt = banner.title;
+              img.alt = banner.title || banner.eyebrow || 'Neydhal Clothing Banner';
               img.draggable = false;
               img.setAttribute('referrerpolicy', 'no-referrer');
               img.loading = idx === 0 ? 'eager' : 'lazy';
@@ -2695,18 +2695,22 @@
             const textCol = document.createElement('div');
             textCol.className = 'min-w-0 max-w-2xl drop-shadow-[0_1px_6px_rgba(0,0,0,0.65)]';
 
-            const eyebrowText = banner.eyebrow || `Collection ${String(idx + 1).padStart(2, '0')}`;
-            const eyebrowEl = document.createElement('span');
-            eyebrowEl.className =
-              'inline-block text-[10px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-gold-soft';
-            eyebrowEl.textContent = eyebrowText;
-            textCol.appendChild(eyebrowEl);
+            const eyebrowText = banner.eyebrow || (banner.title ? `Collection ${String(idx + 1).padStart(2, '0')}` : '');
+            if (eyebrowText) {
+              const eyebrowEl = document.createElement('span');
+              eyebrowEl.className =
+                'inline-block text-[10px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-gold-soft';
+              eyebrowEl.textContent = eyebrowText;
+              textCol.appendChild(eyebrowEl);
+            }
 
-            const titleEl = document.createElement(idx === 0 ? 'h1' : 'p');
-            titleEl.className =
-              'mt-1 font-display text-xl sm:text-3xl lg:text-4xl font-semibold text-white leading-tight text-balance';
-            titleEl.textContent = banner.title;
-            textCol.appendChild(titleEl);
+            if (banner.title) {
+              const titleEl = document.createElement(idx === 0 ? 'h1' : 'p');
+              titleEl.className =
+                'mt-1 font-display text-xl sm:text-3xl lg:text-4xl font-semibold text-white leading-tight text-balance';
+              titleEl.textContent = banner.title;
+              textCol.appendChild(titleEl);
+            }
 
             if (banner.subtitle) {
               const subEl = document.createElement('p');

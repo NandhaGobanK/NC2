@@ -195,12 +195,12 @@
         <!-- Zone 1: Logo + Brand Wordmark -->
         <a
           href="index.html"
-          class="inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap min-w-0 truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
+          class="inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap min-w-0 p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
         >
           <img
             src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
             alt="Neydhal Clothing logo"
-            class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white p-0.5 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
+            class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white p-1 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
           />
           <span class="truncate">Neydhal Clothing</span>
         </a>
@@ -1620,6 +1620,27 @@
               window.location.href = `place-order.html?source=bag&return=${encodeURIComponent(window.location.href)}`;
             });
           }
+
+          window.addEventListener('storage', (e) => {
+            if (e && e.key === STORAGE_KEYS.BAG) {
+              try {
+                const rawBag = localStorage.getItem(STORAGE_KEYS.BAG);
+                const parsed = rawBag ? JSON.parse(rawBag) : [];
+                state.bag = Array.isArray(parsed)
+                  ? parsed
+                      .filter((item) => item && item.productId && item.size && Number(item.quantity) > 0)
+                      .map((item) => ({
+                        productId: String(item.productId),
+                        size: String(item.size),
+                        quantity: Math.max(1, parseInt(item.quantity, 10) || 1),
+                      }))
+                  : [];
+              } catch (_) {
+                state.bag = [];
+              }
+              renderBagUI();
+            }
+          });
 
           if (els.closeNoticeBtn && els.runningNoticeBoard) {
             let noticeClosedByUser = false;

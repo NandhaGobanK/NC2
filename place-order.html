@@ -163,12 +163,12 @@
         <!-- Zone 1: Logo + Brand Wordmark -->
         <a
           href="index.html"
-          class="inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap min-w-0 truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
+          class="inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap min-w-0 p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
         >
           <img
             src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
             alt="Neydhal Clothing logo"
-            class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white p-0.5 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
+            class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white p-1 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
           />
           <span class="truncate">Neydhal Clothing</span>
         </a>
@@ -354,6 +354,63 @@
           <p class="mt-1.5 text-sm text-stone-600">
             First enter your compulsory delivery details below, then review your Order Summary at the bottom before confirming.
           </p>
+        </div>
+
+        <!-- Auth Check Loading State -->
+        <div id="order-auth-loading" class="text-center py-14 px-6 bg-white border border-stonewarm rounded-2xl shadow-sm">
+          <div class="w-12 h-12 rounded-full bg-sand text-[#431067] mx-auto flex items-center justify-center mb-3">
+            <i class="fa-solid fa-spinner fa-spin text-lg" aria-hidden="true"></i>
+          </div>
+          <p class="text-sm font-medium text-stone-700">Verifying your account &amp; preparing checkout…</p>
+        </div>
+
+        <!-- Sign In Required Gate -->
+        <div id="order-signin-required-view" class="hidden bg-white border border-stonewarm rounded-2xl p-6 sm:p-8 shadow-sm space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-start gap-4">
+            <div class="w-12 h-12 rounded-xl bg-[#431067] text-gold-soft flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-user-lock text-lg" aria-hidden="true"></i>
+            </div>
+            <div class="space-y-1.5">
+              <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-[#431067]">Customer Sign-In Required</p>
+              <h2 class="font-display text-2xl font-semibold text-stone-900">Sign In to Place Your Order</h2>
+              <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                Please sign in or create your Neydhal Clothing account before placing your order. Your selected items and shopping bag are saved automatically and will reflect in your account.
+              </p>
+            </div>
+          </div>
+
+          <div id="signin-required-preview-box" class="hidden rounded-xl border border-stonewarm bg-ivory/70 p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 text-xs font-semibold text-[#431067]">
+              <span>Saved Checkout Items</span>
+              <span id="signin-required-preview-total" class="tabular-nums font-bold"></span>
+            </div>
+            <div id="signin-required-items-list" class="divide-y divide-stonewarm/60 text-xs text-stone-700"></div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-1">
+            <a
+              id="signin-checkout-go-btn"
+              href="/customer-login.html?reason=checkout&next=%2Fplace-order.html"
+              class="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors"
+            >
+              <i class="fa-solid fa-right-to-bracket text-xs text-gold-soft" aria-hidden="true"></i>
+              <span>Sign In &amp; Continue Order</span>
+            </a>
+            <a
+              id="signin-checkout-register-btn"
+              href="/customer-login.html?tab=register&reason=checkout&next=%2Fplace-order.html"
+              class="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-[#431067]/25 rounded-lg transition-colors"
+            >
+              <span>New Customer? Create Account</span>
+            </a>
+            <a
+              id="signin-checkout-back-btn"
+              href="search.html"
+              class="inline-flex items-center justify-center px-4 py-3 text-xs sm:text-sm font-semibold text-stone-600 hover:text-stone-900 rounded-lg transition-colors sm:ml-auto"
+            >
+              Back to Store
+            </a>
+          </div>
         </div>
 
         <!-- Empty / Unavailable Order State -->
@@ -1121,6 +1178,7 @@
           lastKnownStoreVersion: null,
           lastBootstrapSignature: '',
           loadProductsInFlight: null,
+          authChecked: false,
           authenticatedCustomer: null,
           savedAddresses: [],
           selectedSavedAddressId: '',
@@ -1139,6 +1197,14 @@
           headerBackBtn: document.getElementById('header-back-btn'),
           backLinkBtn: document.getElementById('back-link-btn'),
           cancelOrderBtn: document.getElementById('cancel-order-btn'),
+          orderAuthLoading: document.getElementById('order-auth-loading'),
+          orderSignInRequiredView: document.getElementById('order-signin-required-view'),
+          signInRequiredPreviewBox: document.getElementById('signin-required-preview-box'),
+          signInRequiredPreviewTotal: document.getElementById('signin-required-preview-total'),
+          signInRequiredItemsList: document.getElementById('signin-required-items-list'),
+          signInCheckoutGoBtn: document.getElementById('signin-checkout-go-btn'),
+          signInCheckoutRegisterBtn: document.getElementById('signin-checkout-register-btn'),
+          signInCheckoutBackBtn: document.getElementById('signin-checkout-back-btn'),
           orderEmptyState: document.getElementById('order-empty-state'),
           orderFormView: document.getElementById('order-form-view'),
           orderSuccessView: document.getElementById('order-success-view'),
@@ -1824,6 +1890,7 @@
           if (els.headerBackBtn) els.headerBackBtn.href = safeReturn;
           if (els.backLinkBtn) els.backLinkBtn.href = safeReturn;
           if (els.cancelOrderBtn) els.cancelOrderBtn.href = safeReturn;
+          if (els.signInCheckoutBackBtn) els.signInCheckoutBackBtn.href = safeReturn;
 
           let source = urlSource || (draft && draft.source) || '';
           let rawItems = [];
@@ -1883,9 +1950,68 @@
           return state.pendingCheckout;
         }
 
+        function updateSignInCheckoutLinks() {
+          const currentTarget = `${window.location.pathname}${window.location.search}${window.location.hash || ''}` || '/place-order.html';
+          if (els.signInCheckoutGoBtn) {
+            els.signInCheckoutGoBtn.href = `/customer-login.html?reason=checkout&next=${encodeURIComponent(currentTarget)}`;
+          }
+          if (els.signInCheckoutRegisterBtn) {
+            els.signInCheckoutRegisterBtn.href = `/customer-login.html?tab=register&reason=checkout&next=${encodeURIComponent(currentTarget)}`;
+          }
+        }
+
+        function renderSignInRequiredGate(checkout) {
+          updateSignInCheckoutLinks();
+          if (els.orderAuthLoading) els.orderAuthLoading.classList.add('hidden');
+          if (els.orderEmptyState) els.orderEmptyState.classList.add('hidden');
+          if (els.orderFormView) els.orderFormView.classList.add('hidden');
+          if (els.orderSuccessView) els.orderSuccessView.classList.add('hidden');
+          if (els.orderSignInRequiredView) els.orderSignInRequiredView.classList.remove('hidden');
+
+          if (els.signInRequiredPreviewBox && els.signInRequiredItemsList && els.signInRequiredPreviewTotal) {
+            if (checkout && Array.isArray(checkout.items) && checkout.items.length > 0) {
+              els.signInRequiredItemsList.replaceChildren();
+              checkout.items.forEach((it) => {
+                const row = document.createElement('div');
+                row.className = 'py-2 flex items-center justify-between gap-3';
+                const left = document.createElement('span');
+                left.className = 'truncate font-medium text-stone-800';
+                left.textContent = `${it.title}${it.category === 'saree' ? '' : ` (${it.size})`} × ${it.quantity}`;
+                const right = document.createElement('span');
+                right.className = 'tabular-nums font-semibold text-stone-900 shrink-0';
+                right.textContent = `₹${formatInr(it.lineTotal)}`;
+                row.appendChild(left);
+                row.appendChild(right);
+                els.signInRequiredItemsList.appendChild(row);
+              });
+              els.signInRequiredPreviewTotal.textContent = `₹${formatInr(checkout.subtotal)} (${checkout.totalUnits} ${checkout.totalUnits === 1 ? 'piece' : 'pieces'})`;
+              els.signInRequiredPreviewBox.classList.remove('hidden');
+            } else {
+              els.signInRequiredPreviewBox.classList.add('hidden');
+            }
+          }
+        }
+
         function renderOrderPage() {
           if (state.orderPlaced) return;
           const checkout = resolveCheckoutRequest();
+
+          if (!state.authChecked) {
+            if (els.orderAuthLoading) els.orderAuthLoading.classList.remove('hidden');
+            if (els.orderSignInRequiredView) els.orderSignInRequiredView.classList.add('hidden');
+            if (els.orderEmptyState) els.orderEmptyState.classList.add('hidden');
+            if (els.orderFormView) els.orderFormView.classList.add('hidden');
+            if (els.orderSuccessView) els.orderSuccessView.classList.add('hidden');
+            return;
+          }
+
+          if (!state.authenticatedCustomer) {
+            renderSignInRequiredGate(checkout);
+            return;
+          }
+
+          if (els.orderAuthLoading) els.orderAuthLoading.classList.add('hidden');
+          if (els.orderSignInRequiredView) els.orderSignInRequiredView.classList.add('hidden');
 
           if (!checkout) {
             if (els.orderEmptyState) els.orderEmptyState.classList.remove('hidden');
@@ -2050,6 +2176,9 @@
 
           if (state.pendingCheckout && state.pendingCheckout.source === 'bag') {
             saveBagToStorage([]);
+            if (window.NeydhalAccountBag && typeof window.NeydhalAccountBag.flushPendingBagSync === 'function') {
+              window.NeydhalAccountBag.flushPendingBagSync(true);
+            }
           }
           try {
             localStorage.removeItem(STORAGE_KEYS.PENDING_CHECKOUT);
@@ -2096,6 +2225,11 @@
 
         async function submitCustomerOrder(e) {
           e.preventDefault();
+          if (!state.authenticatedCustomer) {
+            renderOrderPage();
+            showToast('Please sign in to your account before placing an order.');
+            return;
+          }
           if (!state.pendingCheckout || state.isSubmittingOrder) return;
 
           if (state.razorpayConfig.checked && !state.razorpayConfig.configured) {
@@ -2201,7 +2335,11 @@
             });
             createdPayload = await resp.json().catch(() => ({}));
             if (!resp.ok || !createdPayload.order || !createdPayload.razorpayOrder || !createdPayload.keyId) {
-              if (resp.status === 409) {
+              if (resp.status === 401 || createdPayload.code === 'CUSTOMER_SIGNIN_REQUIRED') {
+                state.authenticatedCustomer = null;
+                state.authChecked = true;
+                renderOrderPage();
+              } else if (resp.status === 409) {
                 writeStoreCacheTimestamp(0);
                 loadProducts(true);
               }
@@ -2233,7 +2371,8 @@
             try {
               const cancelResp = await fetch('/api/store/payments/razorpay/cancel-pending', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json', ...getCustomerAuthHeaders() },
                 body: JSON.stringify({
                   orderId: pendingOrder.id,
                   razorpayOrderId: rzpOrder.id,
@@ -3167,13 +3306,23 @@
               cache: 'no-store',
               headers: getCustomerAuthHeaders(),
             });
-            if (!resp.ok) return;
+            if (!resp.ok) {
+              state.authChecked = true;
+              state.authenticatedCustomer = null;
+              renderOrderPage();
+              return;
+            }
             const data = await resp.json().catch(() => null);
             const customer = data && data.authenticated ? data.customer : null;
+            if (window.NeydhalAccountBag && typeof window.NeydhalAccountBag.syncFromStatus === 'function') {
+              await window.NeydhalAccountBag.syncFromStatus(data);
+            }
+            state.authChecked = true;
             if (!customer) {
               state.authenticatedCustomer = null;
               state.savedAddresses = [];
               renderSavedAddressChoices();
+              renderOrderPage();
               return;
             }
 
@@ -3227,7 +3376,12 @@
               noteEl.appendChild(link);
               noteEl.classList.remove('hidden');
             }
-          } catch (_) {}
+            renderOrderPage();
+          } catch (_) {
+            state.authChecked = true;
+            state.authenticatedCustomer = null;
+            renderOrderPage();
+          }
         }
 
         function init() {

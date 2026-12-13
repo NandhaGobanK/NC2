@@ -1171,6 +1171,12 @@ interface CustomerSavedAddress {
   updatedAt: string;
 }
 
+export interface CustomerBagItem {
+  productId: string;
+  size: string;
+  quantity: number;
+}
+
 interface CustomerUserRecord {
   id: string;
   fullName: string;
@@ -1186,6 +1192,7 @@ interface CustomerUserRecord {
   googleEmail: string;
   avatarUrl: string;
   savedAddresses?: CustomerSavedAddress[];
+  bagItems?: CustomerBagItem[];
   sessionVersion: number;
   createdAt: string;
   updatedAt: string;
@@ -1247,6 +1254,7 @@ let staffStoreFetchInFlight: Promise<StaffAuthStore> | null = null;
 let customerStoreCache: { expiresAt: number; store: CustomerAuthStore } | null = null;
 let customerStoreFetchInFlight: Promise<CustomerAuthStore> | null = null;
 let customerAddressColSupported = true;
+let customerBagColSupported = true;
 let customerSessionVersionColSupported = true;
 let customerRecoveryPinColsSupported = true;
 let customerSessionsTableSupported = true;
@@ -1622,6 +1630,50 @@ function sanitizeCustomerSavedAddresses(raw: unknown): CustomerSavedAddress[] {
   return normalized;
 }
 
+function sanitizeCustomerBagItems(raw: unknown): CustomerBagItem[] {
+  if (!Array.isArray(raw)) return [];
+  const merged = new Map<string, CustomerBagItem>();
+  for (const item of raw) {
+    if (merged.size >= 100) break;
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const productId = String(obj.productId || obj.id || '').trim().slice(0, 100);
+    if (!productId) continue;
+    const size = String(obj.size || 'Standard').trim().slice(0, 32) || 'Standard';
+    const rawQty = Math.floor(Number(obj.quantity) || 0);
+    if (!Number.isFinite(rawQty) || rawQty < 1) continue;
+    const quantity = Math.min(50, rawQty);
+    const key = `${productId}::${size}`;
+    const existing = merged.get(key);
+    if (existing) {
+      existing.quantity = Math.min(50, Math.max(existing.quantity, quantity));
+    } else {
+      merged.set(key, { productId, size, quantity });
+    }
+  }
+  return Array.from(merged.values());
+}
+
+function mergeCustomerBagItems(existingRaw: unknown, guestRaw: unknown): CustomerBagItem[] {
+  const existing = sanitizeCustomerBagItems(existingRaw);
+  const guest = sanitizeCustomerBagItems(guestRaw);
+  const merged = new Map<string, CustomerBagItem>();
+  for (const item of existing) {
+    merged.set(`${item.productId}::${item.size}`, { ...item });
+  }
+  for (const item of guest) {
+    if (merged.size >= 100) break;
+    const key = `${item.productId}::${item.size}`;
+    const prev = merged.get(key);
+    if (prev) {
+      prev.quantity = Math.min(50, Math.max(prev.quantity, item.quantity));
+    } else {
+      merged.set(key, { ...item });
+    }
+  }
+  return Array.from(merged.values());
+}
+
 function readLocalCustomerAuthStore(): CustomerAuthStore {
   try {
     if (!fs.existsSync(CUSTOMER_AUTH_STORE_FILE)) {
@@ -1645,6 +1697,7 @@ function readLocalCustomerAuthStore(): CustomerAuthStore {
           googleEmail: normalizeGoogleEmail(c.googleEmail),
           avatarUrl: String(c.avatarUrl || '').trim(),
           savedAddresses: sanitizeCustomerSavedAddresses(c.savedAddresses),
+          bagItems: sanitizeCustomerBagItems(c.bagItems),
           sessionVersion:
             typeof c.sessionVersion === 'number' && Number.isFinite(c.sessionVersion) && c.sessionVersion >= 1
               ? Math.floor(c.sessionVersion)
@@ -1754,6 +1807,9 @@ function mapSupabaseCustomerRowToRecord(
     savedAddresses: customerAddressColSupported
       ? sanitizeCustomerSavedAddresses(row.saved_addresses)
       : sanitizeCustomerSavedAddresses(localMatch?.savedAddresses),
+    bagItems: customerBagColSupported
+      ? sanitizeCustomerBagItems(row.bag_items)
+      : sanitizeCustomerBagItems(localMatch?.bagItems),
     sessionVersion: Number.isFinite(rawSv) && rawSv >= 1 ? Math.floor(rawSv) : 1,
     createdAt: String(row.created_at || new Date().toISOString()),
     updatedAt: String(row.updated_at || new Date().toISOString()),
@@ -1792,6 +1848,7 @@ async function readCustomerAuthStore(options?: { forceRefresh?: boolean }): Prom
           cols.push('recovery_pin_hash', 'recovery_pin_salt');
         }
         if (customerAddressColSupported) cols.push('saved_addresses');
+        if (customerBagColSupported) cols.push('bag_items');
         if (customerSessionVersionColSupported) cols.push('session_version');
         cols.push('created_at', 'updated_at');
         return cols.join(', ') as '*';
@@ -1802,7 +1859,7 @@ async function readCustomerAuthStore(options?: { forceRefresh?: boolean }): Prom
         .select(buildSelectCols())
         .order('created_at', { ascending: true });
 
-      for (let attempt = 0; attempt < 3 && res.error; attempt += 1) {
+      for (let attempt = 0; attempt < 4 && res.error; attempt += 1) {
         let changed = false;
         if (
           customerRecoveryPinColsSupported &&
@@ -1814,6 +1871,10 @@ async function readCustomerAuthStore(options?: { forceRefresh?: boolean }): Prom
         }
         if (customerAddressColSupported && isMissingColumnNamedError(res.error, 'saved_addresses')) {
           customerAddressColSupported = false;
+          changed = true;
+        }
+        if (customerBagColSupported && isMissingColumnNamedError(res.error, 'bag_items')) {
+          customerBagColSupported = false;
           changed = true;
         }
         if (
@@ -1832,7 +1893,7 @@ async function readCustomerAuthStore(options?: { forceRefresh?: boolean }): Prom
 
       if (res.error) throw res.error;
       const localFallback =
-        !customerAddressColSupported || !customerRecoveryPinColsSupported
+        !customerAddressColSupported || !customerBagColSupported || !customerRecoveryPinColsSupported
           ? readLocalCustomerAuthStore()
           : null;
       const localById = new Map((localFallback?.customers || []).map((c) => [c.id, c]));
@@ -3884,7 +3945,7 @@ function sanitizeHomeBanners(raw: unknown): StoreHomeBanner[] {
     if (seenIds.has(id)) id = `${id}-${idx + 1}`;
     seenIds.add(id);
     const eyebrow = String(rec.eyebrow || '').trim().slice(0, 48);
-    const title = String(rec.title || '').trim().slice(0, 120) || `Featured Collection #${idx + 1}`;
+    const title = String(rec.title || '').trim().slice(0, 120);
     const subtitle = String(rec.subtitle || '').trim().slice(0, 180);
     const ctaLabel = String(rec.ctaLabel || '').trim().slice(0, 40) || 'View Collection';
     const rawProductIds = Array.isArray(rec.productIds) ? rec.productIds : [];
@@ -7970,6 +8031,49 @@ export function createApiApp(): express.Express {
     return enrichOrdersItemsWithLookup(orders, lookup);
   }
 
+  async function enrichOrdersWithCustomerAccounts<
+    T extends {
+      customerId?: unknown;
+      customerPhone?: unknown;
+      customerPhoneWa?: unknown;
+      customerEmail?: unknown;
+    },
+  >(orders: T[]): Promise<T[]> {
+    if (!Array.isArray(orders) || orders.length === 0) return orders;
+    try {
+      const store = await readCustomerAuthStore();
+      if (!store.customers || store.customers.length === 0) return orders;
+      const byCustomerId = new Map<string, CustomerUserRecord>();
+      for (const cust of store.customers) {
+        if (cust.id) byCustomerId.set(cust.id, cust);
+      }
+      return orders.map((order) => {
+        const cid = String(order.customerId || '').trim();
+        if (!cid) return order;
+        const cust = byCustomerId.get(cid);
+        if (!cust) return order;
+        const custPhone = normalizePhoneDigits(cust.whatsappNumber);
+        if (!custPhone) return order;
+        const custPhoneWa = custPhone.length === 10 ? `91${custPhone}` : custPhone;
+        const custEmail = String(cust.email || cust.googleEmail || '').trim().toLowerCase();
+        const curPhone = String(order.customerPhone || '').trim();
+        const curPhoneWa = String(order.customerPhoneWa || '').trim();
+        const curEmail = String(order.customerEmail || '').trim().toLowerCase();
+        if (curPhone === custPhone && curPhoneWa === custPhoneWa && (!custEmail || curEmail === custEmail)) {
+          return order;
+        }
+        return {
+          ...order,
+          customerPhone: custPhone,
+          customerPhoneWa: custPhoneWa,
+          ...(custEmail ? { customerEmail: custEmail } : {}),
+        };
+      });
+    } catch {
+      return orders;
+    }
+  }
+
   async function persistVisibilityUpdate(
     currentSettings: Record<string, unknown>,
     nextVis: StoreVisibilityState
@@ -8653,9 +8757,8 @@ export function createApiApp(): express.Express {
           hidden: hiddenProdSet.has(norm.id),
         };
       });
-      const enrichedAdminOrders = await enrichOrdersWithProductImages(
-        orderRows.map(mapOrderRowToClient),
-        mappedProductsList
+      const enrichedAdminOrders = await enrichOrdersWithCustomerAccounts(
+        await enrichOrdersWithProductImages(orderRows.map(mapOrderRowToClient), mappedProductsList)
       );
       const dataObj: AdminBootstrapData = {
         supabaseConfigured: true,
@@ -9988,6 +10091,19 @@ export function createApiApp(): express.Express {
   });
 
   app.post('/api/store/payments/razorpay/create-order', async (req, res) => {
+    if (!isSameOriginStateChange(req)) {
+      res.status(403).json({ error: 'Cross-origin checkout requests are not allowed.' });
+      return;
+    }
+    const authCustomer = await getAuthenticatedCustomer(req).catch(() => null);
+    if (!authCustomer) {
+      res.status(401).json({
+        error: 'Please sign in to your account before placing an order.',
+        code: 'CUSTOMER_SIGNIN_REQUIRED',
+      });
+      return;
+    }
+
     const rzpStatus = getRazorpayConfigStatus();
     if (!rzpStatus.configured) {
       res.status(503).json({
@@ -10342,23 +10458,7 @@ export function createApiApp(): express.Express {
             ? `91${normalizedWa10}`
             : digits;
 
-      const authCustomer = await getAuthenticatedCustomer(req).catch(() => null);
-      let matchedAccount = authCustomer;
-      if (!matchedAccount) {
-        try {
-          const custStore = await readCustomerAuthStore();
-          matchedAccount =
-            custStore.customers.find(
-              (c) =>
-                (normalizedWa10 && c.whatsappNumber === normalizedWa10) ||
-                (rawBodyEmail &&
-                  ((c.email && c.email.toLowerCase() === rawBodyEmail) ||
-                    (c.googleEmail && c.googleEmail.toLowerCase() === rawBodyEmail)))
-            ) || null;
-        } catch {
-          matchedAccount = null;
-        }
-      }
+      const matchedAccount = authCustomer;
 
       const resolvedCustomerId = matchedAccount ? matchedAccount.id : '';
       const resolvedCustomerEmail = normalizeGoogleEmail(
@@ -10619,6 +10719,10 @@ export function createApiApp(): express.Express {
   });
 
   app.post('/api/store/payments/razorpay/verify', async (req, res) => {
+    if (!isSameOriginStateChange(req)) {
+      res.status(403).json({ error: 'Cross-origin payment verification is not allowed.' });
+      return;
+    }
     const rzpStatus = getRazorpayConfigStatus();
     if (!rzpStatus.configured) {
       res.status(503).json({ error: 'Razorpay credentials are not configured on the server.' });
@@ -10630,6 +10734,7 @@ export function createApiApp(): express.Express {
     }
 
     try {
+      const authCustomer = await getAuthenticatedCustomer(req).catch(() => null);
       const body = req.body || {};
       const orderId = String(body.orderId || '').trim();
       const razorpayOrderId = String(body.razorpay_order_id || body.razorpayOrderId || '').trim();
@@ -10653,6 +10758,10 @@ export function createApiApp(): express.Express {
       }
 
       const mapped = mapOrderRowToClient(orderRow);
+      if (mapped.customerId && (!authCustomer || authCustomer.id !== mapped.customerId)) {
+        res.status(403).json({ error: 'Please sign in with the account that created this order.' });
+        return;
+      }
       if (mapped.razorpayOrderId && mapped.razorpayOrderId !== razorpayOrderId) {
         res.status(400).json({ error: 'Razorpay Order ID does not match this order.' });
         return;
@@ -10742,12 +10851,17 @@ export function createApiApp(): express.Express {
   });
 
   app.post('/api/store/payments/razorpay/cancel-pending', async (req, res) => {
+    if (!isSameOriginStateChange(req)) {
+      res.status(403).json({ error: 'Cross-origin requests are not allowed.' });
+      return;
+    }
     if (!supabaseAdmin) {
       res.status(503).json({ error: 'Supabase not configured on server.' });
       return;
     }
 
     try {
+      const authCustomer = await getAuthenticatedCustomer(req).catch(() => null);
       const body = req.body || {};
       const orderId = String(body.orderId || '').trim();
       const razorpayOrderId = String(body.razorpayOrderId || body.razorpay_order_id || '').trim();
@@ -10763,6 +10877,10 @@ export function createApiApp(): express.Express {
       }
 
       const mapped = mapOrderRowToClient(orderRow);
+      if (mapped.customerId && (!authCustomer || authCustomer.id !== mapped.customerId)) {
+        res.status(403).json({ error: 'Unauthorized checkout cancellation request.' });
+        return;
+      }
       if (
         mapped.paymentStatus === 'Paid' ||
         Boolean(mapped.paidAt) ||
@@ -11219,6 +11337,7 @@ export function createApiApp(): express.Express {
       avatarUrl: c.avatarUrl || '',
       hasRecoveryPin: customerHasRecoveryPin(c),
       savedAddresses: sanitizeCustomerSavedAddresses(c.savedAddresses),
+      bagItems: sanitizeCustomerBagItems(c.bagItems),
       createdAt: c.createdAt,
       updatedAt: c.updatedAt,
     };
@@ -13448,6 +13567,7 @@ export function createApiApp(): express.Express {
         googleEmail: pendingGoogle.email,
         avatarUrl: pendingGoogle.picture || '',
         savedAddresses: [],
+        bagItems: [],
         sessionVersion: 1,
         createdAt: now,
         updatedAt: now,
@@ -13475,12 +13595,13 @@ export function createApiApp(): express.Express {
           google_email: created.googleEmail,
           avatar_url: created.avatarUrl,
           ...(customerAddressColSupported ? { saved_addresses: [] } : {}),
+          ...(customerBagColSupported ? { bag_items: [] } : {}),
           ...(customerSessionVersionColSupported ? { session_version: 1 } : {}),
           created_at: created.createdAt,
           updated_at: created.updatedAt,
         };
         let insRes = await supabaseAdmin.from('customer_users').insert([insertRow]);
-        for (let attempt = 0; attempt < 3 && insRes.error; attempt += 1) {
+        for (let attempt = 0; attempt < 4 && insRes.error; attempt += 1) {
           let retried = false;
           if (
             customerRecoveryPinColsSupported &&
@@ -13497,6 +13618,11 @@ export function createApiApp(): express.Express {
           if (customerAddressColSupported && isMissingColumnNamedError(insRes.error, 'saved_addresses')) {
             customerAddressColSupported = false;
             delete insertRow.saved_addresses;
+            retried = true;
+          }
+          if (customerBagColSupported && isMissingColumnNamedError(insRes.error, 'bag_items')) {
+            customerBagColSupported = false;
+            delete insertRow.bag_items;
             retried = true;
           }
           if (
@@ -13731,6 +13857,7 @@ export function createApiApp(): express.Express {
         googleEmail,
         avatarUrl,
         savedAddresses: [],
+        bagItems: sanitizeCustomerBagItems(anchorRecord.bagItems),
         sessionVersion: nextSessionVersion,
         createdAt: anchorRecord.createdAt,
         updatedAt: now,
@@ -13941,6 +14068,10 @@ export function createApiApp(): express.Express {
           .map((c) => (c.id === anchorRecord.id ? reboundCustomer : c));
         writeLocalCustomerAuthStore(store);
       }
+
+      adminVersion += 1;
+      adminBootstrapCache = null;
+      adminFpNeedsReseed = true;
 
       clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
       const token = await issueCustomerSession(req, res, reboundCustomer);
@@ -14204,6 +14335,9 @@ export function createApiApp(): express.Express {
       }
 
       const now = new Date().toISOString();
+      const prevWhatsapp = normalizePhoneDigits(current.whatsappNumber);
+      const prevFormattedPhoneWa = prevWhatsapp.length === 10 ? `91${prevWhatsapp}` : prevWhatsapp;
+      const formattedPhoneWa = whatsappNumber.length === 10 ? `91${whatsappNumber}` : whatsappNumber;
       const updated: CustomerUserRecord = {
         ...store.customers[idx],
         fullName,
@@ -14228,9 +14362,49 @@ export function createApiApp(): express.Express {
           .eq('id', current.id);
         if (error) throw error;
         invalidateCustomerStoreCache();
+
+        const orderContactPatch: Record<string, unknown> = {
+          customer_phone: whatsappNumber,
+          customer_phone_wa: formattedPhoneWa,
+          ...(email ? { customer_email: email } : {}),
+          updated_at: now,
+        };
+        if (ordersCustomerColumnsSupported) {
+          const ordUpd = await supabaseAdmin
+            .from('orders')
+            .update(orderContactPatch)
+            .eq('customer_id', current.id);
+          if (ordUpd.error && detectAndDisableUnsupportedOrderColumn(ordUpd.error)) {
+            delete orderContactPatch.customer_email;
+          }
+        }
+        if (!ordersCustomerColumnsSupported && prevWhatsapp) {
+          const waVariants = Array.from(new Set([prevWhatsapp, prevFormattedPhoneWa].filter(Boolean)));
+          delete orderContactPatch.customer_email;
+          await supabaseAdmin
+            .from('orders')
+            .update(orderContactPatch)
+            .in('customer_phone_wa', waVariants);
+        }
       } else {
         store.customers[idx] = updated;
         writeLocalCustomerAuthStore(store);
+      }
+
+      adminVersion += 1;
+      adminFpNeedsReseed = true;
+      if (adminBootstrapCache) {
+        const nextOrders = adminBootstrapCache.data.orders.map((o) =>
+          o.customerId === current.id
+            ? {
+                ...o,
+                customerPhone: whatsappNumber,
+                customerPhoneWa: formattedPhoneWa,
+                ...(email ? { customerEmail: email } : {}),
+              }
+            : o
+        );
+        rebuildAdminCacheFromData({ ...adminBootstrapCache.data, orders: nextOrders });
       }
 
       res.json({ ok: true, customer: sanitizeCustomerForClient(updated) });
@@ -14538,6 +14712,128 @@ export function createApiApp(): express.Express {
       const diag = getSupabaseDiagnostic(err);
       console.error(`Delete customer address failed: ${diag.rawMessage}`);
       res.status(500).json({ error: 'Could not remove saved address.' });
+    }
+  });
+
+  async function persistCustomerBagItems(
+    customerId: string,
+    nextBagItems: CustomerBagItem[]
+  ): Promise<CustomerUserRecord> {
+    const store = await readCustomerAuthStore({ forceRefresh: true });
+    const idx = store.customers.findIndex((c) => c.id === customerId);
+    if (idx === -1) {
+      throw new Error('Customer account not found.');
+    }
+    const sanitized = sanitizeCustomerBagItems(nextBagItems);
+    const now = new Date().toISOString();
+    const updated: CustomerUserRecord = {
+      ...store.customers[idx],
+      bagItems: sanitized,
+      updatedAt: now,
+    };
+
+    if (supabaseAdmin && store.source === 'supabase') {
+      if (customerBagColSupported) {
+        const updRes = await supabaseAdmin
+          .from('customer_users')
+          .update({ bag_items: sanitized, updated_at: now })
+          .eq('id', customerId);
+        if (updRes.error && isMissingColumnNamedError(updRes.error, 'bag_items')) {
+          customerBagColSupported = false;
+        } else if (updRes.error) {
+          throw updRes.error;
+        }
+      }
+      if (!customerBagColSupported) {
+        const localMirror = readLocalCustomerAuthStore();
+        const localIdx = localMirror.customers.findIndex((c) => c.id === customerId);
+        if (localIdx >= 0) {
+          localMirror.customers[localIdx] = {
+            ...localMirror.customers[localIdx],
+            bagItems: sanitized,
+            updatedAt: now,
+          };
+        } else {
+          localMirror.customers.push(updated);
+        }
+        writeLocalCustomerAuthStore(localMirror);
+      }
+      invalidateCustomerStoreCache();
+    } else {
+      store.customers[idx] = updated;
+      writeLocalCustomerAuthStore(store);
+    }
+
+    return updated;
+  }
+
+  app.get('/api/customer/bag', requireCustomer, async (req, res) => {
+    try {
+      const current = (req as express.Request & { customerUser?: CustomerUserRecord }).customerUser!;
+      const store = await readCustomerAuthStore({ forceRefresh: true });
+      const liveCustomer = store.customers.find((c) => c.id === current.id) || current;
+      const bag = sanitizeCustomerBagItems(liveCustomer.bagItems);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ ok: true, bag });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Fetch customer bag failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not load your shopping bag.' });
+    }
+  });
+
+  app.put('/api/customer/bag', requireCustomer, async (req, res) => {
+    try {
+      if (!isSameOriginStateChange(req)) {
+        res.status(403).json({ error: 'Cross-origin bag updates are not allowed.' });
+        return;
+      }
+      const current = (req as express.Request & { customerUser?: CustomerUserRecord }).customerUser!;
+      const rawItems = Array.isArray(req.body?.items)
+        ? req.body.items
+        : Array.isArray(req.body?.bag)
+          ? req.body.bag
+          : [];
+      const updated = await persistCustomerBagItems(current.id, sanitizeCustomerBagItems(rawItems));
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        bag: sanitizeCustomerBagItems(updated.bagItems),
+        customer: sanitizeCustomerForClient(updated),
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Save customer bag failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not save your shopping bag.' });
+    }
+  });
+
+  app.post('/api/customer/bag/merge', requireCustomer, async (req, res) => {
+    try {
+      if (!isSameOriginStateChange(req)) {
+        res.status(403).json({ error: 'Cross-origin bag updates are not allowed.' });
+        return;
+      }
+      const current = (req as express.Request & { customerUser?: CustomerUserRecord }).customerUser!;
+      const store = await readCustomerAuthStore({ forceRefresh: true });
+      const liveCustomer = store.customers.find((c) => c.id === current.id) || current;
+      const guestItems = Array.isArray(req.body?.items)
+        ? req.body.items
+        : Array.isArray(req.body?.bag)
+          ? req.body.bag
+          : [];
+      const mergedBag = mergeCustomerBagItems(liveCustomer.bagItems, guestItems);
+      const updated = await persistCustomerBagItems(current.id, mergedBag);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        bag: sanitizeCustomerBagItems(updated.bagItems),
+        customer: sanitizeCustomerForClient(updated),
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Merge customer bag failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not merge your shopping bag.' });
     }
   });
 
@@ -15347,8 +15643,10 @@ export function createApiApp(): express.Express {
       if (error) throw error;
       const rows = (data || []) as Array<Record<string, unknown>>;
       const total = count ?? rows.length;
-      const enrichedOrders = await enrichOrdersWithProductImages(rows.map(mapOrderRowToClient));
-      res.setHeader('Cache-Control', 'private, max-age=15');
+      const enrichedOrders = await enrichOrdersWithCustomerAccounts(
+        await enrichOrdersWithProductImages(rows.map(mapOrderRowToClient))
+      );
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       res.json({
         ok: true,
         adminVersion,
