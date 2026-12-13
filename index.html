@@ -174,8 +174,20 @@
         cursor: grab;
       }
 
+      .hero-carousel-viewport.is-peek-mode {
+        background-color: transparent;
+        border-color: transparent;
+        box-shadow: none;
+        border-radius: 0;
+      }
+
       .hero-carousel-viewport.is-dragging {
         cursor: grabbing;
+      }
+
+      #hero-carousel-track > article {
+        transform-origin: center center;
+        will-change: transform, opacity;
       }
 
       #hero-carousel-track > article > a > picture,
@@ -380,17 +392,17 @@
             aria-roledescription="carousel"
             aria-label="Store Highlights — swipe, drag, or use arrows"
             tabindex="0"
-            class="hero-carousel-viewport relative w-full overflow-hidden rounded-2xl bg-[#2F094B] border border-[#5D1B8C]/40 shadow-md select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]/40"
+            class="hero-carousel-viewport is-peek-mode relative w-full overflow-hidden rounded-2xl bg-[#2F094B] border border-[#5D1B8C]/40 shadow-md select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]/40"
           >
-            <div id="hero-carousel-track" class="flex w-full will-change-transform">
+            <div id="hero-carousel-track" class="flex w-full items-center will-change-transform">
               <!-- Slide 1 -->
-              <article data-hero-card-slide class="w-full shrink-0">
+              <article data-hero-card-slide class="w-full shrink-0 rounded-2xl overflow-hidden border border-[#5D1B8C]/40 shadow-md bg-[#2F094B]">
                 <a
                   href="products.html?type=saree&category=Kanjivaram%20Silks"
                   draggable="false"
                   data-hero-card-inner
                   aria-label="Royal Kanjivaram Silks — Explore Sarees"
-                  class="group relative block w-full min-h-[210px] aspect-[16/9] sm:min-h-0 sm:aspect-[21/8] max-h-[360px] overflow-hidden bg-[#2F094B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+                  class="group relative block w-full min-h-[200px] aspect-[16/9] sm:min-h-0 sm:aspect-[21/8] max-h-[360px] overflow-hidden bg-[#2F094B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
                 >
                   <picture class="hero-swiper-picture block w-full h-full">
                     <source media="(min-width: 768px)" srcset="/src/assets/images/hero_kanjivaram_saree_banner_1796972320387.jpg" />
@@ -426,13 +438,13 @@
               </article>
 
               <!-- Slide 2 -->
-              <article data-hero-card-slide class="w-full shrink-0">
+              <article data-hero-card-slide class="w-full shrink-0 rounded-2xl overflow-hidden border border-[#5D1B8C]/40 shadow-md bg-[#2F094B]">
                 <a
                   href="search.html"
                   draggable="false"
                   data-hero-card-inner
                   aria-label="Banarasi Weaves & Brocade Blouses — Shop Collection"
-                  class="group relative block w-full min-h-[210px] aspect-[16/9] sm:min-h-0 sm:aspect-[21/8] max-h-[360px] overflow-hidden bg-[#2F094B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+                  class="group relative block w-full min-h-[200px] aspect-[16/9] sm:min-h-0 sm:aspect-[21/8] max-h-[360px] overflow-hidden bg-[#2F094B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
                 >
                   <picture class="hero-swiper-picture block w-full h-full">
                     <source media="(min-width: 768px)" srcset="/src/assets/images/hero_festive_silk_collection_banner_1796972322723.jpg" />
@@ -468,13 +480,13 @@
               </article>
 
               <!-- Slide 3 -->
-              <article data-hero-card-slide class="w-full shrink-0">
+              <article data-hero-card-slide class="w-full shrink-0 rounded-2xl overflow-hidden border border-[#5D1B8C]/40 shadow-md bg-[#2F094B]">
                 <a
                   href="category.html?type=blouse"
                   draggable="false"
                   data-hero-card-inner
                   aria-label="Ready-to-Wear Maggam & Silk Blouses — Browse Categories"
-                  class="group relative block w-full min-h-[210px] aspect-[16/9] sm:min-h-0 sm:aspect-[21/8] max-h-[360px] overflow-hidden bg-[#2F094B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+                  class="group relative block w-full min-h-[200px] aspect-[16/9] sm:min-h-0 sm:aspect-[21/8] max-h-[360px] overflow-hidden bg-[#2F094B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
                 >
                   <picture class="hero-swiper-picture block w-full h-full">
                     <source media="(min-width: 768px)" srcset="/src/assets/images/hero_saree_blouse_atelier_1796205351330.jpg" />
@@ -2634,7 +2646,8 @@
             const slide = document.createElement('article');
             slide.setAttribute('data-hero-card-slide', '');
             slide.setAttribute('aria-hidden', idx === 0 ? 'false' : 'true');
-            slide.className = 'w-full shrink-0';
+            slide.className =
+              'w-full shrink-0 rounded-2xl overflow-hidden border border-[#5D1B8C]/40 shadow-md bg-[#2F094B]';
 
             const link = document.createElement('a');
             link.href = `banner.html?id=${encodeURIComponent(banner.id)}`;
@@ -2643,7 +2656,7 @@
             const resolvedCtaLabel = banner.ctaLabel || getDefaultBannerCtaLabel(idx);
             link.setAttribute('aria-label', `${banner.title || banner.eyebrow || `Banner ${idx + 1}`} — ${resolvedCtaLabel}`);
             link.className =
-              'group relative block w-full min-h-[210px] aspect-[16/9] sm:min-h-0 sm:aspect-[21/8] max-h-[360px] overflow-hidden bg-[#2F094B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft';
+              'group relative block w-full min-h-[200px] aspect-[16/9] sm:min-h-0 sm:aspect-[21/8] max-h-[360px] overflow-hidden bg-[#2F094B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft';
 
             const desktopSrc = banner.imageUrl;
             const mobileSrc = banner.mobileImageUrl || banner.imageUrl;
@@ -2996,10 +3009,13 @@
 
           const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
           const SWIPER_TRANSITION = 'transform 560ms cubic-bezier(0.25, 1, 0.5, 1)';
+          const SWIPER_CARD_TRANSITION =
+            'transform 560ms cubic-bezier(0.25, 1, 0.5, 1), opacity 460ms ease';
           const SWIPER_CAPTION_TRANSITION =
             'transform 560ms cubic-bezier(0.25, 1, 0.5, 1), opacity 460ms ease';
 
           let realCount = 0;
+          let clonePad = 0;
           let trackPos = 0;
           let dragX = 0;
           let isDragging = false;
@@ -3015,11 +3031,24 @@
 
           const getDomSlides = () => Array.from(track.children);
 
+          const getLayoutMetrics = () => {
+            const stageW = viewport.clientWidth || 800;
+            const isPeek = realCount > 1;
+            if (!isPeek) {
+              return { isPeek: false, stageW, slideW: stageW, gapPx: 0, stepW: stageW, centerOffset: 0 };
+            }
+            const gapPx = stageW < 640 ? 10 : stageW < 1024 ? 14 : 18;
+            const slideRatio = stageW < 640 ? 0.82 : stageW < 1024 ? 0.82 : 0.80;
+            const slideW = Math.max(200, Math.round(stageW * slideRatio));
+            const stepW = slideW + gapPx;
+            const centerOffset = (stageW - slideW) / 2;
+            return { isPeek: true, stageW, slideW, gapPx, stepW, centerOffset };
+          };
+
           const getRealIdxFromTrackPos = (pos) => {
             if (realCount <= 1) return 0;
-            if (pos <= 0) return realCount - 1;
-            if (pos >= realCount + 1) return 0;
-            return pos - 1;
+            const raw = pos - clonePad;
+            return ((raw % realCount) + realCount) % realCount;
           };
 
           const pauseAuto = (ms = 4500) => {
@@ -3037,53 +3066,71 @@
             });
           };
 
+          const makeLoopClone = (sourceSlide, tag) => {
+            const clone = sourceSlide.cloneNode(true);
+            clone.setAttribute('data-hero-clone', tag);
+            clone.setAttribute('aria-hidden', 'true');
+            const cloneLink = clone.querySelector('a');
+            if (cloneLink) cloneLink.setAttribute('tabindex', '-1');
+            return clone;
+          };
+
           const buildLoopClones = () => {
             track.querySelectorAll('[data-hero-clone]').forEach((el) => el.remove());
             const baseSlides = getDomSlides();
             realCount = baseSlides.length;
 
             if (realCount > 1) {
-              const firstClone = baseSlides[0].cloneNode(true);
-              firstClone.setAttribute('data-hero-clone', 'next');
-              firstClone.setAttribute('aria-hidden', 'true');
-              const firstCloneLink = firstClone.querySelector('a');
-              if (firstCloneLink) firstCloneLink.setAttribute('tabindex', '-1');
+              clonePad = 2;
+              const prevFarIdx = (realCount - 2 + realCount) % realCount;
+              const prevNearIdx = realCount - 1;
+              const nextNearIdx = 0;
+              const nextFarIdx = 1 % realCount;
 
-              const lastClone = baseSlides[realCount - 1].cloneNode(true);
-              lastClone.setAttribute('data-hero-clone', 'prev');
-              lastClone.setAttribute('aria-hidden', 'true');
-              const lastCloneLink = lastClone.querySelector('a');
-              if (lastCloneLink) lastCloneLink.setAttribute('tabindex', '-1');
+              const prevFarClone = makeLoopClone(baseSlides[prevFarIdx], 'prev-far');
+              const prevNearClone = makeLoopClone(baseSlides[prevNearIdx], 'prev');
+              const nextNearClone = makeLoopClone(baseSlides[nextNearIdx], 'next');
+              const nextFarClone = makeLoopClone(baseSlides[nextFarIdx], 'next-far');
 
-              track.insertBefore(lastClone, baseSlides[0]);
-              track.appendChild(firstClone);
-              trackPos = 1;
+              track.insertBefore(prevNearClone, baseSlides[0]);
+              track.insertBefore(prevFarClone, prevNearClone);
+              track.appendChild(nextNearClone);
+              track.appendChild(nextFarClone);
+              trackPos = clonePad;
             } else {
+              clonePad = 0;
               trackPos = 0;
             }
+            viewport.classList.toggle('is-peek-mode', realCount > 1);
           };
 
           const renderTransform = (animate = true) => {
             const domSlides = getDomSlides();
             if (domSlides.length <= 0) return;
 
-            const stageW = viewport.clientWidth || 800;
-            const dragRatio = dragX / stageW;
+            const { isPeek, slideW, gapPx, stepW, centerOffset } = getLayoutMetrics();
+            const dragRatio = dragX / Math.max(1, stepW);
             const shouldAnimate = animate && !isDragging && !reducedMotion;
             const activeRealIdx = getRealIdxFromTrackPos(trackPos);
 
+            track.style.gap = `${gapPx}px`;
             track.style.transition = shouldAnimate ? SWIPER_TRANSITION : 'none';
-            track.style.transform = `translate3d(calc(-${trackPos * 100}% + ${dragX}px), 0, 0)`;
+            const trackTranslateX = centerOffset - trackPos * stepW + dragX;
+            track.style.transform = `translate3d(${trackTranslateX}px, 0, 0)`;
 
             domSlides.forEach((slideEl, domIdx) => {
               const isClone = slideEl.hasAttribute('data-hero-clone');
               const isCurrentDom = domIdx === trackPos;
               slideEl.setAttribute('aria-hidden', isClone || !isCurrentDom ? 'true' : 'false');
+              slideEl.style.width = isPeek ? `${slideW}px` : '100%';
 
               const picture = slideEl.querySelector('a > picture');
               const caption = slideEl.querySelector('[data-hero-caption]');
 
               if (reducedMotion) {
+                slideEl.style.transition = 'none';
+                slideEl.style.transform = isPeek && !isCurrentDom ? 'scale(0.955)' : 'none';
+                slideEl.style.opacity = isPeek && !isCurrentDom ? '0.72' : '1';
                 if (picture) {
                   picture.style.transition = 'none';
                   picture.style.transform = 'none';
@@ -3091,19 +3138,30 @@
                 if (caption) {
                   caption.style.transition = 'none';
                   caption.style.transform = 'none';
-                  caption.style.opacity = '1';
+                  caption.style.opacity = isCurrentDom ? '1' : '0';
                 }
                 return;
               }
 
-              // Swiper parallax offset: incoming/outgoing slides glide with depth relative to track
               const offset = domIdx - (trackPos - dragRatio);
               const clampedOffset = Math.max(-1.25, Math.min(1.25, offset));
               const absOffset = Math.min(1, Math.abs(clampedOffset));
 
+              if (isPeek) {
+                const cardScale = 1 - absOffset * 0.045;
+                const cardOpacity = 1 - absOffset * 0.28;
+                slideEl.style.transition = shouldAnimate ? SWIPER_CARD_TRANSITION : 'none';
+                slideEl.style.transform = `scale(${cardScale})`;
+                slideEl.style.opacity = String(cardOpacity);
+              } else {
+                slideEl.style.transition = 'none';
+                slideEl.style.transform = 'none';
+                slideEl.style.opacity = '1';
+              }
+
               if (picture) {
-                const parallaxPct = clampedOffset * 11;
-                const scale = 1.01 + absOffset * 0.22;
+                const parallaxPct = clampedOffset * (isPeek ? 6 : 11);
+                const scale = 1.01 + absOffset * (isPeek ? 0.08 : 0.22);
                 picture.style.transition = shouldAnimate ? SWIPER_TRANSITION : 'none';
                 picture.style.transform = `translate3d(${parallaxPct}%, 0, 0) scale(${scale})`;
               }
@@ -3122,14 +3180,14 @@
 
           const settleLoopBoundariesIfNeeded = (forceReflow = false) => {
             if (realCount <= 1) return false;
-            if (trackPos <= 0) {
-              trackPos = realCount;
+            if (trackPos < clonePad) {
+              trackPos = trackPos + realCount;
               dragX = 0;
               renderTransform(false);
               if (forceReflow) void track.offsetWidth;
               return true;
-            } else if (trackPos >= realCount + 1) {
-              trackPos = 1;
+            } else if (trackPos >= clonePad + realCount) {
+              trackPos = trackPos - realCount;
               dragX = 0;
               renderTransform(false);
               if (forceReflow) void track.offsetWidth;
@@ -3142,7 +3200,7 @@
             if (realCount <= 0) return;
             settleLoopBoundariesIfNeeded(true);
             const normalized = ((realIdx % realCount) + realCount) % realCount;
-            trackPos = realCount > 1 ? normalized + 1 : 0;
+            trackPos = realCount > 1 ? normalized + clonePad : 0;
             dragX = 0;
             renderTransform(animate);
           };
@@ -3150,7 +3208,8 @@
           const stepSlide = (delta) => {
             if (realCount <= 1) return;
             settleLoopBoundariesIfNeeded(true);
-            trackPos = Math.max(0, Math.min(realCount + 1, trackPos + delta));
+            const maxPos = clonePad + realCount + clonePad - 1;
+            trackPos = Math.max(0, Math.min(maxPos, trackPos + delta));
             dragX = 0;
             renderTransform(true);
             if (reducedMotion) settleLoopBoundariesIfNeeded(false);
@@ -3235,8 +3294,8 @@
               if (gestureLock !== 'horizontal') return;
               if (Math.abs(dx) > 6) didDrag = true;
 
-              const stageW = viewport.clientWidth || 360;
-              dragX = Math.max(-stageW * 1.05, Math.min(stageW * 1.05, dx));
+              const { stepW } = getLayoutMetrics();
+              dragX = Math.max(-stepW * 1.05, Math.min(stepW * 1.05, dx));
               pauseAuto();
               renderTransform(false);
             },
@@ -3250,8 +3309,8 @@
 
             const elapsed = Math.max(1, performance.now() - startTime);
             const velocity = dragX / elapsed;
-            const stageW = viewport.clientWidth || 360;
-            const threshold = Math.min(85, stageW * 0.16);
+            const { stepW } = getLayoutMetrics();
+            const threshold = Math.min(85, stepW * 0.16);
 
             if (dragX < -threshold || (dragX < -18 && velocity < -0.32)) {
               stepSlide(1);
@@ -3288,6 +3347,19 @@
                 e.preventDefault();
                 e.stopPropagation();
                 didDrag = false;
+                return;
+              }
+              if (realCount > 1) {
+                const clickedSlide = e.target.closest('[data-hero-card-slide]');
+                if (clickedSlide && clickedSlide.parentElement === track) {
+                  const domIdx = getDomSlides().indexOf(clickedSlide);
+                  if (domIdx >= 0 && domIdx !== trackPos) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    pauseAuto();
+                    stepSlide(domIdx > trackPos ? 1 : -1);
+                  }
+                }
               }
             },
             true
@@ -3296,6 +3368,13 @@
           window.addEventListener('resize', () => {
             if (realCount > 0) renderTransform(false);
           });
+
+          if (typeof ResizeObserver === 'function') {
+            const heroRo = new ResizeObserver(() => {
+              if (realCount > 0 && !isDragging) renderTransform(false);
+            });
+            heroRo.observe(viewport);
+          }
 
           if (!reducedMotion) {
             autoTimer = setInterval(() => {

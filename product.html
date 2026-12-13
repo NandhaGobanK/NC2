@@ -948,6 +948,7 @@
           SB_URL: 'ananta_couture_sb_url_v1',
           SB_KEY: 'ananta_couture_sb_key_v1',
           STORE_CACHE_TS: 'ananta_couture_store_cache_ts_v1',
+          NOTIFS_CACHE: 'neydhal_customer_notifs_cache_v1',
         };
         const STORE_CACHE_TTL_MS = 5 * 1000;
         const SB_PRODUCT_DETAIL_COLUMNS_BASE =
@@ -1200,6 +1201,9 @@
           reviewDraftRating: 5,
           reviewSubmitting: false,
           customerProfileName: '',
+          restockedIds: new Set(),
+          restockedSkus: new Set(),
+          hasLoadedRestockNotifs: false,
         };
 
         const els = {
@@ -1656,6 +1660,81 @@
           try {
             localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
           } catch (_) {}
+        }
+
+        function syncRestockedFromNotifications(notifsList) {
+          if (!Array.isArray(notifsList)) return;
+          const sorted = notifsList
+            .filter((item) => item && typeof item === 'object')
+            .slice()
+            .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+          const seenProd = new Set();
+          const nextIds = new Set();
+          const nextSkus = new Set();
+          sorted.forEach((rec) => {
+            let cat = String(rec.category || '').toLowerCase();
+            const titleLower = String(rec.title || '').trim().toLowerCase();
+            if (cat === 'restock' && (titleLower.startsWith('out of stock') || titleLower.startsWith('size out of stock'))) {
+              cat = 'out_of_stock';
+            }
+            if (cat === 'notice') return;
+            const pid = rec.productId ? String(rec.productId).trim() : '';
+            const psku = rec.productSku ? String(rec.productSku).trim().toUpperCase() : '';
+            const prodKey = pid ? `id:${pid}` : psku ? `sku:${psku}` : '';
+            if (prodKey) {
+              if (seenProd.has(prodKey)) return;
+              seenProd.add(prodKey);
+            }
+            if (cat === 'restock') {
+              if (pid) nextIds.add(pid);
+              if (psku) nextSkus.add(psku);
+            }
+          });
+          state.restockedIds = nextIds;
+          state.restockedSkus = nextSkus;
+          state.hasLoadedRestockNotifs = true;
+        }
+
+        function hydrateRestockedFromLocal() {
+          if (window.__ncStoreBootstrap && Array.isArray(window.__ncStoreBootstrap.customerNotifications)) {
+            syncRestockedFromNotifications(window.__ncStoreBootstrap.customerNotifications);
+            return true;
+          }
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.NOTIFS_CACHE);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) {
+                syncRestockedFromNotifications(parsed);
+                return true;
+              }
+            }
+          } catch (_) {}
+          return false;
+        }
+
+        async function ensureRestockedNotificationsLoaded(forceRefresh = false) {
+          if (!forceRefresh && state.hasLoadedRestockNotifs) return;
+          if (!forceRefresh && hydrateRestockedFromLocal()) return;
+          try {
+            const resp = await fetch('/api/store/notifications', { cache: 'no-cache' });
+            if (resp.ok) {
+              const data = await resp.json();
+              if (data && Array.isArray(data.notifications)) {
+                syncRestockedFromNotifications(data.notifications);
+                try {
+                  localStorage.setItem(STORAGE_KEYS.NOTIFS_CACHE, JSON.stringify(data.notifications));
+                } catch (_) {}
+              }
+            }
+          } catch (_) {}
+        }
+
+        function isProductRestocked(product) {
+          if (!product) return false;
+          const pid = product.id ? String(product.id).trim() : '';
+          const psku = product.sku ? String(product.sku).trim().toUpperCase() : '';
+          return (pid && state.restockedIds.has(pid)) || (psku && state.restockedSkus.has(psku));
         }
 
         function loadLocalProducts() {
@@ -3149,17 +3228,17 @@
             ? `${quickSareeLen} · ${product.with_blouse !== false ? 'With Blouse' : 'No Blouse'}`
             : `${product.sizes.length} ${product.sizes.length === 1 ? 'Size' : 'Sizes'}`;
           mediaQuickStrip.innerHTML = `
-            <div class="bg-white border border-stonewarm rounded-xl px-2.5 py-2 text-center shadow-xs">
+            <div class="bg-white border border-stonewarm rounded-xl px-2 sm:px-2.5 py-2 text-center shadow-xs flex flex-col justify-center min-w-0">
               <p class="text-[10px] font-semibold uppercase tracking-wider text-stone-500">Fabric</p>
-              <p class="text-[11px] sm:text-xs font-semibold text-stone-900 truncate mt-0.5">${escapeHtml(product.fabric)}</p>
+              <p class="text-[11px] sm:text-xs font-semibold text-stone-900 whitespace-normal break-words leading-snug mt-0.5">${escapeHtml(product.fabric)}</p>
             </div>
-            <div class="bg-white border border-stonewarm rounded-xl px-2.5 py-2 text-center shadow-xs">
+            <div class="bg-white border border-stonewarm rounded-xl px-2 sm:px-2.5 py-2 text-center shadow-xs flex flex-col justify-center min-w-0">
               <p class="text-[10px] font-semibold uppercase tracking-wider text-stone-500">${isSaree ? 'Drape' : 'Sizing'}</p>
-              <p class="text-[11px] sm:text-xs font-semibold text-stone-900 truncate mt-0.5">${escapeHtml(quickFitValue)}</p>
+              <p class="text-[11px] sm:text-xs font-semibold text-stone-900 whitespace-normal break-words leading-snug mt-0.5">${escapeHtml(quickFitValue)}</p>
             </div>
-            <div class="bg-white border border-stonewarm rounded-xl px-2.5 py-2 text-center shadow-xs">
+            <div class="bg-white border border-stonewarm rounded-xl px-2 sm:px-2.5 py-2 text-center shadow-xs flex flex-col justify-center min-w-0">
               <p class="text-[10px] font-semibold uppercase tracking-wider text-stone-500">Support</p>
-              <p class="text-[11px] sm:text-xs font-semibold text-[#431067] truncate mt-0.5">24h Video Claim</p>
+              <p class="text-[11px] sm:text-xs font-semibold text-[#431067] whitespace-normal break-words leading-snug mt-0.5">24h Video Claim</p>
             </div>
           `;
           mediaCol.appendChild(mediaQuickStrip);
@@ -3176,26 +3255,26 @@
           const priceBlockHtml =
             pricing.finalPrice <= 0
               ? '<span class="text-lg font-semibold text-stone-500">Price Unavailable</span>'
-              : pricing.hasDiscount
-                ? `<div class="flex items-baseline gap-3 flex-wrap">
-                     <span class="text-3xl font-bold text-[#431067] tabular-nums">₹${formatInr(pricing.finalPrice)}</span>
-                     <span class="text-xs font-semibold text-emerald-700 tabular-nums">Saved ₹${formatInr(pricing.savings)} on this item when compared to the market price</span>
-                   </div>`
-                : `<div class="flex items-baseline gap-2.5 flex-wrap">
-                     <span class="text-3xl font-bold text-stone-900 tabular-nums">₹${formatInr(pricing.finalPrice)}</span>
-                   </div>`;
+              : `<div class="flex items-baseline gap-2.5 flex-wrap">
+                   <span class="text-3xl font-bold ${pricing.hasDiscount ? 'text-[#431067]' : 'text-stone-900'} tabular-nums">₹${formatInr(pricing.finalPrice)}</span>
+                 </div>`;
 
-          const availabilityText = isProductOutOfStock
-            ? 'Out of Stock'
-            : selectedSizeQty <= 0
-              ? isSaree
-                ? 'Out of Stock'
-                : `Out of Stock (${selectedOption})`
-              : isSaree
-                ? `In Stock (${selectedSizeQty})`
-                : `In Stock (${selectedOption}: ${selectedSizeQty})`;
+          const savingsBadgeHtml =
+            pricing.finalPrice > 0 && pricing.hasDiscount
+              ? `<span class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800 tabular-nums text-left leading-snug"><span class="w-4 h-4 rounded bg-emerald-600 text-white inline-flex items-center justify-center shrink-0" aria-hidden="true"><i class="fa-solid fa-check text-[10px]"></i></span><span>Save ₹${formatInr(pricing.savings)} compared to market price</span></span>`
+              : '';
 
-          const availabilityColor = !isProductOutOfStock && selectedSizeQty > 0 ? 'text-emerald-700' : 'text-rose-700';
+          const stockStatusTagHtml =
+            isProductOutOfStock || selectedSizeQty <= 0
+              ? '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold whitespace-nowrap"><i class="fa-solid fa-circle-xmark text-[11px]" aria-hidden="true"></i><span>Out of Stock</span></span>'
+              : selectedSizeQty <= 3
+                ? '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold whitespace-nowrap"><i class="fa-solid fa-triangle-exclamation text-[11px]" aria-hidden="true"></i><span>Low Stock</span></span>'
+                : '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold whitespace-nowrap"><i class="fa-solid fa-circle-check text-[11px]" aria-hidden="true"></i><span>In Stock</span></span>';
+
+          const restockTagHtml =
+            !isProductOutOfStock && selectedSizeQty > 0 && isProductRestocked(product)
+              ? '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F3ECF8] text-[#431067] border border-[#431067]/25 text-xs font-semibold whitespace-nowrap"><i class="fa-solid fa-arrows-rotate text-[10px]" aria-hidden="true"></i><span>Restock</span></span>'
+              : '';
 
           const offerZoneBadgeHtml =
             product.offer_zone && !isProductOutOfStock
@@ -3223,23 +3302,26 @@
             <h1 class="font-display text-2xl sm:text-3xl lg:text-4xl font-semibold text-stone-900 text-balance leading-tight">
               ${escapeHtml(product.title)}
             </h1>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="text-sm sm:text-base text-stone-600">${escapeHtml(product.fabric)}</p>
+            <div class="flex flex-wrap items-start justify-between gap-2.5">
+              <div class="flex flex-col items-start gap-2 min-w-0">
+                <p class="text-sm sm:text-base text-stone-600">${escapeHtml(product.fabric)}</p>
+                ${savingsBadgeHtml}
+              </div>
+              <div class="flex flex-wrap items-center justify-end gap-1.5 ml-auto shrink-0">
+                ${stockStatusTagHtml}
+                ${restockTagHtml}
+              </div>
+            </div>
+            <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
+              ${priceBlockHtml}
               <a
                 id="pdp-rating-badge"
                 href="#product-reviews-section"
-                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sand/70 hover:bg-sand border border-stonewarm text-xs font-semibold text-stone-800 transition-colors tabular-nums"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sand/70 hover:bg-sand border border-stonewarm text-xs font-semibold text-stone-800 transition-colors tabular-nums shrink-0 ml-auto"
               >
                 <i class="${pdpRevCount > 0 ? 'fa-solid text-amber-500' : 'fa-regular text-stone-400'} fa-star text-[11px]" aria-hidden="true"></i>
                 <span>${pdpRevCount > 0 ? `${pdpRevAvg.toFixed(1)} (${pdpRevCount} ${pdpRevCount === 1 ? 'review' : 'reviews'})` : 'No reviews yet'}</span>
               </a>
-            </div>
-            <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
-              ${priceBlockHtml}
-              <span class="inline-flex items-center gap-1.5 text-sm font-semibold ${availabilityColor}">
-                <i class="fa-solid ${!isProductOutOfStock && selectedSizeQty > 0 ? 'fa-check' : 'fa-circle-xmark'} text-xs" aria-hidden="true"></i>
-                <span>${escapeHtml(availabilityText)}</span>
-              </span>
             </div>
           `;
           infoCol.appendChild(headerSection);
@@ -3329,9 +3411,6 @@
             sareeSpecsStrip.innerHTML = `
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold uppercase tracking-wider text-stone-700">Saree Length &amp; Blouse</span>
-                <span class="text-xs font-semibold tabular-nums ${!isSelectedSizeOut ? 'text-emerald-700' : 'text-rose-700'}">
-                  ${isSelectedSizeOut ? 'Out of Stock' : `${selectedSizeQty} in stock`}
-                </span>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-[#431067] bg-[#431067] text-white shadow-sm">
@@ -4313,6 +4392,12 @@
                   if (boot.version !== undefined) {
                     state.lastKnownStoreVersion = boot.version;
                   }
+                  if (Array.isArray(boot.customerNotifications)) {
+                    syncRestockedFromNotifications(boot.customerNotifications);
+                    try {
+                      localStorage.setItem(STORAGE_KEYS.NOTIFS_CACHE, JSON.stringify(boot.customerNotifications));
+                    } catch (_) {}
+                  }
                   const nextProducts = Array.isArray(boot.products) ? boot.products.map(normalizeProduct) : [];
                   const nextHiddenCategories = Array.isArray(boot.hiddenCategories)
                     ? boot.hiddenCategories
@@ -4684,6 +4769,9 @@
               reconcileBagWithProducts();
               renderBagUI();
               renderProductDetailPage();
+            } else if (e.key === STORAGE_KEYS.NOTIFS_CACHE) {
+              hydrateRestockedFromLocal();
+              renderProductDetailPage();
             }
           });
 
@@ -4798,6 +4886,9 @@
             if (!payload || typeof payload !== 'object') return;
             if (payload.type === 'product-updated' && payload.product && payload.product.id) {
               applyStoreDeltaProduct('upsert', payload.product);
+              void ensureRestockedNotificationsLoaded(true).then(() => {
+                renderProductDetailPage();
+              });
               return;
             }
             if (payload.type === 'product-deleted' && payload.productId) {
@@ -4828,13 +4919,24 @@
             state.returnUrl = rawFrom;
           }
 
+          window.addEventListener('nc:store-bootstrap', (e) => {
+            const notifs = e && e.detail && e.detail.customerNotifications;
+            if (Array.isArray(notifs)) {
+              syncRestockedFromNotifications(notifs);
+              renderProductDetailPage();
+            }
+          });
           state.bag = loadBagFromStorage();
           renderNoticeBoard();
+          hydrateRestockedFromLocal();
           hydrateImmediateFromLocal();
           bindEvents();
           updateReviewStarPickerUI(state.reviewDraftRating);
           void prefillCustomerReviewAuthor();
           connectStoreLiveSync();
+          void ensureRestockedNotificationsLoaded().then(() => {
+            renderProductDetailPage();
+          });
           loadProducts();
         }
 
