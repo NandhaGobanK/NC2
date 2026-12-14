@@ -3017,6 +3017,790 @@ const DEFAULT_CATEGORIES = {
 
 const VALID_OPTIONS = ['S', 'M', 'L', 'XL', 'XXL', 'Standard'];
 
+const SELLER_DEFAULT_STATE = 'Tamil Nadu';
+const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+const INDIA_STATES_AND_UTS_LIST = [
+  'Andhra Pradesh',
+  'Arunachal Pradesh',
+  'Assam',
+  'Bihar',
+  'Chhattisgarh',
+  'Goa',
+  'Gujarat',
+  'Haryana',
+  'Himachal Pradesh',
+  'Jharkhand',
+  'Karnataka',
+  'Kerala',
+  'Madhya Pradesh',
+  'Maharashtra',
+  'Manipur',
+  'Meghalaya',
+  'Mizoram',
+  'Nagaland',
+  'Odisha',
+  'Punjab',
+  'Rajasthan',
+  'Sikkim',
+  'Tamil Nadu',
+  'Telangana',
+  'Tripura',
+  'Uttar Pradesh',
+  'Uttarakhand',
+  'West Bengal',
+  'Andaman and Nicobar Islands',
+  'Chandigarh',
+  'Dadra and Nagar Haveli and Daman and Diu',
+  'Delhi',
+  'Jammu and Kashmir',
+  'Ladakh',
+  'Lakshadweep',
+  'Puducherry',
+] as const;
+
+interface GstCategoryRule {
+  id: string;
+  name: string;
+  rule_type: 'fixed' | 'threshold';
+  hsn_code: string;
+  fixed_rate: number | null;
+  threshold_amount: number;
+  low_rate: number;
+  high_rate: number;
+  sort_order: number;
+}
+
+const DEFAULT_GST_CATEGORIES: GstCategoryRule[] = [
+  {
+    id: 'gst-saree-5',
+    name: 'Handloom & Silk Sarees (5% Fixed)',
+    rule_type: 'fixed',
+    hsn_code: '5007',
+    fixed_rate: 5,
+    threshold_amount: 2500,
+    low_rate: 5,
+    high_rate: 5,
+    sort_order: 1,
+  },
+  {
+    id: 'gst-zari-3',
+    name: 'Pure Zari & Bullion Sarees (3% Fixed)',
+    rule_type: 'fixed',
+    hsn_code: '5605',
+    fixed_rate: 3,
+    threshold_amount: 2500,
+    low_rate: 3,
+    high_rate: 3,
+    sort_order: 2,
+  },
+  {
+    id: 'gst-apparel-threshold',
+    name: 'Tailored Blouses & Apparel (5% ≤ ₹2,500 / 18% > ₹2,500)',
+    rule_type: 'threshold',
+    hsn_code: '6206',
+    fixed_rate: null,
+    threshold_amount: 2500,
+    low_rate: 5,
+    high_rate: 18,
+    sort_order: 3,
+  },
+];
+
+interface SellerTaxProfile {
+  legalName: string;
+  tradeName: string;
+  gstin: string;
+  address: string;
+  state: string;
+}
+
+const DEFAULT_SELLER_TAX_PROFILE: SellerTaxProfile = {
+  legalName: 'Neydhal Clothing',
+  tradeName: 'Neydhal Clothing',
+  gstin: '',
+  address: 'Tamil Nadu, India',
+  state: SELLER_DEFAULT_STATE,
+};
+
+const DEFAULT_FALLBACK_PRODUCTS: Array<Record<string, unknown>> = [
+  {
+    id: 'saree-1',
+    sku: 'NC-SAR-101',
+    category: 'saree',
+    subcategory: 'Kanjivaram Silks',
+    title: 'Royal Plum Kanjivaram Silk Saree',
+    fabric: 'Pure Kanjivaram Silk · Zari Border',
+    price: 14500,
+    discount_price: 12760,
+    discount_percent: 12,
+    sizes: ['Standard'],
+    size_stock: { Standard: 6 },
+    saree_length: '6.2m',
+    with_blouse: true,
+    gst_category_id: 'gst-saree-5',
+    hsn_code: '5007',
+    image_url: '/src/assets/images/saree_kanjivaram_plum_gold_1796205997384.jpg',
+  },
+  {
+    id: 'blouse-1',
+    sku: 'NC-BLS-201',
+    category: 'blouse',
+    subcategory: 'Bridal & Maggam',
+    title: 'Kanjivaram Silk Embroidery Blouse',
+    fabric: 'Kanjivaram Silk · Maggam Work',
+    price: 4950,
+    discount_price: 4200,
+    discount_percent: 15,
+    sizes: ['S', 'M', 'L', 'XL'],
+    size_stock: { S: 2, M: 5, L: 1, XL: 0 },
+    gst_category_id: 'gst-apparel-threshold',
+    hsn_code: '6206',
+    image_url: '/src/assets/images/blouse_kanjivaram_burgundy_1796205349803.jpg',
+  },
+  {
+    id: 'saree-2',
+    sku: 'NC-SAR-102',
+    category: 'saree',
+    subcategory: 'Banarasi Silks',
+    title: 'Crimson Banarasi Katan Silk Saree',
+    fabric: 'Banarasi Katan · Floral Jaal',
+    price: 14500,
+    discount_price: null,
+    discount_percent: 0,
+    sizes: ['Standard'],
+    size_stock: { Standard: 3 },
+    saree_length: '6.2m',
+    with_blouse: true,
+    gst_category_id: 'gst-saree-5',
+    hsn_code: '5007',
+    image_url: '/src/assets/images/saree_banarasi_crimson_1796205997451.jpg',
+  },
+  {
+    id: 'blouse-2',
+    sku: 'NC-BLS-202',
+    category: 'blouse',
+    subcategory: 'Banarasi Brocade',
+    title: 'Emerald Banarasi Brocade Blouse',
+    fabric: 'Banarasi Silk · Gold Butti',
+    price: 4200,
+    discount_price: 3570,
+    discount_percent: 15,
+    sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+    size_stock: { S: 1, M: 3, L: 4, XL: 2, XXL: 0 },
+    gst_category_id: 'gst-apparel-threshold',
+    hsn_code: '6206',
+    image_url: '/src/assets/images/blouse_banarasi_emerald_1796205350580.jpg',
+  },
+  {
+    id: 'saree-3',
+    sku: 'NC-SAR-103',
+    category: 'saree',
+    subcategory: 'Organza & Festive',
+    title: 'Champagne Zari Organza Saree',
+    fabric: 'Silk Organza · Pearl Border',
+    price: 9800,
+    discount_price: 8330,
+    discount_percent: 15,
+    sizes: ['Standard'],
+    size_stock: { Standard: 6 },
+    saree_length: '5.5m',
+    with_blouse: false,
+    gst_category_id: 'gst-saree-5',
+    hsn_code: '5007',
+    image_url: '/src/assets/images/saree_pastel_organza_1796205997567.jpg',
+  },
+  {
+    id: 'blouse-3',
+    sku: 'NC-BLS-203',
+    category: 'blouse',
+    subcategory: 'Chikankari & Threadwork',
+    title: 'Ivory Pearl Chikankari Blouse',
+    fabric: 'Raw Silk · Lucknowi Threadwork',
+    price: 3450,
+    discount_price: null,
+    discount_percent: 0,
+    sizes: ['S', 'M', 'L'],
+    size_stock: { S: 2, M: 0, L: 3 },
+    gst_category_id: 'gst-apparel-threshold',
+    hsn_code: '6206',
+    image_url: '/src/assets/images/blouse_ivory_chikankari_1796205352125.jpg',
+  },
+  {
+    id: 'blouse-4',
+    sku: 'NC-BLS-204',
+    category: 'blouse',
+    subcategory: 'Tussar & Mirror Work',
+    title: 'Mustard Tussar Mirror-Work Blouse',
+    fabric: 'Tussar Silk · Kutch Craft',
+    price: 3400,
+    discount_price: 2890,
+    discount_percent: 15,
+    sizes: ['M', 'L', 'XL', 'XXL'],
+    size_stock: { M: 4, L: 2, XL: 3, XXL: 1 },
+    gst_category_id: 'gst-apparel-threshold',
+    hsn_code: '6206',
+    image_url: '/src/assets/images/blouse_mustard_tussar_1796205352383.jpg',
+  },
+  {
+    id: 'saree-4',
+    sku: 'NC-SAR-104',
+    category: 'saree',
+    subcategory: 'Paithani Heritage',
+    title: 'Handloom Paithani Lotus Silk Saree',
+    fabric: 'Paithani Silk · Woven Pallu',
+    price: 16200,
+    discount_price: null,
+    discount_percent: 0,
+    sizes: ['Standard'],
+    size_stock: { Standard: 0 },
+    saree_length: '6.2m',
+    with_blouse: true,
+    gst_category_id: 'gst-zari-3',
+    hsn_code: '5605',
+    image_url: '',
+    out_of_stock: true,
+  },
+  {
+    id: 'blouse-5',
+    sku: 'NC-BLS-205',
+    category: 'blouse',
+    subcategory: 'Velvet & Partywear',
+    title: 'Midnight Velvet Zardozi Blouse',
+    fabric: 'Silk Velvet · Antique Zardozi',
+    price: 4800,
+    discount_price: null,
+    discount_percent: 0,
+    sizes: ['S', 'M', 'L', 'XL'],
+    size_stock: { S: 0, M: 0, L: 0, XL: 0 },
+    gst_category_id: 'gst-apparel-threshold',
+    hsn_code: '6206',
+    image_url: '/src/assets/images/blouse_midnight_velvet_1796205352684.jpg',
+    out_of_stock: true,
+  },
+  {
+    id: 'blouse-6',
+    sku: 'NC-BLS-206',
+    category: 'blouse',
+    subcategory: 'Bridal & Maggam',
+    title: 'Rosewood Bridal Zari Atelier Blouse',
+    fabric: 'Kanjivaram Silk · Bridal Edit',
+    price: 6200,
+    discount_price: 4960,
+    discount_percent: 20,
+    sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+    size_stock: { S: 1, M: 2, L: 2, XL: 1, XXL: 1 },
+    size_prices: { S: 5800, M: 6200, L: 6500, XL: 6800, XXL: 7100 },
+    gst_category_id: 'gst-apparel-threshold',
+    hsn_code: '6206',
+    image_url: '/src/assets/images/hero_saree_blouse_atelier_1796205351330.jpg',
+  },
+  {
+    id: 'blouse-7',
+    sku: 'NC-BLS-207',
+    category: 'blouse',
+    subcategory: 'Banarasi Brocade',
+    title: 'Temple Border Paithani Silk Blouse',
+    fabric: 'Paithani Silk · Handloom Weave',
+    price: 3950,
+    discount_price: null,
+    discount_percent: 0,
+    sizes: ['S', 'M', 'L', 'XL'],
+    size_stock: { S: 2, M: 3, L: 1, XL: 2 },
+    gst_category_id: 'gst-apparel-threshold',
+    hsn_code: '6206',
+    image_url: '',
+  },
+  {
+    id: 'blouse-8',
+    sku: 'NC-BLS-208',
+    category: 'blouse',
+    subcategory: 'Velvet & Partywear',
+    title: 'Royal Plum Organza Sequined Blouse',
+    fabric: 'Silk Organza · Tonal Sequins',
+    price: 2650,
+    discount_price: null,
+    discount_percent: 0,
+    sizes: ['M', 'L', 'XL'],
+    size_stock: { M: 0, L: 0, XL: 0 },
+    gst_category_id: 'gst-apparel-threshold',
+    hsn_code: '6206',
+    image_url: '',
+    out_of_stock: true,
+  },
+];
+
+function inferDefaultGstCategoryId(category: string, id = ''): string {
+  const cleanId = String(id || '').trim().toLowerCase();
+  if (cleanId === 'saree-4') return 'gst-zari-3';
+  const cleanCat = String(category || '').trim().toLowerCase();
+  return cleanCat === 'saree' ? 'gst-saree-5' : 'gst-apparel-threshold';
+}
+
+function defaultHsnForGstCategory(gstCategoryId: string, category = ''): string {
+  const found = DEFAULT_GST_CATEGORIES.find((c) => c.id === gstCategoryId);
+  if (found?.hsn_code) return found.hsn_code;
+  return String(category || '').toLowerCase() === 'saree' ? '5007' : '6206';
+}
+
+function canonicalizeIndianStateName(raw: unknown): string {
+  const clean = String(raw || '').trim();
+  if (!clean) return '';
+  const match = INDIA_STATES_AND_UTS_LIST.find((s) => s.toLowerCase() === clean.toLowerCase());
+  return match || '';
+}
+
+function sanitizeOptionalGstin(raw: unknown): { valid: boolean; gstin: string } {
+  const clean = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!clean) return { valid: true, gstin: '' };
+  return { valid: GSTIN_REGEX.test(clean), gstin: clean };
+}
+
+function toPaiseInt(amountInr: number): number {
+  return Math.round((Number(amountInr) || 0) * 100);
+}
+
+function fromPaiseInt(paise: number): number {
+  return Number((Math.round(paise) / 100).toFixed(2));
+}
+
+function escapeInvoiceHtml(raw: unknown): string {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatInrExact(amount: number): string {
+  const num = Number(amount || 0);
+  const hasFraction = Math.round(num * 100) % 100 !== 0;
+  return num.toLocaleString('en-IN', {
+    minimumFractionDigits: hasFraction ? 2 : 0,
+    maximumFractionDigits: 2,
+  });
+}
+
+function formatInrTwoDecimals(amount: number): string {
+  return Number(amount || 0).toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+interface GstBreakdownLine {
+  lineType: 'item' | 'shipping';
+  productId?: string;
+  sku?: string;
+  title: string;
+  size?: string;
+  hsnCode: string;
+  gstCategoryId: string;
+  gstCategoryName: string;
+  ruleApplied: string;
+  quantity: number;
+  inclusiveUnitPrice: number;
+  totalInclusive: number;
+  gstRate: number;
+  taxableValue: number;
+  totalTax: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+}
+
+interface GstRateGroup {
+  rate: number;
+  halfRate: number;
+  taxableValue: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+  totalTax: number;
+  totalInclusive: number;
+}
+
+interface GstOrderBreakdownResult {
+  sellerState: string;
+  shippingState: string;
+  isEstimate: boolean;
+  supplyType: 'intra_state' | 'inter_state';
+  customerGstin: string;
+  items: GstBreakdownLine[];
+  shipping: GstBreakdownLine;
+  rateGroups: GstRateGroup[];
+  totals: {
+    itemsInclusive: number;
+    deliveryInclusive: number;
+    grandTotal: number;
+    taxableTotal: number;
+    cgstTotal: number;
+    sgstTotal: number;
+    igstTotal: number;
+    totalGst: number;
+  };
+}
+
+function resolveItemGstRateForRule(
+  inclusiveUnitPrice: number,
+  rule: GstCategoryRule
+): { gstRate: number; ruleApplied: string } {
+  if (rule.rule_type === 'fixed') {
+    const rate = Number(rule.fixed_rate ?? rule.low_rate ?? 5);
+    return {
+      gstRate: Number.isFinite(rate) && rate >= 0 ? rate : 5,
+      ruleApplied: `${rate}% Fixed`,
+    };
+  }
+  const thresholdAmount = Math.max(0, Number(rule.threshold_amount) || 2500);
+  const lowRate = Number(rule.low_rate) || 5;
+  const highRate = Number(rule.high_rate) || 18;
+  const preTaxBase = Number((inclusiveUnitPrice / (1 + lowRate / 100)).toFixed(2));
+  if (preTaxBase <= thresholdAmount) {
+    return {
+      gstRate: lowRate,
+      ruleApplied: `${lowRate}% (pre-tax ₹${formatInrTwoDecimals(preTaxBase)} ≤ ₹${thresholdAmount.toLocaleString('en-IN')})`,
+    };
+  }
+  return {
+    gstRate: highRate,
+    ruleApplied: `${highRate}% (pre-tax > ₹${thresholdAmount.toLocaleString('en-IN')})`,
+  };
+}
+
+function computeExactGstLine(params: {
+  lineType: 'item' | 'shipping';
+  productId?: string;
+  sku?: string;
+  title: string;
+  size?: string;
+  hsnCode: string;
+  gstCategoryId: string;
+  gstCategoryName: string;
+  ruleApplied: string;
+  quantity: number;
+  inclusiveUnitPrice: number;
+  gstRate: number;
+  isIntraState: boolean;
+}): GstBreakdownLine {
+  const qty = Math.max(1, Math.floor(Number(params.quantity) || 1));
+  const unitIncl = Math.max(0, Number(Number(params.inclusiveUnitPrice || 0).toFixed(2)));
+  const totalInclusive = Number((unitIncl * qty).toFixed(2));
+  const taxableValue = Number((totalInclusive / (1 + params.gstRate / 100)).toFixed(2));
+  const totalTax = Number((totalInclusive - taxableValue).toFixed(2));
+  const cgst = params.isIntraState ? Number((totalTax / 2).toFixed(2)) : 0;
+  const sgst = params.isIntraState ? Number((totalTax - cgst).toFixed(2)) : 0;
+  const igst = params.isIntraState ? 0 : totalTax;
+
+  return {
+    lineType: params.lineType,
+    ...(params.productId ? { productId: params.productId } : {}),
+    ...(params.sku ? { sku: params.sku } : {}),
+    title: params.title,
+    ...(params.size ? { size: params.size } : {}),
+    hsnCode: params.hsnCode,
+    gstCategoryId: params.gstCategoryId,
+    gstCategoryName: params.gstCategoryName,
+    ruleApplied: params.ruleApplied,
+    quantity: qty,
+    inclusiveUnitPrice: unitIncl,
+    totalInclusive,
+    gstRate: params.gstRate,
+    taxableValue,
+    totalTax,
+    cgst,
+    sgst,
+    igst,
+  };
+}
+
+function calculateGstOrderBreakdown(params: {
+  items: Array<{
+    productId?: string;
+    sku?: string;
+    title: string;
+    category?: string;
+    size?: string;
+    quantity: number;
+    inclusiveUnitPrice: number;
+    gstCategoryId?: string;
+    hsnCode?: string;
+  }>;
+  deliveryCharge: number;
+  shippingState: string;
+  sellerState?: string;
+  isEstimate?: boolean;
+  customerGstin?: string;
+  gstCategories: GstCategoryRule[];
+}): GstOrderBreakdownResult {
+  const sellerState = canonicalizeIndianStateName(params.sellerState) || SELLER_DEFAULT_STATE;
+  const normalizedShipping = canonicalizeIndianStateName(params.shippingState) || sellerState;
+  const isEstimate = Boolean(params.isEstimate || !canonicalizeIndianStateName(params.shippingState));
+  const isIntraState = normalizedShipping.toLowerCase() === sellerState.toLowerCase();
+  const supplyType: 'intra_state' | 'inter_state' = isIntraState ? 'intra_state' : 'inter_state';
+
+  const ruleMap = new Map<string, GstCategoryRule>();
+  (params.gstCategories.length > 0 ? params.gstCategories : DEFAULT_GST_CATEGORIES).forEach((r) => {
+    ruleMap.set(r.id, r);
+  });
+
+  const itemLines: GstBreakdownLine[] = params.items.map((item) => {
+    const inferredId = inferDefaultGstCategoryId(item.category || 'blouse', item.productId || '');
+    const rule =
+      (item.gstCategoryId && ruleMap.get(item.gstCategoryId)) ||
+      ruleMap.get(inferredId) ||
+      DEFAULT_GST_CATEGORIES[0];
+    const hsnCode = String(item.hsnCode || rule.hsn_code || defaultHsnForGstCategory(rule.id, item.category)).trim();
+    const { gstRate, ruleApplied } = resolveItemGstRateForRule(item.inclusiveUnitPrice, rule);
+    return computeExactGstLine({
+      lineType: 'item',
+      productId: item.productId,
+      sku: item.sku,
+      title: item.title,
+      size: item.size,
+      hsnCode,
+      gstCategoryId: rule.id,
+      gstCategoryName: rule.name,
+      ruleApplied,
+      quantity: item.quantity,
+      inclusiveUnitPrice: item.inclusiveUnitPrice,
+      gstRate,
+      isIntraState,
+    });
+  });
+
+  const maxItemRate =
+    itemLines.length > 0 ? Math.max(...itemLines.map((l) => l.gstRate)) : 5;
+  const shippingRate = Number.isFinite(maxItemRate) && maxItemRate > 0 ? maxItemRate : 5;
+  const cleanDeliveryCharge = Math.max(0, Number(Number(params.deliveryCharge || 0).toFixed(2)));
+  const shippingLine: GstBreakdownLine =
+    cleanDeliveryCharge > 0
+      ? computeExactGstLine({
+          lineType: 'shipping',
+          title: 'Shipping & Handling Charges',
+          hsnCode: '9968',
+          gstCategoryId: 'shipping',
+          gstCategoryName: `Highest Cart GST Rate (${shippingRate}%)`,
+          ruleApplied: `${shippingRate}% (Highest Cart Item Rate)`,
+          quantity: 1,
+          inclusiveUnitPrice: cleanDeliveryCharge,
+          gstRate: shippingRate,
+          isIntraState,
+        })
+      : {
+          lineType: 'shipping',
+          title: 'Shipping & Handling Charges',
+          hsnCode: '9968',
+          gstCategoryId: 'shipping',
+          gstCategoryName: `Highest Cart GST Rate (${shippingRate}%)`,
+          ruleApplied: `${shippingRate}% (Free Shipping)`,
+          quantity: 1,
+          inclusiveUnitPrice: 0,
+          totalInclusive: 0,
+          gstRate: shippingRate,
+          taxableValue: 0,
+          totalTax: 0,
+          cgst: 0,
+          sgst: 0,
+          igst: 0,
+        };
+
+  const activeLines = [
+    ...itemLines,
+    ...(shippingLine.totalInclusive > 0 ? [shippingLine] : []),
+  ];
+
+  const groupAccum = new Map<
+    number,
+    {
+      taxablePaise: number;
+      cgstPaise: number;
+      sgstPaise: number;
+      igstPaise: number;
+      totalTaxPaise: number;
+      totalInclusivePaise: number;
+    }
+  >();
+
+  let itemsInclusivePaise = 0;
+  let taxablePaise = 0;
+  let cgstPaise = 0;
+  let sgstPaise = 0;
+  let igstPaise = 0;
+
+  itemLines.forEach((l) => {
+    itemsInclusivePaise += toPaiseInt(l.totalInclusive);
+  });
+
+  activeLines.forEach((l) => {
+    const lTaxableP = toPaiseInt(l.taxableValue);
+    const lCgstP = toPaiseInt(l.cgst);
+    const lSgstP = toPaiseInt(l.sgst);
+    const lIgstP = toPaiseInt(l.igst);
+    const lTotalTaxP = toPaiseInt(l.totalTax);
+    const lInclP = toPaiseInt(l.totalInclusive);
+
+    taxablePaise += lTaxableP;
+    cgstPaise += lCgstP;
+    sgstPaise += lSgstP;
+    igstPaise += lIgstP;
+
+    const prev = groupAccum.get(l.gstRate) || {
+      taxablePaise: 0,
+      cgstPaise: 0,
+      sgstPaise: 0,
+      igstPaise: 0,
+      totalTaxPaise: 0,
+      totalInclusivePaise: 0,
+    };
+    prev.taxablePaise += lTaxableP;
+    prev.cgstPaise += lCgstP;
+    prev.sgstPaise += lSgstP;
+    prev.igstPaise += lIgstP;
+    prev.totalTaxPaise += lTotalTaxP;
+    prev.totalInclusivePaise += lInclP;
+    groupAccum.set(l.gstRate, prev);
+  });
+
+  const rateGroups: GstRateGroup[] = Array.from(groupAccum.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([rate, g]) => ({
+      rate,
+      halfRate: Number((rate / 2).toFixed(2)),
+      taxableValue: fromPaiseInt(g.taxablePaise),
+      cgst: fromPaiseInt(g.cgstPaise),
+      sgst: fromPaiseInt(g.sgstPaise),
+      igst: fromPaiseInt(g.igstPaise),
+      totalTax: fromPaiseInt(g.totalTaxPaise),
+      totalInclusive: fromPaiseInt(g.totalInclusivePaise),
+    }));
+
+  const deliveryInclusivePaise = toPaiseInt(shippingLine.totalInclusive);
+  const grandTotalPaise = itemsInclusivePaise + deliveryInclusivePaise;
+  const totalGstPaise = cgstPaise + sgstPaise + igstPaise;
+
+  return {
+    sellerState,
+    shippingState: normalizedShipping,
+    isEstimate,
+    supplyType,
+    customerGstin: String(params.customerGstin || '').trim().toUpperCase(),
+    items: itemLines,
+    shipping: shippingLine,
+    rateGroups,
+    totals: {
+      itemsInclusive: fromPaiseInt(itemsInclusivePaise),
+      deliveryInclusive: fromPaiseInt(deliveryInclusivePaise),
+      grandTotal: fromPaiseInt(grandTotalPaise),
+      taxableTotal: fromPaiseInt(taxablePaise),
+      cgstTotal: fromPaiseInt(cgstPaise),
+      sgstTotal: fromPaiseInt(sgstPaise),
+      igstTotal: fromPaiseInt(igstPaise),
+      totalGst: fromPaiseInt(totalGstPaise),
+    },
+  };
+}
+
+function createOrderInvoiceToken(orderId: string): string {
+  const cleanId = String(orderId || '').trim();
+  if (!cleanId) return '';
+  const exp = Date.now() + 30 * 24 * 60 * 60 * 1000;
+  const payload = Buffer.from(JSON.stringify({ orderId: cleanId, exp }), 'utf8').toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', SESSION_SIGNING_SECRET)
+    .update(`invoice:${payload}`, 'utf8')
+    .digest('hex');
+  return `${payload}.${sig}`;
+}
+
+function verifyOrderInvoiceToken(token: string, expectedOrderId: string): boolean {
+  const clean = String(token || '').trim();
+  const dotIdx = clean.indexOf('.');
+  if (dotIdx <= 0) return false;
+  const payload = clean.slice(0, dotIdx);
+  const sig = clean.slice(dotIdx + 1);
+  if (!payload || !sig) return false;
+  const expectedSig = crypto
+    .createHmac('sha256', SESSION_SIGNING_SECRET)
+    .update(`invoice:${payload}`, 'utf8')
+    .digest('hex');
+  if (!timingSafeHexEqual(expectedSig, sig)) return false;
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+      orderId?: string;
+      exp?: number;
+    };
+    if (!parsed || String(parsed.orderId || '') !== String(expectedOrderId || '')) {
+      return false;
+    }
+    if (!Number.isFinite(parsed.exp) || Number(parsed.exp) < Date.now()) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const ONES_WORDS = [
+  '',
+  'One',
+  'Two',
+  'Three',
+  'Four',
+  'Five',
+  'Six',
+  'Seven',
+  'Eight',
+  'Nine',
+  'Ten',
+  'Eleven',
+  'Twelve',
+  'Thirteen',
+  'Fourteen',
+  'Fifteen',
+  'Sixteen',
+  'Seventeen',
+  'Eighteen',
+  'Nineteen',
+];
+const TENS_WORDS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+function twoDigitsToWords(n: number): string {
+  if (n < 20) return ONES_WORDS[n] || '';
+  const t = Math.floor(n / 10);
+  const o = n % 10;
+  return `${TENS_WORDS[t]}${o ? ` ${ONES_WORDS[o]}` : ''}`.trim();
+}
+
+function integerToIndianWords(num: number): string {
+  const n = Math.floor(Math.max(0, num));
+  if (n === 0) return 'Zero';
+  const crore = Math.floor(n / 10000000);
+  const lakh = Math.floor((n % 10000000) / 100000);
+  const thousand = Math.floor((n % 100000) / 1000);
+  const hundred = Math.floor((n % 1000) / 100);
+  const rest = n % 100;
+  const parts: string[] = [];
+  if (crore) parts.push(`${integerToIndianWords(crore)} Crore`);
+  if (lakh) parts.push(`${twoDigitsToWords(lakh)} Lakh`);
+  if (thousand) parts.push(`${twoDigitsToWords(thousand)} Thousand`);
+  if (hundred) parts.push(`${ONES_WORDS[hundred]} Hundred`);
+  if (rest) parts.push(twoDigitsToWords(rest));
+  return parts.join(' ').replace(/\s+/g, ' ').trim();
+}
+
+function amountInrToWords(amount: number): string {
+  const paiseTotal = toPaiseInt(amount);
+  const rupees = Math.floor(paiseTotal / 100);
+  const paise = paiseTotal % 100;
+  const rupeePart = `${integerToIndianWords(rupees)} Rupees`;
+  if (paise > 0) {
+    return `${rupeePart} and ${twoDigitsToWords(paise)} Paise Only`;
+  }
+  return `${rupeePart} Only`;
+}
+
 function slugifyId(prefix: string, name: string): string {
   const slug = String(name || '')
     .toLowerCase()
@@ -3128,6 +3912,15 @@ function normalizeServerProduct(raw: Record<string, unknown>, usedSkus?: Set<str
   if (discount_price && price > 0 && discount_percent === 0) {
     discount_percent = Math.round(((price - discount_price) / price) * 100);
   }
+  const rawCostVal = raw.cost_price ?? raw.costPrice;
+  const rawCostNum =
+    rawCostVal !== undefined && rawCostVal !== null && String(rawCostVal).trim() !== ''
+      ? Number(rawCostVal)
+      : null;
+  const cost_price =
+    rawCostNum !== null && Number.isFinite(rawCostNum) && rawCostNum >= 0
+      ? Number(rawCostNum.toFixed(2))
+      : null;
 
   const rawPrimaryImg = String(raw.image_url || '').trim();
   const normalizeImagesList = (): string[] => {
@@ -3182,6 +3975,11 @@ function normalizeServerProduct(raw: Record<string, unknown>, usedSkus?: Set<str
       ? Math.round(rawReviewAvg * 10) / 10
       : 0;
 
+  const rawGstCat = String(raw.gst_category_id ?? raw.gstCategoryId ?? '').trim();
+  const gst_category_id = rawGstCat || inferDefaultGstCategoryId(category, id);
+  const rawHsn = String(raw.hsn_code ?? raw.hsnCode ?? '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
+  const hsn_code = rawHsn || defaultHsnForGstCategory(gst_category_id, category);
+
   return {
     id,
     sku,
@@ -3193,6 +3991,7 @@ function normalizeServerProduct(raw: Record<string, unknown>, usedSkus?: Set<str
     price,
     discount_price,
     discount_percent,
+    cost_price,
     stock_quantity,
     sizes,
     size_stock,
@@ -3203,6 +4002,8 @@ function normalizeServerProduct(raw: Record<string, unknown>, usedSkus?: Set<str
     offer_zone,
     saree_length,
     with_blouse,
+    gst_category_id,
+    hsn_code,
     review_average,
     review_count,
     out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
@@ -3379,15 +4180,78 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
   const refundDetails = rawRefundDetails || logRefundFallback?.refundDetails || null;
   const refundedAt = rawRefundedAt || (isRefunded ? logRefundFallback?.refundedAt || null : null);
 
+  const rawGstBreakdown =
+    row.gst_breakdown && typeof row.gst_breakdown === 'object'
+      ? (row.gst_breakdown as GstOrderBreakdownResult)
+      : null;
+  const orderIdStr = String(row.id);
+  const orderNumberStr = String(row.order_number || '');
+  const fallbackDeliveryState = String(row.delivery_state || '').trim() || SELLER_DEFAULT_STATE;
+  const fallbackSellerState = String(row.seller_state || '').trim() || SELLER_DEFAULT_STATE;
+  const rawItemsArr = Array.isArray(row.items) ? row.items : [];
+  const computedFallbackBreakdown =
+    rawGstBreakdown ||
+    calculateGstOrderBreakdown({
+      items: rawItemsArr.map((it) => {
+        const rec = (it && typeof it === 'object' ? it : {}) as Record<string, unknown>;
+        const qty = Math.max(1, Math.floor(Number(rec.quantity ?? rec.qty) || 1));
+        const unitIncl = Number(rec.unitPrice ?? rec.inclusiveUnitPrice ?? 0) || 0;
+        const cat = String(rec.category || 'blouse');
+        const pid = String(rec.productId || rec.id || '');
+        return {
+          productId: pid,
+          sku: String(rec.sku || ''),
+          title: String(rec.title || 'Item'),
+          category: cat,
+          size: String(rec.size || ''),
+          quantity: qty,
+          inclusiveUnitPrice: unitIncl,
+          gstCategoryId: String(rec.gstCategoryId || rec.gst_category_id || inferDefaultGstCategoryId(cat, pid)),
+          hsnCode: String(rec.hsnCode || rec.hsn_code || ''),
+        };
+      }),
+      deliveryCharge: Number(row.delivery_charge) || 0,
+      shippingState: fallbackDeliveryState,
+      sellerState: fallbackSellerState,
+      isEstimate: !canonicalizeIndianStateName(row.delivery_state),
+      customerGstin: String(row.customer_gstin || ''),
+      gstCategories: DEFAULT_GST_CATEGORIES,
+    });
+
+  const taxableSubtotal =
+    row.taxable_subtotal !== undefined && row.taxable_subtotal !== null && Number(row.taxable_subtotal) > 0
+      ? Number(row.taxable_subtotal)
+      : computedFallbackBreakdown.totals.taxableTotal;
+  const cgstTotal =
+    row.cgst_total !== undefined && row.cgst_total !== null && row.gst_breakdown
+      ? Number(row.cgst_total)
+      : computedFallbackBreakdown.totals.cgstTotal;
+  const sgstTotal =
+    row.sgst_total !== undefined && row.sgst_total !== null && row.gst_breakdown
+      ? Number(row.sgst_total)
+      : computedFallbackBreakdown.totals.sgstTotal;
+  const igstTotal =
+    row.igst_total !== undefined && row.igst_total !== null && row.gst_breakdown
+      ? Number(row.igst_total)
+      : computedFallbackBreakdown.totals.igstTotal;
+  const totalGst =
+    row.total_gst !== undefined && row.total_gst !== null && row.gst_breakdown
+      ? Number(row.total_gst)
+      : computedFallbackBreakdown.totals.totalGst;
+
   return {
-    id: String(row.id),
-    orderNumber: String(row.order_number || ''),
+    id: orderIdStr,
+    orderNumber: orderNumberStr,
+    invoiceNumber: String(row.invoice_number || '').trim() || (orderNumberStr ? `INV-${orderNumberStr}` : ''),
+    invoiceToken: createOrderInvoiceToken(orderIdStr),
     createdAt: String(row.created_at || new Date().toISOString()),
     customerId: String(row.customer_id || ''),
     customerName: String(row.customer_name || ''),
     customerEmail: normalizeGoogleEmail(row.customer_email),
     customerPhone: String(row.customer_phone || ''),
     customerPhoneWa: String(row.customer_phone_wa || ''),
+    customerGstin: String(row.customer_gstin || ''),
+    sellerState: fallbackSellerState,
     doorNumber: String(row.door_number || ''),
     streetName: String(row.street_name || ''),
     townVillage: String(row.town_village || ''),
@@ -3396,12 +4260,18 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
     pincode: String(row.pincode || ''),
     deliveryNotes: String(row.delivery_notes || ''),
     deliveryAddress: String(row.delivery_address || ''),
-    items: Array.isArray(row.items) ? row.items : [],
+    items: rawItemsArr,
     totalUnits: Number(row.total_units) || 0,
     itemsSubtotal: Number(row.items_subtotal) || 0,
     deliveryCharge: Number(row.delivery_charge) || 0,
     subtotal,
     totalSavings: Number(row.total_savings) || 0,
+    taxableSubtotal,
+    cgstTotal,
+    sgstTotal,
+    igstTotal,
+    totalGst,
+    gstBreakdown: computedFallbackBreakdown,
     orderStatus,
     paymentStatus,
     refundStatus,
@@ -3439,6 +4309,229 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
       : cachedOrderAssignmentsFallback[String(row.id)]?.assignedAt || null,
     activityLog,
   };
+}
+
+function renderTaxInvoiceHtml(
+  order: ReturnType<typeof mapOrderRowToClient>,
+  sellerProfile: SellerTaxProfile
+): string {
+  const gst = order.gstBreakdown;
+  const isIntra = gst.supplyType === 'intra_state';
+  const invoiceNo = order.invoiceNumber || (order.orderNumber ? `INV-${order.orderNumber}` : `INV-${order.id}`);
+  const issueDate = new Date(order.paidAt || order.createdAt || Date.now()).toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  const shippingStateDisplay = order.deliveryState || gst.shippingState || sellerProfile.state;
+  const activeLines = [
+    ...gst.items,
+    ...(gst.shipping.totalInclusive > 0 ? [gst.shipping] : []),
+  ];
+
+  const rowsHtml = activeLines
+    .map((line, idx) => {
+      const taxCols = isIntra
+        ? `<td class="num">${escapeInvoiceHtml(String(Number((line.gstRate / 2).toFixed(2))))}%<br><span class="sub">₹${formatInrTwoDecimals(line.cgst)}</span></td>
+           <td class="num">${escapeInvoiceHtml(String(Number((line.gstRate / 2).toFixed(2))))}%<br><span class="sub">₹${formatInrTwoDecimals(line.sgst)}</span></td>`
+        : `<td class="num">${escapeInvoiceHtml(String(line.gstRate))}%<br><span class="sub">₹${formatInrTwoDecimals(line.igst)}</span></td>`;
+      const subtitleParts = [
+        line.sku ? `SKU: ${line.sku}` : '',
+        line.size && line.size !== 'Standard' ? `Size: ${line.size}` : '',
+        line.ruleApplied ? line.ruleApplied : '',
+      ].filter(Boolean);
+      return `<tr>
+        <td class="center">${idx + 1}</td>
+        <td>
+          <div class="item-title">${escapeInvoiceHtml(line.title)}</div>
+          ${subtitleParts.length > 0 ? `<div class="sub">${escapeInvoiceHtml(subtitleParts.join(' · '))}</div>` : ''}
+        </td>
+        <td class="center mono">${escapeInvoiceHtml(line.hsnCode || '-')}</td>
+        <td class="center">${line.quantity}</td>
+        <td class="num">₹${formatInrTwoDecimals(line.inclusiveUnitPrice)}</td>
+        <td class="num">₹${formatInrTwoDecimals(line.taxableValue)}</td>
+        ${taxCols}
+        <td class="num bold">₹${formatInrTwoDecimals(line.totalInclusive)}</td>
+      </tr>`;
+    })
+    .join('');
+
+  const rateSummaryRowsHtml = gst.rateGroups
+    .map((grp) => {
+      if (isIntra) {
+        return `<tr>
+          <td>GST @ ${escapeInvoiceHtml(String(grp.rate))}% (CGST ${grp.halfRate}% + SGST ${grp.halfRate}%)</td>
+          <td class="num">₹${formatInrTwoDecimals(grp.taxableValue)}</td>
+          <td class="num">₹${formatInrTwoDecimals(grp.cgst)}</td>
+          <td class="num">₹${formatInrTwoDecimals(grp.sgst)}</td>
+          <td class="num bold">₹${formatInrTwoDecimals(grp.totalTax)}</td>
+        </tr>`;
+      }
+      return `<tr>
+        <td>IGST @ ${escapeInvoiceHtml(String(grp.rate))}%</td>
+        <td class="num">₹${formatInrTwoDecimals(grp.taxableValue)}</td>
+        <td class="num">₹${formatInrTwoDecimals(grp.igst)}</td>
+        <td class="num bold">₹${formatInrTwoDecimals(grp.totalTax)}</td>
+      </tr>`;
+    })
+    .join('');
+
+  const reconciledCheck =
+    toPaiseInt(gst.totals.taxableTotal) +
+      toPaiseInt(gst.totals.cgstTotal) +
+      toPaiseInt(gst.totals.sgstTotal) +
+      toPaiseInt(gst.totals.igstTotal) ===
+    toPaiseInt(gst.totals.grandTotal);
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tax Invoice ${escapeInvoiceHtml(invoiceNo)} — ${escapeInvoiceHtml(sellerProfile.tradeName || 'Neydhal Clothing')}</title>
+  <style>
+    @page { size: A4; margin: 10mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #1c1917; background: #f5f5f4; font-size: 12px; line-height: 1.45; }
+    .toolbar { max-width: 210mm; margin: 14px auto 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; background: #fff; border: 1px solid #e7e5e4; border-radius: 10px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; border: 1px solid #d6d3d1; background: #fff; color: #1c1917; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none; }
+    .btn-primary { background: #431067; border-color: #431067; color: #fff; }
+    .sheet { width: 210mm; min-height: 297mm; margin: 14px auto 28px; background: #fff; border: 1px solid #e7e5e4; padding: 14mm; box-shadow: 0 8px 28px rgba(28, 25, 23, 0.08); }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #431067; padding-bottom: 12px; margin-bottom: 14px; }
+    .brand { font-size: 20px; font-weight: 700; color: #431067; letter-spacing: 0.02em; margin: 0 0 4px; }
+    .doc-badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #431067; background: #f3eaf9; padding: 4px 10px; border-radius: 6px; margin-bottom: 6px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .box { border: 1px solid #e7e5e4; border-radius: 8px; padding: 10px 12px; background: #fafaf9; }
+    .box h4 { margin: 0 0 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #78716c; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .sub { font-size: 10px; color: #57534e; }
+    .bold { font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+    th { background: #431067; color: #fff; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; padding: 7px 6px; text-align: left; }
+    td { border-bottom: 1px solid #e7e5e4; padding: 7px 6px; vertical-align: top; font-size: 11px; }
+    th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    th.center, td.center { text-align: center; }
+    .item-title { font-weight: 600; color: #1c1917; }
+    .summary-grid { display: grid; grid-template-columns: 1.25fr 0.9fr; gap: 14px; align-items: start; }
+    .totals-table td { padding: 5px 8px; border-bottom: 1px solid #e7e5e4; }
+    .totals-table tr.grand td { border-top: 2px solid #431067; border-bottom: none; font-size: 14px; font-weight: 700; color: #431067; padding-top: 8px; }
+    .footer-note { margin-top: 18px; padding-top: 10px; border-top: 1px dashed #d6d3d1; display: flex; justify-content: space-between; font-size: 10px; color: #57534e; }
+    @media print {
+      body { background: #fff; }
+      .toolbar { display: none !important; }
+      .sheet { width: auto; min-height: auto; margin: 0; border: none; box-shadow: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div style="font-size:12px;color:#57534e;">A4 Tax Invoice · <strong style="color:#1c1917;">${escapeInvoiceHtml(invoiceNo)}</strong></div>
+    <div style="display:flex;gap:8px;">
+      <a class="btn" href="/my-orders.html">Back to Orders</a>
+      <button class="btn btn-primary" onclick="window.print()">Print / Save PDF</button>
+    </div>
+  </div>
+  <div class="sheet">
+    <div class="header">
+      <div>
+        <h1 class="brand">${escapeInvoiceHtml(sellerProfile.legalName || 'Neydhal Clothing')}</h1>
+        <div>${escapeInvoiceHtml(sellerProfile.address || 'Tamil Nadu, India')}</div>
+        <div>State: <strong>${escapeInvoiceHtml(sellerProfile.state || 'Tamil Nadu')}</strong> (India)${sellerProfile.gstin ? ` · GSTIN: <span class="mono">${escapeInvoiceHtml(sellerProfile.gstin)}</span>` : ''}</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="doc-badge">Tax Invoice</div>
+        <div><strong>Invoice No:</strong> <span class="mono">${escapeInvoiceHtml(invoiceNo)}</span></div>
+        <div><strong>Order ID:</strong> <span class="mono">${escapeInvoiceHtml(order.orderNumber || order.id)}</span></div>
+        <div><strong>Invoice Date:</strong> ${escapeInvoiceHtml(issueDate)}</div>
+        <div><strong>Payment:</strong> ${escapeInvoiceHtml(order.paymentStatus)} (${escapeInvoiceHtml(order.paymentMode || 'Razorpay')})</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="box">
+        <h4>Bill To / Ship To</h4>
+        <div class="bold">${escapeInvoiceHtml(order.customerName)}</div>
+        <div>${escapeInvoiceHtml(order.deliveryAddress || `${order.doorNumber}, ${order.streetName}, ${order.townVillage}, ${order.cityName}, ${shippingStateDisplay} - ${order.pincode}`)}</div>
+        <div>Phone: <span class="mono">${escapeInvoiceHtml(order.customerPhone)}</span>${order.customerEmail ? ` · Email: ${escapeInvoiceHtml(order.customerEmail)}` : ''}</div>
+        ${order.customerGstin ? `<div>Buyer GSTIN: <strong class="mono">${escapeInvoiceHtml(order.customerGstin)}</strong></div>` : ''}
+      </div>
+      <div class="box">
+        <h4>Place of Supply &amp; Tax Regime</h4>
+        <div><strong>Place of Supply:</strong> ${escapeInvoiceHtml(shippingStateDisplay)}</div>
+        <div><strong>Origin State:</strong> ${escapeInvoiceHtml(gst.sellerState)}</div>
+        <div><strong>Tax Type:</strong> ${isIntra ? 'Intra-State Supply (CGST + SGST)' : 'Inter-State Supply (IGST)'}</div>
+        <div><strong>Pricing Basis:</strong> GST-Inclusive Retail MRP/Selling Price</div>
+        ${order.razorpayPaymentId ? `<div><strong>Payment Ref:</strong> <span class="mono">${escapeInvoiceHtml(order.razorpayPaymentId)}</span></div>` : ''}
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th class="center">#</th>
+          <th>Description of Goods / Services</th>
+          <th class="center">HSN/SAC</th>
+          <th class="center">Qty</th>
+          <th class="num">Incl. Rate</th>
+          <th class="num">Taxable Value</th>
+          ${isIntra ? '<th class="num">CGST</th><th class="num">SGST</th>' : '<th class="num">IGST</th>'}
+          <th class="num">Total (Incl.)</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rowsHtml}
+      </tbody>
+    </table>
+
+    <div class="summary-grid">
+      <div>
+        <table>
+          <thead>
+            <tr>
+              <th>GST Rate Slab Summary</th>
+              <th class="num">Taxable</th>
+              ${isIntra ? '<th class="num">CGST</th><th class="num">SGST</th>' : '<th class="num">IGST</th>'}
+              <th class="num">Total Tax</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rateSummaryRowsHtml}
+          </tbody>
+        </table>
+        <div class="box">
+          <h4>Amount in Words (INR)</h4>
+          <div class="bold">${escapeInvoiceHtml(amountInrToWords(gst.totals.grandTotal))}</div>
+        </div>
+      </div>
+
+      <div class="box" style="background:#fff;">
+        <h4>Exact-Paisa Tax Reconciliation</h4>
+        <table class="totals-table" style="margin-bottom:0;">
+          <tbody>
+            <tr><td>Total Taxable Value</td><td class="num">₹${formatInrTwoDecimals(gst.totals.taxableTotal)}</td></tr>
+            ${
+              isIntra
+                ? `<tr><td>Total CGST</td><td class="num">₹${formatInrTwoDecimals(gst.totals.cgstTotal)}</td></tr>
+                   <tr><td>Total SGST</td><td class="num">₹${formatInrTwoDecimals(gst.totals.sgstTotal)}</td></tr>`
+                : `<tr><td>Total IGST</td><td class="num">₹${formatInrTwoDecimals(gst.totals.igstTotal)}</td></tr>`
+            }
+            <tr><td>Total GST Included</td><td class="num bold">₹${formatInrTwoDecimals(gst.totals.totalGst)}</td></tr>
+            <tr><td>Items Subtotal (Incl. GST)</td><td class="num">₹${formatInrTwoDecimals(gst.totals.itemsInclusive)}</td></tr>
+            <tr><td>Shipping (Incl. ${gst.shipping.gstRate}% GST)</td><td class="num">₹${formatInrTwoDecimals(gst.totals.deliveryInclusive)}</td></tr>
+            <tr class="grand"><td>Grand Total Paid</td><td class="num">₹${formatInrTwoDecimals(gst.totals.grandTotal)}</td></tr>
+          </tbody>
+        </table>
+        ${reconciledCheck ? `<div class="sub" style="margin-top:6px;color:#047857;">✓ Taxable + GST matches Grand Total to exact paisa</div>` : ''}
+      </div>
+    </div>
+
+    <div class="footer-note">
+      <div>All product and shipping prices are inclusive of applicable Indian GST.</div>
+      <div>For ${escapeInvoiceHtml(sellerProfile.legalName || 'Neydhal Clothing')} · Computer Generated Tax Invoice</div>
+    </div>
+  </div>
+</body>
+</html>`;
 }
 
 interface OrderItemProductImageInfo {
@@ -4166,6 +5259,27 @@ function extractInternalStatePriceMeta(raw: unknown): Record<string, unknown> {
     }
   });
   return meta;
+}
+
+function extractSellerTaxProfileFromSettingsRow(
+  row: Record<string, unknown> | null | undefined
+): SellerTaxProfile {
+  const stateMap =
+    row && row.delivery_state_prices && typeof row.delivery_state_prices === 'object'
+      ? (row.delivery_state_prices as Record<string, unknown>)
+      : {};
+  const rawProfile =
+    stateMap.__sellerTaxProfile && typeof stateMap.__sellerTaxProfile === 'object'
+      ? (stateMap.__sellerTaxProfile as Record<string, unknown>)
+      : {};
+  const gstinCheck = sanitizeOptionalGstin(rawProfile.gstin);
+  return {
+    legalName: String(rawProfile.legalName || DEFAULT_SELLER_TAX_PROFILE.legalName).trim().slice(0, 120) || DEFAULT_SELLER_TAX_PROFILE.legalName,
+    tradeName: String(rawProfile.tradeName || DEFAULT_SELLER_TAX_PROFILE.tradeName).trim().slice(0, 120) || DEFAULT_SELLER_TAX_PROFILE.tradeName,
+    gstin: gstinCheck.valid ? gstinCheck.gstin : '',
+    address: String(rawProfile.address || DEFAULT_SELLER_TAX_PROFILE.address).trim().slice(0, 240) || DEFAULT_SELLER_TAX_PROFILE.address,
+    state: canonicalizeIndianStateName(rawProfile.state) || SELLER_DEFAULT_STATE,
+  };
 }
 
 const STAFF_FEATURE_KEYS = [
@@ -5903,6 +7017,10 @@ let productsColorVariantsColumnSupported = true;
 let productsOfferZoneColumnSupported = true;
 let productsSareeLengthColumnSupported = true;
 let productsWithBlouseColumnSupported = true;
+let productsGstCategoryColumnSupported = true;
+let productsHsnCodeColumnSupported = true;
+let productsCostPriceColumnSupported = true;
+let gstCategoriesTableSupported = true;
 
 function getProductColumns(kind: 'list' | 'detail'): '*' {
   const cols: string[] = [
@@ -5913,6 +7031,9 @@ function getProductColumns(kind: 'list' | 'detail'): '*' {
   if (productsOfferZoneColumnSupported) cols.push('offer_zone');
   if (productsSareeLengthColumnSupported) cols.push('saree_length');
   if (productsWithBlouseColumnSupported) cols.push('with_blouse');
+  if (productsGstCategoryColumnSupported) cols.push('gst_category_id');
+  if (productsHsnCodeColumnSupported) cols.push('hsn_code');
+  if (productsCostPriceColumnSupported) cols.push('cost_price');
   return cols.join(', ') as '*';
 }
 
@@ -6002,6 +7123,18 @@ function detectAndDisableUnsupportedProductColumn(err: unknown): boolean {
     productsWithBlouseColumnSupported = false;
     changed = true;
   }
+  if (productsGstCategoryColumnSupported && isMissingColumnNamedError(err, 'gst_category_id')) {
+    productsGstCategoryColumnSupported = false;
+    changed = true;
+  }
+  if (productsHsnCodeColumnSupported && isMissingColumnNamedError(err, 'hsn_code')) {
+    productsHsnCodeColumnSupported = false;
+    changed = true;
+  }
+  if (productsCostPriceColumnSupported && isMissingColumnNamedError(err, 'cost_price')) {
+    productsCostPriceColumnSupported = false;
+    changed = true;
+  }
   return changed;
 }
 
@@ -6021,6 +7154,15 @@ function stripUnsupportedProductFields<T extends Record<string, unknown>>(row: T
   }
   if (!productsWithBlouseColumnSupported) {
     delete next.with_blouse;
+  }
+  if (!productsGstCategoryColumnSupported) {
+    delete next.gst_category_id;
+  }
+  if (!productsHsnCodeColumnSupported) {
+    delete next.hsn_code;
+  }
+  if (!productsCostPriceColumnSupported) {
+    delete next.cost_price;
   }
   return next;
 }
@@ -6336,6 +7478,87 @@ async function persistFallbackSareeAttrsUpdates(
     }
   } catch (err) {
     console.warn('[Products] Fallback saree attrs update skipped:', err instanceof Error ? err.message : err);
+  }
+}
+
+function extractFallbackProductCostPricesMap(
+  settingsRow: Record<string, unknown> | null | undefined
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  const stateMap =
+    settingsRow && settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+      ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+      : {};
+  const rawMap = stateMap.__productCostPrices;
+  if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) return out;
+  Object.entries(rawMap as Record<string, unknown>).forEach(([pid, val]) => {
+    const cleanPid = String(pid || '').trim();
+    const num = Number(val);
+    if (cleanPid && Number.isFinite(num) && num >= 0) {
+      out[cleanPid] = Number(num.toFixed(2));
+    }
+  });
+  return out;
+}
+
+function mergeFallbackProductCostPriceRow(
+  row: Record<string, unknown>,
+  fallbackCostPricesMap: Record<string, number>
+): Record<string, unknown> {
+  const pid = String(row.id || '').trim();
+  if (
+    pid &&
+    (row.cost_price === undefined || row.cost_price === null || String(row.cost_price).trim() === '') &&
+    Object.prototype.hasOwnProperty.call(fallbackCostPricesMap, pid)
+  ) {
+    return { ...row, cost_price: fallbackCostPricesMap[pid] };
+  }
+  return row;
+}
+
+async function persistFallbackProductCostPricesUpdates(
+  updates: Record<string, number | null>
+): Promise<void> {
+  if (!supabaseAdmin) return;
+  const entries = Object.entries(updates);
+  if (entries.length === 0) return;
+  try {
+    const settingsRow = await fetchStoreSettingsRow(supabaseAdmin, 'admin');
+    const existingMap =
+      settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+        ? { ...(settingsRow.delivery_state_prices as Record<string, unknown>) }
+        : {};
+    const nextFb = { ...extractFallbackProductCostPricesMap(settingsRow) };
+    let changed = false;
+    for (const [pid, costVal] of entries) {
+      const cleanPid = String(pid || '').trim();
+      if (!cleanPid) continue;
+      if (costVal !== null && costVal !== undefined && Number.isFinite(Number(costVal)) && Number(costVal) >= 0) {
+        const rounded = Number(Number(costVal).toFixed(2));
+        if (nextFb[cleanPid] !== rounded) {
+          nextFb[cleanPid] = rounded;
+          changed = true;
+        }
+      } else if (Object.prototype.hasOwnProperty.call(nextFb, cleanPid)) {
+        delete nextFb[cleanPid];
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    if (Object.keys(nextFb).length > 0) {
+      existingMap.__productCostPrices = nextFb;
+    } else {
+      delete existingMap.__productCostPrices;
+    }
+    const { error: fbUpdateErr } = await supabaseAdmin
+      .from('store_settings')
+      .update({ delivery_state_prices: existingMap, updated_at: new Date().toISOString() })
+      .eq('id', 'default');
+    if (fbUpdateErr) {
+      console.warn('[Products] Fallback cost price map update skipped:', fbUpdateErr.message);
+    }
+  } catch (err) {
+    console.warn('[Products] Fallback cost price map update skipped:', err instanceof Error ? err.message : err);
   }
 }
 
@@ -6966,6 +8189,7 @@ const ORDER_ADMIN_COLUMNS_BASE =
 let ordersCustomerColumnsSupported = true;
 let ordersRazorpayColumnsSupported = true;
 let ordersAssignmentColumnsSupported = true;
+let ordersGstColumnsSupported = true;
 function getOrderAdminColumns(): string {
   const cols = [ORDER_ADMIN_COLUMNS_BASE];
   if (ordersCustomerColumnsSupported) {
@@ -6976,6 +8200,11 @@ function getOrderAdminColumns(): string {
   }
   if (ordersAssignmentColumnsSupported) {
     cols.push('assigned_staff_id, assigned_staff_username, assigned_at');
+  }
+  if (ordersGstColumnsSupported) {
+    cols.push(
+      'customer_gstin, seller_state, taxable_subtotal, cgst_total, sgst_total, igst_total, total_gst, gst_breakdown, invoice_number'
+    );
   }
   return cols.join(', ');
 }
@@ -7006,6 +8235,21 @@ function detectAndDisableUnsupportedOrderColumn(err: unknown): boolean {
     ordersAssignmentColumnsSupported = false;
     changed = true;
   }
+  if (
+    ordersGstColumnsSupported &&
+    (isMissingColumnNamedError(err, 'customer_gstin') ||
+      isMissingColumnNamedError(err, 'seller_state') ||
+      isMissingColumnNamedError(err, 'taxable_subtotal') ||
+      isMissingColumnNamedError(err, 'cgst_total') ||
+      isMissingColumnNamedError(err, 'sgst_total') ||
+      isMissingColumnNamedError(err, 'igst_total') ||
+      isMissingColumnNamedError(err, 'total_gst') ||
+      isMissingColumnNamedError(err, 'gst_breakdown') ||
+      isMissingColumnNamedError(err, 'invoice_number'))
+  ) {
+    ordersGstColumnsSupported = false;
+    changed = true;
+  }
   return changed;
 }
 function getCourierColumns(): string {
@@ -7034,6 +8278,12 @@ function parsePaginationParams(
 }
 
 function toStoreListProduct(row: Record<string, unknown>) {
+  const norm = normalizeServerProduct(row);
+  const { description: _omittedDescription, cost_price: _omittedCostPrice, ...rest } = norm;
+  return rest;
+}
+
+function toAdminListProduct(row: Record<string, unknown>) {
   const norm = normalizeServerProduct(row);
   const { description: _omittedDescription, ...rest } = norm;
   return rest;
@@ -7101,6 +8351,44 @@ async function fetchCategoriesAndImages(client: SupabaseClient) {
   if (categories.blouse.length === 0) categories.blouse = [...DEFAULT_CATEGORIES.blouse];
 
   return { categories, categoryImages };
+}
+
+async function fetchGstCategories(client: SupabaseClient | null): Promise<GstCategoryRule[]> {
+  if (!client || !gstCategoriesTableSupported) {
+    return [...DEFAULT_GST_CATEGORIES];
+  }
+  try {
+    const { data, error } = await client
+      .from('gst_categories')
+      .select('id, name, rule_type, hsn_code, fixed_rate, threshold_amount, low_rate, high_rate, sort_order')
+      .order('sort_order', { ascending: true })
+      .order('name', { ascending: true })
+      .limit(50);
+    if (error) {
+      if (isMissingTableNamedError(error, 'gst_categories')) {
+        gstCategoriesTableSupported = false;
+      }
+      return [...DEFAULT_GST_CATEGORIES];
+    }
+    const rows = Array.isArray(data) ? (data as Array<Record<string, unknown>>) : [];
+    if (rows.length === 0) return [...DEFAULT_GST_CATEGORIES];
+    const mapped: GstCategoryRule[] = rows
+      .map((r) => ({
+        id: String(r.id || '').trim(),
+        name: String(r.name || '').trim() || 'GST Rule',
+        rule_type: (String(r.rule_type || '').toLowerCase() === 'threshold' ? 'threshold' : 'fixed') as 'fixed' | 'threshold',
+        hsn_code: String(r.hsn_code || '').trim(),
+        fixed_rate: r.fixed_rate !== null && r.fixed_rate !== undefined ? Number(r.fixed_rate) : null,
+        threshold_amount: Math.max(0, Number(r.threshold_amount) || 2500),
+        low_rate: Number(r.low_rate ?? 5),
+        high_rate: Number(r.high_rate ?? 18),
+        sort_order: Number(r.sort_order) || 0,
+      }))
+      .filter((r) => Boolean(r.id));
+    return mapped.length > 0 ? mapped : [...DEFAULT_GST_CATEGORIES];
+  } catch {
+    return [...DEFAULT_GST_CATEGORIES];
+  }
 }
 
 const stTrackingMemoryCache = new Map<string, StCourierTrackingResult>();
@@ -7525,6 +8813,10 @@ export function createApiApp(): express.Express {
     hidden?: boolean;
     restocked_at?: string | null;
   };
+  type AdminListProduct = ReturnType<typeof toAdminListProduct> & {
+    hidden?: boolean;
+    restocked_at?: string | null;
+  };
 
   interface PaginationMeta {
     page: number;
@@ -7558,6 +8850,7 @@ export function createApiApp(): express.Express {
       products: PaginationMeta;
     };
     categories: { saree: string[]; blouse: string[] };
+    gstCategories?: GstCategoryRule[];
     categoryImages: Record<string, string>;
     hiddenCategories: string[];
     bestSellerIds?: string[];
@@ -7569,6 +8862,7 @@ export function createApiApp(): express.Express {
       youtubeShorts: StoreYoutubeShort[];
       homeBanners: StoreHomeBanner[];
       hiddenCategories: string[];
+      sellerTaxProfile?: SellerTaxProfile;
       deliveryCharges: {
         defaultPrice: number;
         statePrices: Record<string, unknown>;
@@ -7576,9 +8870,10 @@ export function createApiApp(): express.Express {
     };
   }
 
-  interface AdminBootstrapData extends Omit<StoreBootstrapData, 'settings' | 'pagination'> {
+  interface AdminBootstrapData extends Omit<StoreBootstrapData, 'settings' | 'pagination' | 'products'> {
     dbToken?: string | null;
     r2Configured?: boolean;
+    products: AdminListProduct[];
     pagination: {
       products: PaginationMeta;
       orders: PaginationMeta;
@@ -7708,6 +9003,17 @@ export function createApiApp(): express.Express {
     const nextData: StoreBootstrapData = {
       ...data,
       version: storeVersion,
+      gstCategories:
+        Array.isArray(data.gstCategories) && data.gstCategories.length > 0
+          ? data.gstCategories
+          : [...DEFAULT_GST_CATEGORIES],
+      settings: {
+        ...(data.settings || {}),
+        sellerTaxProfile:
+          data.settings && data.settings.sellerTaxProfile
+            ? data.settings.sellerTaxProfile
+            : { ...DEFAULT_SELLER_TAX_PROFILE },
+      },
       ...(resolvedDbFp ? { dbFp: resolvedDbFp } : {}),
     };
     const payloadJson = JSON.stringify(nextData);
@@ -7980,9 +9286,13 @@ export function createApiApp(): express.Express {
     return saved;
   }
 
+  type WriteThroughProduct = Omit<ReturnType<typeof normalizeServerProduct>, 'cost_price'> & {
+    cost_price?: number | null;
+  };
+
   function applyProductWriteThrough(
     action: 'upsert' | 'delete',
-    productOrId: ReturnType<typeof normalizeServerProduct> | string,
+    productOrId: WriteThroughProduct | string,
     updatedAtMs?: number,
     options?: { isNewProduct?: boolean }
   ): void {
@@ -7991,17 +9301,29 @@ export function createApiApp(): express.Express {
     storeQueryCache.clear();
     storeProductDetailCache.clear();
 
-    const stripDescription = (prod: ReturnType<typeof normalizeServerProduct>): StoreListProduct => {
-      const { description: _omit, ...rest } = prod;
+    const stripForStore = (prod: WriteThroughProduct): StoreListProduct => {
+      const { description: _omitDesc, cost_price: _omitCost, ...rest } = prod;
       return rest;
     };
+    const stripForAdmin = (prod: WriteThroughProduct, prevList?: AdminListProduct[]): AdminListProduct => {
+      const { description: _omitDesc, cost_price, ...rest } = prod;
+      const resolvedCost =
+        cost_price !== undefined
+          ? cost_price
+          : (prevList?.find((p) => p.id === prod.id)?.cost_price ?? null);
+      return { ...rest, cost_price: resolvedCost };
+    };
 
-    const patchList = (list: StoreListProduct[], allowPrepend: boolean): StoreListProduct[] => {
+    const patchList = <T extends { id: string; offer_zone?: boolean }>(
+      list: T[],
+      allowPrepend: boolean,
+      mapper: (prod: WriteThroughProduct) => T
+    ): T[] => {
       if (action === 'delete') {
         const targetId = String(productOrId);
         return list.filter((p) => p.id !== targetId);
       }
-      const listProd = stripDescription(productOrId as ReturnType<typeof normalizeServerProduct>);
+      const listProd = mapper(productOrId as WriteThroughProduct);
       const idx = list.findIndex((p) => p.id === listProd.id);
       if (idx >= 0) {
         const next = list.slice();
@@ -8032,7 +9354,7 @@ export function createApiApp(): express.Express {
 
     if (storeBootstrapCache) {
       const prevTotal = Number(storeBootstrapCache.data.pagination?.products?.total ?? storeBootstrapCache.data.products.length);
-      const nextProducts = patchList(storeBootstrapCache.data.products, Boolean(options?.isNewProduct));
+      const nextProducts = patchList(storeBootstrapCache.data.products, Boolean(options?.isNewProduct), stripForStore);
       let nextTotal = prevTotal;
       if (action === 'upsert' && options?.isNewProduct) {
         nextTotal = Math.max(nextProducts.length, prevTotal + 1);
@@ -8082,8 +9404,11 @@ export function createApiApp(): express.Express {
     }
 
     if (adminBootstrapCache) {
-      const prevAdminTotal = Number(adminBootstrapCache.data.pagination?.products?.total ?? adminBootstrapCache.data.products.length);
-      const nextProducts = patchList(adminBootstrapCache.data.products, Boolean(options?.isNewProduct));
+      const prevAdminList = adminBootstrapCache.data.products;
+      const prevAdminTotal = Number(adminBootstrapCache.data.pagination?.products?.total ?? prevAdminList.length);
+      const nextProducts = patchList(prevAdminList, Boolean(options?.isNewProduct), (p) =>
+        stripForAdmin(p, prevAdminList)
+      );
       const nextAdminTotal =
         action === 'upsert' && options?.isNewProduct
           ? Math.max(nextProducts.length, prevAdminTotal + 1)
@@ -8126,13 +9451,13 @@ export function createApiApp(): express.Express {
       adminFpNeedsReseed = true;
     }
 
-    const ssePayload: Record<string, unknown> =
+    const storeSsePayload: Record<string, unknown> =
       action === 'upsert'
         ? {
             type: 'product-updated',
             storeVersion,
             adminVersion,
-            product: productOrId,
+            product: stripForStore(productOrId as WriteThroughProduct),
           }
         : {
             type: 'product-deleted',
@@ -8140,8 +9465,26 @@ export function createApiApp(): express.Express {
             adminVersion,
             productId: String(productOrId),
           };
-    broadcastSse(storeSseClients, ssePayload);
-    broadcastSse(adminSseClients, ssePayload);
+    const adminSsePayload: Record<string, unknown> =
+      action === 'upsert'
+        ? {
+            type: 'product-updated',
+            storeVersion,
+            adminVersion,
+            product:
+              (productOrId as WriteThroughProduct).cost_price !== undefined
+                ? productOrId
+                : {
+                    ...(productOrId as WriteThroughProduct),
+                    cost_price:
+                      adminBootstrapCache?.data.products.find(
+                        (p) => p.id === (productOrId as WriteThroughProduct).id
+                      )?.cost_price ?? null,
+                  },
+          }
+        : storeSsePayload;
+    broadcastSse(storeSseClients, storeSsePayload);
+    broadcastSse(adminSseClients, adminSsePayload);
     if (isR2Configured() && supabaseAdmin) {
       void scheduleR2CatalogRefresh(storeBootstrapCache?.data);
     }
@@ -8579,6 +9922,10 @@ export function createApiApp(): express.Express {
           },
         },
         categories: parsed.categories,
+        gstCategories:
+          Array.isArray(parsed.gstCategories) && parsed.gstCategories.length > 0
+            ? parsed.gstCategories
+            : [...DEFAULT_GST_CATEGORIES],
         categoryImages: parsed.categoryImages || {},
         hiddenCategories: Array.isArray(parsed.hiddenCategories) ? parsed.hiddenCategories : [],
         bestSellerIds: Array.isArray(parsed.bestSellerIds)
@@ -8594,6 +9941,12 @@ export function createApiApp(): express.Express {
         ),
         settings: {
           ...parsed.settings,
+          sellerTaxProfile:
+            parsed.settings &&
+            typeof parsed.settings === 'object' &&
+            (parsed.settings as Record<string, unknown>).sellerTaxProfile
+              ? ((parsed.settings as Record<string, unknown>).sellerTaxProfile as SellerTaxProfile)
+              : { ...DEFAULT_SELLER_TAX_PROFILE },
           youtubeShorts: sanitizeYoutubeShorts(
             (parsed.settings as Record<string, unknown>)?.youtubeShorts
           ),
@@ -8669,9 +10022,10 @@ export function createApiApp(): express.Express {
         }
       };
 
-      const [productsRes, catData, noticesRes, settingsRow, tableCustomerNotifs, salesOrderRows] = await Promise.all([
+      const [productsRes, catData, gstCategories, noticesRes, settingsRow, tableCustomerNotifs, salesOrderRows] = await Promise.all([
         fetchStoreProductsInitial(),
         fetchCategoriesAndImages(supabaseAdmin),
+        fetchGstCategories(supabaseAdmin),
         supabaseAdmin
           .from('notices')
           .select(NOTICE_COLUMNS)
@@ -8855,6 +10209,7 @@ export function createApiApp(): express.Express {
           },
         },
         categories: catData.categories,
+        gstCategories,
         categoryImages: catData.categoryImages,
         hiddenCategories: visibility.hiddenCategories,
         bestSellerIds,
@@ -8866,6 +10221,7 @@ export function createApiApp(): express.Express {
           youtubeShorts,
           homeBanners,
           hiddenCategories: visibility.hiddenCategories,
+          sellerTaxProfile: extractSellerTaxProfileFromSettingsRow(settingsRow as Record<string, unknown>),
           deliveryCharges: {
             defaultPrice: Math.max(0, Number(settingsRow.delivery_default_price) || 0),
             statePrices: extractCleanStatePrices(settingsRow.delivery_state_prices),
@@ -8936,10 +10292,11 @@ export function createApiApp(): express.Express {
         return res;
       };
 
-      const [productsRes, catData, noticesRes, ordersRes, couriersRes, notifsRes, settingsRow] =
+      const [productsRes, catData, gstCategories, noticesRes, ordersRes, couriersRes, notifsRes, settingsRow] =
         await Promise.all([
           fetchAdminProductsInitial(),
           fetchCategoriesAndImages(supabaseAdmin),
+          fetchGstCategories(supabaseAdmin),
           supabaseAdmin
             .from('notices')
             .select(NOTICE_COLUMNS)
@@ -8974,6 +10331,7 @@ export function createApiApp(): express.Express {
       const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
       const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
       const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(settingsRow as Record<string, unknown>);
+      const fallbackCostPricesMap = extractFallbackProductCostPricesMap(settingsRow as Record<string, unknown>);
       const prodRows = (productsRes.data || []) as Array<Record<string, unknown>>;
       const orderRows = (ordersRes.data || []) as Array<Record<string, unknown>>;
       const prodTotal = productsRes.count ?? prodRows.length;
@@ -8992,7 +10350,11 @@ export function createApiApp(): express.Express {
 
       const reviewStatsMap = await readAllProductReviewStatsMap(settingsRow as Record<string, unknown>);
       const mappedProductsList = prodRows.map((row) => {
-        const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap));
+        const mergedRow = mergeFallbackProductCostPriceRow(
+          mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap),
+          fallbackCostPricesMap
+        );
+        const norm = toAdminListProduct(mergedRow);
         const rStats = reviewStatsMap.get(norm.id);
         return {
           ...norm,
@@ -9025,6 +10387,7 @@ export function createApiApp(): express.Express {
           },
         },
         categories: catData.categories,
+        gstCategories,
         categoryImages: catData.categoryImages,
         hiddenCategories: visibility.hiddenCategories,
         notices: (noticesRes.data || [])
@@ -9064,6 +10427,7 @@ export function createApiApp(): express.Express {
           homeBanners: extractHomeBannersFromSettingsRow(settingsRow as Record<string, unknown>),
           hiddenCategories: visibility.hiddenCategories,
           orderDeletionLocked: settingsRow.order_deletion_locked !== false,
+          sellerTaxProfile: extractSellerTaxProfileFromSettingsRow(settingsRow as Record<string, unknown>),
           deliveryCharges: {
             defaultPrice: Math.max(0, Number(settingsRow.delivery_default_price) || 0),
             statePrices: extractCleanStatePrices(settingsRow.delivery_state_prices),
@@ -9279,6 +10643,10 @@ export function createApiApp(): express.Express {
       res.json({
         supabaseConfigured: false,
         version: storeVersion,
+        gstCategories: DEFAULT_GST_CATEGORIES,
+        settings: {
+          sellerTaxProfile: DEFAULT_SELLER_TAX_PROFILE,
+        },
         ...(supabaseInitIssue ? { supabaseWarning: supabaseInitIssue } : {}),
       });
       return;
@@ -9325,6 +10693,10 @@ export function createApiApp(): express.Express {
         supabaseConfigured: false,
         supabaseSchemaMissing: diag.schemaMissing,
         supabaseWarning: diag.friendlyMessage,
+        gstCategories: DEFAULT_GST_CATEGORIES,
+        settings: {
+          sellerTaxProfile: DEFAULT_SELLER_TAX_PROFILE,
+        },
       });
     }
   });
@@ -9692,6 +11064,7 @@ export function createApiApp(): express.Express {
       const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
       const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(settingsRow as Record<string, unknown>);
       const norm = normalizeServerProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap));
+      const { cost_price: _omittedCostPrice, ...publicNorm } = norm;
       const { summary: revSummary } = await fetchReviewsForProduct(norm.id, settingsRow as Record<string, unknown>);
       const notifsForRestock =
         storeBootstrapCache && Array.isArray(storeBootstrapCache.data.customerNotifications)
@@ -9700,7 +11073,7 @@ export function createApiApp(): express.Express {
       const restockLookup = buildActiveRestockLookup(notifsForRestock);
       const product = attachRestockedAtToProduct(
         {
-          ...norm,
+          ...publicNorm,
           review_average: revSummary.average,
           review_count: revSummary.count,
           hidden: visibility.hiddenProducts.includes(norm.id),
@@ -10460,6 +11833,322 @@ export function createApiApp(): express.Express {
     });
   });
 
+  app.post('/api/store/gst/calculate', async (req, res) => {
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const gstinCheck = sanitizeOptionalGstin(body.customerGstin);
+      if (!gstinCheck.valid) {
+        res.status(400).json({
+          error: 'Invalid Business GSTIN format. Expected 15 characters (e.g. 33AABCU9603R1ZM).',
+          code: 'INVALID_GSTIN',
+        });
+        return;
+      }
+
+      const rawState = String(body.deliveryState || '').trim();
+      const canonicalState = canonicalizeIndianStateName(rawState);
+      if (rawState && !canonicalState) {
+        res.status(400).json({ error: 'Please select a valid Indian State or Union Territory.' });
+        return;
+      }
+
+      const rawItems = Array.isArray(body.items) ? body.items : [];
+      if (rawItems.length === 0) {
+        res.status(400).json({ error: 'Cart is empty.' });
+        return;
+      }
+
+      const requestedProductIds: string[] = Array.from(
+        new Set<string>(
+          rawItems
+            .map((it: unknown) => {
+              const rec = (it && typeof it === 'object' ? it : {}) as Record<string, unknown>;
+              return String(rec.id || rec.productId || '').trim();
+            })
+            .filter(Boolean)
+        )
+      ).slice(0, MAX_PAGE_LIMIT);
+
+      let settingsRow: Record<string, unknown> = {
+        delivery_default_price: 0,
+        delivery_state_prices: {},
+      };
+      let gstCategories: GstCategoryRule[] = [...DEFAULT_GST_CATEGORIES];
+      const productMap = new Map<string, ReturnType<typeof normalizeServerProduct>>();
+
+      if (supabaseAdmin) {
+        const now = Date.now();
+        const warmSettings =
+          rawSettingsCache && now - rawSettingsCache.cachedAt < ORDER_LOOKUP_CACHE_TTL_MS
+            ? rawSettingsCache.row
+            : null;
+        const fetchProds = async () => {
+          if (requestedProductIds.length === 0) return [] as Record<string, unknown>[];
+          let q = await supabaseAdmin!
+            .from('products')
+            .select(getProductColumns('list'))
+            .in('id', requestedProductIds)
+            .limit(MAX_PAGE_LIMIT);
+          for (let attempt = 0; attempt < 5 && q.error && detectAndDisableUnsupportedProductColumn(q.error); attempt += 1) {
+            q = await supabaseAdmin!
+              .from('products')
+              .select(getProductColumns('list'))
+              .in('id', requestedProductIds)
+              .limit(MAX_PAGE_LIMIT);
+          }
+          if (q.error) throw q.error;
+          return (q.data || []) as Record<string, unknown>[];
+        };
+
+        const [freshRows, fetchedSettings, fetchedGstCats] = await Promise.all([
+          fetchProds(),
+          warmSettings ? Promise.resolve(warmSettings) : fetchStoreSettingsRow(supabaseAdmin, 'public'),
+          fetchGstCategories(supabaseAdmin),
+        ]);
+        settingsRow = (fetchedSettings || settingsRow) as Record<string, unknown>;
+        gstCategories = fetchedGstCats;
+        const fallbackImagesMap = extractFallbackProductImagesMap(settingsRow);
+        const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow);
+        const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow);
+        const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(settingsRow);
+        freshRows.forEach((row) => {
+          const mergedRow = mergeFallbackProductImagesRow(
+            row,
+            fallbackImagesMap,
+            fallbackColorVariantsMap,
+            fallbackOfferZoneSet,
+            fallbackSareeAttrsMap
+          );
+          const norm = normalizeServerProduct(mergedRow);
+          productMap.set(norm.id, norm);
+        });
+      } else {
+        DEFAULT_FALLBACK_PRODUCTS.forEach((raw) => {
+          const norm = normalizeServerProduct(raw);
+          productMap.set(norm.id, norm);
+        });
+      }
+
+      const sellerTaxProfile = extractSellerTaxProfileFromSettingsRow(settingsRow);
+      const effectiveShippingState = canonicalState || sellerTaxProfile.state || SELLER_DEFAULT_STATE;
+      const isEstimate = !canonicalState;
+
+      const calcItems: Array<{
+        productId?: string;
+        sku?: string;
+        title: string;
+        category?: string;
+        size?: string;
+        quantity: number;
+        inclusiveUnitPrice: number;
+        gstCategoryId?: string;
+        hsnCode?: string;
+      }> = [];
+
+      for (const rawIt of rawItems) {
+        const rec = (rawIt && typeof rawIt === 'object' ? rawIt : {}) as Record<string, unknown>;
+        const prodId = String(rec.id || rec.productId || '').trim();
+        const qty = Math.max(1, Math.min(99, Math.floor(Number(rec.quantity ?? rec.qty) || 1)));
+        const prod = prodId ? productMap.get(prodId) : undefined;
+        if (prod) {
+          const sizeKey = prod.category === 'saree'
+            ? prod.sizes[0] || 'Standard'
+            : String(rec.size || prod.sizes[0] || 'M').trim().toUpperCase();
+          const { unitPrice } = computeProductUnitPrice(prod, sizeKey);
+          if (unitPrice <= 0) {
+            res.status(400).json({ error: `Product "${prod.title}" has no valid price.` });
+            return;
+          }
+          calcItems.push({
+            productId: prod.id,
+            sku: prod.sku,
+            title: prod.title,
+            category: prod.category,
+            size: sizeKey,
+            quantity: qty,
+            inclusiveUnitPrice: unitPrice,
+            gstCategoryId: prod.gst_category_id,
+            hsnCode: prod.hsn_code,
+          });
+        } else if (!supabaseAdmin) {
+          const fallbackCategory = String(rec.category || 'blouse').toLowerCase() === 'saree' ? 'saree' : 'blouse';
+          const rawUnit = Number(rec.unitPrice ?? rec.inclusiveUnitPrice ?? rec.price ?? 0);
+          if (!Number.isFinite(rawUnit) || rawUnit <= 0) {
+            res.status(400).json({ error: `Product "${String(rec.title || prodId || 'Item')}" is unavailable.` });
+            return;
+          }
+          const gstCatId =
+            String(rec.gstCategoryId || rec.gst_category_id || '').trim() ||
+            inferDefaultGstCategoryId(fallbackCategory, prodId);
+          calcItems.push({
+            productId: prodId,
+            sku: String(rec.sku || '').trim(),
+            title: String(rec.title || 'Item').trim().slice(0, 140),
+            category: fallbackCategory,
+            size: String(rec.size || (fallbackCategory === 'saree' ? 'Standard' : 'M')).trim(),
+            quantity: qty,
+            inclusiveUnitPrice: Math.round(rawUnit * 100) / 100,
+            gstCategoryId: gstCatId,
+            hsnCode: String(rec.hsnCode || rec.hsn_code || defaultHsnForGstCategory(gstCatId, fallbackCategory)).trim(),
+          });
+        } else {
+          res.status(400).json({ error: `Product "${String(rec.title || prodId)}" could not be found.` });
+          return;
+        }
+      }
+
+      const statePrices =
+        settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+          ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+          : {};
+      const defaultRate = Math.max(0, Number(settingsRow.delivery_default_price) || 0);
+      let deliveryCharge = 0;
+      if (canonicalState) {
+        const stateRate = Number(statePrices[canonicalState]);
+        deliveryCharge = Number.isFinite(stateRate) && stateRate >= 0 ? Math.round(stateRate) : defaultRate;
+      } else {
+        const estRate = Number(statePrices[effectiveShippingState]);
+        deliveryCharge = Number.isFinite(estRate) && estRate >= 0 ? Math.round(estRate) : defaultRate;
+      }
+      if (!supabaseAdmin && body.deliveryCharge !== undefined) {
+        const clientDelivery = Number(body.deliveryCharge);
+        if (Number.isFinite(clientDelivery) && clientDelivery >= 0 && clientDelivery <= 50000) {
+          deliveryCharge = Math.round(clientDelivery * 100) / 100;
+        }
+      }
+
+      const breakdown = calculateGstOrderBreakdown({
+        items: calcItems,
+        deliveryCharge,
+        shippingState: effectiveShippingState,
+        sellerState: sellerTaxProfile.state,
+        isEstimate,
+        customerGstin: gstinCheck.gstin,
+        gstCategories,
+      });
+
+      res.set('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        sellerTaxProfile,
+        gstCategories,
+        ...breakdown,
+      });
+    } catch (err) {
+      console.error('GST calculation failed:', err);
+      res.status(500).json({ error: 'Could not compute GST breakdown right now.' });
+    }
+  });
+
+  app.get('/api/store/orders/:idOrNumber/invoice', async (req, res) => {
+    const rawKey = String(req.params.idOrNumber || '').trim();
+    if (!rawKey) {
+      res.status(400).json({ error: 'Order ID or order number is required.' });
+      return;
+    }
+    if (!supabaseAdmin) {
+      res.status(503).json({
+        error: 'Database is not configured on the server; use browser order cache for local preview.',
+        localFallback: true,
+      });
+      return;
+    }
+    try {
+      const fetchOrderRow = async () => {
+        let byIdRes = await supabaseAdmin!
+          .from('orders')
+          .select(getOrderAdminColumns() as '*')
+          .eq('id', rawKey)
+          .maybeSingle();
+        for (let a = 0; a < 3 && byIdRes.error && detectAndDisableUnsupportedOrderColumn(byIdRes.error); a += 1) {
+          byIdRes = await supabaseAdmin!
+            .from('orders')
+            .select(getOrderAdminColumns() as '*')
+            .eq('id', rawKey)
+            .maybeSingle();
+        }
+        if (byIdRes.error) throw byIdRes.error;
+        if (byIdRes.data) return byIdRes.data as unknown as Record<string, unknown>;
+
+        let byNumRes = await supabaseAdmin!
+          .from('orders')
+          .select(getOrderAdminColumns() as '*')
+          .ilike('order_number', rawKey)
+          .maybeSingle();
+        for (let a = 0; a < 3 && byNumRes.error && detectAndDisableUnsupportedOrderColumn(byNumRes.error); a += 1) {
+          byNumRes = await supabaseAdmin!
+            .from('orders')
+            .select(getOrderAdminColumns() as '*')
+            .ilike('order_number', rawKey)
+            .maybeSingle();
+        }
+        if (byNumRes.error) throw byNumRes.error;
+        return (byNumRes.data as unknown as Record<string, unknown>) || null;
+      };
+
+      const tokenParam = String(req.query.token || '').trim();
+      const [row, actor, authCustomer, settingsRow] = await Promise.all([
+        fetchOrderRow(),
+        getAuthenticatedConsoleActor(req).catch(() => null),
+        getAuthenticatedCustomer(req).catch(() => null),
+        fetchStoreSettingsRow(supabaseAdmin, 'public').catch(() => ({})),
+      ]);
+
+      if (!row) {
+        if (!actor && !authCustomer) {
+          res.status(401).json({ error: 'Unauthorized to access order invoice.' });
+          return;
+        }
+        res.status(404).json({ error: 'Order invoice not found.' });
+        return;
+      }
+
+      const mapped = mapOrderRowToClient(row);
+      const hasValidToken = Boolean(tokenParam) && verifyOrderInvoiceToken(tokenParam, mapped.id);
+      const isConsoleActor = Boolean(actor);
+      let isOwningCustomer = false;
+      if (authCustomer) {
+        const custEmail = normalizeGoogleEmail(authCustomer.googleEmail || authCustomer.email);
+        const ordEmail = normalizeGoogleEmail(mapped.customerEmail);
+        const custPhone10 = normalizePhoneDigits(authCustomer.whatsappNumber || authCustomer.upiNumber);
+        const ordPhoneA = normalizePhoneDigits(mapped.customerPhone);
+        const ordPhoneB = normalizePhoneDigits(mapped.customerPhoneWa);
+        isOwningCustomer =
+          (Boolean(mapped.customerId) && mapped.customerId === authCustomer.id) ||
+          (Boolean(custEmail) && Boolean(ordEmail) && custEmail === ordEmail) ||
+          (Boolean(custPhone10) && custPhone10.length >= 10 && (custPhone10 === ordPhoneA || custPhone10 === ordPhoneB));
+      }
+
+      if (!isConsoleActor && !hasValidToken && !isOwningCustomer) {
+        res.status(actor || authCustomer ? 403 : 401).json({
+          error: 'You are not authorized to view this tax invoice.',
+        });
+        return;
+      }
+
+      const sellerProfile = extractSellerTaxProfileFromSettingsRow(settingsRow as Record<string, unknown>);
+      const format = String(req.query.format || '').trim().toLowerCase();
+      if (format === 'html') {
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.set('Cache-Control', 'no-store');
+        res.send(renderTaxInvoiceHtml(mapped, sellerProfile));
+        return;
+      }
+
+      res.set('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        order: mapped,
+        sellerTaxProfile: sellerProfile,
+        gstBreakdown: mapped.gstBreakdown,
+        htmlUrl: `/api/store/orders/${encodeURIComponent(mapped.id)}/invoice?format=html&token=${encodeURIComponent(mapped.invoiceToken)}`,
+      });
+    } catch (err) {
+      console.error('Tax invoice fetch failed:', err);
+      res.status(500).json({ error: 'Could not generate tax invoice right now.' });
+    }
+  });
+
   app.post('/api/store/payments/razorpay/create-order', async (req, res) => {
     if (!isSameOriginStateChange(req)) {
       res.status(403).json({ error: 'Cross-origin checkout requests are not allowed.' });
@@ -10501,9 +12190,16 @@ export function createApiApp(): express.Express {
       const streetName = String(body.streetName || '').trim();
       const townVillage = String(body.townVillage || '').trim();
       const cityName = String(body.cityName || '').trim();
-      const deliveryState = String(body.deliveryState || '').trim();
+      const rawDeliveryState = String(body.deliveryState || '').trim();
+      const deliveryState = canonicalizeIndianStateName(rawDeliveryState) || rawDeliveryState;
       const pincode = String(body.pincode || '').replace(/\D/g, '').slice(0, 6);
       const deliveryNotes = String(body.deliveryNotes || '').trim();
+      const gstinCheck = sanitizeOptionalGstin(body.customerGstin);
+      if (!gstinCheck.valid) {
+        res.status(400).json({ error: 'Invalid Business GSTIN format. Must match 15-character GSTIN.' });
+        return;
+      }
+      const customerGstin = gstinCheck.gstin;
       const rawItems = Array.isArray(body.items) ? body.items : [];
 
       if (
@@ -10557,7 +12253,7 @@ export function createApiApp(): express.Express {
           ? rawSettingsCache.row
           : null;
 
-      const [freshProductRows, fetchedSettings, existingOrdersRes] = await Promise.all([
+      const [freshProductRows, fetchedSettings, existingOrdersRes, gstCategories] = await Promise.all([
         fetchOrderProductsFresh(),
         warmSettings ? Promise.resolve(warmSettings) : fetchStoreSettingsRow(supabaseAdmin, 'admin'),
         supabaseAdmin
@@ -10565,6 +12261,7 @@ export function createApiApp(): express.Express {
           .select('order_number')
           .order('created_at', { ascending: false })
           .limit(20),
+        fetchGstCategories(supabaseAdmin),
       ]);
       if (existingOrdersRes.error) throw existingOrdersRes.error;
 
@@ -10657,6 +12354,8 @@ export function createApiApp(): express.Express {
           unitPrice,
           originalUnitPrice,
           lineTotal,
+          gstCategoryId: prod.gst_category_id,
+          hsnCode: prod.hsn_code,
           image_url: primaryProdImg && !primaryProdImg.startsWith('data:') ? primaryProdImg : '',
         });
       }
@@ -10717,7 +12416,40 @@ export function createApiApp(): express.Express {
       const stateRate = Number(statePrices[deliveryState]);
       const defaultRate = Math.max(0, Number(settingsRow.delivery_default_price) || 0);
       const deliveryCharge = Number.isFinite(stateRate) && stateRate >= 0 ? Math.round(stateRate) : defaultRate;
-      const totalPayable = itemsSubtotal + deliveryCharge;
+      const sellerTaxProfile = extractSellerTaxProfileFromSettingsRow(settingsRow);
+      const gstBreakdown = calculateGstOrderBreakdown({
+        items: validatedItems.map((vi) => ({
+          productId: String(vi.productId || ''),
+          sku: String(vi.sku || ''),
+          title: String(vi.title || ''),
+          category: String(vi.category || ''),
+          size: String(vi.size || ''),
+          quantity: Number(vi.quantity) || 1,
+          inclusiveUnitPrice: Number(vi.unitPrice) || 0,
+          gstCategoryId: String(vi.gstCategoryId || ''),
+          hsnCode: String(vi.hsnCode || ''),
+        })),
+        deliveryCharge,
+        shippingState: deliveryState,
+        sellerState: sellerTaxProfile.state,
+        isEstimate: false,
+        customerGstin,
+        gstCategories,
+      });
+      validatedItems.forEach((vi, idx) => {
+        const gstLine = gstBreakdown.items[idx];
+        if (gstLine) {
+          vi.gstRate = gstLine.gstRate;
+          vi.hsnCode = gstLine.hsnCode;
+          vi.gstCategoryId = gstLine.gstCategoryId;
+          vi.taxableValue = gstLine.taxableValue;
+          vi.cgst = gstLine.cgst;
+          vi.sgst = gstLine.sgst;
+          vi.igst = gstLine.igst;
+          vi.totalTax = gstLine.totalTax;
+        }
+      });
+      const totalPayable = gstBreakdown.totals.grandTotal;
       const amountInPaise = Math.round(totalPayable * 100);
       if (amountInPaise < 100) {
         res.status(400).json({ error: 'Minimum online payment amount is ₹1.' });
@@ -10926,6 +12658,19 @@ export function createApiApp(): express.Express {
               ? { customer_id: resolvedCustomerId, customer_email: resolvedCustomerEmail }
               : {}),
             ...(ordersRazorpayColumnsSupported ? { razorpay_order_id: razorpayOrder.id } : {}),
+            ...(ordersGstColumnsSupported
+              ? {
+                  customer_gstin: customerGstin,
+                  seller_state: gstBreakdown.sellerState,
+                  taxable_subtotal: gstBreakdown.totals.taxableTotal,
+                  cgst_total: gstBreakdown.totals.cgstTotal,
+                  sgst_total: gstBreakdown.totals.sgstTotal,
+                  igst_total: gstBreakdown.totals.igstTotal,
+                  total_gst: gstBreakdown.totals.totalGst,
+                  gst_breakdown: gstBreakdown,
+                  invoice_number: `INV-${finalOrderNumber}`,
+                }
+              : {}),
           };
 
           const notifRow = {
@@ -10946,13 +12691,24 @@ export function createApiApp(): express.Express {
             .select(getOrderAdminColumns() as '*')
             .single();
 
-          for (let colAttempt = 0; colAttempt < 2 && orderInsertRes.error && detectAndDisableUnsupportedOrderColumn(orderInsertRes.error); colAttempt += 1) {
+          for (let colAttempt = 0; colAttempt < 3 && orderInsertRes.error && detectAndDisableUnsupportedOrderColumn(orderInsertRes.error); colAttempt += 1) {
             if (!ordersCustomerColumnsSupported) {
               delete rowToInsert.customer_id;
               delete rowToInsert.customer_email;
             }
             if (!ordersRazorpayColumnsSupported) {
               delete rowToInsert.razorpay_order_id;
+            }
+            if (!ordersGstColumnsSupported) {
+              delete rowToInsert.customer_gstin;
+              delete rowToInsert.seller_state;
+              delete rowToInsert.taxable_subtotal;
+              delete rowToInsert.cgst_total;
+              delete rowToInsert.sgst_total;
+              delete rowToInsert.igst_total;
+              delete rowToInsert.total_gst;
+              delete rowToInsert.gst_breakdown;
+              delete rowToInsert.invoice_number;
             }
             orderInsertRes = await supabaseAdmin
               .from('orders')
@@ -11619,12 +13375,16 @@ export function createApiApp(): express.Express {
         matchedOrders.push({
           id: found.id,
           orderNumber: found.orderNumber,
+          invoiceNumber: found.invoiceNumber,
+          invoiceToken: found.invoiceToken,
           createdAt: found.createdAt,
           customerId: found.customerId,
           customerName: found.customerName,
           customerEmail: found.customerEmail,
           customerPhone: found.customerPhone,
           customerPhoneWa: found.customerPhoneWa,
+          customerGstin: found.customerGstin,
+          sellerState: found.sellerState,
           doorNumber: found.doorNumber,
           streetName: found.streetName,
           townVillage: found.townVillage,
@@ -11639,6 +13399,12 @@ export function createApiApp(): express.Express {
           deliveryCharge: found.deliveryCharge,
           subtotal: found.subtotal,
           totalSavings: found.totalSavings,
+          taxableSubtotal: found.taxableSubtotal,
+          cgstTotal: found.cgstTotal,
+          sgstTotal: found.sgstTotal,
+          igstTotal: found.igstTotal,
+          totalGst: found.totalGst,
+          gstBreakdown: found.gstBreakdown,
           orderStatus: found.orderStatus,
           paymentStatus: found.paymentStatus,
           refundStatus: found.refundStatus,
@@ -14745,12 +16511,16 @@ export function createApiApp(): express.Express {
         .map((found) => ({
           id: found.id,
           orderNumber: found.orderNumber,
+          invoiceNumber: found.invoiceNumber,
+          invoiceToken: found.invoiceToken,
           createdAt: found.createdAt,
           customerId: found.customerId,
           customerName: found.customerName,
           customerEmail: found.customerEmail,
           customerPhone: found.customerPhone,
           customerPhoneWa: found.customerPhoneWa,
+          customerGstin: found.customerGstin,
+          sellerState: found.sellerState,
           doorNumber: found.doorNumber,
           streetName: found.streetName,
           townVillage: found.townVillage,
@@ -14765,6 +16535,12 @@ export function createApiApp(): express.Express {
           deliveryCharge: found.deliveryCharge,
           subtotal: found.subtotal,
           totalSavings: found.totalSavings,
+          taxableSubtotal: found.taxableSubtotal,
+          cgstTotal: found.cgstTotal,
+          sgstTotal: found.sgstTotal,
+          igstTotal: found.igstTotal,
+          totalGst: found.totalGst,
+          gstBreakdown: found.gstBreakdown,
           orderStatus: found.orderStatus,
           paymentStatus: found.paymentStatus,
           refundStatus: found.refundStatus,
@@ -16075,11 +17851,16 @@ export function createApiApp(): express.Express {
       const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
       const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
       const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(settingsRow as Record<string, unknown>);
+      const fallbackCostPricesMap = extractFallbackProductCostPricesMap(settingsRow as Record<string, unknown>);
       const hiddenProdSet = new Set(vis.hiddenProducts);
       const rows = (prodRes.data || []) as Array<Record<string, unknown>>;
       const total = prodRes.count ?? rows.length;
       const products = rows.map((row) => {
-        const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap));
+        const mergedRow = mergeFallbackProductCostPriceRow(
+          mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap),
+          fallbackCostPricesMap
+        );
+        const norm = toAdminListProduct(mergedRow);
         return { ...norm, hidden: hiddenProdSet.has(norm.id) };
       });
       res.setHeader('Cache-Control', PRIVATE_ADMIN_CACHE_CONTROL);
@@ -16132,8 +17913,12 @@ export function createApiApp(): express.Express {
       const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(settingsRow as Record<string, unknown>);
       const fallbackOfferZoneSet = extractFallbackOfferZoneSet(settingsRow as Record<string, unknown>);
       const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(settingsRow as Record<string, unknown>);
+      const fallbackCostPricesMap = extractFallbackProductCostPricesMap(settingsRow as Record<string, unknown>);
       const norm = normalizeServerProduct(
-        mergeFallbackProductImagesRow(detailRes.data as Record<string, unknown>, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap)
+        mergeFallbackProductCostPriceRow(
+          mergeFallbackProductImagesRow(detailRes.data as Record<string, unknown>, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap),
+          fallbackCostPricesMap
+        )
       );
       res.setHeader('Cache-Control', PRIVATE_ADMIN_CACHE_CONTROL);
       res.json({
@@ -16337,6 +18122,10 @@ export function createApiApp(): express.Express {
         });
         rawSettingsCache = null;
       }
+      if (!productsCostPriceColumnSupported && normalized.cost_price !== null) {
+        await persistFallbackProductCostPricesUpdates({ [normalized.id]: normalized.cost_price });
+        rawSettingsCache = null;
+      }
       await syncProductImagesTable(normalized.id, normalized.images);
       const savedProduct = normalizeServerProduct({
         ...insertedRec,
@@ -16345,6 +18134,7 @@ export function createApiApp(): express.Express {
         ...(!productsOfferZoneColumnSupported ? { offer_zone: normalized.offer_zone } : {}),
         ...(!productsSareeLengthColumnSupported ? { saree_length: normalized.saree_length } : {}),
         ...(!productsWithBlouseColumnSupported ? { with_blouse: normalized.with_blouse } : {}),
+        ...(!productsCostPriceColumnSupported ? { cost_price: normalized.cost_price } : {}),
       });
       const updatedMs = toTsMs(insertedRec.updated_at) || toTsMs(insertedRec.created_at);
       applyProductWriteThrough('upsert', savedProduct, updatedMs, { isNewProduct: true });
@@ -16515,7 +18305,8 @@ export function createApiApp(): express.Express {
             !productsOfferZoneColumnSupported ||
             !productsColorVariantsColumnSupported ||
             !productsSareeLengthColumnSupported ||
-            !productsWithBlouseColumnSupported)
+            !productsWithBlouseColumnSupported ||
+            !productsCostPriceColumnSupported)
         ) {
           fallbackSettingsRow = await fetchStoreSettingsRow(supabaseAdmin, 'admin').catch(() => null);
         }
@@ -16523,12 +18314,16 @@ export function createApiApp(): express.Express {
         const fbVarsMap = extractFallbackProductColorVariantsMap(fallbackSettingsRow);
         const fbOfferSet = extractFallbackOfferZoneSet(fallbackSettingsRow);
         const fbSareeAttrsMap = extractFallbackSareeAttrsMap(fallbackSettingsRow);
-        const existingRec = mergeFallbackProductImagesRow(
-          existingFetch.data as Record<string, unknown>,
-          fbMap,
-          fbVarsMap,
-          fbOfferSet,
-          fbSareeAttrsMap
+        const fbCostPricesMap = extractFallbackProductCostPricesMap(fallbackSettingsRow);
+        const existingRec = mergeFallbackProductCostPriceRow(
+          mergeFallbackProductImagesRow(
+            existingFetch.data as Record<string, unknown>,
+            fbMap,
+            fbVarsMap,
+            fbOfferSet,
+            fbSareeAttrsMap
+          ),
+          fbCostPricesMap
         );
         prevStockQty = Number(existingRec.stock_quantity || 0);
         prevOutOfStock = Boolean(existingRec.out_of_stock);
@@ -16611,6 +18406,9 @@ export function createApiApp(): express.Express {
         ...(productsOfferZoneColumnSupported ? { offer_zone: merged.offer_zone } : {}),
         ...(productsSareeLengthColumnSupported ? { saree_length: merged.saree_length } : {}),
         ...(productsWithBlouseColumnSupported ? { with_blouse: merged.with_blouse } : {}),
+        ...(productsGstCategoryColumnSupported ? { gst_category_id: merged.gst_category_id } : {}),
+        ...(productsHsnCodeColumnSupported ? { hsn_code: merged.hsn_code } : {}),
+        ...(productsCostPriceColumnSupported ? { cost_price: merged.cost_price } : {}),
         out_of_stock: merged.out_of_stock,
         updated_at: new Date().toISOString(),
       };
@@ -16671,6 +18469,10 @@ export function createApiApp(): express.Express {
         });
         rawSettingsCache = null;
       }
+      if (!productsCostPriceColumnSupported && (body.cost_price !== undefined || body.costPrice !== undefined)) {
+        await persistFallbackProductCostPricesUpdates({ [productId]: merged.cost_price });
+        rawSettingsCache = null;
+      }
       await syncProductImagesTable(productId, merged.images);
       const savedRec = data as Record<string, unknown>;
       const savedBase = normalizeServerProduct({
@@ -16680,6 +18482,7 @@ export function createApiApp(): express.Express {
         ...(!productsOfferZoneColumnSupported ? { offer_zone: merged.offer_zone } : {}),
         ...(!productsSareeLengthColumnSupported ? { saree_length: merged.saree_length } : {}),
         ...(!productsWithBlouseColumnSupported ? { with_blouse: merged.with_blouse } : {}),
+        ...(!productsCostPriceColumnSupported ? { cost_price: merged.cost_price } : {}),
       });
       let isProductHidden = Boolean((cachedExisting as { hidden?: boolean } | null)?.hidden);
       if (body.hidden !== undefined && fetchedSettings) {
@@ -16964,6 +18767,10 @@ export function createApiApp(): express.Express {
         const fbSareeMap = extractFallbackSareeAttrsMap(settingsRow);
         if (fbSareeMap[productId]) {
           await persistFallbackSareeAttrsUpdates({ [productId]: null });
+        }
+        const fbCostMap = extractFallbackProductCostPricesMap(settingsRow);
+        if (Object.prototype.hasOwnProperty.call(fbCostMap, productId)) {
+          await persistFallbackProductCostPricesUpdates({ [productId]: null });
         }
         try {
           const vis = extractVisibilityFromSettingsRow(settingsRow);
@@ -18379,9 +20186,12 @@ export function createApiApp(): express.Express {
         });
         return;
       }
-      if (body.deliveryCharges !== undefined && !hasFeatureAccess(actor.permissions, 'settings_delivery', 'write')) {
+      if (
+        (body.deliveryCharges !== undefined || body.sellerTaxProfile !== undefined) &&
+        !hasFeatureAccess(actor.permissions, 'settings_delivery', 'write')
+      ) {
         res.status(403).json({
-          error: 'Your account does not have edit permission for Delivery & Payment settings.',
+          error: 'Your account does not have edit permission for Delivery, Payment & Tax settings.',
         });
         return;
       }
@@ -18447,6 +20257,30 @@ export function createApiApp(): express.Express {
         }
       }
 
+      let nextSellerTaxProfile: SellerTaxProfile | null = null;
+      if (body.sellerTaxProfile && typeof body.sellerTaxProfile === 'object') {
+        const rawStp = body.sellerTaxProfile as Record<string, unknown>;
+        const gstinRes = sanitizeOptionalGstin(rawStp.gstin);
+        if (!gstinRes.valid) {
+          res.status(400).json({ error: 'Invalid Seller GSTIN format (must be 15 characters).' });
+          return;
+        }
+        const rawStpState = String(rawStp.state || '').trim();
+        const canonStpState = canonicalizeIndianStateName(rawStpState);
+        if (rawStpState && !canonStpState) {
+          res.status(400).json({ error: 'Please select a valid Seller State / UT.' });
+          return;
+        }
+        const existingProfile = extractSellerTaxProfileFromSettingsRow(currentSettings);
+        nextSellerTaxProfile = {
+          legalName: String(rawStp.legalName || existingProfile.legalName).trim().slice(0, 120) || existingProfile.legalName,
+          tradeName: String(rawStp.tradeName || rawStp.legalName || existingProfile.tradeName).trim().slice(0, 120) || existingProfile.tradeName,
+          gstin: gstinRes.gstin,
+          address: String(rawStp.address ?? existingProfile.address).trim().slice(0, 240),
+          state: canonStpState || existingProfile.state || SELLER_DEFAULT_STATE,
+        };
+      }
+
       if (body.deliveryCharges && typeof body.deliveryCharges === 'object') {
         if (body.deliveryCharges.defaultPrice !== undefined) {
           dbUpdate.delivery_default_price = Math.max(
@@ -18470,11 +20304,14 @@ export function createApiApp(): express.Express {
           if (nextHomeBanners !== null) {
             nextMap.__homeBanners = nextHomeBanners;
           }
+          if (nextSellerTaxProfile !== null) {
+            nextMap.__sellerTaxProfile = nextSellerTaxProfile;
+          }
           dbUpdate.delivery_state_prices = nextMap;
         }
       }
 
-      if ((nextYoutubeShorts !== null || nextHomeBanners !== null) && !dbUpdate.delivery_state_prices) {
+      if ((nextYoutubeShorts !== null || nextHomeBanners !== null || nextSellerTaxProfile !== null) && !dbUpdate.delivery_state_prices) {
         const cleanExisting = extractCleanStatePrices(currentSettings.delivery_state_prices);
         const preservedMeta = extractInternalStatePriceMeta(existingMap);
         dbUpdate.delivery_state_prices = {
@@ -18483,6 +20320,7 @@ export function createApiApp(): express.Express {
           ...(nextSocialLinks ? { __socialLinks: nextSocialLinks } : {}),
           ...(nextYoutubeShorts !== null ? { __youtubeShorts: nextYoutubeShorts } : {}),
           ...(nextHomeBanners !== null ? { __homeBanners: nextHomeBanners } : {}),
+          ...(nextSellerTaxProfile !== null ? { __sellerTaxProfile: nextSellerTaxProfile } : {}),
         };
       }
 
@@ -18514,7 +20352,7 @@ export function createApiApp(): express.Express {
           storeSettingsHomeBannersColumnSupported = false;
           delete fallbackUpdate.home_banners;
         }
-        if ((nextSocialLinks || nextYoutubeShorts !== null || nextHomeBanners !== null) && !fallbackUpdate.delivery_state_prices) {
+        if ((nextSocialLinks || nextYoutubeShorts !== null || nextHomeBanners !== null || nextSellerTaxProfile !== null) && !fallbackUpdate.delivery_state_prices) {
           const cleanExisting = extractCleanStatePrices(currentSettings.delivery_state_prices);
           const preservedMeta = extractInternalStatePriceMeta(existingMap);
           fallbackUpdate.delivery_state_prices = {
@@ -18523,6 +20361,7 @@ export function createApiApp(): express.Express {
             ...(nextSocialLinks ? { __socialLinks: nextSocialLinks } : {}),
             ...(nextYoutubeShorts !== null ? { __youtubeShorts: nextYoutubeShorts } : {}),
             ...(nextHomeBanners !== null ? { __homeBanners: nextHomeBanners } : {}),
+            ...(nextSellerTaxProfile !== null ? { __sellerTaxProfile: nextSellerTaxProfile } : {}),
           };
         }
         if (Object.keys(fallbackUpdate).length > 0) {
@@ -18819,6 +20658,15 @@ export function createApiApp(): express.Express {
           });
           if (Object.keys(fbSareeUpdates).length > 0) {
             await persistFallbackSareeAttrsUpdates(fbSareeUpdates);
+          }
+        }
+        if (!productsCostPriceColumnSupported) {
+          const fbCostUpdates: Record<string, number | null> = {};
+          prodRows.forEach((item) => {
+            if (item.cost_price !== null) fbCostUpdates[item.id] = item.cost_price;
+          });
+          if (Object.keys(fbCostUpdates).length > 0) {
+            await persistFallbackProductCostPricesUpdates(fbCostUpdates);
           }
         }
         await Promise.all(prodRows.map((item) => syncProductImagesTable(item.id, item.images)));
@@ -19599,6 +21447,7 @@ const HTML_PAGE_FILE_BY_PATH: Record<string, string> = {
   '/products.html': 'products.html',
   '/product.html': 'product.html',
   '/place-order.html': 'place-order.html',
+  '/tax-invoice.html': 'tax-invoice.html',
   '/wishlist.html': 'wishlist.html',
   '/my-orders.html': 'my-orders.html',
   '/my-account.html': 'my-account.html',

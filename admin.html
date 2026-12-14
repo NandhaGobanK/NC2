@@ -966,6 +966,43 @@
                 </div>
               </div>
 
+              <div>
+                <label for="cat-new-gst-category" class="block text-xs font-medium text-stone-700 mb-1">GST Tax Slab *</label>
+                <select
+                  id="cat-new-gst-category"
+                  class="w-full px-3 py-2 text-sm bg-white border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                >
+                  <option value="gst-saree-5">Sarees · 5% Fixed GST (HSN 5007)</option>
+                  <option value="gst-zari-3">Pure Zari / Bullion · 3% GST (HSN 5605)</option>
+                  <option value="gst-apparel-threshold">Blouses / Apparel · 5% ≤ ₹2,500 / 18% &gt; ₹2,500</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="cat-new-hsn-code" class="block text-xs font-medium text-stone-700 mb-1">HSN Code</label>
+                <input
+                  id="cat-new-hsn-code"
+                  type="text"
+                  maxlength="16"
+                  placeholder="e.g. 5007 or 6206"
+                  class="w-full px-3 py-2 text-sm uppercase font-mono bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+
+              <div class="sm:col-span-2">
+                <label for="cat-new-cost-price" class="block text-xs font-medium text-stone-700 mb-1">Cost / Purchase Price (₹ INR, Private — Admin Only)</label>
+                <input
+                  id="cat-new-cost-price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="e.g. 3200 (to compute GST profit)"
+                  class="w-full px-3 py-2 text-sm tabular-nums bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+
+              <div id="cat-new-profit-preview" class="sm:col-span-2 lg:col-span-4"></div>
+
               <div class="sm:col-span-2 lg:col-span-4">
                 <label for="cat-new-description" class="block text-xs font-medium text-stone-700 mb-1">Product Description &amp; Details (Optional)</label>
                 <textarea
@@ -1636,6 +1673,43 @@
               </div>
             </div>
 
+            <div>
+              <label for="new-gst-category" class="block text-xs font-medium text-stone-700 mb-1">GST Tax Slab *</label>
+              <select
+                id="new-gst-category"
+                class="w-full px-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+              >
+                <option value="gst-saree-5">Sarees · 5% Fixed GST (HSN 5007)</option>
+                <option value="gst-zari-3">Pure Zari / Bullion · 3% GST (HSN 5605)</option>
+                <option value="gst-apparel-threshold">Blouses / Apparel · 5% ≤ ₹2,500 / 18% &gt; ₹2,500</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="new-hsn-code" class="block text-xs font-medium text-stone-700 mb-1">HSN Code</label>
+              <input
+                id="new-hsn-code"
+                type="text"
+                maxlength="16"
+                placeholder="e.g. 5007 or 6206"
+                class="w-full px-3 py-2 text-sm uppercase font-mono bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+              />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label for="new-cost-price" class="block text-xs font-medium text-stone-700 mb-1">Cost / Purchase Price (₹ INR, Private — Admin Only)</label>
+              <input
+                id="new-cost-price"
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="e.g. 3200 (to compute profit Incl. &amp; Excl. GST)"
+                class="w-full px-3 py-2 text-sm tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+              />
+            </div>
+
+            <div id="new-profit-preview" class="sm:col-span-2 lg:col-span-4"></div>
+
             <div class="sm:col-span-2 lg:col-span-4">
               <label for="new-description" class="block text-xs font-medium text-stone-700 mb-1">
                 Product Description &amp; Details (Optional)
@@ -2134,6 +2208,43 @@
                     </div>
                   </div>
                 </div>
+
+                <div>
+                  <label for="offer-new-gst-category" class="block text-xs font-medium text-stone-700 mb-1">GST Tax Slab *</label>
+                  <select
+                    id="offer-new-gst-category"
+                    class="w-full px-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  >
+                    <option value="gst-saree-5">Sarees · 5% Fixed GST (HSN 5007)</option>
+                    <option value="gst-zari-3">Pure Zari / Bullion · 3% GST (HSN 5605)</option>
+                    <option value="gst-apparel-threshold">Blouses / Apparel · 5% ≤ ₹2,500 / 18% &gt; ₹2,500</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="offer-new-hsn-code" class="block text-xs font-medium text-stone-700 mb-1">HSN Code</label>
+                  <input
+                    id="offer-new-hsn-code"
+                    type="text"
+                    maxlength="16"
+                    placeholder="e.g. 5007 or 6206"
+                    class="w-full px-3 py-2 text-sm uppercase font-mono bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                </div>
+
+                <div class="sm:col-span-2">
+                  <label for="offer-new-cost-price" class="block text-xs font-medium text-stone-700 mb-1">Cost / Purchase Price (₹ INR, Private — Admin Only)</label>
+                  <input
+                    id="offer-new-cost-price"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="e.g. 2800 (to compute offer GST profit)"
+                    class="w-full px-3 py-2 text-sm tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                </div>
+
+                <div id="offer-new-profit-preview" class="sm:col-span-2 lg:col-span-4"></div>
 
                 <div class="sm:col-span-2 lg:col-span-4">
                   <label for="offer-new-description" class="block text-xs font-medium text-stone-700 mb-1">
@@ -3246,6 +3357,15 @@
             </button>
             <button
               type="button"
+              data-settings-filter="seller-tax-settings"
+              data-permission-key="settings_delivery"
+              class="settings-section-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors"
+            >
+              <i class="fa-solid fa-file-invoice text-[11px]" aria-hidden="true"></i>
+              <span>Seller Tax &amp; GST Profile</span>
+            </button>
+            <button
+              type="button"
               data-settings-filter="notice-board-settings"
               data-permission-key="settings_banners"
               class="settings-section-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors"
@@ -4058,6 +4178,95 @@
               id="delivery-states-list"
               class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 max-h-[30rem] overflow-y-auto custom-scroll pr-1"
             ></div>
+          </div>
+
+          <!-- Seller Tax & GST Profile Card -->
+          <div id="seller-tax-settings" data-settings-card="seller-tax-settings" data-permission-key="settings_delivery" class="scroll-mt-20 lg:col-span-2 bg-white border border-stonewarm rounded-xl p-5 sm:p-6 shadow-sm space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stonewarm">
+              <div>
+                <h2 class="font-display text-xl font-semibold text-stone-900 flex items-center gap-2">
+                  <i class="fa-solid fa-file-invoice text-[#431067] text-base" aria-hidden="true"></i>
+                  <span>Seller Tax &amp; GST Invoice Profile</span>
+                </h2>
+                <p class="text-xs text-stone-500 mt-0.5">
+                  Determines Intra-State (CGST + SGST) vs Inter-State (IGST) calculation and appears on all A4 GST Tax Invoices.
+                </p>
+              </div>
+              <span
+                id="seller-tax-status-badge"
+                class="px-3 py-1 rounded-full bg-sand border border-stonewarm text-[11px] font-semibold text-[#431067] self-start sm:self-auto whitespace-nowrap"
+              >
+                Origin: Tamil Nadu
+              </span>
+            </div>
+
+            <form id="seller-tax-profile-form" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="seller-tax-legal-name" class="block text-xs font-semibold text-stone-800 mb-1">
+                  Legal / Store Business Name *
+                </label>
+                <input
+                  id="seller-tax-legal-name"
+                  type="text"
+                  required
+                  maxlength="120"
+                  placeholder="Neydhal Clothing"
+                  class="w-full px-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+
+              <div>
+                <label for="seller-tax-gstin" class="block text-xs font-semibold text-stone-800 mb-1">
+                  Seller GSTIN (Optional 15-Char Tax ID)
+                </label>
+                <input
+                  id="seller-tax-gstin"
+                  type="text"
+                  maxlength="15"
+                  placeholder="e.g. 33AABCN1234D1Z5"
+                  class="w-full px-3 py-2 text-sm uppercase font-mono bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+                <p id="seller-tax-gstin-error" class="hidden mt-1 text-[11px] font-medium text-rose-700"></p>
+              </div>
+
+              <div>
+                <label for="seller-tax-state" class="block text-xs font-semibold text-stone-800 mb-1">
+                  Seller Origin State (Place of Dispatch) *
+                </label>
+                <select
+                  id="seller-tax-state"
+                  required
+                  class="w-full px-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                ></select>
+              </div>
+
+              <div>
+                <label for="seller-tax-address" class="block text-xs font-semibold text-stone-800 mb-1">
+                  Registered Business Address
+                </label>
+                <input
+                  id="seller-tax-address"
+                  type="text"
+                  maxlength="240"
+                  placeholder="Chennai, Tamil Nadu, India"
+                  class="w-full px-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+
+              <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-1">
+                <p class="text-[11px] text-stone-500">
+                  Orders shipped within the Origin State split GST equally into CGST + SGST; orders outside charge IGST.
+                </p>
+                <button
+                  id="save-seller-tax-btn"
+                  type="submit"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors"
+                >
+                  <i class="fa-solid fa-floppy-disk text-xs text-gold-soft" aria-hidden="true"></i>
+                  <span>Save Tax Profile</span>
+                </button>
+              </div>
+            </form>
           </div>
 
           <!-- Customer Notice Board Announcements Card -->
@@ -6247,6 +6456,43 @@
                 </div>
               </div>
             </div>
+
+            <div>
+              <label for="edit-product-gst-category" class="block text-xs font-semibold text-stone-700 mb-1">GST Tax Slab *</label>
+              <select
+                id="edit-product-gst-category"
+                class="w-full px-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+              >
+                <option value="gst-saree-5">Sarees · 5% Fixed GST (HSN 5007)</option>
+                <option value="gst-zari-3">Pure Zari / Bullion · 3% GST (HSN 5605)</option>
+                <option value="gst-apparel-threshold">Blouses / Apparel · 5% ≤ ₹2,500 / 18% &gt; ₹2,500</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="edit-product-hsn-code" class="block text-xs font-semibold text-stone-700 mb-1">HSN Code</label>
+              <input
+                id="edit-product-hsn-code"
+                type="text"
+                maxlength="16"
+                placeholder="e.g. 5007 or 6206"
+                class="w-full px-3 py-2 text-sm uppercase font-mono bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+              />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label for="edit-product-cost-price" class="block text-xs font-semibold text-stone-700 mb-1">Cost / Purchase Price (₹ INR, Private — Admin Only)</label>
+              <input
+                id="edit-product-cost-price"
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="e.g. 3200 (to compute profit Incl. &amp; Excl. GST)"
+                class="w-full px-3 py-2 text-sm tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+              />
+            </div>
+
+            <div id="edit-product-profit-preview" class="sm:col-span-2"></div>
           </div>
 
           <!-- Stock & Size Options -->
@@ -6574,6 +6820,7 @@
           ORDERS: 'ananta_couture_orders_v1',
           COURIERS: 'ananta_couture_couriers_v1',
           DELIVERY_CHARGES: 'ananta_couture_delivery_charges_v1',
+          SELLER_TAX_PROFILE: 'neydhal_seller_tax_profile_v1',
           ORDER_DELETE_LOCK: 'ananta_couture_order_delete_lock_v1',
           ADMIN_NOTIFICATIONS: 'ananta_couture_admin_notifications_v1',
           SEEN_ORDERS: 'ananta_couture_seen_orders_v1',
@@ -6587,11 +6834,19 @@
         const ADMIN_PAGE_LIMIT = 24;
         const ADMIN_PROBE_COOLDOWN_MS = 20 * 1000;
         const SB_PRODUCT_LIST_COLUMNS =
-          'id,sku,category,subcategory,title,fabric,price,discount_price,discount_percent,stock_quantity,size_stock,size_prices,sizes,image_url,offer_zone,out_of_stock';
+          'id,sku,category,subcategory,title,fabric,price,discount_price,discount_percent,cost_price,stock_quantity,size_stock,size_prices,sizes,image_url,offer_zone,out_of_stock,gst_category_id,hsn_code';
         const SB_PRODUCT_DETAIL_COLUMNS = `${SB_PRODUCT_LIST_COLUMNS},description`;
         const DEFAULT_WHATSAPP_NUMBER = '919876543210';
         const DEFAULT_STORE_NAME = 'Neydhal Clothing';
         const DEFAULT_DELIVERY_CHARGE = 0;
+        const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+        const DEFAULT_SELLER_TAX_PROFILE = {
+          legalName: 'Neydhal Clothing',
+          gstin: '',
+          address: 'Chennai, Tamil Nadu, India',
+          state: 'Tamil Nadu',
+        };
+        const DEFAULT_GST_CATEGORY_IDS = ['gst-saree-5', 'gst-zari-3', 'gst-apparel-threshold'];
         const INDIA_STATES_AND_UTS = [
           { name: 'Andhra Pradesh', type: 'State' },
           { name: 'Arunachal Pradesh', type: 'State' },
@@ -6936,6 +7191,8 @@
           razorpayStatusLoading: false,
           couriers: [],
           deliveryCharges: { defaultPrice: DEFAULT_DELIVERY_CHARGE, statePrices: {} },
+          sellerTaxProfile: { ...DEFAULT_SELLER_TAX_PROFILE },
+          gstCategories: [],
           deliveryStateFilter: 'ALL',
           deliveryStateSearch: '',
           inlineEditingDeliveryState: null,
@@ -7154,6 +7411,10 @@
           offerNewDiscountPrice: document.getElementById('offer-new-discount-price'),
           offerNewDiscountPercent: document.getElementById('offer-new-discount-percent'),
           offerNewDiscountPreview: document.getElementById('offer-new-discount-preview'),
+          offerNewGstCategory: document.getElementById('offer-new-gst-category'),
+          offerNewHsnCode: document.getElementById('offer-new-hsn-code'),
+          offerNewCostPrice: document.getElementById('offer-new-cost-price'),
+          offerNewProfitPreview: document.getElementById('offer-new-profit-preview'),
           offerNewDescription: document.getElementById('offer-new-description'),
           offerOptionsLabel: document.getElementById('offer-options-label'),
           offerBlouseSizeOptions: document.getElementById('offer-blouse-size-options'),
@@ -7369,6 +7630,14 @@
           deliveryCountDefault: document.getElementById('delivery-count-default'),
           deliveryStateSearch: document.getElementById('delivery-state-search'),
           deliveryStatesList: document.getElementById('delivery-states-list'),
+          sellerTaxStatusBadge: document.getElementById('seller-tax-status-badge'),
+          sellerTaxProfileForm: document.getElementById('seller-tax-profile-form'),
+          sellerTaxLegalName: document.getElementById('seller-tax-legal-name'),
+          sellerTaxGstin: document.getElementById('seller-tax-gstin'),
+          sellerTaxGstinError: document.getElementById('seller-tax-gstin-error'),
+          sellerTaxState: document.getElementById('seller-tax-state'),
+          sellerTaxAddress: document.getElementById('seller-tax-address'),
+          saveSellerTaxBtn: document.getElementById('save-seller-tax-btn'),
           orderPaidModal: document.getElementById('order-paid-modal'),
           paidModalBackdrop: document.getElementById('paid-modal-backdrop'),
           closePaidModalBtn: document.getElementById('close-paid-modal-btn'),
@@ -7572,6 +7841,10 @@
           catNewDiscountPrice: document.getElementById('cat-new-discount-price'),
           catNewDiscountPercent: document.getElementById('cat-new-discount-percent'),
           catNewDiscountPreview: document.getElementById('cat-new-discount-preview'),
+          catNewGstCategory: document.getElementById('cat-new-gst-category'),
+          catNewHsnCode: document.getElementById('cat-new-hsn-code'),
+          catNewCostPrice: document.getElementById('cat-new-cost-price'),
+          catNewProfitPreview: document.getElementById('cat-new-profit-preview'),
           catOptionsLabel: document.getElementById('cat-options-label'),
           catBlouseSizeOptions: document.getElementById('cat-blouse-size-options'),
           catSareeStockWrap: document.getElementById('cat-saree-stock-wrap'),
@@ -7649,6 +7922,10 @@
           newDiscountPriceInput: document.getElementById('new-discount-price'),
           newDiscountPercentInput: document.getElementById('new-discount-percent'),
           newDiscountPreview: document.getElementById('new-discount-preview'),
+          newGstCategory: document.getElementById('new-gst-category'),
+          newHsnCode: document.getElementById('new-hsn-code'),
+          newCostPrice: document.getElementById('new-cost-price'),
+          newProfitPreview: document.getElementById('new-profit-preview'),
           editProductModal: document.getElementById('edit-product-modal'),
           editProductBackdrop: document.getElementById('edit-product-backdrop'),
           closeEditProductBtn: document.getElementById('close-edit-product-btn'),
@@ -7688,6 +7965,10 @@
           editProductDiscountPrice: document.getElementById('edit-product-discount-price'),
           editProductDiscountPercent: document.getElementById('edit-product-discount-percent'),
           editProductDiscountPreview: document.getElementById('edit-product-discount-preview'),
+          editProductGstCategory: document.getElementById('edit-product-gst-category'),
+          editProductHsnCode: document.getElementById('edit-product-hsn-code'),
+          editProductCostPrice: document.getElementById('edit-product-cost-price'),
+          editProductProfitPreview: document.getElementById('edit-product-profit-preview'),
           editOptionsLabel: document.getElementById('edit-options-label'),
           editBlouseSizeOptions: document.getElementById('edit-blouse-size-options'),
           editSareeStockWrap: document.getElementById('edit-saree-stock-wrap'),
@@ -7951,6 +8232,15 @@
           const discount_percent = discount_price
             ? (rawPct > 0 && rawPct < 100 ? rawPct : calcDiscountPercent(price, discount_price))
             : (rawPct > 0 && rawPct < 100 ? rawPct : 0);
+          const rawCostVal = raw.cost_price ?? raw.costPrice;
+          const rawCostNum =
+            rawCostVal !== undefined && rawCostVal !== null && String(rawCostVal).trim() !== ''
+              ? Number(rawCostVal)
+              : null;
+          const cost_price =
+            rawCostNum !== null && Number.isFinite(rawCostNum) && rawCostNum >= 0
+              ? Number(rawCostNum.toFixed(2))
+              : null;
 
           const rawPrimaryImg = String(raw.image_url || '').trim();
           const images = (() => {
@@ -8012,6 +8302,7 @@
             price,
             discount_price,
             discount_percent,
+            cost_price,
             sizes,
             size_stock,
             size_prices,
@@ -8025,10 +8316,291 @@
             image_url,
             images,
             color_variants: sanitizeColorVariantsList(raw.color_variants ?? raw.colorVariants, id),
+            gst_category_id: normalizeGstCategoryId(raw.gst_category_id ?? raw.gstCategoryId, category, id),
+            hsn_code: normalizeHsnCode(raw.hsn_code ?? raw.hsnCode, normalizeGstCategoryId(raw.gst_category_id ?? raw.gstCategoryId, category, id), category),
             description: String(raw.description || '').trim(),
             _descriptionLoaded:
               raw._descriptionLoaded === true || Object.prototype.hasOwnProperty.call(raw || {}, 'description'),
           };
+        }
+
+        function inferDefaultGstCategoryId(category, productId) {
+          if (String(productId || '').trim() === 'saree-4') return 'gst-zari-3';
+          return normalizeCategory(category) === 'saree' ? 'gst-saree-5' : 'gst-apparel-threshold';
+        }
+
+        function defaultHsnForGstCategory(gstCategoryId, category) {
+          if (gstCategoryId === 'gst-zari-3') return '5605';
+          if (gstCategoryId === 'gst-saree-5' || normalizeCategory(category) === 'saree') return '5007';
+          return '6206';
+        }
+
+        function normalizeGstCategoryId(rawVal, category, productId) {
+          const clean = String(rawVal || '').trim();
+          const knownIds = new Set([
+            ...DEFAULT_GST_CATEGORY_IDS,
+            ...((state.gstCategories || []).map((c) => String(c && c.id ? c.id : '').trim()).filter(Boolean)),
+          ]);
+          if (clean && knownIds.has(clean)) return clean;
+          return inferDefaultGstCategoryId(category, productId);
+        }
+
+        function normalizeHsnCode(rawVal, gstCategoryId, category) {
+          const clean = String(rawVal || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
+          return clean || defaultHsnForGstCategory(gstCategoryId, category);
+        }
+
+        function applyGstDefaultToSelectAndHsn(selectEl, hsnEl, category, force) {
+          if (!selectEl) return;
+          const defaultGstId = inferDefaultGstCategoryId(category);
+          if (force || selectEl.dataset.manualGst !== 'true') {
+            selectEl.value = defaultGstId;
+          }
+          if (hsnEl && (force || hsnEl.dataset.manualHsn !== 'true')) {
+            hsnEl.value = defaultHsnForGstCategory(selectEl.value || defaultGstId, category);
+          }
+        }
+
+        function bindGstSelectAndHsnPair(selectEl, hsnEl, onChangeCallback) {
+          if (!selectEl) return;
+          selectEl.addEventListener('change', () => {
+            selectEl.dataset.manualGst = 'true';
+            if (hsnEl && hsnEl.dataset.manualHsn !== 'true') {
+              hsnEl.value = defaultHsnForGstCategory(selectEl.value, selectEl.value === 'gst-apparel-threshold' ? 'blouse' : 'saree');
+            }
+            if (typeof onChangeCallback === 'function') onChangeCallback();
+          });
+          if (hsnEl) {
+            hsnEl.addEventListener('input', () => {
+              if (hsnEl.value.trim() === '') {
+                delete hsnEl.dataset.manualHsn;
+              } else {
+                hsnEl.dataset.manualHsn = 'true';
+              }
+            });
+          }
+        }
+
+        function formatInrExact(amount) {
+          const num = Number(amount);
+          if (!Number.isFinite(num)) return '0';
+          const abs = Math.abs(num);
+          const rounded = Math.round(abs * 100) / 100;
+          const hasDecimals = Math.abs(rounded - Math.round(rounded)) >= 0.005;
+          const formatted = rounded.toLocaleString('en-IN', {
+            minimumFractionDigits: hasDecimals ? 2 : 0,
+            maximumFractionDigits: 2,
+          });
+          return num < -0.004 ? `-₹${formatted}` : `₹${formatted}`;
+        }
+
+        function formatSignedInrExact(amount) {
+          const num = Number(amount);
+          if (!Number.isFinite(num)) return '₹0';
+          if (num > 0.004) return `+${formatInrExact(num)}`;
+          return formatInrExact(num);
+        }
+
+        function resolveGstRuleForProduct(gstCategoryId, category) {
+          const normCatId = normalizeGstCategoryId(gstCategoryId, category);
+          const fromState = Array.isArray(state.gstCategories)
+            ? state.gstCategories.find((c) => c && c.id === normCatId)
+            : null;
+          if (fromState) return fromState;
+          if (normCatId === 'gst-zari-3') {
+            return { id: 'gst-zari-3', name: 'Pure Zari / Bullion · 3% GST', rule_type: 'fixed', fixed_rate: 3, threshold_amount: 2500, low_rate: 3, high_rate: 3 };
+          }
+          if (normCatId === 'gst-apparel-threshold') {
+            return { id: 'gst-apparel-threshold', name: 'Blouses / Apparel · 5% / 18% Slab', rule_type: 'threshold', fixed_rate: null, threshold_amount: 2500, low_rate: 5, high_rate: 18 };
+          }
+          return { id: 'gst-saree-5', name: 'Sarees · 5% Fixed GST', rule_type: 'fixed', fixed_rate: 5, threshold_amount: 2500, low_rate: 5, high_rate: 5 };
+        }
+
+        function computeProductGstProfitMetrics({ regularPrice, discountPrice, costPrice, gstCategoryId, category }) {
+          const reg = Math.max(0, Number(regularPrice) || 0);
+          const disc = discountPrice !== null && discountPrice !== undefined && String(discountPrice).trim() !== ''
+            ? Math.max(0, Number(discountPrice) || 0)
+            : null;
+          const hasActiveDiscount = disc !== null && disc > 0 && (reg <= 0 || disc < reg);
+          const sellingInclGst = Number((hasActiveDiscount ? disc : reg).toFixed(2));
+
+          const rule = resolveGstRuleForProduct(gstCategoryId, category);
+          let rate = 5;
+          if (rule.rule_type === 'fixed') {
+            rate = Number(rule.fixed_rate) || 5;
+          } else {
+            const lowRate = Number(rule.low_rate) || 5;
+            const highRate = Number(rule.high_rate) || 18;
+            const threshold = Number(rule.threshold_amount) || 2500;
+            const baseAtLow = Number((sellingInclGst / (1 + lowRate / 100)).toFixed(2));
+            rate = baseAtLow <= threshold ? lowRate : highRate;
+          }
+
+          const sellingExclGst = Number((sellingInclGst / (1 + rate / 100)).toFixed(2));
+          const gstIncludedAmt = Number((sellingInclGst - sellingExclGst).toFixed(2));
+
+          const hasCost =
+            costPrice !== null &&
+            costPrice !== undefined &&
+            String(costPrice).trim() !== '' &&
+            Number.isFinite(Number(costPrice)) &&
+            Number(costPrice) >= 0;
+          const cleanCost = hasCost ? Number(Number(costPrice).toFixed(2)) : null;
+
+          const profitInclGst = cleanCost !== null ? Number((sellingInclGst - cleanCost).toFixed(2)) : null;
+          const profitExclGst = cleanCost !== null ? Number((sellingExclGst - cleanCost).toFixed(2)) : null;
+          const marginInclPct =
+            profitInclGst !== null && sellingInclGst > 0
+              ? Number(((profitInclGst / sellingInclGst) * 100).toFixed(1))
+              : null;
+          const marginExclPct =
+            profitExclGst !== null && sellingExclGst > 0
+              ? Number(((profitExclGst / sellingExclGst) * 100).toFixed(1))
+              : null;
+
+          return {
+            regularPrice: reg,
+            discountPrice: disc,
+            hasActiveDiscount,
+            sellingInclGst,
+            rate,
+            ruleName: rule.name || 'GST Rule',
+            sellingExclGst,
+            gstIncludedAmt,
+            hasCost,
+            costPrice: cleanCost,
+            profitInclGst,
+            profitExclGst,
+            marginInclPct,
+            marginExclPct,
+          };
+        }
+
+        function renderProductProfitPreviewCard(containerEl, input) {
+          if (!containerEl) return;
+          const m = computeProductGstProfitMetrics(input);
+          if (m.sellingInclGst <= 0 && !m.hasCost) {
+            containerEl.innerHTML = `
+              <div class="rounded-xl border border-dashed border-stonewarm bg-[#FAF7F2]/80 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500">
+                <span class="inline-flex items-center gap-1.5 font-medium text-[#431067]">
+                  <i class="fa-solid fa-calculator text-[11px]" aria-hidden="true"></i>
+                  <span>Live GST Profit Calculator (Incl. &amp; Excl. GST)</span>
+                </span>
+                <span>Enter Regular / Offer Price &amp; Cost Price to preview GST-inclusive and GST-excluded profit.</span>
+              </div>
+            `;
+            return;
+          }
+
+          const inclTone = !m.hasCost
+            ? 'border-stonewarm bg-white text-stone-700'
+            : m.profitInclGst > 0.004
+              ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
+              : m.profitInclGst < -0.004
+                ? 'border-rose-200 bg-rose-50/80 text-rose-900'
+                : 'border-amber-200 bg-amber-50/70 text-amber-900';
+
+          const exclTone = !m.hasCost
+            ? 'border-stonewarm bg-white text-stone-700'
+            : m.profitExclGst > 0.004
+              ? 'border-emerald-300 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-200/70'
+              : m.profitExclGst < -0.004
+                ? 'border-rose-300 bg-rose-50 text-rose-950 ring-1 ring-rose-200/70'
+                : 'border-amber-300 bg-amber-50 text-amber-950';
+
+          const slabBadge = `${m.rate}% GST`;
+          containerEl.innerHTML = `
+            <div class="rounded-xl border border-[#431067]/20 bg-[#FAF7F2] p-3 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center gap-1.5 text-xs font-bold text-[#431067]">
+                    <i class="fa-solid fa-chart-line text-[11px]" aria-hidden="true"></i>
+                    <span>Live GST Profit Breakdown</span>
+                  </span>
+                  <span class="text-[11px] text-stone-500">${m.hasActiveDiscount ? 'Using active Offer / Discount Price' : 'Using Base Regular Price'}</span>
+                </div>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-[#431067]/20 text-[11px] font-bold text-[#431067] tabular-nums">
+                  <span>${escapeHtml(slabBadge)}</span>
+                  <span class="text-stone-400 font-normal">·</span>
+                  <span class="font-medium text-stone-600">${escapeHtml(m.ruleName)}</span>
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs tabular-nums">
+                <div class="rounded-lg border border-stonewarm bg-white px-3 py-2">
+                  <div class="text-[10px] font-semibold uppercase tracking-wider text-stone-500">Selling Price (Incl. GST)</div>
+                  <div class="text-sm font-bold text-stone-900 mt-0.5">${formatInrExact(m.sellingInclGst)}</div>
+                  <div class="text-[11px] text-stone-500 mt-0.5">${m.hasCost ? `Cost Price: ${formatInrExact(m.costPrice)}` : 'Add Cost Price above'}</div>
+                </div>
+
+                <div class="rounded-lg border border-stonewarm bg-white px-3 py-2">
+                  <div class="text-[10px] font-semibold uppercase tracking-wider text-stone-500">Selling Price (Excl. GST)</div>
+                  <div class="text-sm font-bold text-[#431067] mt-0.5">${formatInrExact(m.sellingExclGst)}</div>
+                  <div class="text-[11px] text-stone-500 mt-0.5">GST (${m.rate}%): ${formatInrExact(m.gstIncludedAmt)}</div>
+                </div>
+
+                <div class="rounded-lg border px-3 py-2 ${inclTone}">
+                  <div class="text-[10px] font-semibold uppercase tracking-wider opacity-80">Profit (Incl. GST)</div>
+                  <div class="text-sm font-bold mt-0.5">${m.hasCost ? formatSignedInrExact(m.profitInclGst) : '—'}</div>
+                  <div class="text-[11px] opacity-85 mt-0.5">${
+                    m.hasCost
+                      ? `${m.marginInclPct !== null ? `${m.marginInclPct}% margin` : ''} before GST`
+                      : 'Enter Cost Price'
+                  }</div>
+                </div>
+
+                <div class="rounded-lg border px-3 py-2 ${exclTone}">
+                  <div class="text-[10px] font-bold uppercase tracking-wider opacity-85">Net Profit (Excl. GST)</div>
+                  <div class="text-sm font-bold mt-0.5">${m.hasCost ? formatSignedInrExact(m.profitExclGst) : '—'}</div>
+                  <div class="text-[11px] opacity-90 mt-0.5">${
+                    m.hasCost
+                      ? `${m.profitExclGst < -0.004 ? 'Loss after GST' : `${m.marginExclPct !== null ? `${m.marginExclPct}% net margin` : 'After GST'}`}`
+                      : 'Enter Cost Price'
+                  }</div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        function refreshFormProfitPreview(formKey) {
+          if (formKey === 'add') {
+            const category = document.querySelector('input[name="new-category"]:checked')?.value || 'blouse';
+            renderProductProfitPreviewCard(els.newProfitPreview, {
+              regularPrice: els.newPriceInput?.value,
+              discountPrice: els.newDiscountPriceInput?.value,
+              costPrice: els.newCostPrice?.value,
+              gstCategoryId: els.newGstCategory?.value,
+              category,
+            });
+          } else if (formKey === 'cat') {
+            const category = state.openedCategory?.type || 'blouse';
+            renderProductProfitPreviewCard(els.catNewProfitPreview, {
+              regularPrice: els.catNewPrice?.value,
+              discountPrice: els.catNewDiscountPrice?.value,
+              costPrice: els.catNewCostPrice?.value,
+              gstCategoryId: els.catNewGstCategory?.value,
+              category,
+            });
+          } else if (formKey === 'offer') {
+            const category = document.querySelector('input[name="offer-new-category"]:checked')?.value || 'blouse';
+            renderProductProfitPreviewCard(els.offerNewProfitPreview, {
+              regularPrice: els.offerNewPrice?.value,
+              discountPrice: els.offerNewDiscountPrice?.value,
+              costPrice: els.offerNewCostPrice?.value,
+              gstCategoryId: els.offerNewGstCategory?.value,
+              category,
+            });
+          } else if (formKey === 'edit') {
+            const category = document.querySelector('input[name="edit-category"]:checked')?.value || 'blouse';
+            renderProductProfitPreviewCard(els.editProductProfitPreview, {
+              regularPrice: els.editProductPrice?.value,
+              discountPrice: els.editProductDiscountPrice?.value,
+              costPrice: els.editProductCostPrice?.value,
+              gstCategoryId: els.editProductGstCategory?.value,
+              category,
+            });
+          }
         }
 
         function parseSareeWithBlouse(rawVal, fallback = true) {
@@ -13898,7 +14470,9 @@
           if (offerAddVariantManager) {
             offerAddVariantManager.setContext({ type: selected });
           }
+          applyGstDefaultToSelectAndHsn(els.offerNewGstCategory, els.offerNewHsnCode, selected, false);
           refreshOfferNewSkuPreview(false);
+          refreshFormProfitPreview('offer');
         }
 
         function updateOfferDiscountPreview(source) {
@@ -13913,6 +14487,7 @@
               els.offerNewDiscountPrice.value = '';
             }
             if (els.offerNewDiscountPreview) els.offerNewDiscountPreview.textContent = pct > 0 ? `${pct}% OFF` : '';
+            refreshFormProfitPreview('offer');
             return;
           }
           const rawDisc = els.offerNewDiscountPrice.value.trim();
@@ -13926,11 +14501,13 @@
               if (savedPct > 0 && price > 0) {
                 els.offerNewDiscountPrice.value = String(Math.max(1, Math.round(price * (1 - savedPct / 100))));
                 if (els.offerNewDiscountPreview) els.offerNewDiscountPreview.textContent = `${savedPct}% OFF`;
+                refreshFormProfitPreview('offer');
                 return;
               }
             }
           }
           if (els.offerNewDiscountPreview) els.offerNewDiscountPreview.textContent = pct > 0 ? `${pct}% OFF` : '';
+          refreshFormProfitPreview('offer');
         }
 
         function renderOfferZoneUI() {
@@ -14577,6 +15154,87 @@
         function loadDeliveryChargesFromStorage() {
           state.deliveryCharges = loadLocalDeliveryCharges();
           renderDeliveryChargesSettingsUI();
+        }
+
+        function normalizeSellerTaxProfile(raw) {
+          const rec = raw && typeof raw === 'object' ? raw : {};
+          const legalName = String(rec.legalName || '').trim().slice(0, 120) || DEFAULT_SELLER_TAX_PROFILE.legalName;
+          const gstin = String(rec.gstin || '').trim().toUpperCase().replace(/\s+/g, '').slice(0, 15);
+          const address = String(rec.address || '').trim().slice(0, 240) || DEFAULT_SELLER_TAX_PROFILE.address;
+          const rawState = String(rec.state || '').trim();
+          const matchedState = INDIA_STATES_AND_UTS.find((s) => s.name.toLowerCase() === rawState.toLowerCase());
+          return {
+            legalName,
+            gstin,
+            address,
+            state: matchedState ? matchedState.name : DEFAULT_SELLER_TAX_PROFILE.state,
+          };
+        }
+
+        function loadLocalSellerTaxProfile() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.SELLER_TAX_PROFILE);
+            if (raw) {
+              return normalizeSellerTaxProfile(JSON.parse(raw));
+            }
+          } catch (_) {}
+          return { ...DEFAULT_SELLER_TAX_PROFILE };
+        }
+
+        function saveLocalSellerTaxProfile(profile) {
+          const normalized = normalizeSellerTaxProfile(profile);
+          state.sellerTaxProfile = normalized;
+          try {
+            localStorage.setItem(STORAGE_KEYS.SELLER_TAX_PROFILE, JSON.stringify(normalized));
+          } catch (_) {}
+          syncAdminSettingsToServer({ sellerTaxProfile: normalized });
+          return normalized;
+        }
+
+        function populateSellerTaxStateSelect(selectedState) {
+          if (!els.sellerTaxState) return;
+          els.sellerTaxState.innerHTML = '';
+          const statesGroup = document.createElement('optgroup');
+          statesGroup.label = 'Indian States (28)';
+          const utGroup = document.createElement('optgroup');
+          utGroup.label = 'Union Territories (8)';
+          INDIA_STATES_AND_UTS.forEach((entry) => {
+            const opt = document.createElement('option');
+            opt.value = entry.name;
+            opt.textContent = entry.name;
+            if (entry.type === 'UT') utGroup.appendChild(opt);
+            else statesGroup.appendChild(opt);
+          });
+          els.sellerTaxState.appendChild(statesGroup);
+          els.sellerTaxState.appendChild(utGroup);
+          els.sellerTaxState.value = selectedState || DEFAULT_SELLER_TAX_PROFILE.state;
+        }
+
+        function renderSellerTaxProfileUI() {
+          const profile = normalizeSellerTaxProfile(state.sellerTaxProfile);
+          populateSellerTaxStateSelect(profile.state);
+          if (els.sellerTaxLegalName && document.activeElement !== els.sellerTaxLegalName) {
+            els.sellerTaxLegalName.value = profile.legalName;
+          }
+          if (els.sellerTaxGstin && document.activeElement !== els.sellerTaxGstin) {
+            els.sellerTaxGstin.value = profile.gstin;
+          }
+          if (els.sellerTaxState && document.activeElement !== els.sellerTaxState) {
+            els.sellerTaxState.value = profile.state;
+          }
+          if (els.sellerTaxAddress && document.activeElement !== els.sellerTaxAddress) {
+            els.sellerTaxAddress.value = profile.address;
+          }
+          if (els.sellerTaxStatusBadge) {
+            els.sellerTaxStatusBadge.textContent = profile.gstin
+              ? `Origin: ${profile.state} · GSTIN: ${profile.gstin}`
+              : `Origin: ${profile.state} · GSTIN Pending`;
+          }
+        }
+
+        function loadSellerTaxProfileFromStorage() {
+          state.sellerTaxProfile = loadLocalSellerTaxProfile();
+          renderSellerTaxProfileUI();
         }
 
         function openPaidModal(order) {
@@ -15719,6 +16377,11 @@
                       ? `<span class="block text-[11px] text-stone-500 tabular-nums">Items ₹${formatInr(order.itemsSubtotal)} + Delivery ${Number(order.deliveryCharge) > 0 ? `₹${formatInr(order.deliveryCharge)}` : 'Free'}</span>`
                       : ''
                   }
+                  ${
+                    order.totalGst != null
+                      ? `<span class="block text-[10px] font-medium text-[#431067]/85 tabular-nums">Incl. GST ₹${formatInr(Number(order.totalGst).toFixed(2))} (${Number(order.igstTotal) > 0 ? `IGST ₹${formatInr(Number(order.igstTotal).toFixed(2))}` : `CGST ₹${formatInr(Number(order.cgstTotal || 0).toFixed(2))} + SGST ₹${formatInr(Number(order.sgstTotal || 0).toFixed(2))}`})</span>`
+                      : ''
+                  }
                 </div>
                 ${
                   showAssignToMe
@@ -15849,6 +16512,11 @@
                 ${
                   order.deliveryState
                     ? `<p class="mt-0.5 text-xs font-semibold text-[#431067]">State: ${escapeHtml(order.deliveryState)}${order.pincode ? ` · PIN: ${escapeHtml(order.pincode)}` : ''}</p>`
+                    : ''
+                }
+                ${
+                  order.customerGstin
+                    ? `<p class="mt-0.5 text-[11px] font-mono font-semibold text-stone-800">Buyer GSTIN: ${escapeHtml(order.customerGstin)}</p>`
                     : ''
                 }
                 ${
@@ -16166,7 +16834,23 @@
               : '<i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span>Process Refund</span>';
             refundBtn.addEventListener('click', () => openRefundModal(order));
 
+            const invoiceLink = document.createElement('a');
+            const invoiceQuery = new URLSearchParams({
+              orderId: String(order.id || ''),
+              from: 'admin',
+            });
+            if (order.invoiceToken) {
+              invoiceQuery.set('token', String(order.invoiceToken));
+            }
+            invoiceLink.href = `tax-invoice.html?${invoiceQuery.toString()}`;
+            invoiceLink.target = '_blank';
+            invoiceLink.rel = 'noopener noreferrer';
+            invoiceLink.className =
+              'inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-ivory hover:bg-sand text-[#431067] border border-[#431067]/30 transition-colors';
+            invoiceLink.innerHTML = '<i class="fa-solid fa-file-invoice" aria-hidden="true"></i><span>Tax Invoice (A4)</span>';
+
             leftControls.appendChild(waChatLink);
+            leftControls.appendChild(invoiceLink);
             leftControls.appendChild(markPaidBtn);
             leftControls.appendChild(dispatchBtn);
             leftControls.appendChild(cancelOrderBtn);
@@ -18395,6 +19079,15 @@
                       localStorage.setItem(STORAGE_KEYS.DELIVERY_CHARGES, JSON.stringify(state.deliveryCharges));
                     } catch (_) {}
                   }
+                  if (boot.settings.sellerTaxProfile) {
+                    state.sellerTaxProfile = normalizeSellerTaxProfile(boot.settings.sellerTaxProfile);
+                    try {
+                      localStorage.setItem(STORAGE_KEYS.SELLER_TAX_PROFILE, JSON.stringify(state.sellerTaxProfile));
+                    } catch (_) {}
+                  }
+                  if (Array.isArray(boot.gstCategories)) {
+                    state.gstCategories = boot.gstCategories;
+                  }
                   if (Array.isArray(boot.settings.youtubeShorts)) {
                     state.youtubeShorts = sanitizeYoutubeShortsList(boot.settings.youtubeShorts);
                   }
@@ -18456,6 +19149,12 @@
                   Boolean(deliverySection && deliverySection.contains(document.activeElement));
                 if (!editingDelivery) {
                   renderDeliveryChargesSettingsUI();
+                }
+
+                const sellerTaxSection = document.getElementById('seller-tax-settings');
+                const editingSellerTax = Boolean(sellerTaxSection && sellerTaxSection.contains(document.activeElement));
+                if (!editingSellerTax) {
+                  renderSellerTaxProfileUI();
                 }
 
                 if (boot && boot.actorRole) {
@@ -18835,6 +19534,7 @@
                 price: merged.price,
                 discount_price: merged.discount_price,
                 discount_percent: merged.discount_percent,
+                cost_price: merged.cost_price,
                 stock_quantity: merged.stock_quantity,
                 sizes: merged.sizes,
                 size_stock: merged.size_stock,
@@ -18846,6 +19546,8 @@
                 with_blouse: Boolean(merged.with_blouse),
                 out_of_stock: merged.out_of_stock,
                 hidden: Boolean(merged.hidden),
+                gst_category_id: merged.gst_category_id,
+                hsn_code: merged.hsn_code,
               };
               if (nextPatch.color_variants !== undefined || nextPatch.colorVariants !== undefined) {
                 patchBody.color_variants = merged.color_variants;
@@ -18900,6 +19602,7 @@
                 price: merged.price,
                 discount_price: merged.discount_price,
                 discount_percent: merged.discount_percent,
+                cost_price: merged.cost_price,
                 stock_quantity: merged.stock_quantity,
                 sizes: merged.sizes,
                 size_stock: merged.size_stock,
@@ -18909,6 +19612,8 @@
                 saree_length: merged.saree_length,
                 with_blouse: Boolean(merged.with_blouse),
                 out_of_stock: merged.out_of_stock,
+                gst_category_id: merged.gst_category_id,
+                hsn_code: merged.hsn_code,
               };
               if (hasExplicitDescription) {
                 sbPatch.description = merged.description;
@@ -19105,6 +19810,7 @@
                   price: item.price,
                   discount_price: item.discount_price,
                   discount_percent: item.discount_percent,
+                  cost_price: item.cost_price,
                   stock_quantity: item.stock_quantity,
                   size_stock: item.size_stock,
                   size_prices: item.size_prices,
@@ -19113,6 +19819,8 @@
                   offer_zone: Boolean(item.offer_zone),
                   saree_length: item.saree_length,
                   with_blouse: Boolean(item.with_blouse),
+                  gst_category_id: item.gst_category_id,
+                  hsn_code: item.hsn_code,
                 };
                 const { data, error } = await state.supabaseClient
                   .from('products')
@@ -19330,6 +20038,25 @@
             updateProductFields(product.id, patch, `Regular price updated for "${product.title}"`);
           });
           tdPrice.appendChild(priceInput);
+          if (product.cost_price !== null && product.cost_price !== undefined) {
+            const pm = computeProductGstProfitMetrics({
+              regularPrice: product.price,
+              discountPrice: product.discount_price,
+              costPrice: product.cost_price,
+              gstCategoryId: product.gst_category_id,
+              category: product.category,
+            });
+            const profitSummary = document.createElement('div');
+            profitSummary.className = 'mt-1.5 text-[10px] leading-tight space-y-0.5 tabular-nums';
+            const inclColor = pm.profitInclGst > 0.004 ? 'text-stone-700' : pm.profitInclGst < -0.004 ? 'text-rose-700 font-semibold' : 'text-amber-700';
+            const exclColor = pm.profitExclGst > 0.004 ? 'text-emerald-700 font-semibold' : pm.profitExclGst < -0.004 ? 'text-rose-700 font-semibold' : 'text-amber-700 font-semibold';
+            profitSummary.innerHTML = `
+              <div class="text-stone-500">Cost: ${formatInrExact(pm.costPrice)} · ${pm.rate}% GST</div>
+              <div class="${inclColor}">Incl. GST: ${formatSignedInrExact(pm.profitInclGst)}</div>
+              <div class="${exclColor}">Excl. GST: ${formatSignedInrExact(pm.profitExclGst)}</div>
+            `;
+            tdPrice.appendChild(profitSummary);
+          }
           tr.appendChild(tdPrice);
 
           // 3. Editable Discount Price (₹) & Percentage (%)
@@ -19667,6 +20394,27 @@
           info.appendChild(titleBlock);
           info.appendChild(priceRow);
 
+          if (product.cost_price !== null && product.cost_price !== undefined) {
+            const pm = computeProductGstProfitMetrics({
+              regularPrice: product.price,
+              discountPrice: product.discount_price,
+              costPrice: product.cost_price,
+              gstCategoryId: product.gst_category_id,
+              category: product.category,
+            });
+            const mobileProfitRow = document.createElement('div');
+            mobileProfitRow.className = 'flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] tabular-nums pt-0.5';
+            const exclCls = pm.profitExclGst > 0.004 ? 'text-emerald-700 font-semibold' : pm.profitExclGst < -0.004 ? 'text-rose-700 font-semibold' : 'text-amber-700 font-semibold';
+            mobileProfitRow.innerHTML = `
+              <span class="text-stone-500">Cost ${formatInrExact(pm.costPrice)}</span>
+              <span class="text-stone-300">·</span>
+              <span class="text-stone-700">Incl. GST: <strong>${formatSignedInrExact(pm.profitInclGst)}</strong></span>
+              <span class="text-stone-300">·</span>
+              <span class="${exclCls}">Net Excl. GST (${pm.rate}%): ${formatSignedInrExact(pm.profitExclGst)}</span>
+            `;
+            info.appendChild(mobileProfitRow);
+          }
+
           topRow.appendChild(media);
           topRow.appendChild(info);
           card.appendChild(topRow);
@@ -19804,6 +20552,8 @@
           if (editVariantManager) {
             editVariantManager.setContext({ type: selected, excludeId: state.activeEditProductId });
           }
+          applyGstDefaultToSelectAndHsn(els.editProductGstCategory, els.editProductHsnCode, selected, false);
+          refreshFormProfitPreview('edit');
         }
 
         function updateEditDiscountPreview(source) {
@@ -19820,6 +20570,7 @@
             if (els.editProductDiscountPreview) {
               els.editProductDiscountPreview.textContent = pct > 0 ? `${pct}% OFF` : '';
             }
+            refreshFormProfitPreview('edit');
             return;
           }
           const rawDisc = els.editProductDiscountPrice.value.trim();
@@ -19835,6 +20586,7 @@
                 if (els.editProductDiscountPreview) {
                   els.editProductDiscountPreview.textContent = `${savedPct}% OFF`;
                 }
+                refreshFormProfitPreview('edit');
                 return;
               }
             }
@@ -19842,6 +20594,7 @@
           if (els.editProductDiscountPreview) {
             els.editProductDiscountPreview.textContent = pct > 0 ? `${pct}% OFF` : '';
           }
+          refreshFormProfitPreview('edit');
         }
 
         function openEditProductModal(productId) {
@@ -19883,6 +20636,21 @@
           }
 
           syncEditProductModalCategoryUI(prod.subcategory);
+
+          if (els.editProductGstCategory) {
+            els.editProductGstCategory.value = normalizeGstCategoryId(prod.gst_category_id, prod.category, prod.id);
+            els.editProductGstCategory.dataset.manualGst = 'true';
+          }
+          if (els.editProductHsnCode) {
+            els.editProductHsnCode.value = normalizeHsnCode(prod.hsn_code, els.editProductGstCategory?.value, prod.category);
+            els.editProductHsnCode.dataset.manualHsn = prod.hsn_code ? 'true' : '';
+            if (!prod.hsn_code) delete els.editProductHsnCode.dataset.manualHsn;
+          }
+          if (els.editProductCostPrice) {
+            els.editProductCostPrice.value =
+              prod.cost_price !== null && prod.cost_price !== undefined ? String(prod.cost_price) : '';
+          }
+          refreshFormProfitPreview('edit');
 
           if (els.editProductSareeStock) {
             const sareeStock = prod.size_stock && Number.isFinite(prod.size_stock.Standard)
@@ -19928,6 +20696,7 @@
 
           if (state.isServerSupabase) {
             const initialDescriptionVal = els.editProductDescription ? els.editProductDescription.value : '';
+            const initialCostVal = els.editProductCostPrice ? els.editProductCostPrice.value : '';
             const initialGalleryKey = JSON.stringify(initialGallery);
             const initialVariantsKey = JSON.stringify(prod.color_variants || []);
             adminApiRequest(`/api/admin/products/${encodeURIComponent(prod.id)}`)
@@ -19944,7 +20713,8 @@
                   if (
                     String(state.products[idx].image_url || '').trim() !== String(fullProd.image_url || '').trim() ||
                     prevImgsKey !== nextImgsKey ||
-                    prevVarsKey !== nextVarsKey
+                    prevVarsKey !== nextVarsKey ||
+                    state.products[idx].cost_price !== fullProd.cost_price
                   ) {
                     listChanged = true;
                   }
@@ -19957,6 +20727,13 @@
                 if (state.activeEditProductId === fullProd.id) {
                   if (els.editProductDescription && els.editProductDescription.value === initialDescriptionVal) {
                     els.editProductDescription.value = fullProd.description || '';
+                  }
+                  if (els.editProductCostPrice && els.editProductCostPrice.value === initialCostVal) {
+                    els.editProductCostPrice.value =
+                      fullProd.cost_price !== null && fullProd.cost_price !== undefined
+                        ? String(fullProd.cost_price)
+                        : '';
+                    refreshFormProfitPreview('edit');
                   }
                   const freshGallery = Array.isArray(fullProd.images) ? fullProd.images : [];
                   if (
@@ -20044,7 +20821,11 @@
           if (catVariantManager) {
             catVariantManager.setContext({ type });
           }
+          if (els.catNewGstCategory) delete els.catNewGstCategory.dataset.manualGst;
+          if (els.catNewHsnCode) delete els.catNewHsnCode.dataset.manualHsn;
+          applyGstDefaultToSelectAndHsn(els.catNewGstCategory, els.catNewHsnCode, type, true);
           refreshCatNewSkuPreview(false);
+          refreshFormProfitPreview('cat');
         }
 
         function refreshCatNewSkuPreview(forceAuto = false) {
@@ -20849,6 +21630,7 @@
               els.newDiscountPriceInput.value = '';
             }
             els.newDiscountPreview.textContent = pct > 0 ? `${pct}% OFF` : '';
+            refreshFormProfitPreview('add');
             return;
           }
 
@@ -20863,11 +21645,13 @@
               if (savedPct > 0 && price > 0) {
                 els.newDiscountPriceInput.value = String(Math.max(1, Math.round(price * (1 - savedPct / 100))));
                 els.newDiscountPreview.textContent = `${savedPct}% OFF`;
+                refreshFormProfitPreview('add');
                 return;
               }
             }
           }
           els.newDiscountPreview.textContent = pct > 0 ? `${pct}% OFF` : '';
+          refreshFormProfitPreview('add');
         }
 
         function populateSubcategoryDropdown(category) {
@@ -20909,7 +21693,9 @@
           if (addVariantManager) {
             addVariantManager.setContext({ type: selected });
           }
+          applyGstDefaultToSelectAndHsn(els.newGstCategory, els.newHsnCode, selected, false);
           refreshNewSkuPreview(false);
+          refreshFormProfitPreview('add');
         }
 
         function bindEvents() {
@@ -21241,6 +22027,9 @@
           els.newDiscountPriceInput.addEventListener('input', () => updateDiscountPreview('price'));
           if (els.newDiscountPercentInput) {
             els.newDiscountPercentInput.addEventListener('input', () => updateDiscountPreview('percent'));
+          }
+          if (els.newCostPrice) {
+            els.newCostPrice.addEventListener('input', () => refreshFormProfitPreview('add'));
           }
 
           if (els.socialMediaForm) {
@@ -21838,6 +22627,55 @@
             els.deliveryStateSearch.addEventListener('input', (e) => {
               state.deliveryStateSearch = e.target.value;
               renderDeliveryChargesSettingsUI();
+            });
+          }
+
+          bindGstSelectAndHsnPair(els.newGstCategory, els.newHsnCode, () => refreshFormProfitPreview('add'));
+          bindGstSelectAndHsnPair(els.catNewGstCategory, els.catNewHsnCode, () => refreshFormProfitPreview('cat'));
+          bindGstSelectAndHsnPair(els.offerNewGstCategory, els.offerNewHsnCode, () => refreshFormProfitPreview('offer'));
+          bindGstSelectAndHsnPair(els.editProductGstCategory, els.editProductHsnCode, () => refreshFormProfitPreview('edit'));
+
+          if (els.sellerTaxGstin) {
+            els.sellerTaxGstin.addEventListener('input', () => {
+              els.sellerTaxGstin.value = els.sellerTaxGstin.value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 15);
+              if (els.sellerTaxGstinError) {
+                els.sellerTaxGstinError.textContent = '';
+                els.sellerTaxGstinError.classList.add('hidden');
+              }
+            });
+          }
+
+          if (els.sellerTaxProfileForm) {
+            els.sellerTaxProfileForm.addEventListener('submit', (e) => {
+              e.preventDefault();
+              const legalName = els.sellerTaxLegalName ? els.sellerTaxLegalName.value.trim() : '';
+              const gstin = els.sellerTaxGstin ? els.sellerTaxGstin.value.trim().toUpperCase() : '';
+              const taxState = els.sellerTaxState ? els.sellerTaxState.value : DEFAULT_SELLER_TAX_PROFILE.state;
+              const address = els.sellerTaxAddress ? els.sellerTaxAddress.value.trim() : '';
+
+              if (!legalName) {
+                showToast('Please enter the legal store business name');
+                els.sellerTaxLegalName?.focus();
+                return;
+              }
+              if (gstin && !GSTIN_REGEX.test(gstin)) {
+                if (els.sellerTaxGstinError) {
+                  els.sellerTaxGstinError.textContent = 'Enter a valid 15-character GSTIN (e.g., 33AABCN1234D1Z5) or leave blank.';
+                  els.sellerTaxGstinError.classList.remove('hidden');
+                }
+                showToast('Invalid Seller GSTIN format');
+                els.sellerTaxGstin?.focus();
+                return;
+              }
+              saveLocalSellerTaxProfile({
+                legalName,
+                gstin,
+                state: taxState,
+                address,
+              });
+              renderSellerTaxProfileUI();
+              notifyCustomerStorefront();
+              showToast(`Saved Seller Tax Profile (${taxState})`);
             });
           }
 
@@ -23253,6 +24091,7 @@
           if (els.offerNewPrice) els.offerNewPrice.addEventListener('input', () => updateOfferDiscountPreview('regular'));
           if (els.offerNewDiscountPrice) els.offerNewDiscountPrice.addEventListener('input', () => updateOfferDiscountPreview('price'));
           if (els.offerNewDiscountPercent) els.offerNewDiscountPercent.addEventListener('input', () => updateOfferDiscountPreview('percent'));
+          if (els.offerNewCostPrice) els.offerNewCostPrice.addEventListener('input', () => refreshFormProfitPreview('offer'));
 
           if (els.offerAddProductForm) {
             els.offerAddProductForm.addEventListener('submit', async (e) => {
@@ -23275,6 +24114,8 @@
                 rawPct !== ''
                   ? Math.min(99, Math.max(0, Math.round(Number(rawPct) || 0)))
                   : calcDiscountPercent(price, discountPrice);
+              const rawCost = els.offerNewCostPrice ? els.offerNewCostPrice.value.trim() : '';
+              const costPrice = rawCost === '' ? null : Math.max(0, Number(rawCost) || 0);
               const images = offerAddGalleryManager ? offerAddGalleryManager.getImages({ commitInput: true }) : [];
               const imageUrl = images[0] || '';
 
@@ -23359,6 +24200,7 @@
                   price,
                   discount_price: discountPrice,
                   discount_percent: discountPercent,
+                  cost_price: costPrice,
                   offer_zone: true,
                   sizes,
                   size_stock,
@@ -23368,6 +24210,8 @@
                   image_url: imageUrl,
                   images,
                   color_variants: offerAddVariantManager ? offerAddVariantManager.getSelectedIds() : [],
+                  gst_category_id: normalizeGstCategoryId(els.offerNewGstCategory?.value, category),
+                  hsn_code: normalizeHsnCode(els.offerNewHsnCode?.value, els.offerNewGstCategory?.value, category),
                 });
               } finally {
                 if (submitBtn) submitBtn.disabled = false;
@@ -23376,6 +24220,8 @@
 
               els.offerAddProductForm.reset();
               if (els.offerNewSku) delete els.offerNewSku.dataset.manualSku;
+              if (els.offerNewGstCategory) delete els.offerNewGstCategory.dataset.manualGst;
+              if (els.offerNewHsnCode) delete els.offerNewHsnCode.dataset.manualHsn;
               offerAddGalleryManager?.setImages([]);
               offerAddVariantManager?.reset();
               const catRadio = document.querySelector(`input[name="offer-new-category"][value="${category}"]`);
@@ -23430,6 +24276,7 @@
                 els.catNewDiscountPrice.value = '';
               }
               if (els.catNewDiscountPreview) els.catNewDiscountPreview.textContent = pct > 0 ? `${pct}% OFF` : '';
+              refreshFormProfitPreview('cat');
               return;
             }
             const rawDisc = els.catNewDiscountPrice.value.trim();
@@ -23443,16 +24290,19 @@
                 if (savedPct > 0 && price > 0) {
                   els.catNewDiscountPrice.value = String(Math.max(1, Math.round(price * (1 - savedPct / 100))));
                   if (els.catNewDiscountPreview) els.catNewDiscountPreview.textContent = `${savedPct}% OFF`;
+                  refreshFormProfitPreview('cat');
                   return;
                 }
               }
             }
             if (els.catNewDiscountPreview) els.catNewDiscountPreview.textContent = pct > 0 ? `${pct}% OFF` : '';
+            refreshFormProfitPreview('cat');
           };
 
           if (els.catNewPrice) els.catNewPrice.addEventListener('input', () => updateCatDiscountPreview('regular'));
           if (els.catNewDiscountPrice) els.catNewDiscountPrice.addEventListener('input', () => updateCatDiscountPreview('price'));
           if (els.catNewDiscountPercent) els.catNewDiscountPercent.addEventListener('input', () => updateCatDiscountPreview('percent'));
+          if (els.catNewCostPrice) els.catNewCostPrice.addEventListener('input', () => refreshFormProfitPreview('cat'));
 
           if (els.catNewTitle) {
             els.catNewTitle.addEventListener('input', () => refreshCatNewSkuPreview(false));
@@ -23491,6 +24341,8 @@
               const discountPrice = rawDiscount === '' ? null : Number(rawDiscount);
               const rawPct = els.catNewDiscountPercent ? els.catNewDiscountPercent.value.trim() : '';
               const discountPercent = rawPct === '' ? 0 : Math.min(99, Math.max(0, Math.round(Number(rawPct) || 0)));
+              const rawCost = els.catNewCostPrice ? els.catNewCostPrice.value.trim() : '';
+              const costPrice = rawCost === '' ? null : Math.max(0, Number(rawCost) || 0);
               const images = catGalleryManager.getImages({ commitInput: true });
               const imageUrl = images[0] || '';
 
@@ -23564,6 +24416,7 @@
                   price: Number.isFinite(price) ? price : 0,
                   discount_price: discountPrice,
                   discount_percent: discountPercent,
+                  cost_price: costPrice,
                   sizes,
                   size_stock,
                   size_prices,
@@ -23572,6 +24425,8 @@
                   image_url: imageUrl,
                   images,
                   color_variants: catVariantManager ? catVariantManager.getSelectedIds() : [],
+                  gst_category_id: normalizeGstCategoryId(els.catNewGstCategory?.value, category),
+                  hsn_code: normalizeHsnCode(els.catNewHsnCode?.value, els.catNewGstCategory?.value, category),
                 });
               } finally {
                 if (submitBtn) submitBtn.disabled = false;
@@ -23580,6 +24435,8 @@
 
               els.catAddProductForm.reset();
               if (els.catNewSku) delete els.catNewSku.dataset.manualSku;
+              if (els.catNewGstCategory) delete els.catNewGstCategory.dataset.manualGst;
+              if (els.catNewHsnCode) delete els.catNewHsnCode.dataset.manualHsn;
               catGalleryManager.setImages([]);
               catVariantManager?.reset();
               updateCatDiscountPreview('price');
@@ -23666,6 +24523,8 @@
             const discountPrice = rawDiscount === '' ? null : Number(rawDiscount);
             const rawPct = els.newDiscountPercentInput ? els.newDiscountPercentInput.value.trim() : '';
             const discountPercent = rawPct === '' ? 0 : Math.min(99, Math.max(0, Math.round(Number(rawPct) || 0)));
+            const rawCost = els.newCostPrice ? els.newCostPrice.value.trim() : '';
+            const costPrice = rawCost === '' ? null : Math.max(0, Number(rawCost) || 0);
             const images = addGalleryManager.getImages({ commitInput: true });
             const imageUrl = images[0] || '';
 
@@ -23742,6 +24601,7 @@
                 price: Number.isFinite(price) ? price : 0,
                 discount_price: discountPrice,
                 discount_percent: discountPercent,
+                cost_price: costPrice,
                 sizes,
                 size_stock,
                 size_prices,
@@ -23750,6 +24610,8 @@
                 image_url: imageUrl,
                 images,
                 color_variants: addVariantManager ? addVariantManager.getSelectedIds() : [],
+                gst_category_id: normalizeGstCategoryId(els.newGstCategory?.value, category),
+                hsn_code: normalizeHsnCode(els.newHsnCode?.value, els.newGstCategory?.value, category),
               });
             } finally {
               if (submitBtn) submitBtn.disabled = false;
@@ -23758,6 +24620,8 @@
 
             els.addProductForm.reset();
             if (skuInputEl) delete skuInputEl.dataset.manualSku;
+            if (els.newGstCategory) delete els.newGstCategory.dataset.manualGst;
+            if (els.newHsnCode) delete els.newHsnCode.dataset.manualHsn;
             addGalleryManager.setImages([]);
             addVariantManager?.reset();
             document.querySelector(`input[name="new-category"][value="${category}"]`).checked = true;
@@ -23793,6 +24657,7 @@
           if (els.editProductPrice) els.editProductPrice.addEventListener('input', () => updateEditDiscountPreview('regular'));
           if (els.editProductDiscountPrice) els.editProductDiscountPrice.addEventListener('input', () => updateEditDiscountPreview('price'));
           if (els.editProductDiscountPercent) els.editProductDiscountPercent.addEventListener('input', () => updateEditDiscountPreview('percent'));
+          if (els.editProductCostPrice) els.editProductCostPrice.addEventListener('input', () => refreshFormProfitPreview('edit'));
 
 
 
@@ -23862,6 +24727,8 @@
               const discountPrice = rawDiscount === '' ? null : Math.max(0, Number(rawDiscount) || 0);
               const rawPct = els.editProductDiscountPercent ? els.editProductDiscountPercent.value.trim() : '';
               const discountPercent = rawPct === '' ? 0 : Math.min(99, Math.max(0, Math.round(Number(rawPct) || 0)));
+              const rawCost = els.editProductCostPrice ? els.editProductCostPrice.value.trim() : '';
+              const costPrice = rawCost === '' ? null : Math.max(0, Number(rawCost) || 0);
 
               if (!title || !fabric || !sku) {
                 showToast('Please enter product title, SKU code, and fabric');
@@ -23946,11 +24813,14 @@
                   price,
                   discount_price: discountPrice,
                   discount_percent: discountPercent,
+                  cost_price: costPrice,
                   sizes,
                   size_stock,
                   size_prices,
                   saree_length,
                   with_blouse,
+                  gst_category_id: normalizeGstCategoryId(els.editProductGstCategory?.value, category, state.activeEditProductId),
+                  hsn_code: normalizeHsnCode(els.editProductHsnCode?.value, els.editProductGstCategory?.value, category),
                 },
                 `Saved changes for "${title}"`
               );
@@ -25255,6 +26125,7 @@
           renderRazorpayAdminStatusUI();
           loadCouriersFromStorage();
           loadDeliveryChargesFromStorage();
+          loadSellerTaxProfileFromStorage();
           loadOrderDeleteLockFromStorage();
           applySettingsSectionFilter('ALL', false);
 
@@ -25278,6 +26149,7 @@
             window.location.hash === '#payment-settings' ||
             window.location.hash === '#courier-settings' ||
             window.location.hash === '#delivery-charges-settings' ||
+            window.location.hash === '#seller-tax-settings' ||
             window.location.hash === '#order-delete-control-settings' ||
             window.location.hash === '#staff-permissions-settings' ||
             window.location.hash === '#admin-permissions-settings' ||

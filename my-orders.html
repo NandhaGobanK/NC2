@@ -1474,11 +1474,20 @@
                 </div>
 
                 <div class="bg-ivory border border-stonewarm/80 rounded-xl p-3.5 space-y-1.5 tabular-nums">
-                  ${Number(order.itemsSubtotal) > 0 ? `<div class="flex justify-between text-xs text-stone-600"><span>Items Subtotal</span><span>₹${formatInr(order.itemsSubtotal)}</span></div>` : ''}
+                  ${Number(order.itemsSubtotal) > 0 ? `<div class="flex justify-between text-xs text-stone-600"><span>Items Subtotal (Incl. GST)</span><span>₹${formatInr(order.itemsSubtotal)}</span></div>` : ''}
                   <div class="flex justify-between text-xs text-stone-600">
-                    <span>Delivery Charge</span>
+                    <span>Delivery Charge (Incl. GST)</span>
                     <span>${Number(order.deliveryCharge) > 0 ? `₹${formatInr(order.deliveryCharge)}` : 'Free'}</span>
                   </div>
+                  ${
+                    Number(order.totalGst) > 0
+                      ? `<div class="flex justify-between text-[11px] text-stone-500"><span>Taxable ₹${Number(order.taxableSubtotal || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} + ${
+                          Number(order.igstTotal) > 0
+                            ? `IGST ₹${Number(order.igstTotal).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                            : `CGST ₹${Number(order.cgstTotal || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} + SGST ₹${Number(order.sgstTotal || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                        }</span><span>GST ₹${Number(order.totalGst).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>`
+                      : ''
+                  }
                   ${Number(order.totalSavings) > 0 ? `<div class="flex justify-between text-xs text-emerald-700 font-medium"><span>Discount Savings</span><span>-₹${formatInr(order.totalSavings)}</span></div>` : ''}
                   <div class="flex justify-between text-sm sm:text-base font-bold text-[#431067] pt-1.5 border-t border-stonewarm/70">
                     <span>Order Total</span>
@@ -1487,7 +1496,14 @@
                 </div>
               </div>
 
-              <div class="pt-2 flex flex-wrap items-center justify-end gap-2 text-xs">
+              <div class="pt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <a
+                  href="/tax-invoice.html?orderId=${encodeURIComponent(order.id || order.orderNumber || '')}${order.invoiceToken ? `&token=${encodeURIComponent(order.invoiceToken)}` : ''}"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-[#431067] bg-sand/70 hover:bg-sand border border-[#431067]/25 rounded-lg transition-colors"
+                >
+                  <i class="fa-solid fa-file-invoice text-[11px]" aria-hidden="true"></i>
+                  <span>Tax Invoice (A4)</span>
+                </a>
                 <button
                   type="button"
                   data-remove-order="${escapeHtml(order.orderNumber)}"

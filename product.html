@@ -707,6 +707,7 @@
               <span>Bulk Order Total</span>
               <span id="bag-subtotal-amount" class="text-lg font-bold text-[#431067]">₹0</span>
             </div>
+            <p class="text-[11px] text-stone-500">Inclusive of all taxes · GST breakdown shown at checkout</p>
           </div>
 
           <div class="flex items-center gap-2.5">
@@ -2182,8 +2183,8 @@
             pricing.finalPrice <= 0
               ? '<div class="flex items-baseline gap-1 sm:gap-1.5 flex-wrap"><span class="text-xs sm:text-sm font-semibold text-stone-500">Price Unavailable</span></div>'
               : pricing.hasDiscount
-                ? `<div class="flex items-baseline gap-1 sm:gap-1.5 flex-wrap"><span class="text-sm sm:text-lg font-bold text-[#431067] tabular-nums">₹${formatInr(pricing.finalPrice)}</span><span class="text-[10px] sm:text-[11px] text-stone-400 line-through tabular-nums">₹${formatInr(pricing.originalPrice)}</span></div>`
-                : `<div class="flex items-baseline gap-1 sm:gap-1.5 flex-wrap"><span class="text-sm sm:text-lg font-bold text-stone-900 tabular-nums">₹${formatInr(pricing.finalPrice)}</span></div>`;
+                ? `<div class="flex flex-col"><div class="flex items-baseline gap-1 sm:gap-1.5 flex-wrap"><span class="text-sm sm:text-lg font-bold text-[#431067] tabular-nums">₹${formatInr(pricing.finalPrice)}</span><span class="text-[10px] sm:text-[11px] text-stone-400 line-through tabular-nums">₹${formatInr(pricing.originalPrice)}</span></div><span class="text-[9px] sm:text-[10px] text-stone-500 font-medium leading-tight">Inclusive of all taxes</span></div>`
+                : `<div class="flex flex-col"><div class="flex items-baseline gap-1 sm:gap-1.5 flex-wrap"><span class="text-sm sm:text-lg font-bold text-stone-900 tabular-nums">₹${formatInr(pricing.finalPrice)}</span></div><span class="text-[9px] sm:text-[10px] text-stone-500 font-medium leading-tight">Inclusive of all taxes</span></div>`;
 
           const body = document.createElement('div');
           body.className = 'p-2.5 sm:p-3.5 md:p-4 flex flex-col flex-1 justify-between gap-2 sm:gap-2.5 min-w-0';
@@ -3262,8 +3263,12 @@
           const priceBlockHtml =
             pricing.finalPrice <= 0
               ? '<span class="text-lg font-semibold text-stone-500">Price Unavailable</span>'
-              : `<div class="flex items-baseline gap-2.5 flex-wrap">
-                   <span class="text-3xl font-bold ${pricing.hasDiscount ? 'text-[#431067]' : 'text-stone-900'} tabular-nums">₹${formatInr(pricing.finalPrice)}</span>
+              : `<div class="flex flex-col gap-0.5">
+                   <div class="flex items-baseline gap-2.5 flex-wrap">
+                     <span class="text-3xl font-bold ${pricing.hasDiscount ? 'text-[#431067]' : 'text-stone-900'} tabular-nums">₹${formatInr(pricing.finalPrice)}</span>
+                     ${pricing.hasDiscount ? `<span class="text-base text-stone-400 line-through tabular-nums">₹${formatInr(pricing.originalPrice)}</span>` : ''}
+                   </div>
+                   <span class="text-xs font-medium text-stone-500">Inclusive of all taxes</span>
                  </div>`;
 
           const savingsBadgeHtml =

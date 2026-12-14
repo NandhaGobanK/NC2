@@ -87,6 +87,7 @@ export default defineConfig(() => {
           products: path.resolve(__dirname, 'products.html'),
           product: path.resolve(__dirname, 'product.html'),
           placeOrder: path.resolve(__dirname, 'place-order.html'),
+          taxInvoice: path.resolve(__dirname, 'tax-invoice.html'),
           wishlist: path.resolve(__dirname, 'wishlist.html'),
           myOrders: path.resolve(__dirname, 'my-orders.html'),
           myAccount: path.resolve(__dirname, 'my-account.html'),

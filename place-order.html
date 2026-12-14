@@ -626,6 +626,24 @@
 
               <p id="order-state-charge-hint" class="hidden text-xs font-medium text-[#431067] bg-sand/70 border border-stonewarm rounded-lg px-3.5 py-2.5"></p>
 
+              <div class="pt-1 border-t border-stonewarm/60">
+                <label for="order-customer-gstin" class="block text-xs font-semibold text-stone-700 mb-1.5">
+                  Business GSTIN <span class="font-normal text-stone-500">(Optional — for B2B Tax Invoice)</span>
+                </label>
+                <input
+                  id="order-customer-gstin"
+                  type="text"
+                  maxlength="15"
+                  autocomplete="off"
+                  placeholder="15-character GSTIN (e.g. 33AABCU9603R1ZM)"
+                  class="w-full px-3.5 py-2.5 text-sm uppercase font-mono tracking-wider bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+                <p id="order-customer-gstin-error" class="hidden mt-1 text-xs font-medium text-rose-700"></p>
+                <p class="mt-1 text-[11px] text-stone-500">
+                  Leave blank for standard retail orders. Your 15-digit GSTIN will appear on your downloadable A4 Tax Invoice.
+                </p>
+              </div>
+
               <div>
                 <label for="order-customer-notes" class="block text-xs font-semibold text-stone-700 mb-1.5">
                   Delivery Notes &amp; Requests <span class="font-normal text-stone-500">(Optional)</span>
@@ -662,15 +680,30 @@
                   <span id="order-summary-savings">-₹0</span>
                 </div>
                 <div class="flex items-center justify-between text-sm text-stone-700 tabular-nums">
-                  <span>Items Subtotal</span>
+                  <span>Items Subtotal <span class="text-[11px] text-stone-500 font-normal">(Incl. all taxes)</span></span>
                   <span id="order-summary-items-subtotal" class="font-semibold text-stone-900">₹0</span>
                 </div>
                 <div id="order-summary-delivery-row" class="flex items-center justify-between text-sm text-stone-700 tabular-nums">
                   <span id="order-summary-delivery-label">Delivery Charge</span>
                   <span id="order-summary-delivery" class="font-semibold text-stone-900">Select state</span>
                 </div>
+
+                <!-- Price & GST Breakdown Box -->
+                <div id="order-gst-breakdown-box" class="rounded-xl border border-stonewarm bg-ivory/65 p-3.5 space-y-2 text-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stonewarm/70 pb-2">
+                    <span class="font-semibold uppercase tracking-wider text-[11px] text-[#431067]">Price &amp; GST Breakdown</span>
+                    <span id="order-gst-regime-badge" class="text-[11px] font-medium text-stone-600">Calculating GST…</span>
+                  </div>
+                  <div id="order-gst-breakdown-rows" class="space-y-1.5 text-stone-700 tabular-nums">
+                    <p class="text-[11px] text-stone-500">Loading exact-paisa GST breakdown…</p>
+                  </div>
+                </div>
+
                 <div class="flex items-center justify-between pt-3 border-t border-stonewarm text-base font-bold text-stone-900 tabular-nums">
-                  <span>Order Total</span>
+                  <div>
+                    <span>Final Payable Amount</span>
+                    <p class="text-[11px] font-normal text-stone-500">Inclusive of all taxes · No hidden fees added</p>
+                  </div>
                   <span id="order-summary-total" class="text-2xl text-[#431067]">₹0</span>
                 </div>
               </div>
@@ -739,6 +772,14 @@
             Your Razorpay payment is confirmed and your order is now queued for dispatch. We will share courier tracking updates for <span id="order-confirmed-phone" class="font-mono font-semibold text-stone-800"></span> — you can also track live shipment status anytime in My Orders.
           </p>
           <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <a
+              id="order-confirmed-invoice-link"
+              href="my-orders.html"
+              class="hidden inline-flex items-center justify-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors"
+            >
+              <i class="fa-solid fa-file-invoice text-xs" aria-hidden="true"></i>
+              <span>View / Print Tax Invoice (A4)</span>
+            </a>
             <a
               href="my-orders.html"
               class="inline-flex items-center justify-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors"
@@ -1203,6 +1244,15 @@
             deliveryState: '',
             pincode: '',
           },
+          sellerTaxProfile: {
+            legalName: 'Neydhal Clothing',
+            tradeName: 'Neydhal Clothing',
+            gstin: '',
+            address: 'Tamil Nadu, India',
+            state: 'Tamil Nadu',
+          },
+          gstBreakdown: null,
+          gstCalcSeq: 0,
         };
 
         const els = {
@@ -1248,12 +1298,18 @@
           orderCustomerCity: document.getElementById('order-customer-city'),
           orderCustomerState: document.getElementById('order-customer-state'),
           orderCustomerPincode: document.getElementById('order-customer-pincode'),
+          orderCustomerGstin: document.getElementById('order-customer-gstin'),
+          orderCustomerGstinError: document.getElementById('order-customer-gstin-error'),
           orderStateChargeHint: document.getElementById('order-state-charge-hint'),
+          orderGstBreakdownBox: document.getElementById('order-gst-breakdown-box'),
+          orderGstRegimeBadge: document.getElementById('order-gst-regime-badge'),
+          orderGstBreakdownRows: document.getElementById('order-gst-breakdown-rows'),
           orderCustomerNotes: document.getElementById('order-customer-notes'),
           orderConfirmedNumber: document.getElementById('order-confirmed-number'),
           orderConfirmedTotal: document.getElementById('order-confirmed-total'),
           orderConfirmedPhone: document.getElementById('order-confirmed-phone'),
           orderConfirmedSummary: document.getElementById('order-confirmed-summary'),
+          orderConfirmedInvoiceLink: document.getElementById('order-confirmed-invoice-link'),
           footerSocialLinks: document.getElementById('footer-social-links'),
           runningNoticeBoard: document.getElementById('running-notice-board'),
           noticeMarqueeTrack: document.getElementById('notice-marquee-track'),
@@ -1271,7 +1327,19 @@
         function formatInr(amount) {
           const num = Number(amount);
           if (!Number.isFinite(num) || num <= 0) return '0';
-          return num.toLocaleString('en-IN');
+          const hasFrac = Math.round(num * 100) % 100 !== 0;
+          return num.toLocaleString('en-IN', {
+            minimumFractionDigits: hasFrac ? 2 : 0,
+            maximumFractionDigits: 2,
+          });
+        }
+
+        function formatInrTwo(amount) {
+          const num = Number(amount) || 0;
+          return num.toLocaleString('en-IN', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          });
         }
 
         function sanitizePhone(phone) {
@@ -1481,6 +1549,8 @@
             stock_quantity,
             out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
             hidden: Boolean(raw.hidden),
+            gst_category_id: String(raw.gst_category_id || raw.gstCategoryId || (id === 'saree-4' ? 'gst-zari-3' : category === 'saree' ? 'gst-saree-5' : 'gst-apparel-threshold')).trim(),
+            hsn_code: String(raw.hsn_code || raw.hsnCode || (id === 'saree-4' ? '5605' : category === 'saree' ? '5007' : '6206')).trim(),
             image_url: String(raw.image_url || '').trim(),
             description: String(raw.description || '').trim(),
           };
@@ -1818,12 +1888,163 @@
           }
         }
 
+        const CHECKOUT_GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+
+        function getSanitizedCustomerGstin() {
+          const raw = els.orderCustomerGstin ? els.orderCustomerGstin.value : '';
+          const clean = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+          if (els.orderCustomerGstin && els.orderCustomerGstin.value !== clean) {
+            els.orderCustomerGstin.value = clean;
+          }
+          const valid = !clean || CHECKOUT_GSTIN_REGEX.test(clean);
+          if (els.orderCustomerGstinError) {
+            if (!valid) {
+              els.orderCustomerGstinError.textContent = 'Invalid GSTIN format. Expected 15 characters (e.g. 33AABCU9603R1ZM).';
+              els.orderCustomerGstinError.classList.remove('hidden');
+            } else {
+              els.orderCustomerGstinError.textContent = '';
+              els.orderCustomerGstinError.classList.add('hidden');
+            }
+          }
+          return { value: clean, valid };
+        }
+
+        function renderGstBreakdownBox(breakdown) {
+          if (!els.orderGstBreakdownRows || !els.orderGstRegimeBadge) return;
+          if (!breakdown || !breakdown.totals) {
+            els.orderGstRegimeBadge.textContent = 'Select state for GST details';
+            els.orderGstBreakdownRows.innerHTML = '<p class="text-[11px] text-stone-500">Tax breakdown will appear once cart details load.</p>';
+            return;
+          }
+          const totals = breakdown.totals;
+          const isIntra = breakdown.supplyType === 'intra_state';
+          const isEst = Boolean(breakdown.isEstimate);
+          els.orderGstRegimeBadge.textContent = isEst
+            ? `Estimate · ${breakdown.shippingState} (${isIntra ? 'CGST + SGST' : 'IGST'})`
+            : isIntra
+              ? `Intra-State · ${breakdown.shippingState} (CGST + SGST)`
+              : `Inter-State · ${breakdown.shippingState} (IGST)`;
+
+          const rows = [];
+          rows.push(
+            `<div class="flex items-center justify-between">
+               <span>Taxable Value (Excl. GST)</span>
+               <span class="font-semibold text-stone-900">₹${formatInrTwo(totals.taxableTotal)}</span>
+             </div>`
+          );
+
+          (breakdown.rateGroups || []).forEach((grp) => {
+            if (isIntra) {
+              rows.push(
+                `<div class="flex items-center justify-between text-stone-600">
+                   <span>CGST @ ${escapeHtml(String(grp.halfRate))}% <span class="text-[10px] text-stone-400">(on ₹${formatInrTwo(grp.taxableValue)})</span></span>
+                   <span>₹${formatInrTwo(grp.cgst)}</span>
+                 </div>`
+              );
+              rows.push(
+                `<div class="flex items-center justify-between text-stone-600">
+                   <span>SGST @ ${escapeHtml(String(grp.halfRate))}% <span class="text-[10px] text-stone-400">(on ₹${formatInrTwo(grp.taxableValue)})</span></span>
+                   <span>₹${formatInrTwo(grp.sgst)}</span>
+                 </div>`
+              );
+            } else {
+              rows.push(
+                `<div class="flex items-center justify-between text-stone-600">
+                   <span>IGST @ ${escapeHtml(String(grp.rate))}% <span class="text-[10px] text-stone-400">(on ₹${formatInrTwo(grp.taxableValue)})</span></span>
+                   <span>₹${formatInrTwo(grp.igst)}</span>
+                 </div>`
+              );
+            }
+          });
+
+          if (breakdown.shipping && Number(breakdown.shipping.totalInclusive) > 0) {
+            rows.push(
+              `<div class="flex items-center justify-between text-[11px] text-stone-500 pt-1">
+                 <span>Shipping ₹${formatInrTwo(breakdown.shipping.totalInclusive)} includes GST @ ${escapeHtml(String(breakdown.shipping.gstRate))}%</span>
+                 <span>₹${formatInrTwo(breakdown.shipping.totalTax)}</span>
+               </div>`
+            );
+          }
+
+          rows.push(
+            `<div class="flex items-center justify-between pt-1.5 mt-1 border-t border-stonewarm/70 font-semibold text-[#431067]">
+               <span>Total GST Included in Order</span>
+               <span>₹${formatInrTwo(totals.totalGst)}</span>
+             </div>`
+          );
+
+          els.orderGstBreakdownRows.innerHTML = rows.join('');
+        }
+
+        async function requestServerGstBreakdown() {
+          if (!state.pendingCheckout || !Array.isArray(state.pendingCheckout.items) || state.pendingCheckout.items.length === 0) {
+            return;
+          }
+          const reqSeq = ++state.gstCalcSeq;
+          const selectedState = els.orderCustomerState ? els.orderCustomerState.value.trim() : '';
+          const defaultSellerState = (state.sellerTaxProfile && state.sellerTaxProfile.state) || 'Tamil Nadu';
+          const effectiveStateForDelivery = selectedState || defaultSellerState;
+          const localDeliveryCharge = getDeliveryChargeForState(effectiveStateForDelivery);
+          const gstinInfo = getSanitizedCustomerGstin();
+
+          try {
+            const resp = await fetch('/api/store/gst/calculate', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                deliveryState: selectedState,
+                customerGstin: gstinInfo.valid ? gstinInfo.value : '',
+                deliveryCharge: localDeliveryCharge,
+                items: state.pendingCheckout.items.map((it) => ({
+                  id: it.productId,
+                  sku: it.sku,
+                  title: it.title,
+                  category: it.category,
+                  size: it.size,
+                  quantity: it.quantity,
+                  unitPrice: it.unitPrice,
+                  gstCategoryId: it.gstCategoryId || it.gst_category_id || '',
+                  hsnCode: it.hsnCode || it.hsn_code || '',
+                })),
+              }),
+            });
+            const data = await resp.json().catch(() => null);
+            if (reqSeq !== state.gstCalcSeq) return;
+            if (!resp.ok || !data || !data.totals) return;
+            state.gstBreakdown = data;
+            if (data.sellerTaxProfile) {
+              state.sellerTaxProfile = data.sellerTaxProfile;
+            }
+            if (els.orderSummaryItemsSubtotal) {
+              els.orderSummaryItemsSubtotal.textContent = `₹${formatInr(data.totals.itemsInclusive)}`;
+            }
+            if (els.orderSummaryDeliveryLabel) {
+              els.orderSummaryDeliveryLabel.textContent = selectedState
+                ? `Delivery Charge (${selectedState}) · Incl. GST`
+                : `Estimated Delivery (${data.shippingState}) · Incl. GST`;
+            }
+            if (els.orderSummaryDelivery) {
+              els.orderSummaryDelivery.textContent =
+                data.totals.deliveryInclusive > 0
+                  ? `₹${formatInr(data.totals.deliveryInclusive)}`
+                  : 'Free (₹0)';
+            }
+            if (els.orderSummaryTotal) {
+              els.orderSummaryTotal.textContent = `₹${formatInr(data.totals.grandTotal)}`;
+            }
+            renderGstBreakdownBox(data);
+          } catch (_) {
+            // Keep existing optimistic totals on transient network failures
+          }
+        }
+
         function updateOrderCheckoutSummaryTotals() {
           if (!state.pendingCheckout) return;
           const itemsSubtotal = Number(state.pendingCheckout.subtotal) || 0;
           const selectedState = els.orderCustomerState ? els.orderCustomerState.value.trim() : '';
           const hasState = Boolean(selectedState);
-          const deliveryCharge = hasState ? getDeliveryChargeForState(selectedState) : 0;
+          const defaultSellerState = (state.sellerTaxProfile && state.sellerTaxProfile.state) || 'Tamil Nadu';
+          const deliveryCharge = getDeliveryChargeForState(hasState ? selectedState : defaultSellerState);
           const grandTotal = itemsSubtotal + deliveryCharge;
 
           if (els.orderSummaryItemsSubtotal) {
@@ -1831,15 +2052,13 @@
           }
           if (els.orderSummaryDeliveryLabel) {
             els.orderSummaryDeliveryLabel.textContent = hasState
-              ? `Delivery Charge (${selectedState})`
-              : 'Delivery Charge';
+              ? `Delivery Charge (${selectedState}) · Incl. GST`
+              : `Estimated Delivery (${defaultSellerState}) · Incl. GST`;
           }
           if (els.orderSummaryDelivery) {
-            els.orderSummaryDelivery.textContent = !hasState
-              ? 'Select state'
-              : deliveryCharge > 0
-                ? `₹${formatInr(deliveryCharge)}`
-                : 'Free (₹0)';
+            els.orderSummaryDelivery.textContent = deliveryCharge > 0
+              ? `₹${formatInr(deliveryCharge)}`
+              : 'Free (₹0)';
           }
           if (els.orderSummaryTotal) {
             els.orderSummaryTotal.textContent = `₹${formatInr(grandTotal)}`;
@@ -1848,13 +2067,14 @@
             if (hasState) {
               els.orderStateChargeHint.textContent =
                 deliveryCharge > 0
-                  ? `Delivery charge calculated for ${selectedState}: ₹${formatInr(deliveryCharge)}`
+                  ? `Delivery charge calculated for ${selectedState}: ₹${formatInr(deliveryCharge)} (inclusive of GST)`
                   : `Delivery charge calculated for ${selectedState}: Free (₹0)`;
               els.orderStateChargeHint.classList.remove('hidden');
             } else {
               els.orderStateChargeHint.classList.add('hidden');
             }
           }
+          void requestServerGstBreakdown();
         }
 
         function loadLocalHiddenCategories() {
@@ -1945,6 +2165,8 @@
                 originalPrice: pricing.originalPrice,
                 lineTotal: pricing.finalPrice * qty,
                 savings: pricing.savings * qty,
+                gstCategoryId: prod.gst_category_id || '',
+                hsnCode: prod.hsn_code || '',
                 image_url: prod.image_url || '',
               };
             })
@@ -2074,6 +2296,7 @@
               meta.innerHTML = `
                 <p class="font-display text-sm font-semibold text-stone-900 truncate">${escapeHtml(it.title)}</p>
                 <p class="text-stone-500 text-xs font-mono mt-0.5">${metaText}</p>
+                <p class="text-[10px] text-stone-400">Inclusive of all taxes</p>
               `;
 
               left.appendChild(thumb);
@@ -2246,13 +2469,33 @@
             const payMode = (orderRecord && orderRecord.paymentMode) || 'Razorpay';
             const payId = (orderRecord && (orderRecord.razorpayPaymentId || orderRecord.paymentUtr)) || '';
             const resolvedEmail = (orderRecord && orderRecord.customerEmail) || customerEmail || '';
+            const ordGstin = (orderRecord && orderRecord.customerGstin) || '';
+            const ordBreakdown = (orderRecord && orderRecord.gstBreakdown) || state.gstBreakdown;
+            const gstLineHtml =
+              ordBreakdown && ordBreakdown.totals
+                ? `<p><span class="font-semibold text-stone-900">Taxable &amp; GST:</span> Taxable ₹${formatInrTwo(ordBreakdown.totals.taxableTotal)} + ${
+                    ordBreakdown.supplyType === 'intra_state'
+                      ? `CGST ₹${formatInrTwo(ordBreakdown.totals.cgstTotal)} + SGST ₹${formatInrTwo(ordBreakdown.totals.sgstTotal)}`
+                      : `IGST ₹${formatInrTwo(ordBreakdown.totals.igstTotal)}`
+                  } = Total ₹${formatInrTwo(ordBreakdown.totals.grandTotal)} (Incl. GST ₹${formatInrTwo(ordBreakdown.totals.totalGst)})</p>`
+                : '';
             els.orderConfirmedSummary.innerHTML = `
               <p><span class="font-semibold text-stone-900">Deliver To:</span> ${escapeHtml(name)} (${escapeHtml(rawPhone)})${resolvedEmail ? ` · ${escapeHtml(resolvedEmail)}` : ''}</p>
               <p><span class="font-semibold text-stone-900">Address:</span> ${escapeHtml(formattedAddress)}</p>
+              ${ordGstin ? `<p><span class="font-semibold text-stone-900">Buyer GSTIN:</span> <code class="font-mono text-[#431067]">${escapeHtml(ordGstin)}</code></p>` : ''}
               ${notes ? `<p><span class="font-semibold text-stone-900">Notes:</span> ${escapeHtml(notes)}</p>` : ''}
               <p><span class="font-semibold text-stone-900">Breakdown:</span> Items ₹${formatInr(finalItemsSubtotal)} + Delivery (${escapeHtml(deliveryState)}) ${finalDeliveryCharge > 0 ? `₹${formatInr(finalDeliveryCharge)}` : 'Free (₹0)'}</p>
+              ${gstLineHtml}
               <p><span class="font-semibold text-stone-900">Payment:</span> <span class="font-semibold text-emerald-700">Paid via ${escapeHtml(payMode)}</span>${payId ? ` · ID <code class="font-mono text-[#431067]">${escapeHtml(payId)}</code>` : ''}</p>
             `;
+          }
+          if (els.orderConfirmedInvoiceLink) {
+            const ordId = (orderRecord && orderRecord.id) || finalOrderNumber;
+            const invTok = (orderRecord && orderRecord.invoiceToken) || '';
+            if (ordId) {
+              els.orderConfirmedInvoiceLink.href = `/tax-invoice.html?orderId=${encodeURIComponent(ordId)}${invTok ? `&token=${encodeURIComponent(invTok)}` : ''}`;
+              els.orderConfirmedInvoiceLink.classList.remove('hidden');
+            }
           }
           if (els.orderFormView) els.orderFormView.classList.add('hidden');
           if (els.orderSuccessView) els.orderSuccessView.classList.remove('hidden');
@@ -2342,6 +2585,12 @@
             els.orderCustomerPincode?.focus();
             return;
           }
+          const gstinInfo = getSanitizedCustomerGstin();
+          if (!gstinInfo.valid) {
+            showToast('Please enter a valid 15-character Business GSTIN or leave it blank.');
+            els.orderCustomerGstin?.focus();
+            return;
+          }
 
           const customerPhoneWa = digits.length === 10 ? `91${digits}` : digits;
           const formattedAddress = `Door/Flat: ${doorNumber}, ${streetName}, ${townVillage}, ${cityName}, ${deliveryState} - ${pincode}`;
@@ -2371,6 +2620,7 @@
                 cityName,
                 deliveryState,
                 pincode,
+                customerGstin: gstinInfo.value,
                 deliveryNotes: notes,
                 items: state.pendingCheckout.items,
               }),
@@ -2706,6 +2956,9 @@
                     boot.settings && boot.settings.deliveryCharges
                       ? boot.settings.deliveryCharges
                       : state.serverDeliveryCharges;
+                  if (boot.settings && boot.settings.sellerTaxProfile) {
+                    state.sellerTaxProfile = boot.settings.sellerTaxProfile;
+                  }
 
                   writeStoreCacheTimestamp(Date.now());
 
@@ -3030,6 +3283,24 @@
                 captureManualAddressDraft();
               }
               updateOrderCheckoutSummaryTotals();
+            });
+          }
+          if (els.orderCustomerGstin) {
+            let gstinTimer = null;
+            els.orderCustomerGstin.addEventListener('input', () => {
+              const info = getSanitizedCustomerGstin();
+              if (gstinTimer) clearTimeout(gstinTimer);
+              if (info.valid) {
+                gstinTimer = setTimeout(() => {
+                  void requestServerGstBreakdown();
+                }, 220);
+              }
+            });
+            els.orderCustomerGstin.addEventListener('blur', () => {
+              const info = getSanitizedCustomerGstin();
+              if (info.valid) {
+                void requestServerGstBreakdown();
+              }
             });
           }
 

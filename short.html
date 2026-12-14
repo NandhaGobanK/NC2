@@ -608,6 +608,7 @@
               <span>Bulk Order Total</span>
               <span id="bag-subtotal-amount" class="text-lg font-bold text-[#431067]">₹0</span>
             </div>
+            <p class="text-[11px] text-stone-500">Inclusive of all taxes · GST breakdown shown at checkout</p>
           </div>
 
           <div class="flex items-center gap-2.5">
@@ -1464,6 +1465,7 @@
                     <p class="hidden sm:block text-[10px] font-semibold uppercase tracking-wider text-[#431067] truncate">${escapeHtml(product.sku)} · ${escapeHtml(product.subcategory)}</p>
                     <h3 class="font-display text-[11px] sm:text-sm font-semibold text-stone-900 line-clamp-2 sm:truncate leading-snug group-hover:text-[#431067]">${escapeHtml(product.title)}</h3>
                     <p class="text-[11px] sm:text-xs font-bold text-[#431067] tabular-nums mt-0.5">₹${formatInr(pricing.finalPrice)}</p>
+                    <p class="text-[9px] text-stone-500 font-medium leading-tight">Inclusive of all taxes</p>
                   </div>
                 `;
                 wrapper.appendChild(card);

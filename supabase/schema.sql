@@ -16,6 +16,21 @@ create table if not exists public.categories (
 
 create index if not exists idx_categories_type_sort on public.categories (type, sort_order, name);
 
+-- 1B. GST CATEGORIES (Tax Rules for Sarees, Zari & Blouses)
+create table if not exists public.gst_categories (
+  id text primary key,
+  name text not null,
+  rule_type text not null check (rule_type in ('fixed', 'threshold')),
+  hsn_code text not null default '',
+  fixed_rate numeric(5,2) null,
+  threshold_amount integer not null default 2500 check (threshold_amount >= 0),
+  low_rate numeric(5,2) not null default 5,
+  high_rate numeric(5,2) not null default 18,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 -- 2. PRODUCTS
 create table if not exists public.products (
   id text primary key,
@@ -28,6 +43,7 @@ create table if not exists public.products (
   price integer not null default 0 check (price >= 0),
   discount_price integer null check (discount_price is null or discount_price >= 0),
   discount_percent integer not null default 0 check (discount_percent >= 0 and discount_percent < 100),
+  cost_price numeric(10,2) null check (cost_price is null or cost_price >= 0),
   stock_quantity integer not null default 0 check (stock_quantity >= 0),
   sizes jsonb not null default '["Standard"]'::jsonb,
   size_stock jsonb not null default '{"Standard": 0}'::jsonb,
@@ -38,6 +54,8 @@ create table if not exists public.products (
   offer_zone boolean not null default false,
   saree_length text not null default '',
   with_blouse boolean not null default true,
+  gst_category_id text not null default '',
+  hsn_code text not null default '',
   out_of_stock boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -50,6 +68,9 @@ alter table public.products add column if not exists color_variants jsonb not nu
 alter table public.products add column if not exists offer_zone boolean not null default false;
 alter table public.products add column if not exists saree_length text not null default '';
 alter table public.products add column if not exists with_blouse boolean not null default true;
+alter table public.products add column if not exists gst_category_id text not null default '';
+alter table public.products add column if not exists hsn_code text not null default '';
+alter table public.products add column if not exists cost_price numeric(10,2) null;
 
 -- 2B. PRODUCT_IMAGES (Normalized Multiple Image URLs per Product — Cloudflare R2 URLs)
 create table if not exists public.product_images (
@@ -107,6 +128,15 @@ create table if not exists public.orders (
   assigned_staff_id text not null default '',
   assigned_staff_username text not null default '',
   assigned_at timestamptz null,
+  customer_gstin text not null default '',
+  seller_state text not null default 'Tamil Nadu',
+  taxable_subtotal numeric(12,2) not null default 0,
+  cgst_total numeric(12,2) not null default 0,
+  sgst_total numeric(12,2) not null default 0,
+  igst_total numeric(12,2) not null default 0,
+  total_gst numeric(12,2) not null default 0,
+  gst_breakdown jsonb null,
+  invoice_number text not null default '',
   activity_log jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -124,6 +154,15 @@ alter table public.orders add column if not exists razorpay_payment_id text not 
 alter table public.orders add column if not exists assigned_staff_id text not null default '';
 alter table public.orders add column if not exists assigned_staff_username text not null default '';
 alter table public.orders add column if not exists assigned_at timestamptz null;
+alter table public.orders add column if not exists customer_gstin text not null default '';
+alter table public.orders add column if not exists seller_state text not null default 'Tamil Nadu';
+alter table public.orders add column if not exists taxable_subtotal numeric(12,2) not null default 0;
+alter table public.orders add column if not exists cgst_total numeric(12,2) not null default 0;
+alter table public.orders add column if not exists sgst_total numeric(12,2) not null default 0;
+alter table public.orders add column if not exists igst_total numeric(12,2) not null default 0;
+alter table public.orders add column if not exists total_gst numeric(12,2) not null default 0;
+alter table public.orders add column if not exists gst_breakdown jsonb null;
+alter table public.orders add column if not exists invoice_number text not null default '';
 
 create index if not exists idx_orders_customer_id
   on public.orders (customer_id) where customer_id <> '';
@@ -399,6 +438,11 @@ begin
 end;
 $$;
 
+drop trigger if exists trg_gst_categories_updated_at on public.gst_categories;
+create trigger trg_gst_categories_updated_at
+  before update on public.gst_categories
+  for each row execute function public.set_updated_at();
+
 drop trigger if exists trg_products_updated_at on public.products;
 create trigger trg_products_updated_at
   before update on public.products
@@ -465,6 +509,7 @@ create trigger trg_product_reviews_updated_at
 -- RLS, while direct browser access to orders/settings/admin_users is blocked.
 -- ============================================================================
 alter table public.categories enable row level security;
+alter table public.gst_categories enable row level security;
 alter table public.products enable row level security;
 alter table public.product_images enable row level security;
 alter table public.orders enable row level security;
@@ -486,6 +531,12 @@ alter table public.product_reviews enable row level security;
 drop policy if exists "Public read categories" on public.categories;
 create policy "Public read categories"
   on public.categories for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "Public read gst categories" on public.gst_categories;
+create policy "Public read gst categories"
+  on public.gst_categories for select
   to anon, authenticated
   using (true);
 
@@ -529,6 +580,7 @@ grant all on all tables in schema public to service_role;
 grant all on all sequences in schema public to service_role;
 grant all on table
   public.categories,
+  public.gst_categories,
   public.products,
   public.product_images,
   public.orders,
@@ -546,7 +598,7 @@ grant all on table
   public.shipment_tracking,
   public.product_reviews
   to service_role;
-grant select on public.categories, public.products, public.product_images, public.notices, public.customer_notifications, public.product_reviews to anon, authenticated;
+grant select on public.categories, public.gst_categories, public.products, public.product_images, public.notices, public.customer_notifications, public.product_reviews to anon, authenticated;
 alter default privileges for role postgres in schema public grant all on tables to service_role;
 alter default privileges for role postgres in schema public grant all on sequences to service_role;
 
@@ -860,6 +912,31 @@ insert into public.notices (id, message, sort_order, is_active) values
   ('notice-4', 'Add multiple Sarees & Blouses to your Bag & Place Bulk Orders Easily', 4, true),
   ('notice-5', 'Pan-India Dispatch within 48 Hours', 5, true)
 on conflict (id) do nothing;
+
+-- Seed Default GST Categories
+insert into public.gst_categories (
+  id, name, rule_type, hsn_code, fixed_rate, threshold_amount, low_rate, high_rate, sort_order
+) values
+  ('gst-saree-5', 'Handloom & Silk Sarees (5% Fixed)', 'fixed', '5007', 5.00, 2500, 5.00, 5.00, 1),
+  ('gst-zari-3', 'Pure Zari & Bullion Sarees (3% Fixed)', 'fixed', '5605', 3.00, 2500, 3.00, 3.00, 2),
+  ('gst-apparel-threshold', 'Tailored Blouses & Apparel (5% <= Rs.2500 / 18% > Rs.2500)', 'threshold', '6206', null, 2500, 5.00, 18.00, 3)
+on conflict (id) do nothing;
+
+-- Backfill GST category defaults on existing products (safe & idempotent)
+update public.products
+set
+  gst_category_id = case
+    when id = 'saree-4' then 'gst-zari-3'
+    when category = 'saree' then 'gst-saree-5'
+    else 'gst-apparel-threshold'
+  end,
+  hsn_code = case
+    when trim(coalesce(hsn_code, '')) <> '' then hsn_code
+    when id = 'saree-4' then '5605'
+    when category = 'saree' then '5007'
+    else '6206'
+  end
+where trim(coalesce(gst_category_id, '')) = '';
 
 -- Seed Default Store Settings
 insert into public.store_settings (
