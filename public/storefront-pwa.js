@@ -5,6 +5,7 @@
 
   var NOTIFS_CACHE_KEY = 'neydhal_customer_notifs_cache_v1';
   var SEEN_AT_KEY = 'neydhal_customer_notif_seen_at_v1';
+  var CLEARED_AT_KEY = 'neydhal_customer_notif_cleared_at_v1';
   var SOUND_KEY = 'neydhal_customer_notif_sound_v1';
 
   var state = {
@@ -24,6 +25,7 @@
     pushPublicKey: '',
     offline: typeof navigator !== 'undefined' && navigator.onLine === false,
     seenAtMs: 0,
+    clearedAtMs: 0,
     audioCtx: null,
     lastChimeAt: 0,
     lastFetchAt: 0,
@@ -96,6 +98,8 @@
     state.soundEnabled = rawSound !== 'off';
     var rawSeen = Number(safeGetStorage(SEEN_AT_KEY) || 0);
     state.seenAtMs = Number.isFinite(rawSeen) && rawSeen > 0 ? rawSeen : 0;
+    var rawCleared = Number(safeGetStorage(CLEARED_AT_KEY) || 0);
+    state.clearedAtMs = Number.isFinite(rawCleared) && rawCleared > 0 ? rawCleared : 0;
 
     try {
       var cachedRaw = safeGetStorage(NOTIFS_CACHE_KEY);
@@ -188,12 +192,20 @@
     var hasFresh = false;
     for (var j = 0; j < clean.length; j += 1) {
       if (!existingIds[clean[j].id]) {
-        hasFresh = true;
-        break;
+        var freshTs = new Date(clean[j].createdAt).getTime();
+        if (!state.clearedAtMs || !Number.isFinite(freshTs) || freshTs > state.clearedAtMs) {
+          hasFresh = true;
+          break;
+        }
       }
     }
     state.notifications = clean;
     safeSetStorage(NOTIFS_CACHE_KEY, JSON.stringify(clean));
+    try {
+      window.dispatchEvent(new CustomEvent('nc:notifications-updated', { detail: { notifications: clean } }));
+    } catch {
+      // ignore event errors
+    }
     if (hasFresh && announceIfNew) {
       playNotificationChime();
     }
@@ -201,11 +213,21 @@
     return hasFresh;
   }
 
+  function getVisibleNotifications() {
+    if (!state.notifications.length) return [];
+    if (!state.clearedAtMs || state.clearedAtMs <= 0) return state.notifications;
+    return state.notifications.filter(function (item) {
+      var ts = new Date(item.createdAt).getTime();
+      return !Number.isFinite(ts) || ts > state.clearedAtMs;
+    });
+  }
+
   function getUnreadCount() {
-    if (!state.notifications.length) return 0;
+    var visible = getVisibleNotifications();
+    if (!visible.length) return 0;
     var count = 0;
-    for (var i = 0; i < state.notifications.length; i += 1) {
-      var ts = new Date(state.notifications[i].createdAt).getTime();
+    for (var i = 0; i < visible.length; i += 1) {
+      var ts = new Date(visible[i].createdAt).getTime();
       if (Number.isFinite(ts) && ts > state.seenAtMs) {
         count += 1;
       }
@@ -221,9 +243,21 @@
     }
     state.seenAtMs = newestMs;
     safeSetStorage(SEEN_AT_KEY, String(newestMs));
-    renderHeaderBadges();
-    renderDrawerContent();
-    renderInlineSection();
+    renderAll();
+  }
+
+  function clearAllNotifications() {
+    var newestMs = Date.now();
+    for (var i = 0; i < state.notifications.length; i += 1) {
+      var ts = new Date(state.notifications[i].createdAt).getTime();
+      if (Number.isFinite(ts) && ts > newestMs) newestMs = ts;
+    }
+    state.clearedAtMs = newestMs;
+    state.seenAtMs = Math.max(state.seenAtMs || 0, newestMs);
+    safeSetStorage(CLEARED_AT_KEY, String(newestMs));
+    safeSetStorage(SEEN_AT_KEY, String(state.seenAtMs));
+    renderAll();
+    showTransientFeedback('Notifications cleared.');
   }
 
   function formatRelativeTime(iso) {
@@ -616,7 +650,6 @@
       { id: 'out_of_stock', label: 'Out of Stock' },
       { id: 'notice', label: 'Notice Board' },
     ];
-    var unread = getUnreadCount();
     var html =
       '<div class="flex items-center justify-between gap-2 border-b border-[#431067]/12">';
     html += '<div class="flex items-center gap-3.5 sm:gap-4 min-w-0 flex-1 overflow-x-auto no-scrollbar">';
@@ -634,17 +667,13 @@
         escapeHtml(t.label) +
         '</button>';
     }
-    html += '</div>';
-    if (unread > 0) {
-      html +=
-        '<button type="button" data-nc-action="mark-read" class="shrink-0 py-2 pl-2.5 border-l border-[#431067]/12 text-[11px] font-semibold uppercase tracking-wider text-[#9A6B11] hover:text-[#431067] transition cursor-pointer whitespace-nowrap">Mark read</button>';
-    }
-    html += '</div>';
+    html += '</div></div>';
     return html;
   }
 
   function buildFeedItemsHtml(limit) {
-    var filtered = state.notifications.filter(function (item) {
+    var visible = getVisibleNotifications();
+    var filtered = visible.filter(function (item) {
       return state.filter === 'all' || item.category === state.filter;
     });
     var items = typeof limit === 'number' ? filtered.slice(0, limit) : filtered;
@@ -735,13 +764,46 @@
     }
   }
 
+  function renderDrawerHeaderActions() {
+    var container = document.getElementById('nc-drawer-header-actions');
+    if (!container) return;
+    var visible = getVisibleNotifications();
+    var unread = getUnreadCount();
+
+    var markReadDisabled = unread === 0;
+    var clearDisabled = visible.length === 0;
+
+    container.innerHTML =
+      '<button type="button" data-nc-action="mark-read"' +
+      (markReadDisabled ? ' disabled' : '') +
+      ' class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition whitespace-nowrap ' +
+      (markReadDisabled
+        ? 'border-[#431067]/12 bg-white/60 text-[#8E7F9B] cursor-not-allowed'
+        : 'border-[#431067]/25 bg-white text-[#431067] hover:bg-[#F3EAF9] cursor-pointer') +
+      '">' +
+      '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>' +
+      '<span>Mark as read</span>' +
+      '</button>' +
+      '<button type="button" data-nc-action="clear-notifs"' +
+      (clearDisabled ? ' disabled' : '') +
+      ' class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition whitespace-nowrap ' +
+      (clearDisabled
+        ? 'border-[#431067]/12 bg-white/60 text-[#8E7F9B] cursor-not-allowed'
+        : 'border-rose-200 bg-white text-rose-700 hover:bg-rose-50 cursor-pointer') +
+      '">' +
+      '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/></svg>' +
+      '<span>Clear notifications</span>' +
+      '</button>';
+  }
+
   function renderDrawerContent() {
+    renderDrawerHeaderActions();
     var body = document.getElementById('nc-customer-notif-drawer-body');
     if (!body) return;
     body.innerHTML =
       '<div class="space-y-4">' +
-      buildControlsHtml('nc-drawer') +
       buildFilterTabsHtml() +
+      buildControlsHtml('nc-drawer') +
       buildFeedItemsHtml() +
       '</div>';
   }
@@ -789,7 +851,8 @@
       drawer.innerHTML =
         '<div data-nc-action="close-drawer" class="fixed inset-0 bg-[#1B1323]/45 backdrop-blur-[1px]"></div>' +
         '<aside class="relative z-10 w-full max-w-md bg-white h-full shadow-2xl border-l border-[#431067]/15 flex flex-col" role="dialog" aria-label="Store Updates and Alerts">' +
-        '<div class="px-5 py-4 border-b border-[#431067]/12 flex items-center justify-between bg-[#FAF7FC]">' +
+        '<div class="px-5 py-3.5 sm:py-4 border-b border-[#431067]/12 bg-[#FAF7FC] space-y-2.5">' +
+        '<div class="flex items-center justify-between gap-3">' +
         '<div>' +
         '<p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9A6B11]">Neydhal Updates</p>' +
         '<h2 class="text-lg font-bold text-[#1B1323]">Stock &amp; Notice Alerts</h2>' +
@@ -797,6 +860,8 @@
         '<button type="button" data-nc-action="close-drawer" class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-[#431067] hover:bg-[#431067]/8 cursor-pointer" aria-label="Close Updates Drawer">' +
         '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>' +
         '</button>' +
+        '</div>' +
+        '<div id="nc-drawer-header-actions" class="flex flex-wrap items-center gap-2"></div>' +
         '</div>' +
         '<div id="nc-customer-notif-drawer-body" class="flex-1 overflow-y-auto px-5 py-4"></div>' +
         '</aside>';
@@ -838,6 +903,8 @@
         triggerInstallApp();
       } else if (act === 'mark-read') {
         markAllRead();
+      } else if (act === 'clear-notifs') {
+        clearAllNotifications();
       } else if (act === 'close-ios-modal') {
         closeIosInstallModal();
       }

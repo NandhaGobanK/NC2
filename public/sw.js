@@ -1,5 +1,5 @@
 /* Neydhal Clothing Customer Storefront Service Worker (scope: '/') */
-const STORE_CACHE_NAME = 'neydhal-store-pwa-v17';
+const STORE_CACHE_NAME = 'neydhal-store-pwa-v23';
 const DEFAULT_ICON = '/pwa-192x192.png';
 const DEFAULT_BADGE = '/push-badge-96x96.png';
 const STORE_PRECACHE_URLS = [

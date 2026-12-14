@@ -236,7 +236,7 @@
         </a>
 
         <!-- Zone 2: Clean Single-Line Nav Links -->
-        <nav aria-label="Primary Navigation" class="hidden lg:flex items-center gap-6 text-sm font-medium text-white/85">
+        <nav aria-label="Primary Navigation" class="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-medium text-white/85">
           <a
             href="index.html"
             aria-current="page"
@@ -251,6 +251,28 @@
             Category
           </a>
           <a
+            href="search.html"
+            aria-label="Search Products &amp; SKU"
+            title="Search Sarees, Blouses &amp; SKUs"
+            class="inline-flex items-center gap-1.5 hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            <i class="fa-solid fa-magnifying-glass text-gold-soft text-xs" aria-hidden="true"></i>
+            <span>Search</span>
+          </a>
+          <a
+            href="wishlist.html"
+            aria-label="Open Wishlist"
+            title="Saved Wishlist"
+            class="inline-flex items-center gap-1.5 hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            <i class="fa-solid fa-heart text-gold-soft text-xs" aria-hidden="true"></i>
+            <span>Wishlist</span>
+            <span
+              id="header-wishlist-count"
+              class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[18px] text-center tabular-nums"
+            >0</span>
+          </a>
+          <a
             href="my-orders.html"
             class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
           >
@@ -258,28 +280,14 @@
           </a>
         </nav>
 
-        <!-- Zone 3: Primary Storefront Actions (Wishlist, Search, Updates & My Account) -->
+        <!-- Zone 3: Primary Storefront Actions (Search on mobile/tablet, Updates & My Account) -->
         <div class="flex items-center gap-1 sm:gap-2 shrink-0">
-          <a
-            href="wishlist.html"
-            id="header-wishlist-btn"
-            aria-label="Open Wishlist"
-            title="Saved Wishlist"
-            class="hidden lg:inline-flex items-center justify-center px-3 py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
-          >
-            <i class="fa-solid fa-heart text-gold-soft text-xs" aria-hidden="true"></i>
-            <span class="hidden xl:inline ml-1.5">Wishlist</span>
-            <span
-              id="header-wishlist-count"
-              class="hidden ml-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[18px] text-center tabular-nums"
-            >0</span>
-          </a>
           <a
             href="search.html"
             id="header-search-btn"
             aria-label="Search Products &amp; SKU"
             title="Search Sarees, Blouses &amp; SKUs"
-            class="inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+            class="inline-flex lg:hidden items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
           >
             <i class="fa-solid fa-magnifying-glass text-gold-soft text-xs" aria-hidden="true"></i>
             <span class="hidden md:inline ml-1.5">Search</span>
@@ -429,10 +437,6 @@
                         Heirloom mulberry weaves finished with pure antique zari borders.
                       </p>
                     </div>
-                    <span class="inline-flex items-center gap-2 rounded-lg bg-gold-soft group-hover:bg-[#EDD090] px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#2F094B] shadow-sm transition-colors shrink-0 self-start sm:self-end">
-                      <span>Explore Sarees</span>
-                      <i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
-                    </span>
                   </div>
                 </a>
               </article>
@@ -471,10 +475,6 @@
                         Luminous brocades crafted for weddings, receptions, and celebrations.
                       </p>
                     </div>
-                    <span class="inline-flex items-center gap-2 rounded-lg bg-gold-soft group-hover:bg-[#EDD090] px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#2F094B] shadow-sm transition-colors shrink-0 self-start sm:self-end">
-                      <span>Shop Collection</span>
-                      <i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
-                    </span>
                   </div>
                 </a>
               </article>
@@ -513,10 +513,6 @@
                         Artisan-finished silhouettes tailored for effortless everyday and festive draping.
                       </p>
                     </div>
-                    <span class="inline-flex items-center gap-2 rounded-lg bg-gold-soft group-hover:bg-[#EDD090] px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#2F094B] shadow-sm transition-colors shrink-0 self-start sm:self-end">
-                      <span>Browse Categories</span>
-                      <i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
-                    </span>
                   </div>
                 </a>
               </article>
@@ -809,7 +805,7 @@
     <!-- Quiet Editorial Footer -->
     <footer class="border-t border-[#5D1B8C] bg-[#431067] text-ivory">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div class="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">
+        <div class="flex flex-col items-center sm:items-start gap-3 text-center sm:text-left">
           <div class="inline-flex items-center gap-2">
             <img
               src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
@@ -818,9 +814,9 @@
             />
             <span class="font-display text-lg font-semibold text-white">Neydhal Clothing</span>
           </div>
+          <div id="footer-social-links" class="flex items-center gap-2.5" aria-label="Social Media &amp; Contact Handles"></div>
         </div>
         <div class="flex flex-col items-center sm:items-end gap-3 text-xs text-ivory/85">
-          <div id="footer-social-links" class="flex items-center gap-2.5" aria-label="Social Media &amp; Contact Handles"></div>
           <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2.5">
             <button
               id="nc-footer-pwa-install-btn"
@@ -1490,6 +1486,7 @@
             review_count,
             stock_quantity,
             out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
+            restocked_at: raw.restocked_at || raw.restockedAt || null,
             hidden: Boolean(raw.hidden),
             offer_zone: Boolean(raw.offer_zone ?? raw.offerZone),
             image_url: String(raw.image_url || '').trim(),
@@ -2546,19 +2543,112 @@
           els.shortsTrack.appendChild(frag);
         }
 
+        function isProductOutOfStockFlag(product) {
+          return Boolean(!product || product.out_of_stock || Number(product.stock_quantity || 0) <= 0);
+        }
+
+        function getHomeProductDefaultOption(product) {
+          if (!product) return 'Standard';
+          if (product.category === 'saree') return 'Standard';
+          const sizes = Array.isArray(product.sizes) ? product.sizes : [];
+          return sizes.find((sz) => getSizeStock(product, sz) > 0) || sizes[0] || 'M';
+        }
+
+        function getHomeProductEffectivePrice(product) {
+          if (!product) return Number.MAX_SAFE_INTEGER;
+          const pricing = getPricingInfo(product, getHomeProductDefaultOption(product));
+          if (pricing && pricing.finalPrice > 0) return pricing.finalPrice;
+          const base = Number(product.price) || 0;
+          return base > 0 ? base : Number.MAX_SAFE_INTEGER;
+        }
+
+        function getHomeProductOfferPercent(product) {
+          if (!product || isProductOutOfStockFlag(product)) return 0;
+          const pricing = getPricingInfo(product, getHomeProductDefaultOption(product));
+          if (pricing && pricing.hasDiscount && pricing.discountPercent > 0) {
+            return Math.round(pricing.discountPercent);
+          }
+          return Math.max(0, Math.round(Number(product.discount_percent) || 0));
+        }
+
+        function isHomeProductRestocked(product) {
+          if (!product || isProductOutOfStockFlag(product)) return false;
+          if (window.NeydhalRestock && typeof window.NeydhalRestock.isRestocked === 'function') {
+            if (window.NeydhalRestock.isRestocked(product)) return true;
+          }
+          const rawAt = product.restocked_at || product.restockedAt;
+          if (!rawAt) return false;
+          const ts = Date.parse(String(rawAt));
+          if (!Number.isFinite(ts) || ts <= 0) return false;
+          const age = Date.now() - ts;
+          return age >= -60000 && age <= 2 * 24 * 60 * 60 * 1000;
+        }
+
+        function compareHomeRowProducts(a, b, fallbackComparator) {
+          const oosA = isProductOutOfStockFlag(a) ? 1 : 0;
+          const oosB = isProductOutOfStockFlag(b) ? 1 : 0;
+          if (oosA !== oosB) return oosA - oosB;
+
+          const priceA = getHomeProductEffectivePrice(a);
+          const priceB = getHomeProductEffectivePrice(b);
+
+          if (oosA === 1 && oosB === 1) {
+            if (priceA !== priceB) return priceA - priceB;
+            return typeof fallbackComparator === 'function' ? fallbackComparator(a, b) : 0;
+          }
+
+          const restockA = isHomeProductRestocked(a) ? 1 : 0;
+          const restockB = isHomeProductRestocked(b) ? 1 : 0;
+          if (restockA !== restockB) return restockB - restockA;
+          if (restockA === 1 && restockB === 1) {
+            const rtsA = Date.parse(String(a.restocked_at || a.restockedAt || '')) || 0;
+            const rtsB = Date.parse(String(b.restocked_at || b.restockedAt || '')) || 0;
+            if (rtsB !== rtsA) return rtsB - rtsA;
+            if (priceA !== priceB) return priceA - priceB;
+          }
+
+          const revCntA = Math.max(0, parseInt(a.review_count || '0', 10) || 0);
+          const revCntB = Math.max(0, parseInt(b.review_count || '0', 10) || 0);
+          const revAvgA = revCntA > 0 ? Math.max(0, Number(a.review_average) || 0) : 0;
+          const revAvgB = revCntB > 0 ? Math.max(0, Number(b.review_average) || 0) : 0;
+          const highRevA = revAvgA >= 4 && revCntA > 0 ? 1 : 0;
+          const highRevB = revAvgB >= 4 && revCntB > 0 ? 1 : 0;
+
+          const offerA = getHomeProductOfferPercent(a);
+          const offerB = getHomeProductOfferPercent(b);
+
+          const tierA = highRevA ? 2 : offerA > 0 ? 1 : 0;
+          const tierB = highRevB ? 2 : offerB > 0 ? 1 : 0;
+          if (tierA !== tierB) return tierB - tierA;
+
+          if (tierA === 2) {
+            if (revAvgB !== revAvgA) return revAvgB - revAvgA;
+            if (revCntB !== revCntA) return revCntB - revCntA;
+            if (offerB !== offerA) return offerB - offerA;
+            if (priceA !== priceB) return priceA - priceB;
+          } else if (tierA === 1) {
+            if (offerB !== offerA) return offerB - offerA;
+            if (revAvgB !== revAvgA) return revAvgB - revAvgA;
+            if (revCntB !== revCntA) return revCntB - revCntA;
+            if (priceA !== priceB) return priceA - priceB;
+          }
+
+          if (priceA !== priceB) return priceA - priceB;
+          return typeof fallbackComparator === 'function' ? fallbackComparator(a, b) : 0;
+        }
+
         function renderOfferZone() {
           if (!els.offerZoneSection || !els.offerZoneTrack) return;
           els.offerZoneTrack.innerHTML = '';
 
           const visible = state.products.filter((p) => !isProductHiddenOnStorefront(p) && Boolean(p.offer_zone));
-          const sorted = visible.slice().sort((a, b) => {
-            const oosA = a.out_of_stock || a.stock_quantity <= 0 ? 1 : 0;
-            const oosB = b.out_of_stock || b.stock_quantity <= 0 ? 1 : 0;
-            if (oosA !== oosB) return oosA - oosB;
-            const ta = a.updatedAt ? Date.parse(a.updatedAt) || 0 : 0;
-            const tb = b.updatedAt ? Date.parse(b.updatedAt) || 0 : 0;
-            return tb - ta;
-          });
+          const sorted = visible.slice().sort((a, b) =>
+            compareHomeRowProducts(a, b, (x, y) => {
+              const ta = x.updatedAt ? Date.parse(x.updatedAt) || 0 : 0;
+              const tb = y.updatedAt ? Date.parse(y.updatedAt) || 0 : 0;
+              return tb - ta;
+            })
+          );
 
           if (sorted.length === 0) {
             els.offerZoneSection.classList.add('hidden');
@@ -2576,12 +2666,13 @@
           els.newArrivalsTrack.innerHTML = '';
 
           const visible = state.products.filter((p) => !isProductHiddenOnStorefront(p));
-          const sorted = visible.slice().sort((a, b) => {
-            const ta = a.createdAt ? Date.parse(a.createdAt) || 0 : 0;
-            const tb = b.createdAt ? Date.parse(b.createdAt) || 0 : 0;
-            if (tb !== ta) return tb - ta;
-            return 0;
-          });
+          const sorted = visible.slice().sort((a, b) =>
+            compareHomeRowProducts(a, b, (x, y) => {
+              const ta = x.createdAt ? Date.parse(x.createdAt) || 0 : 0;
+              const tb = y.createdAt ? Date.parse(y.createdAt) || 0 : 0;
+              return tb - ta;
+            })
+          );
 
           const picked = sorted.slice(0, 12);
           const frag = document.createDocumentFragment();
@@ -2598,16 +2689,24 @@
           const picked = [];
           const used = new Set();
 
-          (state.bestSellerIds || []).forEach((id) => {
+          const curatedInStock = [];
+          (state.bestSellerIds || []).forEach((id, rank) => {
             const prod = byId.get(id);
-            if (prod && !used.has(prod.id) && !prod.out_of_stock && prod.stock_quantity > 0) {
-              picked.push(prod);
+            if (prod && !used.has(prod.id) && !isProductOutOfStockFlag(prod)) {
+              curatedInStock.push({ prod, rank });
               used.add(prod.id);
             }
           });
+          curatedInStock.sort((a, b) => compareHomeRowProducts(a.prod, b.prod, () => a.rank - b.rank));
+          curatedInStock.forEach(({ prod }) => {
+            if (picked.length < 12) picked.push(prod);
+          });
 
           visible
-            .filter((p) => !used.has(p.id) && !p.out_of_stock && p.stock_quantity > 0)
+            .filter((p) => !used.has(p.id) && !isProductOutOfStockFlag(p))
+            .sort((a, b) =>
+              compareHomeRowProducts(a, b, (x, y) => (Number(y.stock_quantity || 0) - Number(x.stock_quantity || 0)))
+            )
             .forEach((p) => {
               if (picked.length < 12) {
                 picked.push(p);
@@ -2740,17 +2839,6 @@
             }
 
             overlayWrap.appendChild(textCol);
-
-            const ctaBadge = document.createElement('span');
-            ctaBadge.className =
-              'inline-flex items-center gap-2 rounded-lg bg-gold-soft group-hover:bg-[#EDD090] px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#2F094B] shadow-sm transition-colors shrink-0 self-start sm:self-end';
-            const ctaText = banner.ctaLabel || getDefaultBannerCtaLabel(idx);
-            const countLabel =
-              Array.isArray(banner.productIds) && banner.productIds.length > 0
-                ? `<span class="font-semibold tabular-nums opacity-85">(${banner.productIds.length})</span>`
-                : '';
-            ctaBadge.innerHTML = `<span>${escapeHtml(ctaText)}</span>${countLabel}<i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>`;
-            overlayWrap.appendChild(ctaBadge);
 
             link.appendChild(overlayWrap);
             slide.appendChild(link);
@@ -3130,7 +3218,7 @@
               if (reducedMotion) {
                 slideEl.style.transition = 'none';
                 slideEl.style.transform = isPeek && !isCurrentDom ? 'scale(0.955)' : 'none';
-                slideEl.style.opacity = isPeek && !isCurrentDom ? '0.72' : '1';
+                slideEl.style.opacity = '1';
                 if (picture) {
                   picture.style.transition = 'none';
                   picture.style.transform = 'none';
@@ -3149,10 +3237,9 @@
 
               if (isPeek) {
                 const cardScale = 1 - absOffset * 0.045;
-                const cardOpacity = 1 - absOffset * 0.28;
                 slideEl.style.transition = shouldAnimate ? SWIPER_CARD_TRANSITION : 'none';
                 slideEl.style.transform = `scale(${cardScale})`;
-                slideEl.style.opacity = String(cardOpacity);
+                slideEl.style.opacity = '1';
               } else {
                 slideEl.style.transition = 'none';
                 slideEl.style.transform = 'none';
@@ -3370,8 +3457,13 @@
           });
 
           if (typeof ResizeObserver === 'function') {
+            let heroRoRafId = 0;
             const heroRo = new ResizeObserver(() => {
-              if (realCount > 0 && !isDragging) renderTransform(false);
+              if (heroRoRafId) return;
+              heroRoRafId = requestAnimationFrame(() => {
+                heroRoRafId = 0;
+                if (realCount > 0 && !isDragging) renderTransform(false);
+              });
             });
             heroRo.observe(viewport);
           }
@@ -3975,6 +4067,18 @@
               state.bag = loadBagFromStorage();
               reconcileBagWithProducts();
               renderBagUI();
+              renderOfferZone();
+              renderNewArrivals();
+              renderBestSellers();
+            } else if (e.key === 'neydhal_customer_notifs_cache_v1' && state.hasInitialRender) {
+              renderOfferZone();
+              renderNewArrivals();
+              renderBestSellers();
+            }
+          });
+
+          window.addEventListener('nc:notifications-updated', () => {
+            if (state.hasInitialRender) {
               renderOfferZone();
               renderNewArrivals();
               renderBestSellers();

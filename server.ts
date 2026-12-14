@@ -5119,6 +5119,59 @@ function getNotificationProductKey(item: Pick<CustomerNotificationItem, 'product
   return null;
 }
 
+const RESTOCK_TAG_DURATION_MS = 2 * 24 * 60 * 60 * 1000; // 2 days
+
+function isWithinRestockWindow(createdAtRaw: unknown, nowMs = Date.now()): boolean {
+  const ts = Date.parse(String(createdAtRaw || ''));
+  if (!Number.isFinite(ts) || ts <= 0) return false;
+  const age = nowMs - ts;
+  return age >= -60_000 && age <= RESTOCK_TAG_DURATION_MS;
+}
+
+function buildActiveRestockLookup(
+  notifications: CustomerNotificationItem[] | null | undefined,
+  nowMs = Date.now()
+): { byId: Map<string, string>; bySku: Map<string, string> } {
+  const byId = new Map<string, string>();
+  const bySku = new Map<string, string>();
+  if (!Array.isArray(notifications)) return { byId, bySku };
+  const sorted = notifications
+    .slice()
+    .sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || ''));
+  const seenKeys = new Set<string>();
+  for (const n of sorted) {
+    if (!n || n.category === 'notice') continue;
+    const pid = n.productId ? String(n.productId).trim() : '';
+    const psku = n.productSku ? String(n.productSku).trim().toUpperCase() : '';
+    const key = pid ? `id:${pid}` : psku ? `sku:${psku}` : '';
+    if (key) {
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
+    }
+    if (n.category === 'restock' && isWithinRestockWindow(n.createdAt, nowMs)) {
+      if (pid) byId.set(pid, n.createdAt);
+      if (psku) bySku.set(psku, n.createdAt);
+    }
+  }
+  return { byId, bySku };
+}
+
+function attachRestockedAtToProduct<
+  T extends { id?: string; sku?: string; out_of_stock?: boolean; stock_quantity?: number; restocked_at?: string | null }
+>(
+  product: T,
+  lookup: { byId: Map<string, string>; bySku: Map<string, string> }
+): T & { restocked_at: string | null } {
+  const isOut = Boolean(product.out_of_stock) || Number(product.stock_quantity || 0) <= 0;
+  if (isOut) {
+    return { ...product, restocked_at: null };
+  }
+  const pid = product.id ? String(product.id).trim() : '';
+  const psku = product.sku ? String(product.sku).trim().toUpperCase() : '';
+  const ts = (pid ? lookup.byId.get(pid) : undefined) || (psku ? lookup.bySku.get(psku) : undefined) || null;
+  return { ...product, restocked_at: ts };
+}
+
 function reconcileCustomerStockNotifications(
   items: CustomerNotificationItem[],
   productsList?: NotificationProductStockSnapshot[] | null
@@ -7468,7 +7521,10 @@ export function createApiApp(): express.Express {
     'public, s-maxage=3, stale-if-error=86400';
   const PRIVATE_ADMIN_CACHE_CONTROL = 'private, no-cache';
 
-  type StoreListProduct = ReturnType<typeof toStoreListProduct> & { hidden?: boolean };
+  type StoreListProduct = ReturnType<typeof toStoreListProduct> & {
+    hidden?: boolean;
+    restocked_at?: string | null;
+  };
 
   interface PaginationMeta {
     page: number;
@@ -7838,8 +7894,10 @@ export function createApiApp(): express.Express {
       if (nextNotifs.length !== storeBootstrapCache.data.customerNotifications.length) {
         storeVersion += 1;
         storeQueryCache.clear();
+        const nextRestockLookup = buildActiveRestockLookup(nextNotifs);
         rebuildStoreCacheFromData({
           ...storeBootstrapCache.data,
+          products: storeBootstrapCache.data.products.map((p) => attachRestockedAtToProduct(p, nextRestockLookup)),
           customerNotifications: nextNotifs,
         });
         if (isR2Configured() && supabaseAdmin) {
@@ -7879,8 +7937,10 @@ export function createApiApp(): express.Express {
           return true;
         }),
       ].slice(0, 50);
+      const nextRestockLookup = buildActiveRestockLookup(nextNotifs);
       rebuildStoreCacheFromData({
         ...storeBootstrapCache.data,
+        products: storeBootstrapCache.data.products.map((p) => attachRestockedAtToProduct(p, nextRestockLookup)),
         customerNotifications: nextNotifs,
       });
     }
@@ -8767,6 +8827,8 @@ export function createApiApp(): express.Express {
         syncNoticeBoardCustomerNotifications(notices, rawCustomerNotifications),
         products
       );
+      const activeRestockLookup = buildActiveRestockLookup(customerNotifications);
+      const productsWithRestock = products.map((p) => attachRestockedAtToProduct(p, activeRestockLookup));
 
       const catHash = computeCategoriesFingerprintHash(catData.categories, catData.categoryImages);
       lastStoreDbFp = {
@@ -8783,7 +8845,7 @@ export function createApiApp(): express.Express {
         supabaseConfigured: true,
         version: storeVersion,
         dbFp: lastStoreDbFp,
-        products,
+        products: productsWithRestock,
         pagination: {
           products: {
             page: 1,
@@ -9497,15 +9559,23 @@ export function createApiApp(): express.Express {
       const rows = (prodRes.data || []) as Array<Record<string, unknown>>;
       const total = prodRes.count ?? rows.length;
       const reviewStatsMap = await readAllProductReviewStatsMap(settingsRow as Record<string, unknown>);
+      const notifsForRestock =
+        storeBootstrapCache && Array.isArray(storeBootstrapCache.data.customerNotifications)
+          ? storeBootstrapCache.data.customerNotifications
+          : await readCustomerNotifications(supabaseAdmin).catch(() => []);
+      const restockLookup = buildActiveRestockLookup(notifsForRestock);
       const products = rows.map((row) => {
         const norm = toStoreListProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap));
         const rStats = reviewStatsMap.get(norm.id);
-        return {
-          ...norm,
-          review_average: rStats ? rStats.average : 0,
-          review_count: rStats ? rStats.count : 0,
-          hidden: hiddenProdSet.has(norm.id),
-        };
+        return attachRestockedAtToProduct(
+          {
+            ...norm,
+            review_average: rStats ? rStats.average : 0,
+            review_count: rStats ? rStats.count : 0,
+            hidden: hiddenProdSet.has(norm.id),
+          },
+          restockLookup
+        );
       });
       const payloadJson = JSON.stringify({
         supabaseConfigured: true,
@@ -9623,12 +9693,20 @@ export function createApiApp(): express.Express {
       const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(settingsRow as Record<string, unknown>);
       const norm = normalizeServerProduct(mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap));
       const { summary: revSummary } = await fetchReviewsForProduct(norm.id, settingsRow as Record<string, unknown>);
-      const product = {
-        ...norm,
-        review_average: revSummary.average,
-        review_count: revSummary.count,
-        hidden: visibility.hiddenProducts.includes(norm.id),
-      };
+      const notifsForRestock =
+        storeBootstrapCache && Array.isArray(storeBootstrapCache.data.customerNotifications)
+          ? storeBootstrapCache.data.customerNotifications
+          : await readCustomerNotifications(supabaseAdmin).catch(() => []);
+      const restockLookup = buildActiveRestockLookup(notifsForRestock);
+      const product = attachRestockedAtToProduct(
+        {
+          ...norm,
+          review_average: revSummary.average,
+          review_count: revSummary.count,
+          hidden: visibility.hiddenProducts.includes(norm.id),
+        },
+        restockLookup
+      );
       const payloadJson = JSON.stringify({ supabaseConfigured: true, version: storeVersion, product });
       const etag = `W/"store-prod-${storeVersion}-${norm.id}-${computeShortPayloadHash(payloadJson)}"`;
       if (storeProductDetailCache.size >= 80) {

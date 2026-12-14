@@ -180,7 +180,7 @@
         </a>
 
         <!-- Zone 2: Clean Single-Line Nav Links -->
-        <nav aria-label="Primary Navigation" class="hidden lg:flex items-center gap-6 text-sm font-medium text-white/85">
+        <nav aria-label="Primary Navigation" class="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-medium text-white/85">
           <a
             href="index.html"
             class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
@@ -194,6 +194,29 @@
             Category
           </a>
           <a
+            href="search.html"
+            aria-current="page"
+            aria-label="Search Products &amp; SKU"
+            title="Search Sarees, Blouses &amp; SKUs"
+            class="inline-flex items-center gap-1.5 text-white underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            <i class="fa-solid fa-magnifying-glass text-gold-soft text-xs" aria-hidden="true"></i>
+            <span>Search</span>
+          </a>
+          <a
+            href="wishlist.html"
+            aria-label="Open Wishlist"
+            title="Saved Wishlist"
+            class="inline-flex items-center gap-1.5 hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            <i class="fa-solid fa-heart text-gold-soft text-xs" aria-hidden="true"></i>
+            <span>Wishlist</span>
+            <span
+              id="header-wishlist-count"
+              class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[18px] text-center tabular-nums"
+            >0</span>
+          </a>
+          <a
             href="my-orders.html"
             class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
           >
@@ -201,29 +224,15 @@
           </a>
         </nav>
 
-        <!-- Zone 3: Primary Storefront Actions (Wishlist, Search, Updates, Bag & My Account) -->
+        <!-- Zone 3: Primary Storefront Actions (Search on mobile/tablet, Updates, Bag & My Account) -->
         <div class="flex items-center gap-1 sm:gap-2 shrink-0">
-          <a
-            href="wishlist.html"
-            id="header-wishlist-btn"
-            aria-label="Open Wishlist"
-            title="Saved Wishlist"
-            class="hidden lg:inline-flex items-center justify-center px-3 py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
-          >
-            <i class="fa-solid fa-heart text-gold-soft text-xs" aria-hidden="true"></i>
-            <span class="hidden xl:inline ml-1.5">Wishlist</span>
-            <span
-              id="header-wishlist-count"
-              class="hidden ml-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[18px] text-center tabular-nums"
-            >0</span>
-          </a>
           <a
             href="search.html"
             id="header-search-btn"
             aria-current="page"
             aria-label="Search Products &amp; SKU"
             title="Search Sarees, Blouses &amp; SKUs"
-            class="inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-rosewood-dark bg-white hover:bg-sand rounded-lg border border-gold-soft shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+            class="inline-flex lg:hidden items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-rosewood-dark bg-white hover:bg-sand rounded-lg border border-gold-soft shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
           >
             <i class="fa-solid fa-magnifying-glass text-rosewood text-xs" aria-hidden="true"></i>
             <span class="hidden md:inline ml-1.5">Search</span>
@@ -508,7 +517,7 @@
     <!-- Quiet Editorial Footer -->
     <footer class="border-t border-[#5D1B8C] bg-[#431067] text-ivory">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div class="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">
+        <div class="flex flex-col items-center sm:items-start gap-3 text-center sm:text-left">
           <div class="inline-flex items-center gap-2">
             <img
               src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
@@ -517,9 +526,9 @@
             />
             <span class="font-display text-lg font-semibold text-white">Neydhal Clothing</span>
           </div>
+          <div id="footer-social-links" class="flex items-center gap-2.5" aria-label="Social Media &amp; Contact Handles"></div>
         </div>
         <div class="flex flex-col items-center sm:items-end gap-3 text-xs text-ivory/85">
-          <div id="footer-social-links" class="flex items-center gap-2.5" aria-label="Social Media &amp; Contact Handles"></div>
           <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2.5">
             <button
               id="nc-footer-pwa-install-btn"
@@ -1501,6 +1510,7 @@
             review_count,
             stock_quantity,
             out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
+            restocked_at: raw.restocked_at || raw.restockedAt || null,
             hidden: Boolean(raw.hidden),
             offer_zone: Boolean(raw.offer_zone ?? raw.offerZone),
             image_url: String(raw.image_url || '').trim(),
@@ -3001,8 +3011,22 @@
           });
         }
 
+        const RESTOCK_TAG_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
+        function isWithinTwoDayRestockWindow(rawCreatedAt) {
+          if (window.NeydhalRestock && typeof window.NeydhalRestock.isWithinRestockWindow === 'function') {
+            return window.NeydhalRestock.isWithinRestockWindow(rawCreatedAt);
+          }
+          const ts = Date.parse(String(rawCreatedAt || ''));
+          if (!Number.isFinite(ts) || ts <= 0) return false;
+          const age = Date.now() - ts;
+          return age >= -60000 && age <= RESTOCK_TAG_WINDOW_MS;
+        }
+
         function syncRestockedFromNotifications(notifs) {
           const list = Array.isArray(notifs) ? notifs : [];
+          if (window.NeydhalRestock && typeof window.NeydhalRestock.syncFromNotifications === 'function') {
+            window.NeydhalRestock.syncFromNotifications(list);
+          }
           const sorted = list
             .filter((rec) => rec && typeof rec === 'object')
             .slice()
@@ -3024,7 +3048,7 @@
               if (seenProd.has(prodKey)) return;
               seenProd.add(prodKey);
             }
-            if (cat === 'restock') {
+            if (cat === 'restock' && isWithinTwoDayRestockWindow(rec.createdAt)) {
               if (pid) nextIds.add(pid);
               if (psku) nextSkus.add(psku);
             }
@@ -3071,9 +3095,14 @@
 
         function isProductRestocked(product) {
           if (!product) return false;
+          if (Boolean(product.out_of_stock) || Number(product.stock_quantity || 0) <= 0) return false;
+          if (window.NeydhalRestock && typeof window.NeydhalRestock.isRestocked === 'function' && window.NeydhalRestock.isRestocked(product)) {
+            return true;
+          }
+          if (isWithinTwoDayRestockWindow(product.restocked_at || product.restockedAt)) return true;
           const pid = product.id ? String(product.id).trim() : '';
           const psku = product.sku ? String(product.sku).trim().toUpperCase() : '';
-          return (pid && state.restockedIds.has(pid)) || (psku && state.restockedSkus.has(psku));
+          return Boolean((pid && state.restockedIds.has(pid)) || (psku && state.restockedSkus.has(psku)));
         }
 
         function updateStockFilterUI(selectedStock) {
@@ -3742,6 +3771,14 @@
 
           window.addEventListener('nc:store-bootstrap', (e) => {
             const notifs = e && e.detail && e.detail.customerNotifications;
+            if (Array.isArray(notifs)) {
+              syncRestockedFromNotifications(notifs);
+              if (state.stockFilter === 'RESTOCKED') renderProductGrid();
+              if (state.isFilterDrawerOpen) updateDrawerPreview();
+            }
+          });
+          window.addEventListener('nc:notifications-updated', (e) => {
+            const notifs = e && e.detail && e.detail.notifications;
             if (Array.isArray(notifs)) {
               syncRestockedFromNotifications(notifs);
               if (state.stockFilter === 'RESTOCKED') renderProductGrid();

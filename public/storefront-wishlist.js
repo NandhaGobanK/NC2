@@ -71,6 +71,7 @@
       size_prices: raw.size_prices && typeof raw.size_prices === 'object' ? raw.size_prices : {},
       stock_quantity: Math.max(0, Number(raw.stock_quantity) || 0),
       out_of_stock: Boolean(raw.out_of_stock),
+      restocked_at: raw.restocked_at || raw.restockedAt || null,
       image_url: imageUrl,
       preferredSize: preferredSize ? String(preferredSize).trim() : String(raw.preferredSize || '').trim(),
       addedAt: String(raw.addedAt || new Date().toISOString()),
@@ -355,6 +356,231 @@
     }
   }
 
+  var RESTOCK_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
+  var NOTIFS_CACHE_KEY = 'neydhal_customer_notifs_cache_v1';
+  var restockState = {
+    byId: Object.create(null),
+    bySku: Object.create(null),
+    productRestockAtById: Object.create(null),
+    hasLoadedNotifs: false,
+  };
+
+  function parseRestockTsMs(raw) {
+    if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+    if (!raw) return 0;
+    var ms = Date.parse(String(raw));
+    return Number.isFinite(ms) ? ms : 0;
+  }
+
+  function isWithinRestockWindow(rawTs) {
+    var ts = parseRestockTsMs(rawTs);
+    if (!ts || ts <= 0) return false;
+    var age = Date.now() - ts;
+    return age >= -60000 && age <= RESTOCK_WINDOW_MS;
+  }
+
+  function syncProductRestockTimestampsFromStorage() {
+    var raw = safeReadStorage(PRODUCTS_KEY);
+    var map = Object.create(null);
+    if (raw) {
+      try {
+        var list = JSON.parse(raw);
+        if (Array.isArray(list)) {
+          for (var i = 0; i < list.length; i += 1) {
+            var p = list[i];
+            if (!p || !p.id) continue;
+            var pid = String(p.id).trim();
+            if (productRegistry[pid]) {
+              productRegistry[pid] = p;
+            }
+            var isOut = Boolean(p.out_of_stock) || Number(p.stock_quantity || 0) <= 0;
+            if (isOut) continue;
+            var ts = parseRestockTsMs(p.restocked_at || p.restockedAt);
+            if (ts > 0 && isWithinRestockWindow(ts)) {
+              map[pid] = ts;
+            }
+          }
+        }
+      } catch {
+        // ignore parse errors
+      }
+    }
+    restockState.productRestockAtById = map;
+  }
+
+  function syncRestockFromNotifications(notifsList) {
+    if (!Array.isArray(notifsList)) return;
+    var sorted = notifsList
+      .filter(function (rec) {
+        return rec && typeof rec === 'object';
+      })
+      .slice()
+      .sort(function (a, b) {
+        return parseRestockTsMs(b.createdAt) - parseRestockTsMs(a.createdAt);
+      });
+    var seenProd = Object.create(null);
+    var nextById = Object.create(null);
+    var nextBySku = Object.create(null);
+    for (var i = 0; i < sorted.length; i += 1) {
+      var rec = sorted[i];
+      var cat = String(rec.category || '').toLowerCase();
+      var titleLower = String(rec.title || '').trim().toLowerCase();
+      if (cat === 'restock' && (titleLower.indexOf('out of stock') === 0 || titleLower.indexOf('size out of stock') === 0)) {
+        cat = 'out_of_stock';
+      }
+      if (cat === 'notice') continue;
+      var pid = rec.productId ? String(rec.productId).trim() : '';
+      var psku = rec.productSku ? String(rec.productSku).trim().toUpperCase() : '';
+      var prodKey = pid ? 'id:' + pid : psku ? 'sku:' + psku : '';
+      if (prodKey) {
+        if (seenProd[prodKey]) continue;
+        seenProd[prodKey] = true;
+      }
+      if (cat === 'restock' && isWithinRestockWindow(rec.createdAt)) {
+        var ts = parseRestockTsMs(rec.createdAt);
+        if (pid) nextById[pid] = ts;
+        if (psku) nextBySku[psku] = ts;
+      }
+    }
+    restockState.byId = nextById;
+    restockState.bySku = nextBySku;
+    restockState.hasLoadedNotifs = true;
+    refreshDomRestockTags();
+  }
+
+  function hydrateRestockFromLocal() {
+    syncProductRestockTimestampsFromStorage();
+    if (window.__ncStoreBootstrap && Array.isArray(window.__ncStoreBootstrap.customerNotifications)) {
+      syncRestockFromNotifications(window.__ncStoreBootstrap.customerNotifications);
+      return true;
+    }
+    var raw = safeReadStorage(NOTIFS_CACHE_KEY);
+    if (raw) {
+      try {
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          syncRestockFromNotifications(parsed);
+          return true;
+        }
+      } catch {
+        // ignore parse errors
+      }
+    }
+    return false;
+  }
+
+  function isProductRestocked(product) {
+    if (!product || typeof product !== 'object') return false;
+    var isOut = Boolean(product.out_of_stock) || Number(product.stock_quantity || 0) <= 0;
+    if (isOut) return false;
+    var explicitTs = product.restocked_at || product.restockedAt;
+    if (explicitTs && isWithinRestockWindow(explicitTs)) return true;
+    var pid = product.id ? String(product.id).trim() : '';
+    var psku = product.sku ? String(product.sku).trim().toUpperCase() : '';
+    if (pid && restockState.productRestockAtById[pid] && isWithinRestockWindow(restockState.productRestockAtById[pid])) {
+      return true;
+    }
+    if (pid && restockState.byId[pid] && isWithinRestockWindow(restockState.byId[pid])) return true;
+    if (psku && restockState.bySku[psku] && isWithinRestockWindow(restockState.bySku[psku])) return true;
+    return false;
+  }
+
+  function createRestockedTagElement() {
+    var tag = document.createElement('span');
+    tag.setAttribute('data-nc-restocked-tag', '1');
+    tag.className =
+      'absolute bottom-2 right-2 sm:bottom-2.5 sm:right-2.5 z-10 inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 bg-[#F3ECF8]/95 text-[#431067] text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded shadow-sm border border-[#431067]/30 pointer-events-none';
+    tag.innerHTML = '<i class="fa-solid fa-arrows-rotate text-[8px] sm:text-[9px]" aria-hidden="true"></i><span>Restocked</span>';
+    return tag;
+  }
+
+  function attachCardRestockTag(mediaEl, product) {
+    if (!mediaEl || !product) return;
+    var existing = mediaEl.querySelector('[data-nc-restocked-tag="1"]');
+    if (existing) existing.remove();
+    var pid = product.id ? String(product.id).trim() : '';
+    var psku = product.sku ? String(product.sku).trim().toUpperCase() : '';
+    var isOut = Boolean(product.out_of_stock) || Number(product.stock_quantity || 0) <= 0;
+    mediaEl.setAttribute('data-nc-restock-host', '1');
+    mediaEl.setAttribute('data-restock-pid', pid);
+    mediaEl.setAttribute('data-restock-psku', psku);
+    mediaEl.setAttribute('data-restock-oos', isOut ? '1' : '0');
+    var explicitTs = parseRestockTsMs(product.restocked_at || product.restockedAt);
+    if (explicitTs > 0) {
+      mediaEl.setAttribute('data-restock-at', String(explicitTs));
+    } else {
+      mediaEl.removeAttribute('data-restock-at');
+    }
+    if (isProductRestocked(product)) {
+      mediaEl.appendChild(createRestockedTagElement());
+    }
+  }
+
+  function refreshDomRestockTags() {
+    if (typeof document === 'undefined') return;
+    var hosts = document.querySelectorAll('[data-nc-restock-host="1"]');
+    for (var i = 0; i < hosts.length; i += 1) {
+      var host = hosts[i];
+      var pid = host.getAttribute('data-restock-pid') || '';
+      var psku = host.getAttribute('data-restock-psku') || '';
+      var isOut = host.getAttribute('data-restock-oos') === '1';
+      var explicitAt = host.getAttribute('data-restock-at') || '';
+      var prodSnapshot =
+        findProductById(pid) || {
+          id: pid,
+          sku: psku,
+          out_of_stock: isOut,
+          stock_quantity: isOut ? 0 : 1,
+          restocked_at: explicitAt ? Number(explicitAt) : null,
+        };
+      if (isOut) {
+        prodSnapshot = {
+          id: pid,
+          sku: psku,
+          out_of_stock: true,
+          stock_quantity: 0,
+        };
+      } else if (explicitAt && !prodSnapshot.restocked_at) {
+        prodSnapshot = Object.assign({}, prodSnapshot, { restocked_at: Number(explicitAt) });
+      }
+      var existing = host.querySelector('[data-nc-restocked-tag="1"]');
+      if (isProductRestocked(prodSnapshot)) {
+        if (!existing) {
+          host.appendChild(createRestockedTagElement());
+        }
+      } else if (existing) {
+        existing.remove();
+      }
+    }
+  }
+
+  hydrateRestockFromLocal();
+  window.addEventListener('nc:store-bootstrap', function (ev) {
+    syncProductRestockTimestampsFromStorage();
+    if (ev && ev.detail && Array.isArray(ev.detail.customerNotifications)) {
+      syncRestockFromNotifications(ev.detail.customerNotifications);
+    } else {
+      refreshDomRestockTags();
+    }
+  });
+  window.addEventListener('nc:notifications-updated', function (ev) {
+    syncProductRestockTimestampsFromStorage();
+    if (ev && ev.detail && Array.isArray(ev.detail.notifications)) {
+      syncRestockFromNotifications(ev.detail.notifications);
+    } else {
+      hydrateRestockFromLocal();
+      refreshDomRestockTags();
+    }
+  });
+  window.addEventListener('storage', function (ev) {
+    if (!ev) return;
+    if (ev.key === NOTIFS_CACHE_KEY || ev.key === PRODUCTS_KEY) {
+      syncProductRestockTimestampsFromStorage();
+      hydrateRestockFromLocal();
+      refreshDomRestockTags();
+    }
+  });
+
   function createHeartButton(product, opts) {
     if (product && product.id) registerProduct(product);
     var options = opts || {};
@@ -376,6 +602,13 @@
       'absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-20 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/95 hover:bg-white border border-stonewarm/90 shadow-sm flex items-center justify-center transition-all duration-150 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] cursor-pointer';
     btn.innerHTML = '<i class="' + (saved ? 'fa-solid fa-heart text-rose-600' : 'fa-regular fa-heart text-[#431067]') + ' text-xs sm:text-sm" aria-hidden="true"></i>';
     applyButtonVisualState(btn, saved);
+    if (!options.className && options.variant !== 'pdp-pill' && product) {
+      Promise.resolve().then(function () {
+        if (btn.parentElement) {
+          attachCardRestockTag(btn.parentElement, product);
+        }
+      });
+    }
     return btn;
   }
 
@@ -426,6 +659,16 @@
   } else {
     syncAllDomStates();
   }
+
+  window.NeydhalRestock = {
+    RESTOCK_WINDOW_MS: RESTOCK_WINDOW_MS,
+    isWithinRestockWindow: isWithinRestockWindow,
+    syncFromNotifications: syncRestockFromNotifications,
+    hydrateFromLocal: hydrateRestockFromLocal,
+    isRestocked: isProductRestocked,
+    attachCardTag: attachCardRestockTag,
+    refreshDomTags: refreshDomRestockTags,
+  };
 
   window.NeydhalWishlist = {
     STORAGE_KEY: WISHLIST_KEY,
@@ -1257,6 +1500,216 @@
     );
   }
 
+  /* -------------------------------------------------------------------------
+   * Bag Open Party-Burster Confetti Celebration (when bag already has items)
+   * ------------------------------------------------------------------------- */
+  var confettiState = {
+    rafId: 0,
+    canvas: null,
+    lastBurstAt: 0,
+  };
+
+  function cleanupConfettiCanvas() {
+    if (confettiState.rafId) {
+      cancelAnimationFrame(confettiState.rafId);
+      confettiState.rafId = 0;
+    }
+    if (confettiState.canvas && confettiState.canvas.parentNode) {
+      confettiState.canvas.parentNode.removeChild(confettiState.canvas);
+    }
+    confettiState.canvas = null;
+  }
+
+  function hasProductsInBagForCelebration() {
+    if (readLocalBag().length > 0) return true;
+    var listEl = document.getElementById('bag-items-list');
+    if (listEl && listEl.children && listEl.children.length > 0) return true;
+    return false;
+  }
+
+  function launchBagCelebrationConfetti(bagDrawer) {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    try {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+      }
+    } catch {
+      // ignore matchMedia error
+    }
+    var now = Date.now();
+    if (now - confettiState.lastBurstAt < 450) return;
+    confettiState.lastBurstAt = now;
+
+    cleanupConfettiCanvas();
+
+    var vw = Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0);
+    var vh = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
+    if (!vw || !vh) return;
+
+    var canvas = document.createElement('canvas');
+    canvas.id = 'nc-bag-celebration-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.style.position = 'fixed';
+    canvas.style.inset = '0';
+    canvas.style.width = '100vw';
+    canvas.style.height = '100vh';
+    canvas.style.pointerEvents = 'none';
+    canvas.style.zIndex = '9999';
+
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(vw * dpr);
+    canvas.height = Math.round(vh * dpr);
+    document.body.appendChild(canvas);
+    confettiState.canvas = canvas;
+
+    var ctx = canvas.getContext('2d');
+    if (!ctx) {
+      cleanupConfettiCanvas();
+      return;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    var drawerPanel = bagDrawer ? bagDrawer.firstElementChild : null;
+    var rect = drawerPanel ? drawerPanel.getBoundingClientRect() : null;
+    var panelLeft = rect && rect.width > 0 ? rect.left : Math.max(0, vw - Math.min(448, vw));
+    var panelWidth = rect && rect.width > 0 ? rect.width : Math.min(448, vw);
+
+    // Two celebratory party-burster origins around the open bag drawer
+    var origins = [
+      {
+        x: Math.min(vw - 24, panelLeft + panelWidth * 0.14),
+        y: Math.min(vh - 20, vh * 0.72),
+        angleMin: -1.32,
+        angleMax: -0.45,
+      },
+      {
+        x: Math.min(vw - 16, panelLeft + panelWidth * 0.88),
+        y: Math.min(vh - 20, vh * 0.72),
+        angleMin: -2.68,
+        angleMax: -1.78,
+      },
+    ];
+
+    var colors = [
+      '#E3C17D',
+      '#F3D8A4',
+      '#5D1B8C',
+      '#F43F5E',
+      '#10B981',
+      '#F59E0B',
+      '#38BDF8',
+      '#EC4899',
+      '#FFFFFF',
+    ];
+    var shapes = ['rect', 'ribbon', 'triangle', 'circle'];
+    var particles = [];
+    var totalCount = vw < 640 ? 75 : 110;
+
+    for (var i = 0; i < totalCount; i += 1) {
+      var origin = origins[i % origins.length];
+      var angle = origin.angleMin + Math.random() * (origin.angleMax - origin.angleMin);
+      var speed = (vh < 700 ? 11 : 14) + Math.random() * 14;
+      var shape = shapes[i % shapes.length];
+      particles.push({
+        x: origin.x + (Math.random() - 0.5) * 16,
+        y: origin.y + (Math.random() - 0.5) * 16,
+        vx: Math.cos(angle) * speed * (0.85 + Math.random() * 0.45),
+        vy: Math.sin(angle) * speed * (0.9 + Math.random() * 0.38),
+        w: shape === 'ribbon' ? 4 + Math.random() * 3 : 6 + Math.random() * 6,
+        h: shape === 'ribbon' ? 12 + Math.random() * 9 : 4 + Math.random() * 5,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        shape: shape,
+        rotation: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.24,
+        tilt: Math.random() * Math.PI * 2,
+        vtilt: 0.12 + Math.random() * 0.16,
+        gravity: 0.38 + Math.random() * 0.16,
+        drag: 0.972 + Math.random() * 0.012,
+        wobblePhase: Math.random() * Math.PI * 2,
+        alpha: 1,
+      });
+    }
+
+    var startTs = performance.now();
+    var durationMs = 2100;
+
+    function tick(frameTs) {
+      var elapsed = frameTs - startTs;
+      ctx.clearRect(0, 0, vw, vh);
+
+      var alive = false;
+      var fadeFactor = elapsed > 1350 ? Math.max(0, 1 - (elapsed - 1350) / (durationMs - 1350)) : 1;
+
+      for (var pIdx = 0; pIdx < particles.length; pIdx += 1) {
+        var p = particles[pIdx];
+        p.vx *= p.drag;
+        p.vy = p.vy * p.drag + p.gravity;
+        p.wobblePhase += 0.14;
+        p.x += p.vx + Math.sin(p.wobblePhase) * 0.65;
+        p.y += p.vy;
+        p.rotation += p.vr;
+        p.tilt += p.vtilt;
+        p.alpha = fadeFactor;
+
+        if (p.alpha <= 0.01 || p.y > vh + 40) continue;
+        alive = true;
+
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rotation);
+        ctx.scale(1, Math.cos(p.tilt));
+        ctx.fillStyle = p.color;
+
+        if (p.shape === 'circle') {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.w * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.shape === 'triangle') {
+          ctx.beginPath();
+          ctx.moveTo(0, -p.h * 0.65);
+          ctx.lineTo(p.w * 0.55, p.h * 0.55);
+          ctx.lineTo(-p.w * 0.55, p.h * 0.55);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.fillRect(-p.w * 0.5, -p.h * 0.5, p.w, p.h);
+        }
+        ctx.restore();
+      }
+
+      if (alive && elapsed < durationMs) {
+        confettiState.rafId = requestAnimationFrame(tick);
+      } else {
+        cleanupConfettiCanvas();
+      }
+    }
+
+    confettiState.rafId = requestAnimationFrame(tick);
+  }
+
+  function initBagOpenCelebrationObserver() {
+    var bagDrawer = document.getElementById('bag-drawer');
+    if (!bagDrawer || bagDrawer.getAttribute('data-nc-confetti-bound') === '1') return;
+    bagDrawer.setAttribute('data-nc-confetti-bound', '1');
+
+    var wasOpen = !bagDrawer.classList.contains('hidden');
+    if (typeof MutationObserver === 'function') {
+      var observer = new MutationObserver(function () {
+        var isOpen = !bagDrawer.classList.contains('hidden');
+        if (isOpen && !wasOpen) {
+          wasOpen = true;
+          if (hasProductsInBagForCelebration()) {
+            launchBagCelebrationConfetti(bagDrawer);
+          }
+        } else if (!isOpen && wasOpen) {
+          wasOpen = false;
+        }
+      });
+      observer.observe(bagDrawer, { attributes: true, attributeFilter: ['class'] });
+    }
+  }
+
   window.NeydhalAccountBag = {
     syncAccountBag: syncAccountBag,
     syncFromStatus: applyAuthenticatedStatusAndSyncBag,
@@ -1264,6 +1717,7 @@
     clearLocalOnLogout: clearLocalOnLogout,
     openCheckoutSignInModal: openCheckoutSignInModal,
     closeCheckoutSignInModal: closeCheckoutSignInModal,
+    launchBagCelebrationConfetti: launchBagCelebrationConfetti,
     isAuthenticated: function () {
       return Boolean(bagAuthState.authenticated);
     },
@@ -1284,8 +1738,10 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
       syncAccountBag();
+      initBagOpenCelebrationObserver();
     });
   } else {
     syncAccountBag();
+    initBagOpenCelebrationObserver();
   }
 })();

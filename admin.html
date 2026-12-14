@@ -7994,6 +7994,14 @@
               ? normalizeSareeLength(raw.saree_length ?? raw.sareeLength, with_blouse)
               : '';
 
+          const out_of_stock = Boolean(raw.out_of_stock) || stock_quantity <= 0;
+          const rawRestockedAt = !out_of_stock ? (raw.restocked_at ?? raw.restockedAt ?? null) : null;
+          const parsedRestockMs = rawRestockedAt ? Date.parse(String(rawRestockedAt)) : NaN;
+          const restocked_at =
+            Number.isFinite(parsedRestockMs) && parsedRestockMs > 0
+              ? new Date(parsedRestockMs).toISOString()
+              : null;
+
           return {
             id,
             sku,
@@ -8008,7 +8016,8 @@
             size_stock,
             size_prices,
             stock_quantity,
-            out_of_stock: Boolean(raw.out_of_stock) || stock_quantity <= 0,
+            out_of_stock,
+            restocked_at,
             hidden: Boolean(raw.hidden),
             offer_zone: Boolean(raw.offer_zone ?? raw.offerZone),
             saree_length,
@@ -18670,8 +18679,33 @@
             }
           }
 
-          const prevVariants = sanitizeColorVariantsList(state.products[idx].color_variants, productId);
-          const merged = normalizeProduct({ ...state.products[idx], ...nextPatch });
+          const prevProd = state.products[idx];
+          const prevVariants = sanitizeColorVariantsList(prevProd.color_variants, productId);
+          const prevStockQty = Math.max(0, Number(prevProd.stock_quantity) || 0);
+          const prevOutOfStock = Boolean(prevProd.out_of_stock) || prevStockQty <= 0;
+          const prevSizeStock = prevProd.size_stock && typeof prevProd.size_stock === 'object' ? prevProd.size_stock : {};
+
+          const merged = normalizeProduct({ ...prevProd, ...nextPatch });
+          const nextStockQty = Math.max(0, Number(merged.stock_quantity) || 0);
+          const nextSizesObj = merged.size_stock && typeof merged.size_stock === 'object' ? merged.size_stock : {};
+          const isNowOutOfStock = Boolean(merged.out_of_stock) || nextStockQty <= 0;
+          const outOfStockSizes = Object.keys(prevSizeStock).filter(
+            (sz) => Number(prevSizeStock[sz] || 0) > 0 && Number(nextSizesObj[sz] || 0) <= 0
+          );
+          const restockedSizes = Object.keys(nextSizesObj).filter(
+            (sz) => Number(prevSizeStock[sz] || 0) <= 0 && Number(nextSizesObj[sz] || 0) > 0
+          );
+          const cameBackInStock = (prevStockQty <= 0 || prevOutOfStock) && !isNowOutOfStock;
+          const addedMoreStock =
+            !isNowOutOfStock &&
+            (restockedSizes.length > 0 || (nextStockQty > prevStockQty && outOfStockSizes.length === 0));
+
+          if (isNowOutOfStock || merged.hidden) {
+            merged.restocked_at = null;
+          } else if (cameBackInStock || addedMoreStock) {
+            merged.restocked_at = new Date().toISOString();
+          }
+
           const hasExplicitDescription =
             (nextPatch && Object.prototype.hasOwnProperty.call(nextPatch, 'description')) ||
             Boolean(merged && merged._descriptionLoaded);
@@ -18696,6 +18730,65 @@
             });
           }
           saveLocalProducts(state.products);
+          if (!state.isServerSupabase) {
+            try {
+              const cacheKey = 'neydhal_customer_notifs_cache_v1';
+              const rawCache = localStorage.getItem(cacheKey);
+              let notifs = [];
+              if (rawCache) {
+                const parsed = JSON.parse(rawCache);
+                if (Array.isArray(parsed)) notifs = parsed;
+              }
+              const pidStr = String(merged.id || '').trim();
+              const skuStr = String(merged.sku || '').trim().toUpperCase();
+              const matchesProd = (n) =>
+                n &&
+                ((pidStr && String(n.productId || '').trim() === pidStr) ||
+                  (skuStr && String(n.productSku || '').trim().toUpperCase() === skuStr));
+              if (merged.hidden || isNowOutOfStock) {
+                notifs = notifs.filter(
+                  (n) =>
+                    !(
+                      matchesProd(n) &&
+                      (n.category === 'restock' || n.category === 'new_stock' || (isNowOutOfStock && !merged.hidden ? false : n.category === 'out_of_stock'))
+                    )
+                );
+                if (!merged.hidden && isNowOutOfStock && !prevOutOfStock) {
+                  notifs.unshift({
+                    id: `local-oos-${pidStr}-${Date.now()}`,
+                    category: 'out_of_stock',
+                    badge: 'Out of Stock',
+                    title: `Out of Stock · ${merged.title}`,
+                    message: `${merged.subcategory} (${merged.sku}) is currently out of stock.`,
+                    productId: merged.id,
+                    productSku: merged.sku,
+                    productImage: merged.image_url,
+                    targetUrl: `/product.html?id=${encodeURIComponent(merged.id)}`,
+                    createdAt: new Date().toISOString(),
+                  });
+                }
+                localStorage.setItem(cacheKey, JSON.stringify(notifs.slice(0, 60)));
+              } else if (cameBackInStock || addedMoreStock) {
+                notifs = notifs.filter((n) => !(matchesProd(n) && (n.category === 'out_of_stock' || n.category === 'restock')));
+                const sizeHint = restockedSizes.length > 0 ? ` (Sizes: ${restockedSizes.join(', ')})` : '';
+                notifs.unshift({
+                  id: `local-restock-${pidStr}-${Date.now()}`,
+                  category: 'restock',
+                  badge: cameBackInStock ? 'Back in Stock' : 'Restocked',
+                  title: `${cameBackInStock ? 'Back in Stock' : 'Restock Update'} · ${merged.title}`,
+                  message: cameBackInStock
+                    ? `${merged.subcategory} (${merged.sku})${sizeHint} is back in stock now.`
+                    : `${merged.subcategory} (${merged.sku})${sizeHint} has been restocked and is available now.`,
+                  productId: merged.id,
+                  productSku: merged.sku,
+                  productImage: merged.image_url,
+                  targetUrl: `/product.html?id=${encodeURIComponent(merged.id)}`,
+                  createdAt: merged.restocked_at || new Date().toISOString(),
+                });
+                localStorage.setItem(cacheKey, JSON.stringify(notifs.slice(0, 60)));
+              }
+            } catch (_) {}
+          }
           renderAdminUI();
           showToast(toastLabel || `Updated "${merged.title}"`);
 
@@ -18735,6 +18828,10 @@
               if (resp && resp.product) {
                 const syncedProd = normalizeProduct({
                   ...resp.product,
+                  restocked_at:
+                    resp.product.restocked_at !== undefined
+                      ? resp.product.restocked_at
+                      : merged.restocked_at || null,
                   _descriptionLoaded: true,
                 });
                 const latestIdx = state.products.findIndex((p) => p.id === productId);
