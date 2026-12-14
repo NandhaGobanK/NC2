@@ -687,18 +687,6 @@
                   <span id="order-summary-delivery-label">Delivery Charge</span>
                   <span id="order-summary-delivery" class="font-semibold text-stone-900">Select state</span>
                 </div>
-
-                <!-- Price & GST Breakdown Box -->
-                <div id="order-gst-breakdown-box" class="rounded-xl border border-stonewarm bg-ivory/65 p-3.5 space-y-2 text-xs">
-                  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stonewarm/70 pb-2">
-                    <span class="font-semibold uppercase tracking-wider text-[11px] text-[#431067]">Price &amp; GST Breakdown</span>
-                    <span id="order-gst-regime-badge" class="text-[11px] font-medium text-stone-600">Calculating GST…</span>
-                  </div>
-                  <div id="order-gst-breakdown-rows" class="space-y-1.5 text-stone-700 tabular-nums">
-                    <p class="text-[11px] text-stone-500">Loading exact-paisa GST breakdown…</p>
-                  </div>
-                </div>
-
                 <div class="flex items-center justify-between pt-3 border-t border-stonewarm text-base font-bold text-stone-900 tabular-nums">
                   <div>
                     <span>Final Payable Amount</span>
@@ -777,8 +765,8 @@
               href="my-orders.html"
               class="hidden inline-flex items-center justify-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors"
             >
-              <i class="fa-solid fa-file-invoice text-xs" aria-hidden="true"></i>
-              <span>View / Print Tax Invoice (A4)</span>
+              <i class="fa-solid fa-file-pdf text-xs" aria-hidden="true"></i>
+              <span>Download Tax Invoice (PDF)</span>
             </a>
             <a
               href="my-orders.html"
@@ -1301,9 +1289,6 @@
           orderCustomerGstin: document.getElementById('order-customer-gstin'),
           orderCustomerGstinError: document.getElementById('order-customer-gstin-error'),
           orderStateChargeHint: document.getElementById('order-state-charge-hint'),
-          orderGstBreakdownBox: document.getElementById('order-gst-breakdown-box'),
-          orderGstRegimeBadge: document.getElementById('order-gst-regime-badge'),
-          orderGstBreakdownRows: document.getElementById('order-gst-breakdown-rows'),
           orderCustomerNotes: document.getElementById('order-customer-notes'),
           orderConfirmedNumber: document.getElementById('order-confirmed-number'),
           orderConfirmedTotal: document.getElementById('order-confirmed-total'),
@@ -1909,73 +1894,6 @@
           return { value: clean, valid };
         }
 
-        function renderGstBreakdownBox(breakdown) {
-          if (!els.orderGstBreakdownRows || !els.orderGstRegimeBadge) return;
-          if (!breakdown || !breakdown.totals) {
-            els.orderGstRegimeBadge.textContent = 'Select state for GST details';
-            els.orderGstBreakdownRows.innerHTML = '<p class="text-[11px] text-stone-500">Tax breakdown will appear once cart details load.</p>';
-            return;
-          }
-          const totals = breakdown.totals;
-          const isIntra = breakdown.supplyType === 'intra_state';
-          const isEst = Boolean(breakdown.isEstimate);
-          els.orderGstRegimeBadge.textContent = isEst
-            ? `Estimate · ${breakdown.shippingState} (${isIntra ? 'CGST + SGST' : 'IGST'})`
-            : isIntra
-              ? `Intra-State · ${breakdown.shippingState} (CGST + SGST)`
-              : `Inter-State · ${breakdown.shippingState} (IGST)`;
-
-          const rows = [];
-          rows.push(
-            `<div class="flex items-center justify-between">
-               <span>Taxable Value (Excl. GST)</span>
-               <span class="font-semibold text-stone-900">₹${formatInrTwo(totals.taxableTotal)}</span>
-             </div>`
-          );
-
-          (breakdown.rateGroups || []).forEach((grp) => {
-            if (isIntra) {
-              rows.push(
-                `<div class="flex items-center justify-between text-stone-600">
-                   <span>CGST @ ${escapeHtml(String(grp.halfRate))}% <span class="text-[10px] text-stone-400">(on ₹${formatInrTwo(grp.taxableValue)})</span></span>
-                   <span>₹${formatInrTwo(grp.cgst)}</span>
-                 </div>`
-              );
-              rows.push(
-                `<div class="flex items-center justify-between text-stone-600">
-                   <span>SGST @ ${escapeHtml(String(grp.halfRate))}% <span class="text-[10px] text-stone-400">(on ₹${formatInrTwo(grp.taxableValue)})</span></span>
-                   <span>₹${formatInrTwo(grp.sgst)}</span>
-                 </div>`
-              );
-            } else {
-              rows.push(
-                `<div class="flex items-center justify-between text-stone-600">
-                   <span>IGST @ ${escapeHtml(String(grp.rate))}% <span class="text-[10px] text-stone-400">(on ₹${formatInrTwo(grp.taxableValue)})</span></span>
-                   <span>₹${formatInrTwo(grp.igst)}</span>
-                 </div>`
-              );
-            }
-          });
-
-          if (breakdown.shipping && Number(breakdown.shipping.totalInclusive) > 0) {
-            rows.push(
-              `<div class="flex items-center justify-between text-[11px] text-stone-500 pt-1">
-                 <span>Shipping ₹${formatInrTwo(breakdown.shipping.totalInclusive)} includes GST @ ${escapeHtml(String(breakdown.shipping.gstRate))}%</span>
-                 <span>₹${formatInrTwo(breakdown.shipping.totalTax)}</span>
-               </div>`
-            );
-          }
-
-          rows.push(
-            `<div class="flex items-center justify-between pt-1.5 mt-1 border-t border-stonewarm/70 font-semibold text-[#431067]">
-               <span>Total GST Included in Order</span>
-               <span>₹${formatInrTwo(totals.totalGst)}</span>
-             </div>`
-          );
-
-          els.orderGstBreakdownRows.innerHTML = rows.join('');
-        }
-
         async function requestServerGstBreakdown() {
           if (!state.pendingCheckout || !Array.isArray(state.pendingCheckout.items) || state.pendingCheckout.items.length === 0) {
             return;
@@ -2032,7 +1950,6 @@
             if (els.orderSummaryTotal) {
               els.orderSummaryTotal.textContent = `₹${formatInr(data.totals.grandTotal)}`;
             }
-            renderGstBreakdownBox(data);
           } catch (_) {
             // Keep existing optimistic totals on transient network failures
           }
@@ -2492,8 +2409,62 @@
           if (els.orderConfirmedInvoiceLink) {
             const ordId = (orderRecord && orderRecord.id) || finalOrderNumber;
             const invTok = (orderRecord && orderRecord.invoiceToken) || '';
+            const invNo =
+              (orderRecord && orderRecord.invoiceNumber) ||
+              (finalOrderNumber ? `INV-${finalOrderNumber}` : `INV-${ordId}`);
+            const pdfFileName = `${String(invNo).replace(/[^A-Za-z0-9_-]/g, '_') || 'Tax_Invoice'}.pdf`;
             if (ordId) {
-              els.orderConfirmedInvoiceLink.href = `/tax-invoice.html?orderId=${encodeURIComponent(ordId)}${invTok ? `&token=${encodeURIComponent(invTok)}` : ''}`;
+              const pdfHref = `/api/store/orders/${encodeURIComponent(ordId)}/invoice?format=pdf${invTok ? `&token=${encodeURIComponent(invTok)}` : ''}`;
+              els.orderConfirmedInvoiceLink.href = pdfHref;
+              els.orderConfirmedInvoiceLink.download = pdfFileName;
+              els.orderConfirmedInvoiceLink.onclick = async (e) => {
+                e.preventDefault();
+                const btnEl = els.orderConfirmedInvoiceLink;
+                if (!btnEl || btnEl.dataset.downloading === '1') return;
+                const prevHtml = btnEl.innerHTML;
+                btnEl.dataset.downloading = '1';
+                btnEl.classList.add('opacity-70', 'pointer-events-none');
+                btnEl.innerHTML =
+                  '<i class="fa-solid fa-spinner fa-spin text-xs" aria-hidden="true"></i><span>Generating PDF…</span>';
+                try {
+                  let res = await fetch(pdfHref, { credentials: 'same-origin', cache: 'no-store' });
+                  if (res.status === 503) {
+                    const errData = await res.clone().json().catch(() => null);
+                    if (errData && errData.localFallback && orderRecord) {
+                      res = await fetch('/api/store/orders/invoice-pdf', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ order: orderRecord }),
+                      });
+                    }
+                  }
+                  if (!res.ok) {
+                    const errBody = await res.json().catch(() => ({}));
+                    throw new Error((errBody && errBody.error) || 'Could not download tax invoice PDF.');
+                  }
+                  const contentType = String(res.headers.get('content-type') || '').toLowerCase();
+                  if (!contentType.includes('application/pdf')) {
+                    throw new Error('Server did not return a PDF document.');
+                  }
+                  const blob = await res.blob();
+                  const blobUrl = URL.createObjectURL(blob);
+                  const tmp = document.createElement('a');
+                  tmp.href = blobUrl;
+                  tmp.download = pdfFileName;
+                  document.body.appendChild(tmp);
+                  tmp.click();
+                  document.body.removeChild(tmp);
+                  setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+                  showToast(`Downloaded ${pdfFileName}`);
+                } catch (err) {
+                  showToast((err && err.message) || 'Could not download Tax Invoice PDF.');
+                } finally {
+                  delete btnEl.dataset.downloading;
+                  btnEl.classList.remove('opacity-70', 'pointer-events-none');
+                  btnEl.innerHTML = prevHtml;
+                }
+              };
               els.orderConfirmedInvoiceLink.classList.remove('hidden');
             }
           }

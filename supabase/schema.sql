@@ -44,6 +44,7 @@ create table if not exists public.products (
   discount_price integer null check (discount_price is null or discount_price >= 0),
   discount_percent integer not null default 0 check (discount_percent >= 0 and discount_percent < 100),
   cost_price numeric(10,2) null check (cost_price is null or cost_price >= 0),
+  cost_gst_mode text not null default 'inclusive' check (cost_gst_mode in ('inclusive', 'exclusive')),
   stock_quantity integer not null default 0 check (stock_quantity >= 0),
   sizes jsonb not null default '["Standard"]'::jsonb,
   size_stock jsonb not null default '{"Standard": 0}'::jsonb,
@@ -71,6 +72,7 @@ alter table public.products add column if not exists with_blouse boolean not nul
 alter table public.products add column if not exists gst_category_id text not null default '';
 alter table public.products add column if not exists hsn_code text not null default '';
 alter table public.products add column if not exists cost_price numeric(10,2) null;
+alter table public.products add column if not exists cost_gst_mode text not null default 'inclusive';
 
 -- 2B. PRODUCT_IMAGES (Normalized Multiple Image URLs per Product — Cloudflare R2 URLs)
 create table if not exists public.product_images (
@@ -128,6 +130,8 @@ create table if not exists public.orders (
   assigned_staff_id text not null default '',
   assigned_staff_username text not null default '',
   assigned_at timestamptz null,
+  to_be_packed boolean not null default false,
+  to_be_packed_at timestamptz null,
   customer_gstin text not null default '',
   seller_state text not null default 'Tamil Nadu',
   taxable_subtotal numeric(12,2) not null default 0,
@@ -154,6 +158,8 @@ alter table public.orders add column if not exists razorpay_payment_id text not 
 alter table public.orders add column if not exists assigned_staff_id text not null default '';
 alter table public.orders add column if not exists assigned_staff_username text not null default '';
 alter table public.orders add column if not exists assigned_at timestamptz null;
+alter table public.orders add column if not exists to_be_packed boolean not null default false;
+alter table public.orders add column if not exists to_be_packed_at timestamptz null;
 alter table public.orders add column if not exists customer_gstin text not null default '';
 alter table public.orders add column if not exists seller_state text not null default 'Tamil Nadu';
 alter table public.orders add column if not exists taxable_subtotal numeric(12,2) not null default 0;

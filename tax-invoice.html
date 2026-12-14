@@ -253,11 +253,11 @@
       </div>
       <div style="display: flex; flex-wrap: wrap; gap: 8px">
         <a id="toolbar-back-link" class="btn" href="/my-orders.html">Back to Orders</a>
-        <a id="toolbar-download-link" class="btn" href="#" download="tax-invoice.html" style="display: none">
-          Download HTML
+        <a id="toolbar-download-link" class="btn btn-primary" href="#" download="tax-invoice.pdf" style="display: none">
+          Download PDF
         </a>
-        <button id="toolbar-print-btn" type="button" class="btn btn-primary" onclick="window.print()" disabled>
-          Print / Save PDF
+        <button id="toolbar-print-btn" type="button" class="btn" onclick="window.print()" disabled>
+          Print
         </button>
       </div>
     </div>
@@ -666,18 +666,53 @@
 
           const dlLink = document.getElementById('toolbar-download-link');
           if (dlLink) {
-            const printableDoc =
-              '<!doctype html><html lang="en"><head><meta charset="UTF-8"><title>Tax Invoice ' +
-              escapeHtml(invoiceNo) +
-              '</title><style>' +
-              document.querySelector('style').textContent +
-              '</style></head><body>' +
-              sheetHtml +
-              '</body></html>';
-            const blob = new Blob([printableDoc], { type: 'text/html;charset=utf-8' });
-            dlLink.href = URL.createObjectURL(blob);
-            dlLink.download = invoiceNo.replace(/[^A-Za-z0-9_-]/g, '_') + '.html';
+            const pdfFileName = invoiceNo.replace(/[^A-Za-z0-9_-]/g, '_') + '.pdf';
+            const params = new URLSearchParams(window.location.search);
+            const tok = (order && order.invoiceToken) || (params.get('token') || '').trim();
+            const ordKey = (order && (order.id || order.orderNumber)) || (params.get('orderId') || params.get('orderNumber') || '').trim();
+            const pdfUrl =
+              '/api/store/orders/' +
+              encodeURIComponent(ordKey) +
+              '/invoice?format=pdf' +
+              (tok ? '&token=' + encodeURIComponent(tok) : '');
+            dlLink.href = pdfUrl;
+            dlLink.download = pdfFileName;
             dlLink.style.display = 'inline-flex';
+            dlLink.onclick = async function (e) {
+              e.preventDefault();
+              if (dlLink.dataset.downloading === '1') return;
+              const prevLabel = dlLink.textContent;
+              dlLink.dataset.downloading = '1';
+              dlLink.textContent = 'Generating PDF…';
+              try {
+                let res = await fetch(pdfUrl, { credentials: 'same-origin', cache: 'no-store' });
+                if (res.status === 503 || !res.ok) {
+                  res = await fetch('/api/store/orders/invoice-pdf', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ order: order, sellerTaxProfile: sellerProfile, gstBreakdown: gst }),
+                  });
+                }
+                if (!res.ok) {
+                  throw new Error('Could not generate PDF');
+                }
+                const blob = await res.blob();
+                const blobUrl = URL.createObjectURL(blob);
+                const tmp = document.createElement('a');
+                tmp.href = blobUrl;
+                tmp.download = pdfFileName;
+                document.body.appendChild(tmp);
+                tmp.click();
+                document.body.removeChild(tmp);
+                setTimeout(function () {
+                  URL.revokeObjectURL(blobUrl);
+                }, 1500);
+              } finally {
+                delete dlLink.dataset.downloading;
+                dlLink.textContent = prevLabel;
+              }
+            };
           }
         }
 

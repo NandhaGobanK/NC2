@@ -1498,11 +1498,13 @@
 
               <div class="pt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <a
-                  href="/tax-invoice.html?orderId=${encodeURIComponent(order.id || order.orderNumber || '')}${order.invoiceToken ? `&token=${encodeURIComponent(order.invoiceToken)}` : ''}"
+                  href="/api/store/orders/${encodeURIComponent(order.id || order.orderNumber || '')}/invoice?format=pdf${order.invoiceToken ? `&token=${encodeURIComponent(order.invoiceToken)}` : ''}"
+                  download="${escapeHtml(((order.invoiceNumber || (order.orderNumber ? `INV-${order.orderNumber}` : `INV-${order.id || 'ORDER'}`)).replace(/[^A-Za-z0-9_-]/g, '_')) || 'Tax_Invoice')}.pdf"
+                  data-download-invoice-pdf
                   class="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-[#431067] bg-sand/70 hover:bg-sand border border-[#431067]/25 rounded-lg transition-colors"
                 >
-                  <i class="fa-solid fa-file-invoice text-[11px]" aria-hidden="true"></i>
-                  <span>Tax Invoice (A4)</span>
+                  <i class="fa-solid fa-file-pdf text-[11px]" aria-hidden="true"></i>
+                  <span>Download Tax Invoice (PDF)</span>
                 </a>
                 <button
                   type="button"
@@ -1564,6 +1566,59 @@
               }
             });
           });
+
+          const invoicePdfLink = card.querySelector('[data-download-invoice-pdf]');
+          if (invoicePdfLink) {
+            invoicePdfLink.addEventListener('click', async (e) => {
+              e.preventDefault();
+              if (invoicePdfLink.dataset.downloading === '1') return;
+              const prevHtml = invoicePdfLink.innerHTML;
+              const fileName = invoicePdfLink.getAttribute('download') || 'Tax_Invoice.pdf';
+              const pdfUrl = invoicePdfLink.getAttribute('href') || '';
+              invoicePdfLink.dataset.downloading = '1';
+              invoicePdfLink.classList.add('opacity-60', 'pointer-events-none');
+              invoicePdfLink.innerHTML =
+                '<i class="fa-solid fa-spinner fa-spin text-[11px]" aria-hidden="true"></i><span>Generating PDF…</span>';
+              try {
+                let res = await fetch(pdfUrl, { credentials: 'same-origin', cache: 'no-store' });
+                if (res.status === 503) {
+                  const errData = await res.clone().json().catch(() => null);
+                  if (errData && errData.localFallback) {
+                    res = await fetch('/api/store/orders/invoice-pdf', {
+                      method: 'POST',
+                      credentials: 'same-origin',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ order }),
+                    });
+                  }
+                }
+                if (!res.ok) {
+                  const errBody = await res.json().catch(() => ({}));
+                  throw new Error((errBody && errBody.error) || 'Could not download tax invoice PDF.');
+                }
+                const contentType = String(res.headers.get('content-type') || '').toLowerCase();
+                if (!contentType.includes('application/pdf')) {
+                  throw new Error('Server did not return a PDF document.');
+                }
+                const blob = await res.blob();
+                const blobUrl = URL.createObjectURL(blob);
+                const tmp = document.createElement('a');
+                tmp.href = blobUrl;
+                tmp.download = fileName;
+                document.body.appendChild(tmp);
+                tmp.click();
+                document.body.removeChild(tmp);
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+                showToast(`Downloaded ${fileName}`);
+              } catch (err) {
+                showToast((err && err.message) || 'Could not download Tax Invoice PDF.');
+              } finally {
+                delete invoicePdfLink.dataset.downloading;
+                invoicePdfLink.classList.remove('opacity-60', 'pointer-events-none');
+                invoicePdfLink.innerHTML = prevHtml;
+              }
+            });
+          }
 
           const removeBtn = card.querySelector('[data-remove-order]');
           if (removeBtn) {
