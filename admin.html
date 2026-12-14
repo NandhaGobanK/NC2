@@ -2805,6 +2805,19 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button
+                id="orders-packing-picklist-btn"
+                type="button"
+                aria-expanded="false"
+                class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-[#431067]/30 rounded-lg transition-colors"
+              >
+                <i class="fa-solid fa-boxes-stacked text-[11px]" aria-hidden="true"></i>
+                <span>Cumulative Qty List</span>
+                <span
+                  id="orders-packing-picklist-count"
+                  class="px-1.5 py-0.5 rounded bg-[#431067] text-white text-[10px] font-bold tabular-nums leading-none"
+                >0</span>
+              </button>
+              <button
                 id="orders-collapse-all-btn"
                 type="button"
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-stone-700 bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors"
@@ -2821,6 +2834,56 @@
                 <span>Expand All</span>
               </button>
             </div>
+          </div>
+
+          <!-- Cumulative Product Quantity List Panel (To be packed filter only) -->
+          <div
+            id="orders-packing-picklist-panel"
+            class="hidden bg-white border border-[#431067]/25 rounded-xl shadow-sm overflow-hidden"
+          >
+            <div class="px-4 py-3 bg-[#FAF7F2] border-b border-stonewarm flex flex-wrap items-center justify-between gap-2.5">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#431067]">
+                    <i class="fa-solid fa-boxes-stacked text-xs" aria-hidden="true"></i>
+                    <span>Cumulative Quantity List · To be packed</span>
+                  </span>
+                  <span
+                    id="orders-packing-picklist-summary"
+                    class="text-[11px] font-semibold text-stone-600 tabular-nums"
+                  >0 products · 0 total units · 0 orders</span>
+                </div>
+                <p id="orders-packing-picklist-scope-note" class="text-[11px] text-stone-500 mt-0.5 hidden"></p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button
+                  id="orders-packing-picklist-print-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors"
+                >
+                  <i class="fa-solid fa-print text-[10px] text-[#431067]" aria-hidden="true"></i>
+                  <span>Print</span>
+                </button>
+                <button
+                  id="orders-packing-picklist-csv-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors"
+                >
+                  <i class="fa-solid fa-download text-[10px]" aria-hidden="true"></i>
+                  <span>CSV</span>
+                </button>
+                <button
+                  id="orders-packing-picklist-close-btn"
+                  type="button"
+                  aria-label="Close cumulative quantity list"
+                  class="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium text-stone-600 hover:text-stone-900 bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors"
+                >
+                  <i class="fa-solid fa-xmark text-[11px]" aria-hidden="true"></i>
+                  <span>Hide</span>
+                </button>
+              </div>
+            </div>
+            <div id="orders-packing-picklist-body" class="p-3 sm:p-4"></div>
           </div>
 
           <div id="orders-empty-state" class="bg-white border border-stonewarm rounded-xl p-10 text-center hidden">
@@ -7535,6 +7598,8 @@
           confirmRemoveAdminId: null,
           isAuthenticated: false,
           expandedOrderIds: new Set(),
+          packingPicklistOpen: false,
+          lastPackingPicklistRows: [],
           activePaidModalOrderId: null,
           activeDispatchModalOrderId: null,
           activeCancelModalOrderId: null,
@@ -7896,6 +7961,15 @@
           ordersStageHeading: document.getElementById('orders-stage-heading'),
           ordersVisibleCountBadge: document.getElementById('orders-visible-count-badge'),
           ordersDeleteLockIndicator: document.getElementById('orders-delete-lock-indicator'),
+          ordersPackingPicklistBtn: document.getElementById('orders-packing-picklist-btn'),
+          ordersPackingPicklistCount: document.getElementById('orders-packing-picklist-count'),
+          ordersPackingPicklistPanel: document.getElementById('orders-packing-picklist-panel'),
+          ordersPackingPicklistSummary: document.getElementById('orders-packing-picklist-summary'),
+          ordersPackingPicklistScopeNote: document.getElementById('orders-packing-picklist-scope-note'),
+          ordersPackingPicklistBody: document.getElementById('orders-packing-picklist-body'),
+          ordersPackingPicklistPrintBtn: document.getElementById('orders-packing-picklist-print-btn'),
+          ordersPackingPicklistCsvBtn: document.getElementById('orders-packing-picklist-csv-btn'),
+          ordersPackingPicklistCloseBtn: document.getElementById('orders-packing-picklist-close-btn'),
           ordersCollapseAllBtn: document.getElementById('orders-collapse-all-btn'),
           ordersExpandAllBtn: document.getElementById('orders-expand-all-btn'),
           ordersEmptyState: document.getElementById('orders-empty-state'),
@@ -17336,6 +17410,378 @@
           });
         }
 
+        function buildCumulativePackingRows(packableOrders) {
+          const itemMap = new Map();
+          const productTotalsMap = new Map();
+
+          (packableOrders || []).forEach((order) => {
+            const ordNo = String(order.orderNumber || order.id || 'Order').trim();
+            (order.items || []).forEach((it) => {
+              const qty = Math.max(1, parseInt(it.quantity, 10) || 1);
+              const cleanSku = String(it.sku || '').trim();
+              const cleanTitle = String(it.title || cleanSku || 'Untitled Item').trim();
+              const cleanCategory = String(it.category || '').trim().toLowerCase() === 'saree' ? 'saree' : 'blouse';
+              const rawSize = String(it.size || '').trim();
+              const cleanSize = cleanCategory === 'saree' ? (rawSize || 'Standard') : (rawSize || 'Standard');
+              const prodIdentity = String(it.productId || '').trim()
+                || (cleanSku ? `sku:${cleanSku.toUpperCase()}` : `title:${cleanTitle.toLowerCase()}`);
+              const rowKey = `${prodIdentity}::${cleanSize.toLowerCase()}`;
+
+              productTotalsMap.set(prodIdentity, (productTotalsMap.get(prodIdentity) || 0) + qty);
+
+              let entry = itemMap.get(rowKey);
+              if (!entry) {
+                entry = {
+                  key: rowKey,
+                  prodIdentity,
+                  productId: String(it.productId || '').trim(),
+                  sku: cleanSku,
+                  title: cleanTitle,
+                  category: cleanCategory,
+                  size: cleanSize,
+                  imageUrl: resolveAdminOrderItemImage(it),
+                  totalQty: 0,
+                  orderQuantities: new Map(),
+                };
+                itemMap.set(rowKey, entry);
+              } else if (!entry.imageUrl) {
+                entry.imageUrl = resolveAdminOrderItemImage(it);
+              }
+              entry.totalQty += qty;
+              entry.orderQuantities.set(ordNo, (entry.orderQuantities.get(ordNo) || 0) + qty);
+            });
+          });
+
+          const rows = Array.from(itemMap.values()).map((entry) => ({
+            ...entry,
+            productGroupQty: productTotalsMap.get(entry.prodIdentity) || entry.totalQty,
+            ordersList: Array.from(entry.orderQuantities.entries()).map(([orderNumber, qty]) => ({
+              orderNumber,
+              qty,
+            })),
+          }));
+
+          rows.sort((a, b) => {
+            if (b.productGroupQty !== a.productGroupQty) return b.productGroupQty - a.productGroupQty;
+            const titleCmp = a.title.localeCompare(b.title);
+            if (titleCmp !== 0) return titleCmp;
+            if (b.totalQty !== a.totalQty) return b.totalQty - a.totalQty;
+            return a.size.localeCompare(b.size);
+          });
+
+          return rows;
+        }
+
+        function renderToBePackedCumulativeList(packableOrders, loadedOrdersCount, totalTrackedOrders) {
+          const isToBePackedStage = state.orderStatusFilter === 'ToBePacked';
+          const btn = els.ordersPackingPicklistBtn;
+          const panel = els.ordersPackingPicklistPanel;
+
+          if (!isToBePackedStage) {
+            state.lastPackingPicklistRows = [];
+            if (btn) {
+              btn.classList.add('hidden');
+              btn.setAttribute('aria-expanded', 'false');
+            }
+            if (panel) panel.classList.add('hidden');
+            return;
+          }
+
+          const rows = buildCumulativePackingRows(packableOrders);
+          state.lastPackingPicklistRows = rows;
+          const totalUnits = rows.reduce((sum, r) => sum + r.totalQty, 0);
+          const totalOrders = Array.isArray(packableOrders) ? packableOrders.length : 0;
+
+          if (btn) {
+            btn.classList.remove('hidden');
+            const isOpen = Boolean(state.packingPicklistOpen);
+            btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            btn.className = isOpen
+              ? 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] border border-[#431067] rounded-lg transition-colors shadow-sm'
+              : 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-[#431067]/30 rounded-lg transition-colors';
+            if (els.ordersPackingPicklistCount) {
+              els.ordersPackingPicklistCount.textContent = String(totalUnits);
+              els.ordersPackingPicklistCount.className = isOpen
+                ? 'px-1.5 py-0.5 rounded bg-white/20 text-white text-[10px] font-bold tabular-nums leading-none'
+                : 'px-1.5 py-0.5 rounded bg-[#431067] text-white text-[10px] font-bold tabular-nums leading-none';
+            }
+          }
+
+          if (!panel) return;
+          if (!state.packingPicklistOpen) {
+            panel.classList.add('hidden');
+            return;
+          }
+          panel.classList.remove('hidden');
+
+          if (els.ordersPackingPicklistSummary) {
+            els.ordersPackingPicklistSummary.textContent = `${rows.length} ${rows.length === 1 ? 'item variant' : 'item variants'} · ${totalUnits} total ${totalUnits === 1 ? 'unit' : 'units'} · ${totalOrders} ${totalOrders === 1 ? 'order' : 'orders'}`;
+          }
+
+          if (els.ordersPackingPicklistScopeNote) {
+            const notes = [];
+            notes.push(`Bucket: ${getActiveBucketLabel(state.activeOrderBucket)}`);
+            if ((state.orderSearch || '').trim()) {
+              notes.push(`Search: "${(state.orderSearch || '').trim()}"`);
+            }
+            if (totalTrackedOrders > loadedOrdersCount) {
+              notes.push(`Loaded ${loadedOrdersCount}/${totalTrackedOrders} orders (use Load More below to include older orders)`);
+            }
+            els.ordersPackingPicklistScopeNote.textContent = notes.join(' · ');
+            els.ordersPackingPicklistScopeNote.classList.remove('hidden');
+          }
+
+          if (!els.ordersPackingPicklistBody) return;
+          if (rows.length === 0) {
+            els.ordersPackingPicklistBody.innerHTML = `
+              <div class="py-6 text-center text-xs text-stone-500">
+                No items queued in <strong>To be packed</strong> right now. Push confirmed &amp; paid orders to <strong>Yet to be packed</strong> to generate the cumulative pick list.
+              </div>
+            `;
+            return;
+          }
+
+          const desktopRowsHtml = rows
+            .map((r, idx) => {
+              const fallbackIcon = r.category === 'saree' ? 'fa-rug' : 'fa-vest-patches';
+              const thumbHtml = r.imageUrl
+                ? `<img src="${escapeHtml(r.imageUrl)}" alt="${escapeHtml(r.title)}" loading="lazy" class="w-full h-full object-contain object-center" onerror="this.remove();" />`
+                : `<i class="fa-solid ${fallbackIcon} text-[#431067] text-xs" aria-hidden="true"></i>`;
+              const ordersChips = r.ordersList
+                .map(
+                  (o) =>
+                    `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-ivory border border-stonewarm text-[10px] font-mono text-stone-700">${escapeHtml(o.orderNumber)}<strong class="text-[#431067]">×${o.qty}</strong></span>`
+                )
+                .join(' ');
+              return `
+                <tr class="hover:bg-ivory/60 transition-colors">
+                  <td class="py-2.5 px-3 text-stone-500 font-mono text-[11px] tabular-nums">${idx + 1}</td>
+                  <td class="py-2.5 px-3">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <div class="w-10 h-10 rounded-lg bg-ivory border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center">
+                        ${thumbHtml}
+                      </div>
+                      <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          ${r.sku ? `<span class="px-1.5 py-0.5 rounded bg-sand text-[#431067] font-mono font-bold text-[10px]">${escapeHtml(r.sku)}</span>` : ''}
+                          <span class="px-1.5 py-0.5 rounded bg-stone-100 text-stone-600 text-[10px] font-medium capitalize">${escapeHtml(r.category)}</span>
+                        </div>
+                        <p class="font-semibold text-stone-900 text-xs mt-0.5 break-words">${escapeHtml(r.title)}</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-2.5 px-3 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-ivory border border-stonewarm text-[11px] font-semibold text-stone-800">${escapeHtml(r.size)}</span>
+                  </td>
+                  <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                    <span class="inline-flex items-center justify-center min-w-[2.5rem] px-2.5 py-1 rounded-lg bg-[#431067] text-white text-xs font-bold tabular-nums">× ${r.totalQty}</span>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <div class="flex flex-wrap items-center gap-1">${ordersChips}</div>
+                  </td>
+                </tr>
+              `;
+            })
+            .join('');
+
+          const mobileCardsHtml = rows
+            .map((r) => {
+              const fallbackIcon = r.category === 'saree' ? 'fa-rug' : 'fa-vest-patches';
+              const thumbHtml = r.imageUrl
+                ? `<img src="${escapeHtml(r.imageUrl)}" alt="${escapeHtml(r.title)}" loading="lazy" class="w-full h-full object-contain object-center" onerror="this.style.display='none'; if (this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');" /><i class="fa-solid ${fallbackIcon} text-[#431067] text-sm hidden" aria-hidden="true"></i>`
+                : `<i class="fa-solid ${fallbackIcon} text-[#431067] text-sm" aria-hidden="true"></i>`;
+              const ordersSummary = r.ordersList.map((o) => `${o.orderNumber} (×${o.qty})`).join(', ');
+              return `
+                <div class="rounded-lg border border-stonewarm bg-ivory/40 p-3 flex items-start justify-between gap-3">
+                  <div class="flex items-start gap-2.5 min-w-0 flex-1">
+                    <div class="w-14 h-14 rounded-lg bg-white border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center">
+                      ${thumbHtml}
+                    </div>
+                    <div class="min-w-0 flex-1 space-y-1">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        ${r.sku ? `<span class="px-1.5 py-0.5 rounded bg-sand text-[#431067] font-mono font-bold text-[10px]">${escapeHtml(r.sku)}</span>` : ''}
+                        <span class="px-1.5 py-0.5 rounded bg-white border border-stonewarm text-[10px] font-semibold text-stone-700">${escapeHtml(r.size)}</span>
+                      </div>
+                      <p class="text-xs font-semibold text-stone-900 leading-snug break-words">${escapeHtml(r.title)}</p>
+                      <p class="text-[10px] text-stone-600 break-words">Orders: ${escapeHtml(ordersSummary)}</p>
+                    </div>
+                  </div>
+                  <span class="inline-flex items-center justify-center min-w-[2.75rem] px-2.5 py-1 rounded-lg bg-[#431067] text-white text-xs font-bold tabular-nums shrink-0">× ${r.totalQty}</span>
+                </div>
+              `;
+            })
+            .join('');
+
+          els.ordersPackingPicklistBody.innerHTML = `
+            <div class="hidden md:block overflow-x-auto border border-stonewarm rounded-xl">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-ivory border-b border-stonewarm text-[10px] font-bold uppercase tracking-wider text-stone-600">
+                    <th class="py-2.5 px-3 w-10">#</th>
+                    <th class="py-2.5 px-3">Product / SKU</th>
+                    <th class="py-2.5 px-3">Size / Variant</th>
+                    <th class="py-2.5 px-3 text-center">Cumulative Qty</th>
+                    <th class="py-2.5 px-3">Orders Included</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-stonewarm/70 bg-white">
+                  ${desktopRowsHtml}
+                </tbody>
+                <tfoot>
+                  <tr class="bg-[#FAF7F2] border-t border-stonewarm font-bold text-[#431067]">
+                    <td colspan="3" class="py-2.5 px-3 text-xs">Total to Pack (${rows.length} ${rows.length === 1 ? 'line' : 'lines'} across ${totalOrders} ${totalOrders === 1 ? 'order' : 'orders'})</td>
+                    <td class="py-2.5 px-3 text-center text-sm tabular-nums">× ${totalUnits}</td>
+                    <td class="py-2.5 px-3 text-[11px] font-medium text-stone-600">Verify all units before dispatch</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            <div class="md:hidden space-y-2">
+              ${mobileCardsHtml}
+              <div class="rounded-lg bg-[#FAF7F2] border border-stonewarm px-3 py-2 flex items-center justify-between text-xs font-bold text-[#431067] tabular-nums">
+                <span>Total Units to Pack (${rows.length} items)</span>
+                <span>× ${totalUnits}</span>
+              </div>
+            </div>
+          `;
+        }
+
+        function downloadPackingPicklistCsv() {
+          const rows = Array.isArray(state.lastPackingPicklistRows) ? state.lastPackingPicklistRows : [];
+          if (rows.length === 0) {
+            showToast('No items in To be packed pick list to export.');
+            return;
+          }
+          const headers = [
+            'S.No',
+            'SKU',
+            'Product Title',
+            'Category',
+            'Size / Variant',
+            'Cumulative Qty to Pack',
+            'Order Count',
+            'Orders Breakdown',
+          ];
+          const csvRows = rows.map((r, idx) => [
+            idx + 1,
+            r.sku || '',
+            r.title || '',
+            r.category === 'saree' ? 'Saree' : 'Blouse',
+            r.size || 'Standard',
+            r.totalQty,
+            r.ordersList.length,
+            r.ordersList.map((o) => `${o.orderNumber} (x${o.qty})`).join(' | '),
+          ]);
+          const csvContent =
+            '\uFEFF' + [headers, ...csvRows].map((row) => row.map(escapeCsvCell).join(',')).join('\r\n');
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const dateTag = new Date().toISOString().slice(0, 10);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `neydhal-to-be-packed-cumulative-qty-${dateTag}.csv`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+          showToast(`Exported cumulative pick list (${rows.length} items)`);
+        }
+
+        function printPackingPicklist() {
+          const rows = Array.isArray(state.lastPackingPicklistRows) ? state.lastPackingPicklistRows : [];
+          if (rows.length === 0) {
+            showToast('No items in To be packed pick list to print.');
+            return;
+          }
+          const totalUnits = rows.reduce((sum, r) => sum + r.totalQty, 0);
+          const bucketLabel = getActiveBucketLabel(state.activeOrderBucket);
+          const stamp = new Date().toLocaleString('en-IN');
+          const bodyHtml = rows
+            .map(
+              (r, idx) => `
+              <tr>
+                <td>${idx + 1}</td>
+                <td><strong>${escapeHtml(r.sku || '-')}</strong></td>
+                <td>${escapeHtml(r.title)}</td>
+                <td>${escapeHtml(r.category === 'saree' ? 'Saree' : 'Blouse')}</td>
+                <td>${escapeHtml(r.size)}</td>
+                <td style="text-align:center;font-weight:700;font-size:14px;">${r.totalQty}</td>
+                <td>${escapeHtml(r.ordersList.map((o) => `${o.orderNumber} (×${o.qty})`).join(', '))}</td>
+                <td style="width:42px;"></td>
+              </tr>`
+            )
+            .join('');
+
+          const docHtml = `<!doctype html>
+            <html>
+              <head>
+                <meta charset="utf-8" />
+                <title>Packing Pick List · ${escapeHtml(bucketLabel)}</title>
+                <style>
+                  body { font-family: Arial, Helvetica, sans-serif; color: #1c1917; margin: 20px; font-size: 12px; }
+                  h1 { margin: 0 0 4px; font-size: 18px; color: #431067; }
+                  .meta { color: #57534e; font-size: 11px; margin-bottom: 14px; }
+                  table { width: 100%; border-collapse: collapse; }
+                  th, td { border: 1px solid #d6d3d1; padding: 7px 8px; text-align: left; vertical-align: top; }
+                  th { background: #f5f5f4; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+                  tfoot td { background: #faf7f2; font-weight: 700; }
+                </style>
+              </head>
+              <body>
+                <h1>Neydhal Clothing — Cumulative Packing Pick List</h1>
+                <div class="meta">Filter: Yet to be packed · Bucket: ${escapeHtml(bucketLabel)} · Printed: ${escapeHtml(stamp)}</div>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>SKU</th>
+                      <th>Product</th>
+                      <th>Type</th>
+                      <th>Size</th>
+                      <th style="text-align:center;">Qty</th>
+                      <th>Orders</th>
+                      <th>Done</th>
+                    </tr>
+                  </thead>
+                  <tbody>${bodyHtml}</tbody>
+                  <tfoot>
+                    <tr>
+                      <td colspan="5">Total Units to Pack (${rows.length} product lines)</td>
+                      <td style="text-align:center;font-size:14px;">${totalUnits}</td>
+                      <td colspan="2"></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </body>
+            </html>`;
+
+          const iframe = document.createElement('iframe');
+          iframe.style.position = 'fixed';
+          iframe.style.right = '0';
+          iframe.style.bottom = '0';
+          iframe.style.width = '0';
+          iframe.style.height = '0';
+          iframe.style.border = '0';
+          iframe.setAttribute('aria-hidden', 'true');
+          document.body.appendChild(iframe);
+          const frameDoc = iframe.contentDocument || iframe.contentWindow?.document;
+          if (!frameDoc) {
+            iframe.remove();
+            return;
+          }
+          frameDoc.open();
+          frameDoc.write(docHtml);
+          frameDoc.close();
+          setTimeout(() => {
+            try {
+              iframe.contentWindow?.focus();
+              iframe.contentWindow?.print();
+            } finally {
+              setTimeout(() => iframe.remove(), 1200);
+            }
+          }, 120);
+        }
+
         function renderOrdersUI() {
           const orders = state.orders || [];
           const unassignedCount = orders.filter((o) => !getOrderAssignment(o).assignedStaffId).length;
@@ -17409,6 +17855,7 @@
               els.adminOrdersPaginationInfo.textContent = `Showing ${orders.length} of ${totalTrackedOrders} orders`;
             }
           }
+          renderToBePackedCumulativeList(filtered, orders.length, totalTrackedOrders);
           if (filtered.length === 0) {
             els.ordersEmptyState.classList.remove('hidden');
             return;
@@ -23723,6 +24170,24 @@
               if (!hasPerm('order_deletion', 'view')) return;
               switchAdminTab('settings', '#order-delete-control-settings');
             });
+          }
+          if (els.ordersPackingPicklistBtn) {
+            els.ordersPackingPicklistBtn.addEventListener('click', () => {
+              state.packingPicklistOpen = !state.packingPicklistOpen;
+              renderOrdersUI();
+            });
+          }
+          if (els.ordersPackingPicklistCloseBtn) {
+            els.ordersPackingPicklistCloseBtn.addEventListener('click', () => {
+              state.packingPicklistOpen = false;
+              renderOrdersUI();
+            });
+          }
+          if (els.ordersPackingPicklistCsvBtn) {
+            els.ordersPackingPicklistCsvBtn.addEventListener('click', downloadPackingPicklistCsv);
+          }
+          if (els.ordersPackingPicklistPrintBtn) {
+            els.ordersPackingPicklistPrintBtn.addEventListener('click', printPackingPicklist);
           }
           if (els.ordersCollapseAllBtn) {
             els.ordersCollapseAllBtn.addEventListener('click', () => {
