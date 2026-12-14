@@ -12217,6 +12217,55 @@
           return canonicalStoreUrl;
         }
 
+        function resolveAdminOrderMatchedProduct(it) {
+          if (!it || typeof it !== 'object') return null;
+          const pid = String(it.productId || it.id || '').trim();
+          const sku = String(it.sku || '').trim().toUpperCase();
+          const title = String(it.title || '').trim().toLowerCase();
+          return (
+            (state.products || []).find(
+              (p) =>
+                (pid && p.id === pid) ||
+                (sku && p.sku && p.sku.toUpperCase() === sku) ||
+                (title && p.title && p.title.trim().toLowerCase() === title)
+            ) || null
+          );
+        }
+
+        function resolveAdminOrderItemImage(it) {
+          if (!it || typeof it !== 'object') return '';
+          const matchedProd = resolveAdminOrderMatchedProduct(it);
+          const raw = String(
+            it.image_url ||
+              it.imageUrl ||
+              it.image ||
+              (matchedProd &&
+                (matchedProd.image_url || (Array.isArray(matchedProd.images) ? matchedProd.images[0] : ''))) ||
+              ''
+          ).trim();
+          if (!raw) return '';
+          if (/^(https?:\/\/|\/|\.\/|src\/)/i.test(raw)) return raw;
+          if (/^data:image\/(png|jpe?g|webp|gif|svg\+xml);/i.test(raw)) return raw;
+          return '';
+        }
+
+        function resolveOrderItemWhatsAppImageUrl(it, storeUrl) {
+          const baseStoreUrl = String(storeUrl || getStoreWebsiteUrl() || '').replace(/\/+$/, '');
+          const raw = resolveAdminOrderItemImage(it);
+          if (raw) {
+            if (/^https?:\/\//i.test(raw)) return raw;
+            if (/^(\/|\.\/|assets\/|src\/)/i.test(raw) && baseStoreUrl) {
+              return `${baseStoreUrl}/${raw.replace(/^\.?\//, '')}`;
+            }
+          }
+          const matchedProd = resolveAdminOrderMatchedProduct(it);
+          const pid = String((it && (it.productId || it.id)) || (matchedProd && matchedProd.id) || '').trim();
+          if (pid && baseStoreUrl) {
+            return `${baseStoreUrl}/api/store/products/${encodeURIComponent(pid)}/image`;
+          }
+          return '';
+        }
+
         function buildOrderWhatsAppChatHref(order) {
           const phone = formatCustomerWaDigits(order.customerPhoneWa || order.customerPhone);
           const storeName = DEFAULT_STORE_NAME;
@@ -12227,14 +12276,17 @@
           const statusLabel = getOrderStatusDisplayLabel(order);
           const fullAddressLine = formatOrderFullAddress(order);
           const itemSummary = (order.items || [])
-            .map((it, i) => `${i + 1}. [${it.sku}] ${it.title}${it.category === 'saree' ? '' : ` (${it.size})`} × ${it.quantity} — ₹${formatInr(it.lineTotal)}`)
+            .map((it, i) => {
+              const baseLine = `${i + 1}. [${it.sku}] ${it.title}${it.category === 'saree' ? '' : ` (${it.size})`} × ${it.quantity} — ₹${formatInr(it.lineTotal)}`;
+              const itemImageUrl = resolveOrderItemWhatsAppImageUrl(it, storeUrl);
+              return itemImageUrl ? `${baseLine}\nImage: ${itemImageUrl}` : baseLine;
+            })
             .join('\n\n');
 
           const lines = [
             `Hello ${order.customerName || 'Customer'},`,
             '',
             `*Store Name:* ${storeName}`,
-            ...(storeUrl ? [`*Website:* ${storeUrl}`] : []),
             '',
             `*Order Number:* ${orderNum}`,
             '',
@@ -12287,6 +12339,11 @@
             lines.push(`Refunded Amount: ₹${formatInr(r.amount != null ? r.amount : order.subtotal)}`);
             if (r.mode) lines.push(`Mode of Refund: ${r.mode}`);
             if (r.refNumber) lines.push(`Refund Reference Number: ${r.refNumber}`);
+          }
+
+          if (storeUrl) {
+            lines.push('');
+            lines.push(`*Website:* ${storeUrl}`);
           }
 
           lines.push('');
@@ -15610,31 +15667,6 @@
               : isOrderPaid(order)
                 ? 'Paid'
                 : (order.paymentStatus || 'Pending');
-
-            const resolveAdminOrderItemImage = (it) => {
-              if (!it || typeof it !== 'object') return '';
-              const pid = String(it.productId || it.id || '').trim();
-              const sku = String(it.sku || '').trim().toUpperCase();
-              const title = String(it.title || '').trim().toLowerCase();
-              const matchedProd = (state.products || []).find(
-                (p) =>
-                  (pid && p.id === pid) ||
-                  (sku && p.sku && p.sku.toUpperCase() === sku) ||
-                  (title && p.title && p.title.trim().toLowerCase() === title)
-              );
-              const raw = String(
-                it.image_url ||
-                  it.imageUrl ||
-                  it.image ||
-                  (matchedProd &&
-                    (matchedProd.image_url || (Array.isArray(matchedProd.images) ? matchedProd.images[0] : ''))) ||
-                  ''
-              ).trim();
-              if (!raw) return '';
-              if (/^(https?:\/\/|\/|\.\/|src\/)/i.test(raw)) return raw;
-              if (/^data:image\/(png|jpe?g|webp|gif|svg\+xml);/i.test(raw)) return raw;
-              return '';
-            };
 
             const orderItemsArr = Array.isArray(order.items) ? order.items : [];
             const headerThumbItems = orderItemsArr.slice(0, 3);

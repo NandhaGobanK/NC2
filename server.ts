@@ -9733,6 +9733,116 @@ export function createApiApp(): express.Express {
     }
   });
 
+  async function fetchStoreProductShareSummary(idOrSku: string): Promise<{
+    id: string;
+    sku: string;
+    title: string;
+    primaryImage: string;
+  } | null> {
+    const clean = String(idOrSku || '').trim().slice(0, 100);
+    if (!clean) return null;
+    const warmMatch = storeBootstrapCache?.data.products.find(
+      (p) => p.id === clean || p.sku.toLowerCase() === clean.toLowerCase()
+    );
+    if (warmMatch) {
+      const primaryImage = String(
+        warmMatch.image_url || (Array.isArray(warmMatch.images) && warmMatch.images[0]) || ''
+      ).trim();
+      return {
+        id: warmMatch.id,
+        sku: warmMatch.sku,
+        title: warmMatch.title,
+        primaryImage,
+      };
+    }
+    if (!supabaseAdmin) return null;
+    const warmSettings =
+      rawSettingsCache && Date.now() - rawSettingsCache.cachedAt < STORE_BOOTSTRAP_CACHE_TTL_MS
+        ? rawSettingsCache.row
+        : await fetchStoreSettingsRow(supabaseAdmin, 'public');
+    let byIdRes = await supabaseAdmin
+      .from('products')
+      .select(getProductColumns('detail'))
+      .eq('id', clean)
+      .limit(1);
+    for (let attempt = 0; attempt < 5 && byIdRes.error && detectAndDisableUnsupportedProductColumn(byIdRes.error); attempt++) {
+      byIdRes = await supabaseAdmin
+        .from('products')
+        .select(getProductColumns('detail'))
+        .eq('id', clean)
+        .limit(1);
+    }
+    if (byIdRes.error) throw byIdRes.error;
+    let row = (byIdRes.data && byIdRes.data[0]) as Record<string, unknown> | undefined;
+    if (!row) {
+      let bySkuRes = await supabaseAdmin
+        .from('products')
+        .select(getProductColumns('detail'))
+        .ilike('sku', clean)
+        .limit(1);
+      for (let attempt = 0; attempt < 5 && bySkuRes.error && detectAndDisableUnsupportedProductColumn(bySkuRes.error); attempt++) {
+        bySkuRes = await supabaseAdmin
+          .from('products')
+          .select(getProductColumns('detail'))
+          .ilike('sku', clean)
+          .limit(1);
+      }
+      if (bySkuRes.error) throw bySkuRes.error;
+      row = (bySkuRes.data && bySkuRes.data[0]) as Record<string, unknown> | undefined;
+    }
+    if (!row) return null;
+    const fallbackImagesMap = extractFallbackProductImagesMap(warmSettings as Record<string, unknown>);
+    const fallbackColorVariantsMap = extractFallbackProductColorVariantsMap(warmSettings as Record<string, unknown>);
+    const fallbackOfferZoneSet = extractFallbackOfferZoneSet(warmSettings as Record<string, unknown>);
+    const fallbackSareeAttrsMap = extractFallbackSareeAttrsMap(warmSettings as Record<string, unknown>);
+    const norm = normalizeServerProduct(
+      mergeFallbackProductImagesRow(row, fallbackImagesMap, fallbackColorVariantsMap, fallbackOfferZoneSet, fallbackSareeAttrsMap)
+    );
+    const primaryImage = String(
+      norm.image_url || (Array.isArray(norm.images) && norm.images[0]) || ''
+    ).trim();
+    return {
+      id: norm.id,
+      sku: norm.sku,
+      title: norm.title,
+      primaryImage,
+    };
+  }
+
+  app.get('/api/store/products/:idOrSku/image', async (req, res) => {
+    try {
+      const idOrSku = String(req.params.idOrSku || '').trim().slice(0, 100);
+      if (!idOrSku) {
+        res.status(400).send('Product ID or SKU is required.');
+        return;
+      }
+      const summary = await fetchStoreProductShareSummary(idOrSku);
+      const raw = String(summary?.primaryImage || '').trim();
+      if (!raw) {
+        res.status(404).send('Product image not found.');
+        return;
+      }
+      if (/^https?:\/\//i.test(raw) || raw.startsWith('/')) {
+        res.set('Cache-Control', 'public, max-age=3600').redirect(302, raw);
+        return;
+      }
+      const parsed = parseImageDataUri(raw);
+      if (parsed) {
+        res
+          .status(200)
+          .set({
+            'Content-Type': parsed.contentType,
+            'Cache-Control': 'public, max-age=3600',
+          })
+          .send(parsed.buffer);
+        return;
+      }
+      res.status(404).send('Product image not found.');
+    } catch {
+      res.status(500).send('Could not load product image.');
+    }
+  });
+
   async function resolveStoreProductCanonicalId(idOrSku: string): Promise<string | null> {
     const clean = String(idOrSku || '').trim().slice(0, 100);
     if (!clean) return null;
@@ -19550,13 +19660,73 @@ function rewriteHtmlSocialUrls(html: string, origin: string): string {
   return rewritten;
 }
 
+function escapeHtmlAttrValue(raw: string): string {
+  return String(raw || '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+async function maybeInjectProductSocialMeta(
+  html: string,
+  req: express.Request,
+  origin: string
+): Promise<string> {
+  if (req.path !== '/product.html') return html;
+  const rawIdOrSku = String(req.query.id || req.query.sku || '').trim().slice(0, 100);
+  if (!rawIdOrSku || !supabaseAdmin) return html;
+  const siteOrigin = origin.replace(/\/+$/, '');
+  try {
+    let byId = await supabaseAdmin
+      .from('products')
+      .select('id, sku, title, image_url, images')
+      .eq('id', rawIdOrSku)
+      .limit(1);
+    let row = (byId.data && byId.data[0]) as Record<string, unknown> | undefined;
+    if (!row) {
+      const bySku = await supabaseAdmin
+        .from('products')
+        .select('id, sku, title, image_url, images')
+        .ilike('sku', rawIdOrSku)
+        .limit(1);
+      row = (bySku.data && bySku.data[0]) as Record<string, unknown> | undefined;
+    }
+    if (!row) return html;
+    const prodId = String(row.id || rawIdOrSku).trim();
+    const prodSku = String(row.sku || '').trim();
+    const prodTitle = String(row.title || 'Product Details').trim();
+    const imgs = Array.isArray(row.images) ? row.images : [];
+    const rawImg = String(row.image_url || imgs[0] || '').trim();
+    let publicImgUrl = '';
+    if (/^https?:\/\//i.test(rawImg)) {
+      publicImgUrl = rawImg;
+    } else if (rawImg.startsWith('/') && siteOrigin) {
+      publicImgUrl = `${siteOrigin}${rawImg}`;
+    } else if (rawImg.startsWith('data:image/') && siteOrigin && prodId) {
+      publicImgUrl = `${siteOrigin}/api/store/products/${encodeURIComponent(prodId)}/image`;
+    }
+    if (!publicImgUrl) return html;
+    const displayTitle = escapeHtmlAttrValue(prodSku ? `[${prodSku}] ${prodTitle} — Neydhal Clothing` : `${prodTitle} — Neydhal Clothing`);
+    const safeImg = escapeHtmlAttrValue(publicImgUrl);
+    return html
+      .replace(/<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${displayTitle}" />`)
+      .replace(/<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image" content="${safeImg}" />`)
+      .replace(/<meta\s+property="og:image:secure_url"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image:secure_url" content="${safeImg}" />`)
+      .replace(/<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:title" content="${displayTitle}" />`)
+      .replace(/<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image" content="${safeImg}" />`);
+  } catch {
+    return html;
+  }
+}
+
 async function startServer(): Promise<void> {
   const app = createApiApp();
   const htmlRoutePaths = Object.keys(HTML_PAGE_FILE_BY_PATH);
 
   if (isProduction) {
     const distDir = path.resolve(__dirname, 'dist');
-    app.get(htmlRoutePaths, (req, res, next) => {
+    app.get(htmlRoutePaths, async (req, res, next) => {
       const fileName = HTML_PAGE_FILE_BY_PATH[req.path];
       if (!fileName) {
         next();
@@ -19568,8 +19738,10 @@ async function startServer(): Promise<void> {
         return;
       }
       try {
+        const origin = resolveOriginFromRequest(req);
         const rawHtml = fs.readFileSync(filePath, 'utf8');
-        const finalHtml = rewriteHtmlSocialUrls(rawHtml, resolveOriginFromRequest(req));
+        const withSocialUrls = rewriteHtmlSocialUrls(rawHtml, origin);
+        const finalHtml = await maybeInjectProductSocialMeta(withSocialUrls, req, origin);
         res
           .status(200)
           .set({
@@ -19607,9 +19779,11 @@ async function startServer(): Promise<void> {
         return;
       }
       try {
+        const origin = resolveOriginFromRequest(req);
         const rawHtml = fs.readFileSync(filePath, 'utf8');
         const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
-        const finalHtml = rewriteHtmlSocialUrls(transformed, resolveOriginFromRequest(req));
+        const withSocialUrls = rewriteHtmlSocialUrls(transformed, origin);
+        const finalHtml = await maybeInjectProductSocialMeta(withSocialUrls, req, origin);
         res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(finalHtml);
       } catch (err) {
         vite.ssrFixStacktrace(err as Error);
