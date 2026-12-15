@@ -4,7 +4,14 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
+const MODULE_DIR = import.meta.dirname;
+const ROOT_DIR =
+  MODULE_DIR && fs.existsSync(path.resolve(MODULE_DIR, 'index.html'))
+    ? MODULE_DIR
+    : process.cwd();
+
 export default defineConfig(() => {
+  const disableHmr = process.env.DISABLE_HMR === 'true';
   return {
     plugins: [
       react(),
@@ -19,8 +26,8 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(ROOT_DIR, 'dist');
+          const srcAssets = path.resolve(ROOT_DIR, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
@@ -76,32 +83,32 @@ export default defineConfig(() => {
     build: {
       rollupOptions: {
         input: {
-          main: path.resolve(__dirname, 'index.html'),
-          category: path.resolve(__dirname, 'category.html'),
-          short: path.resolve(__dirname, 'short.html'),
-          banner: path.resolve(__dirname, 'banner.html'),
-          offerZone: path.resolve(__dirname, 'offer-zone.html'),
-          newArrivals: path.resolve(__dirname, 'new-arrivals.html'),
-          bestSellers: path.resolve(__dirname, 'best-sellers.html'),
-          search: path.resolve(__dirname, 'search.html'),
-          products: path.resolve(__dirname, 'products.html'),
-          product: path.resolve(__dirname, 'product.html'),
-          placeOrder: path.resolve(__dirname, 'place-order.html'),
-          taxInvoice: path.resolve(__dirname, 'tax-invoice.html'),
-          wishlist: path.resolve(__dirname, 'wishlist.html'),
-          myOrders: path.resolve(__dirname, 'my-orders.html'),
-          myAccount: path.resolve(__dirname, 'my-account.html'),
-          customerLogin: path.resolve(__dirname, 'customer-login.html'),
-          staffLogin: path.resolve(__dirname, 'staff-login.html'),
-          staff: path.resolve(__dirname, 'staff.html'),
-          adminLogin: path.resolve(__dirname, 'admin-login.html'),
-          admin: path.resolve(__dirname, 'admin.html'),
+          main: path.resolve(ROOT_DIR, 'index.html'),
+          category: path.resolve(ROOT_DIR, 'category.html'),
+          short: path.resolve(ROOT_DIR, 'short.html'),
+          banner: path.resolve(ROOT_DIR, 'banner.html'),
+          offerZone: path.resolve(ROOT_DIR, 'offer-zone.html'),
+          newArrivals: path.resolve(ROOT_DIR, 'new-arrivals.html'),
+          bestSellers: path.resolve(ROOT_DIR, 'best-sellers.html'),
+          search: path.resolve(ROOT_DIR, 'search.html'),
+          products: path.resolve(ROOT_DIR, 'products.html'),
+          product: path.resolve(ROOT_DIR, 'product.html'),
+          placeOrder: path.resolve(ROOT_DIR, 'place-order.html'),
+          taxInvoice: path.resolve(ROOT_DIR, 'tax-invoice.html'),
+          wishlist: path.resolve(ROOT_DIR, 'wishlist.html'),
+          myOrders: path.resolve(ROOT_DIR, 'my-orders.html'),
+          myAccount: path.resolve(ROOT_DIR, 'my-account.html'),
+          customerLogin: path.resolve(ROOT_DIR, 'customer-login.html'),
+          staffLogin: path.resolve(ROOT_DIR, 'staff-login.html'),
+          staff: path.resolve(ROOT_DIR, 'staff.html'),
+          adminLogin: path.resolve(ROOT_DIR, 'admin-login.html'),
+          admin: path.resolve(ROOT_DIR, 'admin.html'),
         },
       },
     },
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(ROOT_DIR, '.'),
       },
     },
     server: {
@@ -110,9 +117,10 @@ export default defineConfig(() => {
       allowedHosts: true as const,
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
-      hmr: process.env.DISABLE_HMR !== 'true',
+      hmr: !disableHmr,
+      ...(disableHmr ? {ws: false as const} : {}),
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      watch: disableHmr ? null : {},
     },
   };
 });

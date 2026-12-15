@@ -568,14 +568,14 @@
                     data-saree-cat-vis="visible"
                     class="saree-cat-vis-btn px-2.5 py-1 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors"
                   >
-                    Visible <span class="tabular-nums opacity-85" data-saree-cat-vis-count="visible">(0)</span>
+                    Published <span class="tabular-nums opacity-85" data-saree-cat-vis-count="visible">(0)</span>
                   </button>
                   <button
                     type="button"
                     data-saree-cat-vis="hidden"
                     class="saree-cat-vis-btn px-2.5 py-1 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors"
                   >
-                    Hidden <span class="tabular-nums opacity-85" data-saree-cat-vis-count="hidden">(0)</span>
+                    Unpublished <span class="tabular-nums opacity-85" data-saree-cat-vis-count="hidden">(0)</span>
                   </button>
                 </div>
                 <span id="saree-cat-count" class="text-xs font-medium text-stone-600 bg-white px-2.5 py-1 rounded-md border border-stonewarm tabular-nums">0 categories</span>
@@ -584,9 +584,9 @@
 
             <!-- Add Saree Category Card (with Picture Upload) -->
             <form id="add-saree-category-form" class="bg-white border border-stonewarm rounded-xl p-3.5 sm:p-4 space-y-3">
-              <div class="flex items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-semibold uppercase tracking-wider text-[#431067]">Create New Saree Category Card</span>
-                <span class="text-[11px] text-stone-500">Upload a picture or paste URL</span>
+                <span class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded font-medium">Saved as Unpublished until you click Publish</span>
               </div>
               <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
                 <div class="md:col-span-4">
@@ -598,7 +598,7 @@
                     class="w-full px-3 py-2 text-xs sm:text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
                   />
                 </div>
-                <div class="md:col-span-6 flex items-center gap-2.5">
+                <div class="md:col-span-5 flex items-center gap-2.5">
                   <div
                     id="new-saree-cat-preview"
                     class="w-11 h-11 rounded-lg bg-sand border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center text-[#431067]"
@@ -623,13 +623,13 @@
                     />
                   </div>
                 </div>
-                <div class="md:col-span-2 flex justify-end">
+                <div class="md:col-span-3 flex justify-end">
                   <button
                     type="submit"
                     class="w-full md:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors whitespace-nowrap shrink-0"
                   >
                     <i class="fa-solid fa-plus text-[10px] text-gold-soft" aria-hidden="true"></i>
-                    <span>Add Category</span>
+                    <span>Add Category (Draft)</span>
                   </button>
                 </div>
               </div>
@@ -664,14 +664,14 @@
                     data-blouse-cat-vis="visible"
                     class="blouse-cat-vis-btn px-2.5 py-1 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors"
                   >
-                    Visible <span class="tabular-nums opacity-85" data-blouse-cat-vis-count="visible">(0)</span>
+                    Published <span class="tabular-nums opacity-85" data-blouse-cat-vis-count="visible">(0)</span>
                   </button>
                   <button
                     type="button"
                     data-blouse-cat-vis="hidden"
                     class="blouse-cat-vis-btn px-2.5 py-1 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors"
                   >
-                    Hidden <span class="tabular-nums opacity-85" data-blouse-cat-vis-count="hidden">(0)</span>
+                    Unpublished <span class="tabular-nums opacity-85" data-blouse-cat-vis-count="hidden">(0)</span>
                   </button>
                 </div>
                 <span id="blouse-cat-count" class="text-xs font-medium text-stone-600 bg-white px-2.5 py-1 rounded-md border border-stonewarm tabular-nums">0 categories</span>
@@ -680,9 +680,9 @@
 
             <!-- Add Blouse Category Card (with Picture Upload) -->
             <form id="add-blouse-category-form" class="bg-white border border-stonewarm rounded-xl p-3.5 sm:p-4 space-y-3">
-              <div class="flex items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-semibold uppercase tracking-wider text-[#431067]">Create New Blouse Category Card</span>
-                <span class="text-[11px] text-stone-500">Upload a picture or paste URL</span>
+                <span class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded font-medium">Saved as Unpublished until you click Publish</span>
               </div>
               <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
                 <div class="md:col-span-4">
@@ -694,7 +694,7 @@
                     class="w-full px-3 py-2 text-xs sm:text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
                   />
                 </div>
-                <div class="md:col-span-6 flex items-center gap-2.5">
+                <div class="md:col-span-5 flex items-center gap-2.5">
                   <div
                     id="new-blouse-cat-preview"
                     class="w-11 h-11 rounded-lg bg-sand border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center text-[#431067]"
@@ -719,13 +719,13 @@
                     />
                   </div>
                 </div>
-                <div class="md:col-span-2 flex justify-end">
+                <div class="md:col-span-3 flex justify-end">
                   <button
                     type="submit"
                     class="w-full md:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors whitespace-nowrap shrink-0"
                   >
                     <i class="fa-solid fa-plus text-[10px] text-gold-soft" aria-hidden="true"></i>
-                    <span>Add Category</span>
+                    <span>Add Category (Draft)</span>
                   </button>
                 </div>
               </div>
@@ -764,10 +764,10 @@
                   </span>
                   <span
                     id="opened-cat-hidden-badge"
-                    class="hidden inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-stone-800 text-white rounded shrink-0 whitespace-nowrap"
+                    class="hidden inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300 rounded shrink-0 whitespace-nowrap"
                   >
-                    <i class="fa-solid fa-eye-slash text-[9px]" aria-hidden="true"></i>
-                    <span>Hidden from Customers</span>
+                    <i class="fa-solid fa-file-pen text-[9px]" aria-hidden="true"></i>
+                    <span>Unpublished (Draft)</span>
                   </span>
                   <span id="opened-cat-stats" class="text-xs text-stone-600 tabular-nums">0 products · 0 units</span>
                 </div>
@@ -784,7 +784,7 @@
                 class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-stone-700 bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
                 <i class="fa-regular fa-eye-slash text-[11px]" aria-hidden="true"></i>
-                <span>Hide Category</span>
+                <span>Unpublish Category</span>
               </button>
 
               <label
@@ -824,7 +824,7 @@
                   Add Product
                 </h4>
                 <p id="cat-add-form-subtext" class="text-xs text-stone-600 mt-0.5">
-                  Adding directly inside this category card. Syncs immediately to customer storefront.
+                  Adding directly inside this category as Unpublished (Draft). Click Publish on the item row to reflect on the customer storefront.
                 </p>
               </div>
               <button
@@ -1197,7 +1197,7 @@
                 class="inline-flex items-center gap-2 px-5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors"
               >
                 <i class="fa-solid fa-plus text-xs text-gold-soft" aria-hidden="true"></i>
-                <span id="cat-add-submit-label">Add Product to Category</span>
+                <span id="cat-add-submit-label">Save Item (Unpublished)</span>
               </button>
             </div>
           </form>
@@ -1226,14 +1226,14 @@
                   data-opened-cat-vis="visible"
                   class="opened-cat-vis-btn px-2.5 py-1 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors"
                 >
-                  Visible <span class="tabular-nums opacity-85" data-opened-cat-vis-count="visible">(0)</span>
+                  Published <span class="tabular-nums opacity-85" data-opened-cat-vis-count="visible">(0)</span>
                 </button>
                 <button
                   type="button"
                   data-opened-cat-vis="hidden"
                   class="opened-cat-vis-btn px-2.5 py-1 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors"
                 >
-                  Hidden <span class="tabular-nums opacity-85" data-opened-cat-vis-count="hidden">(0)</span>
+                  Unpublished <span class="tabular-nums opacity-85" data-opened-cat-vis-count="hidden">(0)</span>
                 </button>
               </div>
             </div>
@@ -1330,14 +1330,14 @@
                   data-admin-vis="visible"
                   class="admin-vis-btn flex-1 sm:flex-initial px-3 py-1 text-xs font-medium rounded text-stone-700 hover:text-[#431067] transition-colors"
                 >
-                  Visible <span class="tabular-nums opacity-85" data-admin-vis-count="visible">(0)</span>
+                  Published <span class="tabular-nums opacity-85" data-admin-vis-count="visible">(0)</span>
                 </button>
                 <button
                   type="button"
                   data-admin-vis="hidden"
                   class="admin-vis-btn flex-1 sm:flex-initial px-3 py-1 text-xs font-medium rounded text-stone-700 hover:text-[#431067] transition-colors"
                 >
-                  Hidden <span class="tabular-nums opacity-85" data-admin-vis-count="hidden">(0)</span>
+                  Unpublished <span class="tabular-nums opacity-85" data-admin-vis-count="hidden">(0)</span>
                 </button>
               </div>
             </div>
@@ -1363,8 +1363,8 @@
                   <option value="in_stock">In Stock (&gt; 0)</option>
                   <option value="low_stock">Low Stock (1–3)</option>
                   <option value="out_of_stock">Out of Stock</option>
-                  <option value="visible">Visible on Storefront</option>
-                  <option value="hidden">Hidden from Storefront</option>
+                  <option value="visible">Published on Storefront</option>
+                  <option value="hidden">Unpublished (Draft)</option>
                 </select>
               </div>
 
@@ -1467,14 +1467,14 @@
               data-flat-csv-preset="visible"
               class="flat-csv-preset-btn px-2.5 py-1 text-[11px] font-medium rounded-md bg-white hover:bg-sand text-emerald-800 border border-stonewarm transition-colors"
             >
-              Visible
+              Published
             </button>
             <button
               type="button"
               data-flat-csv-preset="hidden"
               class="flat-csv-preset-btn px-2.5 py-1 text-[11px] font-medium rounded-md bg-white hover:bg-sand text-stone-700 border border-stonewarm transition-colors"
             >
-              Hidden
+              Unpublished
             </button>
             <button
               id="flat-csv-subcategory-btn"
@@ -1526,7 +1526,7 @@
             <div>
               <h2 class="font-display text-xl font-semibold text-stone-900">Add New Saree or Blouse</h2>
               <p class="text-xs text-stone-500 mt-0.5">
-                Set separate stock quantities for each size/option and an optional discount price.
+                New items are saved as Unpublished (Draft). Click Publish in Inventory to show them on the customer storefront.
               </p>
             </div>
 
@@ -2000,7 +2000,7 @@
               class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors"
             >
               <i class="fa-solid fa-plus text-xs text-gold-soft" aria-hidden="true"></i>
-              <span>Add Item to Storefront</span>
+              <span>Save Item (Unpublished)</span>
             </button>
           </div>
         </form>
@@ -2070,7 +2070,7 @@
                   </span>
                   <h2 class="font-display text-xl font-semibold text-stone-900">Add New Product with Offer Price</h2>
                   <p class="text-xs text-stone-500 mt-0.5">
-                    Creates a catalog product and immediately marks it inside Offer Zone with your Offer Price / % OFF.
+                    Creates a catalog product in Offer Zone as Unpublished (Draft). Click Publish to make it live on the customer storefront.
                   </p>
                 </div>
 
@@ -2466,7 +2466,7 @@
                   class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors"
                 >
                   <i class="fa-solid fa-tags text-xs text-gold-soft" aria-hidden="true"></i>
-                  <span>Add Offer Product to Storefront</span>
+                  <span>Save Offer Item (Unpublished)</span>
                 </button>
               </div>
             </form>
@@ -2599,7 +2599,7 @@
           <div class="flex flex-col gap-3">
             <div
               id="order-stage-filter-boxes"
-              class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 w-full"
+              class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5 w-full"
               role="group"
               aria-label="Filter orders by status"
             >
@@ -2680,6 +2680,34 @@
                     type="button"
                     data-download-csv="ToBePacked"
                     title="Download Yet to be Packed Orders CSV"
+                    class="order-stage-csv-btn inline-flex items-center gap-1 px-2 py-1 text-[10px] font-semibold rounded-md bg-white hover:bg-sand text-[#431067] border border-stonewarm transition-colors"
+                  >
+                    <i class="fa-solid fa-download text-[9px]" aria-hidden="true"></i>
+                    <span>CSV</span>
+                  </button>
+                </div>
+              </div>
+
+              <div
+                role="button"
+                tabindex="0"
+                aria-pressed="false"
+                data-order-filter="PackedReady"
+                class="order-status-filter-btn group cursor-pointer rounded-xl border border-stonewarm bg-ivory hover:border-[#431067]/50 text-stone-800 p-3 flex flex-col justify-between gap-2.5 transition-all"
+              >
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <span class="stage-title block text-xs font-semibold tracking-wide leading-snug">Packed and Ready to Dispatch</span>
+                    <span data-order-value="PackedReady" class="stage-value block mt-1 text-xs sm:text-sm font-bold tabular-nums text-stone-700">₹0</span>
+                  </div>
+                  <span data-order-count="PackedReady" class="stage-count text-xl font-bold tabular-nums leading-none text-[#431067]">0</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-stonewarm/70 stage-divider">
+                  <span class="stage-hint text-[10px] font-medium uppercase tracking-wider text-stone-500">Filter</span>
+                  <button
+                    type="button"
+                    data-download-csv="PackedReady"
+                    title="Download Packed and Ready to Dispatch Orders CSV"
                     class="order-stage-csv-btn inline-flex items-center gap-1 px-2 py-1 text-[10px] font-semibold rounded-md bg-white hover:bg-sand text-[#431067] border border-stonewarm transition-colors"
                   >
                     <i class="fa-solid fa-download text-[9px]" aria-hidden="true"></i>
@@ -2805,6 +2833,15 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button
+                id="orders-goto-gst-btn"
+                type="button"
+                class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#431067] bg-ivory hover:bg-sand border border-[#431067]/30 rounded-lg transition-colors cursor-pointer"
+                title="Open Monthly &amp; Cumulative GST Sales Filing Report"
+              >
+                <i class="fa-solid fa-file-invoice-dollar text-[11px]" aria-hidden="true"></i>
+                <span>GST Monthly Report</span>
+              </button>
+              <button
                 id="orders-packing-picklist-btn"
                 type="button"
                 aria-expanded="false"
@@ -2921,9 +2958,9 @@
         <section class="bg-white border border-stonewarm rounded-xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#431067]">Analytics Suite</p>
-            <h1 class="font-display text-xl sm:text-2xl font-semibold text-stone-900">Store &amp; Customer Insights</h1>
+            <h1 class="font-display text-xl sm:text-2xl font-semibold text-stone-900">Store, Customer &amp; GST Filing Insights</h1>
             <p class="mt-0.5 text-xs text-stone-600">
-              Switch between product sales stock-purchase analytics and customer product wish &amp; repeat buyer mapping.
+              Switch between product sales purchase analytics, customer wish mapping, and timeline-wise cumulative GST sales reports for monthly filing.
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
@@ -2935,7 +2972,7 @@
               <i class="fa-solid fa-arrows-rotate text-[11px]" aria-hidden="true"></i>
               <span id="analytics-load-all-orders-label">Load All Orders</span>
             </button>
-            <div class="inline-flex p-1 bg-sand border border-stonewarm rounded-xl gap-1" role="tablist" aria-label="Analytics Options">
+            <div class="inline-flex flex-wrap p-1 bg-sand border border-stonewarm rounded-xl gap-1" role="tablist" aria-label="Analytics Options">
               <button
                 id="analytics-subtab-orders"
                 type="button"
@@ -2955,6 +2992,16 @@
               >
                 <i class="fa-solid fa-users text-xs mr-1.5" aria-hidden="true"></i>
                 <span>Customer Analytics</span>
+              </button>
+              <button
+                id="analytics-subtab-gst"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-stone-700 hover:text-[#431067] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <i class="fa-solid fa-file-invoice-dollar text-xs mr-1.5" aria-hidden="true"></i>
+                <span>GST Sales &amp; Filing</span>
               </button>
             </div>
           </div>
@@ -3398,6 +3445,303 @@
 
             <!-- Mobile Cards List -->
             <div id="cust-analytics-mobile-list" class="md:hidden divide-y divide-stonewarm/60"></div>
+          </section>
+        </div>
+
+        <!-- OPTION 3: GST SALES & MONTHLY CUMULATIVE FILING PANEL -->
+        <div id="analytics-panel-gst" class="hidden space-y-6">
+          <section class="space-y-5">
+            <div class="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#431067] mb-1">GST Sales Return · Monthly &amp; Cumulative</p>
+                <h2 class="font-display text-2xl sm:text-3xl font-semibold text-stone-900">
+                  Website Sales GST Filing &amp; Cumulative Register
+                </h2>
+                <p class="mt-1 text-sm text-stone-600">
+                  Download monthly or custom-timeline cumulative website sales reports (Taxable Value, CGST, SGST, IGST, HSN &amp; State summary) ready to pair with your purchase bills for GSTR-1 / GSTR-3B filing.
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  id="gst-report-refresh-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#431067] bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <i class="fa-solid fa-arrows-rotate text-[11px]" aria-hidden="true"></i>
+                  <span>Refresh</span>
+                </button>
+                <button
+                  id="gst-export-summary-csv-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <i class="fa-solid fa-file-csv text-[12px] text-gold-soft" aria-hidden="true"></i>
+                  <span>Download Cumulative GST Summary CSV</span>
+                </button>
+                <button
+                  id="gst-export-register-csv-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#2F094B] bg-gold-soft hover:bg-[#EDD090] border border-[#C6933E] rounded-lg shadow-sm transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <i class="fa-solid fa-file-invoice text-[11px]" aria-hidden="true"></i>
+                  <span>Download Invoice Sales Register CSV</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Seller Tax Profile Strip -->
+            <div class="bg-white border border-stonewarm rounded-xl px-4 py-3 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-stone-700">
+                <span class="inline-flex items-center gap-1.5 font-semibold text-[#431067]">
+                  <i class="fa-solid fa-building-columns text-[11px]" aria-hidden="true"></i>
+                  <span id="gst-report-seller-name">Neydhal Clothing</span>
+                </span>
+                <span id="gst-report-seller-gstin" class="font-mono text-stone-700">GSTIN: Not configured</span>
+                <span id="gst-report-seller-state" class="text-stone-600">Origin State: Tamil Nadu</span>
+              </div>
+              <button
+                id="gst-report-edit-profile-btn"
+                type="button"
+                class="self-start sm:self-auto inline-flex items-center gap-1 text-[11px] font-semibold text-[#431067] hover:underline cursor-pointer"
+              >
+                <i class="fa-solid fa-gear text-[10px]" aria-hidden="true"></i>
+                <span>Seller Tax Profile Settings</span>
+              </button>
+            </div>
+
+            <!-- Timeline & Scope Controls -->
+            <div class="bg-white border border-stonewarm rounded-xl p-4 shadow-sm space-y-3">
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2 min-w-0">
+                  <div class="inline-flex flex-wrap items-center p-1 bg-sand border border-stonewarm rounded-lg gap-1" role="group" aria-label="GST Filing Timeline Presets">
+                    <button type="button" data-gst-preset="this_month" class="gst-preset-btn px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-[#431067] shadow-sm transition-colors whitespace-nowrap cursor-pointer">This Month</button>
+                    <button type="button" data-gst-preset="last_month" class="gst-preset-btn px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap cursor-pointer">Last Month</button>
+                    <button type="button" data-gst-preset="3m" class="gst-preset-btn px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap cursor-pointer">Last 3 Months</button>
+                    <button type="button" data-gst-preset="fy" class="gst-preset-btn px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap cursor-pointer">Current FY</button>
+                    <button type="button" data-gst-preset="all" class="gst-preset-btn px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap cursor-pointer">All Time</button>
+                  </div>
+
+                  <div class="flex items-center gap-1.5 bg-ivory border border-stonewarm rounded-lg px-2.5 py-1">
+                    <label for="gst-report-month-input" class="text-[11px] font-semibold text-stone-600 whitespace-nowrap">Pick Month:</label>
+                    <input
+                      id="gst-report-month-input"
+                      type="month"
+                      class="text-xs font-medium text-stone-900 bg-transparent focus:outline-none tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 min-w-0">
+                  <div class="flex items-center gap-1.5 bg-ivory border border-stonewarm rounded-lg px-2.5 py-1">
+                    <label for="gst-report-from-date" class="text-[11px] font-semibold text-stone-600">From:</label>
+                    <input
+                      id="gst-report-from-date"
+                      type="date"
+                      class="text-xs font-medium text-stone-900 bg-transparent focus:outline-none tabular-nums"
+                    />
+                  </div>
+                  <div class="flex items-center gap-1.5 bg-ivory border border-stonewarm rounded-lg px-2.5 py-1">
+                    <label for="gst-report-to-date" class="text-[11px] font-semibold text-stone-600">To:</label>
+                    <input
+                      id="gst-report-to-date"
+                      type="date"
+                      class="text-xs font-medium text-stone-900 bg-transparent focus:outline-none tabular-nums"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2.5 border-t border-stonewarm/70">
+                <div class="flex flex-wrap items-center gap-2">
+                  <select
+                    id="gst-report-scope-select"
+                    aria-label="GST Sales Inclusion Scope"
+                    class="w-full sm:w-auto px-3 py-1.5 text-xs font-medium bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                  >
+                    <option value="paid_active">Paid Sales Only (Recommended for GST Filing)</option>
+                    <option value="active">All Active Orders (Excl. Cancelled &amp; Refunded)</option>
+                    <option value="cancelled_refunded">Cancelled &amp; Refunded Orders (Reversals / Credit Notes)</option>
+                    <option value="all">All Orders Placed in Timeline</option>
+                  </select>
+
+                  <select
+                    id="gst-report-supply-select"
+                    aria-label="Filter by GST Supply Type"
+                    class="w-full sm:w-auto px-3 py-1.5 text-xs font-medium bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                  >
+                    <option value="ALL">All Supply Types (Intra + Inter)</option>
+                    <option value="intra_state">Intra-State Only (CGST + SGST)</option>
+                    <option value="inter_state">Inter-State Only (IGST)</option>
+                    <option value="b2b">B2B Invoices Only (Has Buyer GSTIN)</option>
+                    <option value="b2c">B2C Invoices Only (No Buyer GSTIN)</option>
+                  </select>
+                </div>
+
+                <p id="gst-report-status-note" class="text-[11px] text-stone-600 tabular-nums">
+                  Ready to calculate IST timeline GST summary.
+                </p>
+              </div>
+            </div>
+
+            <!-- 4-Column Cumulative GST KPI Summary -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-white border border-stonewarm rounded-xl p-4">
+                <p class="text-xs font-medium text-stone-500">Tax Invoices in Timeline</p>
+                <p id="gst-kpi-invoices" class="mt-1 text-2xl font-bold text-stone-900 tabular-nums">0</p>
+                <p id="gst-kpi-invoices-meta" class="mt-0.5 text-xs text-stone-600 tabular-nums">0 B2C · 0 B2B · 0 units</p>
+              </div>
+              <div class="bg-white border border-stonewarm rounded-xl p-4">
+                <p class="text-xs font-medium text-stone-500">Gross Sales Value (Incl. GST)</p>
+                <p id="gst-kpi-gross" class="mt-1 text-2xl font-bold text-[#431067] tabular-nums">₹0.00</p>
+                <p id="gst-kpi-gross-meta" class="mt-0.5 text-xs text-stone-600 tabular-nums">Items ₹0.00 · Shipping ₹0.00</p>
+              </div>
+              <div class="bg-white border border-stonewarm rounded-xl p-4">
+                <p class="text-xs font-medium text-stone-500">Total Taxable Sales Value</p>
+                <p id="gst-kpi-taxable" class="mt-1 text-2xl font-bold text-stone-900 tabular-nums">₹0.00</p>
+                <p class="mt-0.5 text-xs text-stone-600">Pre-tax base for GSTR-3B Table 3.1</p>
+              </div>
+              <div class="bg-white border border-stonewarm rounded-xl p-4">
+                <p class="text-xs font-medium text-stone-500">Total Output GST Payable</p>
+                <p id="gst-kpi-total-gst" class="mt-1 text-2xl font-bold text-emerald-700 tabular-nums">₹0.00</p>
+                <p id="gst-kpi-gst-split" class="mt-0.5 text-[11px] font-medium text-stone-700 tabular-nums">CGST ₹0.00 · SGST ₹0.00 · IGST ₹0.00</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Empty State -->
+          <section id="gst-report-empty-state" class="hidden bg-white border border-stonewarm rounded-xl p-10 text-center space-y-3">
+            <div class="w-12 h-12 rounded-full bg-sand text-[#431067] mx-auto flex items-center justify-center">
+              <i class="fa-solid fa-file-invoice text-lg" aria-hidden="true"></i>
+            </div>
+            <h3 class="font-display text-xl font-semibold text-stone-900">No sales invoices found in this timeline</h3>
+            <p class="text-sm text-stone-600 max-w-md mx-auto">
+              Try picking a different month, widening your From–To date range, or switching Sales Scope to include unpaid orders.
+            </p>
+            <div>
+              <button
+                id="gst-report-show-all-btn"
+                type="button"
+                class="px-4 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors cursor-pointer"
+              >
+                Show All Time Sales
+              </button>
+            </div>
+          </section>
+
+          <!-- Table 1: Timeline / Month-by-Month Cumulative Sales Breakdown -->
+          <section id="gst-report-monthly-section" class="bg-white border border-stonewarm rounded-xl shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-stonewarm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="font-display text-lg font-semibold text-stone-900">Month-by-Month Cumulative GST Sales Summary</h3>
+                <p class="text-xs text-stone-500 mt-0.5">IST calendar months (using Payment Date or Order Date) with running cumulative totals across your selected timeline.</p>
+              </div>
+              <span id="gst-monthly-badge" class="text-xs font-semibold text-[#431067] tabular-nums">0 months</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-ivory border-b border-stonewarm text-[11px] font-semibold uppercase tracking-wider text-stone-600">
+                    <th class="py-3 px-4">Filing Month</th>
+                    <th class="py-3 px-3 text-right">Invoices</th>
+                    <th class="py-3 px-3 text-right">Units</th>
+                    <th class="py-3 px-3 text-right">Taxable Value</th>
+                    <th class="py-3 px-3 text-right">CGST</th>
+                    <th class="py-3 px-3 text-right">SGST</th>
+                    <th class="py-3 px-3 text-right">IGST</th>
+                    <th class="py-3 px-3 text-right">Monthly GST</th>
+                    <th class="py-3 px-3 text-right">Monthly Gross</th>
+                    <th class="py-3 px-3 text-right bg-sand/60">Cumul. GST</th>
+                    <th class="py-3 px-4 text-right bg-sand/60">Cumul. Sales</th>
+                  </tr>
+                </thead>
+                <tbody id="gst-monthly-table-body" class="divide-y divide-stonewarm/60 text-xs tabular-nums"></tbody>
+                <tfoot id="gst-monthly-table-foot" class="bg-[#FAF4E8] border-t-2 border-[#431067]/30 text-xs font-bold text-stone-900 tabular-nums"></tfoot>
+              </table>
+            </div>
+          </section>
+
+          <!-- Table 2 & Table 3: State/Rate (GSTR-1 B2CS/B2B) + HSN Summary (GSTR-1 Table 12) -->
+          <section id="gst-report-breakdowns-grid" class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <div class="xl:col-span-6 bg-white border border-stonewarm rounded-xl shadow-sm overflow-hidden">
+              <div class="px-5 py-4 border-b border-stonewarm flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-display text-lg font-semibold text-stone-900">Place of Supply &amp; GST Rate Summary</h3>
+                  <p class="text-xs text-stone-500 mt-0.5">State-wise &amp; tax slab totals for GSTR-1 Table 7 (B2CS) &amp; Table 4 (B2B).</p>
+                </div>
+                <span id="gst-rate-state-badge" class="text-xs font-semibold text-[#431067] tabular-nums shrink-0">0 groups</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-ivory border-b border-stonewarm text-[11px] font-semibold uppercase tracking-wider text-stone-600">
+                      <th class="py-2.5 px-3.5">Place of Supply</th>
+                      <th class="py-2.5 px-2.5 text-right">Rate</th>
+                      <th class="py-2.5 px-2.5 text-right">Taxable</th>
+                      <th class="py-2.5 px-2.5 text-right">CGST+SGST</th>
+                      <th class="py-2.5 px-2.5 text-right">IGST</th>
+                      <th class="py-2.5 px-3.5 text-right">Total Value</th>
+                    </tr>
+                  </thead>
+                  <tbody id="gst-rate-state-body" class="divide-y divide-stonewarm/60 text-xs tabular-nums"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="xl:col-span-6 bg-white border border-stonewarm rounded-xl shadow-sm overflow-hidden">
+              <div class="px-5 py-4 border-b border-stonewarm flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-display text-lg font-semibold text-stone-900">HSN / SAC-Wise Summary (GSTR-1 Table 12)</h3>
+                  <p class="text-xs text-stone-500 mt-0.5">Cumulative quantity, taxable value &amp; tax per HSN code (incl. SAC 9968 shipping).</p>
+                </div>
+                <span id="gst-hsn-badge" class="text-xs font-semibold text-[#431067] tabular-nums shrink-0">0 HSN rows</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-ivory border-b border-stonewarm text-[11px] font-semibold uppercase tracking-wider text-stone-600">
+                      <th class="py-2.5 px-3.5">HSN / Goods</th>
+                      <th class="py-2.5 px-2.5 text-right">Rate</th>
+                      <th class="py-2.5 px-2.5 text-right">Qty</th>
+                      <th class="py-2.5 px-2.5 text-right">Taxable</th>
+                      <th class="py-2.5 px-2.5 text-right">Total GST</th>
+                      <th class="py-2.5 px-3.5 text-right">Total Value</th>
+                    </tr>
+                  </thead>
+                  <tbody id="gst-hsn-body" class="divide-y divide-stonewarm/60 text-xs tabular-nums"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- Table 4: Invoice-Wise Sales Register -->
+          <section id="gst-report-invoices-section" class="bg-white border border-stonewarm rounded-xl shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-stonewarm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="font-display text-lg font-semibold text-stone-900">Tax Invoice Sales Register</h3>
+                <p id="gst-invoices-summary" class="text-xs text-stone-500 mt-0.5 tabular-nums">Showing 0 invoices</p>
+              </div>
+              <span class="text-xs text-stone-500">Click PDF on any invoice to download its A4 GST Tax Invoice</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-ivory border-b border-stonewarm text-[11px] font-semibold uppercase tracking-wider text-stone-600">
+                    <th class="py-3 px-4">Date &amp; Invoice No.</th>
+                    <th class="py-3 px-3">Customer &amp; Place of Supply</th>
+                    <th class="py-3 px-3">HSN / Rate</th>
+                    <th class="py-3 px-3 text-right">Taxable</th>
+                    <th class="py-3 px-3 text-right">CGST</th>
+                    <th class="py-3 px-3 text-right">SGST</th>
+                    <th class="py-3 px-3 text-right">IGST</th>
+                    <th class="py-3 px-3 text-right">Total GST</th>
+                    <th class="py-3 px-3 text-right">Grand Total</th>
+                    <th class="py-3 px-4 text-right">PDF</th>
+                  </tr>
+                </thead>
+                <tbody id="gst-invoices-table-body" class="divide-y divide-stonewarm/60 text-xs tabular-nums"></tbody>
+                <tfoot id="gst-invoices-table-foot" class="bg-[#FAF4E8] border-t-2 border-[#431067]/30 text-xs font-bold text-stone-900 tabular-nums"></tfoot>
+              </table>
+            </div>
           </section>
         </div>
       </div>
@@ -4400,14 +4744,24 @@
                 <p class="text-[11px] text-stone-500">
                   Orders shipped within the Origin State split GST equally into CGST + SGST; orders outside charge IGST.
                 </p>
-                <button
-                  id="save-seller-tax-btn"
-                  type="submit"
-                  class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors"
-                >
-                  <i class="fa-solid fa-floppy-disk text-xs text-gold-soft" aria-hidden="true"></i>
-                  <span>Save Tax Profile</span>
-                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button
+                    id="settings-goto-gst-report-btn"
+                    type="button"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#431067] bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors cursor-pointer"
+                  >
+                    <i class="fa-solid fa-file-csv text-[11px]" aria-hidden="true"></i>
+                    <span>Monthly GST Sales Report</span>
+                  </button>
+                  <button
+                    id="save-seller-tax-btn"
+                    type="submit"
+                    class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors"
+                  >
+                    <i class="fa-solid fa-floppy-disk text-xs text-gold-soft" aria-hidden="true"></i>
+                    <span>Save Tax Profile</span>
+                  </button>
+                </div>
               </div>
             </form>
           </div>
@@ -6629,7 +6983,7 @@
               </label>
               <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-stonewarm bg-ivory text-xs font-semibold text-stone-800 cursor-pointer select-none">
                 <input id="edit-product-hidden" type="checkbox" class="accent-[#431067] w-4 h-4" />
-                <span>Hide from Storefront</span>
+                <span>Unpublished (Hidden until Published)</span>
               </label>
               <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-stonewarm bg-ivory text-xs font-semibold text-[#431067] cursor-pointer select-none">
                 <input id="edit-product-offer-zone" type="checkbox" class="accent-[#431067] w-4 h-4" />
@@ -7270,6 +7624,7 @@
         const ORDER_STATUSES = [
           { value: 'Confirmed', label: 'Confirmed and Paid' },
           { value: 'ToBePacked', label: 'Yet to be packed' },
+          { value: 'PackedReady', label: 'Packed and Ready to Dispatch' },
           { value: 'Dispatched', label: 'Dispatched' },
           { value: 'Cancelled', label: 'Cancelled' },
           { value: 'Refunded', label: 'Refunded' },
@@ -7527,6 +7882,13 @@
           custAnalyticsProductKey: '',
           custAnalyticsProductLabel: '',
           activeCustAnalyticsDetailKey: null,
+          gstReportPreset: 'this_month',
+          gstReportFromDate: '',
+          gstReportToDate: '',
+          gstReportScope: 'paid_active',
+          gstReportSupplyType: 'ALL',
+          gstReportData: null,
+          gstReportLoading: false,
           categories: { saree: [...DEFAULT_CATEGORIES.saree], blouse: [...DEFAULT_CATEGORIES.blouse] },
           categoryImages: {},
           hiddenCategories: [],
@@ -7885,10 +8247,50 @@
           analyticsRankingMobileList: document.getElementById('analytics-ranking-mobile-list'),
           analyticsSubtabOrders: document.getElementById('analytics-subtab-orders'),
           analyticsSubtabCustomers: document.getElementById('analytics-subtab-customers'),
+          analyticsSubtabGst: document.getElementById('analytics-subtab-gst'),
           analyticsPanelOrders: document.getElementById('analytics-panel-orders'),
           analyticsPanelCustomers: document.getElementById('analytics-panel-customers'),
+          analyticsPanelGst: document.getElementById('analytics-panel-gst'),
           analyticsLoadAllOrdersBtn: document.getElementById('analytics-load-all-orders-btn'),
           analyticsLoadAllOrdersLabel: document.getElementById('analytics-load-all-orders-label'),
+          gstReportRefreshBtn: document.getElementById('gst-report-refresh-btn'),
+          gstExportSummaryCsvBtn: document.getElementById('gst-export-summary-csv-btn'),
+          gstExportRegisterCsvBtn: document.getElementById('gst-export-register-csv-btn'),
+          gstReportSellerName: document.getElementById('gst-report-seller-name'),
+          gstReportSellerGstin: document.getElementById('gst-report-seller-gstin'),
+          gstReportSellerState: document.getElementById('gst-report-seller-state'),
+          gstReportEditProfileBtn: document.getElementById('gst-report-edit-profile-btn'),
+          gstPresetBtns: document.querySelectorAll('.gst-preset-btn'),
+          gstReportMonthInput: document.getElementById('gst-report-month-input'),
+          gstReportFromDate: document.getElementById('gst-report-from-date'),
+          gstReportToDate: document.getElementById('gst-report-to-date'),
+          gstReportScopeSelect: document.getElementById('gst-report-scope-select'),
+          gstReportSupplySelect: document.getElementById('gst-report-supply-select'),
+          gstReportStatusNote: document.getElementById('gst-report-status-note'),
+          gstKpiInvoices: document.getElementById('gst-kpi-invoices'),
+          gstKpiInvoicesMeta: document.getElementById('gst-kpi-invoices-meta'),
+          gstKpiGross: document.getElementById('gst-kpi-gross'),
+          gstKpiGrossMeta: document.getElementById('gst-kpi-gross-meta'),
+          gstKpiTaxable: document.getElementById('gst-kpi-taxable'),
+          gstKpiTotalGst: document.getElementById('gst-kpi-total-gst'),
+          gstKpiGstSplit: document.getElementById('gst-kpi-gst-split'),
+          gstReportEmptyState: document.getElementById('gst-report-empty-state'),
+          gstReportShowAllBtn: document.getElementById('gst-report-show-all-btn'),
+          gstReportMonthlySection: document.getElementById('gst-report-monthly-section'),
+          gstMonthlyBadge: document.getElementById('gst-monthly-badge'),
+          gstMonthlyTableBody: document.getElementById('gst-monthly-table-body'),
+          gstMonthlyTableFoot: document.getElementById('gst-monthly-table-foot'),
+          gstReportBreakdownsGrid: document.getElementById('gst-report-breakdowns-grid'),
+          gstRateStateBadge: document.getElementById('gst-rate-state-badge'),
+          gstRateStateBody: document.getElementById('gst-rate-state-body'),
+          gstHsnBadge: document.getElementById('gst-hsn-badge'),
+          gstHsnBody: document.getElementById('gst-hsn-body'),
+          gstReportInvoicesSection: document.getElementById('gst-report-invoices-section'),
+          gstInvoicesSummary: document.getElementById('gst-invoices-summary'),
+          gstInvoicesTableBody: document.getElementById('gst-invoices-table-body'),
+          gstInvoicesTableFoot: document.getElementById('gst-invoices-table-foot'),
+          ordersGotoGstBtn: document.getElementById('orders-goto-gst-btn'),
+          settingsGotoGstReportBtn: document.getElementById('settings-goto-gst-report-btn'),
           custAnalyticsExportCsvBtn: document.getElementById('cust-analytics-export-csv-btn'),
           custAnalyticsKpiTotal: document.getElementById('cust-analytics-kpi-total'),
           custAnalyticsKpiTotalMeta: document.getElementById('cust-analytics-kpi-total-meta'),
@@ -9696,8 +10098,8 @@
           renderAdminUI();
           showToast(
             nextHidden
-              ? `Hidden "${cleanName}" category card from customer storefront`
-              : `Category "${cleanName}" is now visible on customer storefront`
+              ? `Unpublished "${cleanName}" category — hidden from customer storefront`
+              : `Published "${cleanName}" category — now live on customer storefront`
           );
 
           if (state.isServerSupabase) {
@@ -10686,7 +11088,7 @@
           if (changed) saveLocalCategories(state.categories);
         }
 
-        function addCategory(type, rawName, imageUrl) {
+        function addCategory(type, rawName, imageUrl, options = {}) {
           const clean = String(rawName || '').trim();
           if (!clean) {
             showToast('Please enter a category name');
@@ -10698,25 +11100,52 @@
             showToast(`Category "${clean}" already exists under ${type === 'saree' ? 'Sarees' : 'Blouses'}`);
             return false;
           }
+          const isHidden = options && options.hidden !== undefined ? Boolean(options.hidden) : true;
+          const catKey = getCategoryImageKey(type, clean);
           state.categories[type].push(clean);
           saveLocalCategories(state.categories);
 
+          if (isHidden) {
+            state.hiddenCategories = [...new Set([...(state.hiddenCategories || []), catKey])];
+          } else {
+            state.hiddenCategories = (state.hiddenCategories || []).filter((k) => k !== catKey);
+          }
+          saveLocalHiddenCategories(state.hiddenCategories);
+
+          if (type === 'saree' && state.sareeCategoryVisibilityFilter === 'visible' && isHidden) {
+            state.sareeCategoryVisibilityFilter = 'ALL';
+          } else if (type === 'blouse' && state.blouseCategoryVisibilityFilter === 'visible' && isHidden) {
+            state.blouseCategoryVisibilityFilter = 'ALL';
+          }
+
           const cleanImg = String(imageUrl || '').trim();
           if (cleanImg) {
-            state.categoryImages[getCategoryImageKey(type, clean)] = cleanImg;
+            state.categoryImages[catKey] = cleanImg;
             saveLocalCategoryImages(state.categoryImages);
           }
 
           notifyCustomerStorefront();
           renderAdminUI();
           syncCategoryFormUI();
-          showToast(`Created "${clean}" category card — click to open and add products`);
+          showToast(
+            isHidden
+              ? `Saved "${clean}" as Unpublished — click Publish to show it on the customer storefront`
+              : `Published "${clean}" category — now live on customer storefront`
+          );
 
           if (state.isServerSupabase) {
             adminApiRequest('/api/admin/categories', {
               method: 'POST',
-              body: { type, name: clean, imageUrl: cleanImg },
-            }).catch((err) => showToast(err.message || 'Could not save category in Supabase'));
+              body: { type, name: clean, imageUrl: cleanImg, hidden: isHidden },
+            })
+              .then((resp) => {
+                if (resp && Array.isArray(resp.hiddenCategories)) {
+                  state.hiddenCategories = resp.hiddenCategories;
+                  saveLocalHiddenCategories(state.hiddenCategories);
+                  renderAdminUI();
+                }
+              })
+              .catch((err) => showToast(err.message || 'Could not save category in Supabase'));
           }
           return true;
         }
@@ -11207,6 +11636,8 @@
             id === 'refresh-razorpay-status-btn' ||
             id === 'copy-razorpay-webhook-btn' ||
             id === 'offer-goto-banner-settings-btn' ||
+            id === 'orders-goto-gst-btn' ||
+            id === 'settings-goto-gst-report-btn' ||
             id === 'staff-perm-target-select' ||
             id === 'admin-cat-visibility-filter' ||
             id === 'admin-subcategory-filter' ||
@@ -11323,6 +11754,9 @@
 
           if (els.ordersDeleteLockIndicator) {
             els.ordersDeleteLockIndicator.classList.toggle('hidden', !hasPerm('order_deletion', 'view'));
+          }
+          if (els.ordersGotoGstBtn) {
+            els.ordersGotoGstBtn.classList.toggle('hidden', !isAdminTabAllowed('analytics'));
           }
 
           if (els.settingsSectionFilterBtns) {
@@ -12939,13 +13373,24 @@
                 orderId: order.id,
                 createdAt: order.lastPaymentRequestedAt || order.createdAt || '',
               });
-            } else if ((status === 'Confirmed' || status === 'ToBePacked') && paid) {
+            } else if ((status === 'Confirmed' || status === 'ToBePacked' || status === 'PackedReady') && paid) {
               orderAlerts.push({
                 id: `live-order-dispatch-${order.id}`,
                 category: 'order',
                 severity: 'emerald',
-                badge: status === 'ToBePacked' ? 'Yet to be Packed' : 'Ready to Dispatch',
-                title: `${order.orderNumber || 'NC-ORD'} · ${status === 'ToBePacked' ? 'Yet to be packed (Pending Dispatch)' : 'Confirmed & Paid (Pending Dispatch)'}`,
+                badge:
+                  status === 'PackedReady'
+                    ? 'Packed & Ready'
+                    : status === 'ToBePacked'
+                      ? 'Yet to be Packed'
+                      : 'Ready to Dispatch',
+                title: `${order.orderNumber || 'NC-ORD'} · ${
+                  status === 'PackedReady'
+                    ? 'Packed & Ready to Dispatch (Pending Dispatch)'
+                    : status === 'ToBePacked'
+                      ? 'Yet to be packed (Pending Dispatch)'
+                      : 'Confirmed & Paid (Pending Dispatch)'
+                }`,
                 message: `${order.customerName || 'Customer'}${order.deliveryState ? ` (${order.deliveryState})` : ''} · ${itemsBrief}${moreSuffix}`,
                 ctaLabel: 'Assign Courier & Dispatch',
                 taskType: 'order_dispatch',
@@ -13506,7 +13951,7 @@
           const orderNum = order.orderNumber || 'NC-ORD';
           const myOrdersTrackUrl = `${storeUrl}/my-orders.html?order=${encodeURIComponent(orderNum)}`;
           const status = getEffectiveOrderStatus(order);
-          const statusLabel = status === 'ToBePacked' ? 'Confirmed and Paid' : getOrderStatusDisplayLabel(order);
+          const statusLabel = status === 'ToBePacked' || status === 'PackedReady' ? 'Confirmed and Paid' : getOrderStatusDisplayLabel(order);
           const fullAddressLine = formatOrderFullAddress(order);
           const itemSummary = (order.items || [])
             .map((it, i) => {
@@ -14004,6 +14449,8 @@
               return 'bg-emerald-50 text-emerald-800 border-emerald-200';
             case 'ToBePacked':
               return 'bg-amber-50 text-amber-900 border-amber-300';
+            case 'PackedReady':
+              return 'bg-teal-50 text-teal-900 border-teal-300';
             case 'Payment Sent':
               return 'bg-amber-50 text-amber-800 border-amber-200';
             case 'Cancelled':
@@ -15283,6 +15730,7 @@
                 meta.innerHTML = `
                   <div class="flex flex-wrap items-center gap-1.5">
                     <span class="text-[10px] font-mono font-bold text-[#431067]">${escapeHtml(p.sku)}</span>
+                    ${p.hidden ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-bold uppercase tracking-wider">Unpublished</span>' : ''}
                     <span class="text-[10px] text-stone-500">· ${escapeHtml(p.subcategory)}</span>
                     <span class="text-[10px] font-semibold ${oos ? 'text-rose-700' : 'text-emerald-700'} tabular-nums">
                       ${oos ? 'Out of Stock' : `In Stock (${p.stock_quantity})`}
@@ -15436,8 +15884,12 @@
             } else {
               const frag = document.createDocumentFragment();
               filteredActive.forEach((p) => {
+                const isHidden = Boolean(p.hidden);
+                const catHidden = isCategoryHidden(p.category, p.subcategory);
                 const row = document.createElement('div');
-                row.className = 'p-3 rounded-xl border border-[#431067]/25 bg-sand/25 space-y-2.5';
+                row.className = isHidden
+                  ? 'p-3 rounded-xl border border-dashed border-stone-400 bg-stone-100/80 space-y-2.5'
+                  : 'p-3 rounded-xl border border-[#431067]/25 bg-sand/25 space-y-2.5';
                 const discPct = calcDiscountPercent(p.price, p.discount_price);
                 const oos = isProductOutOfStock(p);
 
@@ -15449,7 +15901,7 @@
                   const img = document.createElement('img');
                   img.src = p.image_url;
                   img.alt = p.title;
-                  img.className = 'w-full h-full object-cover object-center';
+                  img.className = `w-full h-full object-cover object-center ${isHidden ? 'opacity-65 grayscale-[35%]' : ''}`;
                   img.onerror = () => {
                     img.remove();
                     thumb.innerHTML = `<i class="fa-solid ${p.category === 'saree' ? 'fa-rug' : 'fa-vest-patches'} text-[#431067] text-sm"></i>`;
@@ -15464,6 +15916,7 @@
                 meta.innerHTML = `
                   <div class="flex flex-wrap items-center gap-1.5">
                     <span class="text-[10px] font-mono font-bold text-[#431067]">${escapeHtml(p.sku)}</span>
+                    ${isHidden ? '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-bold uppercase tracking-wider"><i class="fa-solid fa-file-pen text-[8px]" aria-hidden="true"></i><span>Unpublished</span></span>' : catHidden ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[9px] font-semibold uppercase tracking-wider">Cat. Unpublished</span>' : ''}
                     ${discPct > 0 ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold tabular-nums">${discPct}% OFF</span>` : ''}
                     <span class="text-[10px] font-semibold ${oos ? 'text-rose-700' : 'text-emerald-700'} tabular-nums">
                       ${oos ? 'Out of Stock' : `In Stock (${p.stock_quantity})`}
@@ -15577,9 +16030,19 @@
                   }
                 });
 
+                const pubBtn = document.createElement('button');
+                pubBtn.type = 'button';
+                pubBtn.className = isHidden
+                  ? 'ml-auto inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-white bg-emerald-600 hover:bg-emerald-700 border border-emerald-700 rounded-lg transition-colors whitespace-nowrap'
+                  : 'ml-auto inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap';
+                pubBtn.innerHTML = isHidden
+                  ? '<i class="fa-solid fa-check text-[10px]" aria-hidden="true"></i><span>Publish</span>'
+                  : '<i class="fa-regular fa-eye-slash text-[10px]" aria-hidden="true"></i><span>Unpublish</span>';
+                pubBtn.addEventListener('click', () => toggleProductHidden(p.id));
+
                 const editBtn = document.createElement('button');
                 editBtn.type = 'button';
-                editBtn.className = 'ml-auto px-2.5 py-1.5 text-[11px] font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap';
+                editBtn.className = 'px-2.5 py-1.5 text-[11px] font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap';
                 editBtn.textContent = 'Edit';
                 editBtn.addEventListener('click', () => openEditProductModal(p.id));
 
@@ -15603,6 +16066,7 @@
                 controls.appendChild(priceInput);
                 controls.appendChild(pctWrap);
                 controls.appendChild(saveBtn);
+                controls.appendChild(pubBtn);
                 controls.appendChild(editBtn);
                 controls.appendChild(remBtn);
                 row.appendChild(controls);
@@ -16794,19 +17258,34 @@
             const entry = logs[i];
             if (!entry || typeof entry !== 'object') continue;
             const action = String(entry.action || '').trim();
-            if (action === 'Pushed to Yet to be Packed') return true;
+            if (action === 'Pushed to Packed and Ready to Dispatch') {
+              return { toBePacked: false, packedReady: true };
+            }
+            if (action === 'Pushed to Yet to be Packed' || action === 'Moved Back to Yet to be Packed') {
+              return { toBePacked: true, packedReady: false };
+            }
             if (
               action === 'Moved Back to Confirmed & Paid' ||
               action === 'Removed from Yet to be Packed' ||
+              action === 'Removed from Packed and Ready to Dispatch' ||
               action === 'Order Marked as Dispatched' ||
               action === 'Order Cancelled' ||
               action === 'Order Cancelled & Refund Initiated' ||
               action === 'Order Refunded'
             ) {
-              return false;
+              return { toBePacked: false, packedReady: false };
             }
           }
-          return false;
+          return { toBePacked: false, packedReady: false };
+        }
+
+        function isOrderPackedReady(order) {
+          if (!order) return false;
+          if (isOrderRefunded(order)) return false;
+          if (order.orderStatus === 'Cancelled' || order.orderStatus === 'Dispatched') return false;
+          if (!isOrderPaid(order)) return false;
+          if (typeof order.packedReady === 'boolean') return order.packedReady;
+          return extractPackingStateFromActivityLogClient(order).packedReady;
         }
 
         function isOrderToBePacked(order) {
@@ -16814,8 +17293,9 @@
           if (isOrderRefunded(order)) return false;
           if (order.orderStatus === 'Cancelled' || order.orderStatus === 'Dispatched') return false;
           if (!isOrderPaid(order)) return false;
+          if (isOrderPackedReady(order)) return false;
           if (typeof order.toBePacked === 'boolean') return order.toBePacked;
-          return extractPackingStateFromActivityLogClient(order);
+          return extractPackingStateFromActivityLogClient(order).toBePacked;
         }
 
         function getEffectiveOrderStatus(order) {
@@ -16823,7 +17303,10 @@
           if (isOrderRefunded(order)) return 'Refunded';
           if (order.orderStatus === 'Cancelled') return 'Cancelled';
           if (order.orderStatus === 'Dispatched') return 'Dispatched';
-          if (isOrderPaid(order)) return isOrderToBePacked(order) ? 'ToBePacked' : 'Confirmed';
+          if (isOrderPaid(order)) {
+            if (isOrderPackedReady(order)) return 'PackedReady';
+            return isOrderToBePacked(order) ? 'ToBePacked' : 'Confirmed';
+          }
           return order.orderStatus || 'New';
         }
 
@@ -16831,6 +17314,7 @@
           const st = getEffectiveOrderStatus(order);
           if (st === 'Confirmed') return 'Confirmed and Paid';
           if (st === 'ToBePacked') return 'Yet to be packed';
+          if (st === 'PackedReady') return 'Packed and Ready to Dispatch';
           return st;
         }
 
@@ -16852,6 +17336,8 @@
               orderStatus: 'Confirmed',
               toBePacked: true,
               toBePackedAt: order.toBePackedAt || nowIso,
+              packedReady: false,
+              packedReadyAt: null,
             },
             `${order.orderNumber} pushed to Yet to be packed`,
             {
@@ -16874,11 +17360,67 @@
               orderStatus: 'Confirmed',
               toBePacked: false,
               toBePackedAt: null,
+              packedReady: false,
+              packedReadyAt: null,
             },
             `${order.orderNumber} moved back to Confirmed and Paid`,
             {
               action: 'Moved Back to Confirmed & Paid',
-              details: `Removed from Yet to be packed by ${actorTag}`,
+              details: `Removed from packing queue by ${actorTag}`,
+            }
+          );
+        }
+
+        function pushOrderToPackedReady(order) {
+          if (!order || !order.id) return;
+          if (!hasPerm('staff_buckets', 'write')) {
+            showToast('Your role has view-only access to Staff Buckets.');
+            return;
+          }
+          if (!isOrderPaid(order) || order.orderStatus === 'Dispatched' || order.orderStatus === 'Cancelled' || isOrderRefunded(order)) {
+            showToast('Only Paid and Confirmed orders can be pushed to Packed and Ready to Dispatch.');
+            return;
+          }
+          const nowIso = new Date().toISOString();
+          const actorTag = state.actorUsername ? `@${state.actorUsername}` : 'Console';
+          updateOrderRecord(
+            order.id,
+            {
+              orderStatus: 'Confirmed',
+              toBePacked: false,
+              toBePackedAt: null,
+              packedReady: true,
+              packedReadyAt: order.packedReadyAt || nowIso,
+            },
+            `${order.orderNumber} pushed to Packed and Ready to Dispatch`,
+            {
+              action: 'Pushed to Packed and Ready to Dispatch',
+              details: `Packed and pushed ready for dispatch by ${actorTag}`,
+            }
+          );
+        }
+
+        function moveOrderFromPackedReadyToPackQueue(order) {
+          if (!order || !order.id) return;
+          if (!hasPerm('staff_buckets', 'write')) {
+            showToast('Your role has view-only access to Staff Buckets.');
+            return;
+          }
+          const nowIso = new Date().toISOString();
+          const actorTag = state.actorUsername ? `@${state.actorUsername}` : 'Console';
+          updateOrderRecord(
+            order.id,
+            {
+              orderStatus: 'Confirmed',
+              toBePacked: true,
+              toBePackedAt: order.toBePackedAt || nowIso,
+              packedReady: false,
+              packedReadyAt: null,
+            },
+            `${order.orderNumber} moved back to Yet to be packed`,
+            {
+              action: 'Moved Back to Yet to be Packed',
+              details: `Moved back from Packed and Ready to Dispatch by ${actorTag}`,
             }
           );
         }
@@ -17219,7 +17761,9 @@
                   ? 'Confirmed and Paid'
                   : stage === 'ToBePacked'
                     ? 'Yet to be Packed'
-                    : stage;
+                    : stage === 'PackedReady'
+                      ? 'Packed and Ready to Dispatch'
+                      : stage;
             const bucketOrders = getOrdersForBucket(state.orders || [], state.activeOrderBucket);
             const stageOrders = getOrdersForStage(bucketOrders, stage);
             if (stageOrders.length === 0) {
@@ -17803,7 +18347,7 @@
           }
           renderNotificationsUI();
 
-          if (!['ALL', 'Confirmed', 'ToBePacked', 'Dispatched', 'Cancelled', 'Refunded'].includes(state.orderStatusFilter)) {
+          if (!['ALL', 'Confirmed', 'ToBePacked', 'PackedReady', 'Dispatched', 'Cancelled', 'Refunded'].includes(state.orderStatusFilter)) {
             state.orderStatusFilter = 'ALL';
           }
 
@@ -17811,11 +18355,13 @@
             els.ordersStageHeading.textContent =
               state.orderStatusFilter === 'ToBePacked'
                 ? 'Yet to be packed'
-                : state.orderStatusFilter === 'Confirmed'
-                  ? 'Confirmed and Paid'
-                  : state.orderStatusFilter === 'ALL'
-                    ? 'Order Cards'
-                    : `${state.orderStatusFilter} Orders`;
+                : state.orderStatusFilter === 'PackedReady'
+                  ? 'Packed and Ready to Dispatch'
+                  : state.orderStatusFilter === 'Confirmed'
+                    ? 'Confirmed and Paid'
+                    : state.orderStatusFilter === 'ALL'
+                      ? 'Order Cards'
+                      : `${state.orderStatusFilter} Orders`;
           }
           if (els.ordersKpiRevenue) els.ordersKpiRevenue.textContent = `₹${formatInr(totalValue)}`;
           updateOrderStageFilterBoxesUI(bucketOrders);
@@ -17970,7 +18516,17 @@
                         <i class="fa-solid fa-box-open text-[11px]" aria-hidden="true"></i>
                         <span>Push to Pack</span>
                       </button>`
-                    : ''
+                    : effectiveStatus === 'ToBePacked' && canWriteOrders
+                      ? `<button
+                          type="button"
+                          ${!canMutateCard ? 'disabled' : ''}
+                          title="${canMutateCard ? 'Push order to Packed and Ready to Dispatch section' : 'Assigned to another staff member'}"
+                          class="order-header-pack-ready-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-300 shadow-sm transition-colors shrink-0 disabled:opacity-60 disabled:cursor-not-allowed"
+                        >
+                          <i class="fa-solid fa-boxes-packing text-[11px]" aria-hidden="true"></i>
+                          <span>Push to Packed &amp; Ready</span>
+                        </button>`
+                      : ''
                 }
                 ${
                   showAssignToMe
@@ -18016,6 +18572,14 @@
               headerPackBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 pushOrderToPackQueue(order);
+              });
+            }
+
+            const headerPackReadyBtn = headerRow.querySelector('.order-header-pack-ready-btn');
+            if (headerPackReadyBtn) {
+              headerPackReadyBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                pushOrderToPackedReady(order);
               });
             }
 
@@ -18452,6 +19016,7 @@
             });
 
             let packActionBtn = null;
+            let packReadyActionBtn = null;
             if (effectiveStatus === 'Confirmed') {
               packActionBtn = document.createElement('button');
               packActionBtn.type = 'button';
@@ -18460,17 +19025,34 @@
               packActionBtn.innerHTML = '<i class="fa-solid fa-box-open" aria-hidden="true"></i><span>Push to Yet to be Packed</span>';
               packActionBtn.addEventListener('click', () => pushOrderToPackQueue(order));
             } else if (effectiveStatus === 'ToBePacked') {
+              packReadyActionBtn = document.createElement('button');
+              packReadyActionBtn.type = 'button';
+              packReadyActionBtn.className =
+                'order-push-packed-ready-btn inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-300 transition-colors';
+              packReadyActionBtn.innerHTML = '<i class="fa-solid fa-boxes-packing" aria-hidden="true"></i><span>Push to Packed &amp; Ready to Dispatch</span>';
+              packReadyActionBtn.addEventListener('click', () => pushOrderToPackedReady(order));
+
               packActionBtn = document.createElement('button');
               packActionBtn.type = 'button';
               packActionBtn.className =
                 'order-push-pack-btn inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-amber-100 hover:bg-amber-200/80 text-amber-950 border border-amber-400 transition-colors';
               packActionBtn.innerHTML = '<i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span>Yet to be Packed (Move Back)</span>';
               packActionBtn.addEventListener('click', () => removeOrderFromPackQueue(order));
+            } else if (effectiveStatus === 'PackedReady') {
+              packReadyActionBtn = document.createElement('button');
+              packReadyActionBtn.type = 'button';
+              packReadyActionBtn.className =
+                'order-push-packed-ready-btn inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-teal-100 hover:bg-teal-200/80 text-teal-950 border border-teal-400 transition-colors';
+              packReadyActionBtn.innerHTML = '<i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span>Move Back to To be Packed</span>';
+              packReadyActionBtn.addEventListener('click', () => moveOrderFromPackedReadyToPackQueue(order));
             }
 
             leftControls.appendChild(waChatLink);
             leftControls.appendChild(invoiceLink);
             leftControls.appendChild(markPaidBtn);
+            if (packReadyActionBtn) {
+              leftControls.appendChild(packReadyActionBtn);
+            }
             if (packActionBtn) {
               leftControls.appendChild(packActionBtn);
             }
@@ -18579,10 +19161,24 @@
                   openPaidModal(order);
                   return;
                 }
-                pushOrderToPackQueue(order);
+                if (prevStatus === 'PackedReady') {
+                  moveOrderFromPackedReadyToPackQueue(order);
+                } else {
+                  pushOrderToPackQueue(order);
+                }
                 return;
               }
-              if (nextStatus === 'Confirmed' && prevStatus === 'ToBePacked') {
+              if (nextStatus === 'PackedReady') {
+                if (!isPaid) {
+                  statusSelect.value = prevStatus;
+                  showToast('Mark order as Paid before pushing it to Packed and Ready to Dispatch.');
+                  openPaidModal(order);
+                  return;
+                }
+                pushOrderToPackedReady(order);
+                return;
+              }
+              if (nextStatus === 'Confirmed' && (prevStatus === 'ToBePacked' || prevStatus === 'PackedReady')) {
                 removeOrderFromPackQueue(order);
                 return;
               }
@@ -18605,9 +19201,17 @@
                 openRefundModal(order);
                 return;
               }
-              const nextLabel = nextStatus === 'Confirmed' ? 'Confirmed and Paid' : nextStatus === 'ToBePacked' ? 'Yet to be packed' : nextStatus;
-              const prevLabel = prevStatus === 'Confirmed' ? 'Confirmed and Paid' : prevStatus === 'ToBePacked' ? 'Yet to be packed' : prevStatus;
-              updateOrderRecord(order.id, { orderStatus: nextStatus, toBePacked: false, toBePackedAt: null }, `${order.orderNumber} → ${nextLabel}`, {
+              const formatStatusOptLabel = (st) =>
+                st === 'Confirmed'
+                  ? 'Confirmed and Paid'
+                  : st === 'ToBePacked'
+                    ? 'Yet to be packed'
+                    : st === 'PackedReady'
+                      ? 'Packed and Ready to Dispatch'
+                      : st;
+              const nextLabel = formatStatusOptLabel(nextStatus);
+              const prevLabel = formatStatusOptLabel(prevStatus);
+              updateOrderRecord(order.id, { orderStatus: nextStatus, toBePacked: false, toBePackedAt: null, packedReady: false, packedReadyAt: null }, `${order.orderNumber} → ${nextLabel}`, {
                 action: 'Order Status Updated',
                 details: `Changed from "${prevLabel}" to "${nextLabel}"`,
               });
@@ -18680,7 +19284,7 @@
             }
 
             if (!canMutateCard) {
-              [markPaidBtn, packActionBtn, headerPackBtn, dispatchBtn, cancelOrderBtn, refundBtn, statusSelect, paySelect].forEach((ctrl) => {
+              [markPaidBtn, packReadyActionBtn, packActionBtn, headerPackReadyBtn, headerPackBtn, dispatchBtn, cancelOrderBtn, refundBtn, statusSelect, paySelect].forEach((ctrl) => {
                 if (!ctrl) return;
                 ctrl.disabled = true;
                 ctrl.classList.add('opacity-60', 'cursor-not-allowed');
@@ -18726,7 +19330,7 @@
             if (scope === 'active') {
               if (status === 'Cancelled' || refunded) return false;
             } else if (scope === 'confirmed') {
-              if (!['Confirmed', 'ToBePacked', 'Paid', 'Dispatched'].includes(status) || refunded) return false;
+              if (!['Confirmed', 'ToBePacked', 'PackedReady', 'Paid', 'Dispatched'].includes(status) || refunded) return false;
             }
 
             if (tf !== 'all') {
@@ -19340,38 +19944,1310 @@
           }
         }
 
+        function getGstIstTodayParts() {
+          const istDate = new Date(Date.now() + 330 * 60 * 1000);
+          return {
+            year: istDate.getUTCFullYear(),
+            month: istDate.getUTCMonth() + 1,
+            day: istDate.getUTCDate(),
+          };
+        }
+
+        function formatGstMonthDays(year, monthNum) {
+          const lastDay = new Date(Date.UTC(year, monthNum, 0)).getUTCDate();
+          const mm = String(monthNum).padStart(2, '0');
+          return {
+            monthKey: `${year}-${mm}`,
+            fromDate: `${year}-${mm}-01`,
+            toDate: `${year}-${mm}-${String(lastDay).padStart(2, '0')}`,
+          };
+        }
+
+        function applyGstTimelinePreset(preset, shouldLoad = true) {
+          const today = getGstIstTodayParts();
+          let from = '';
+          let to = '';
+          let monthKey = '';
+
+          if (preset === 'this_month') {
+            const m = formatGstMonthDays(today.year, today.month);
+            from = m.fromDate;
+            to = m.toDate;
+            monthKey = m.monthKey;
+          } else if (preset === 'last_month') {
+            let y = today.year;
+            let m = today.month - 1;
+            if (m < 1) {
+              m = 12;
+              y -= 1;
+            }
+            const range = formatGstMonthDays(y, m);
+            from = range.fromDate;
+            to = range.toDate;
+            monthKey = range.monthKey;
+          } else if (preset === '3m') {
+            const endRange = formatGstMonthDays(today.year, today.month);
+            let startY = today.year;
+            let startM = today.month - 2;
+            if (startM < 1) {
+              startM += 12;
+              startY -= 1;
+            }
+            const startRange = formatGstMonthDays(startY, startM);
+            from = startRange.fromDate;
+            to = endRange.toDate;
+            monthKey = '';
+          } else if (preset === 'fy') {
+            const fyStartYear = today.month >= 4 ? today.year : today.year - 1;
+            from = `${fyStartYear}-04-01`;
+            to = `${fyStartYear + 1}-03-31`;
+            monthKey = '';
+          } else if (preset === 'all') {
+            from = '';
+            to = '';
+            monthKey = '';
+          }
+
+          state.gstReportPreset = preset;
+          state.gstReportFromDate = from;
+          state.gstReportToDate = to;
+
+          if (els.gstReportFromDate) els.gstReportFromDate.value = from;
+          if (els.gstReportToDate) els.gstReportToDate.value = to;
+          if (els.gstReportMonthInput) els.gstReportMonthInput.value = monthKey;
+          syncGstPresetButtonsUI();
+
+          if (shouldLoad) {
+            loadGstSalesReport();
+          }
+        }
+
+        function syncGstPresetButtonsUI() {
+          if (!els.gstPresetBtns) return;
+          els.gstPresetBtns.forEach((btn) => {
+            const isActive = btn.getAttribute('data-gst-preset') === state.gstReportPreset;
+            btn.className = isActive
+              ? 'gst-preset-btn px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-[#431067] shadow-sm transition-colors whitespace-nowrap cursor-pointer'
+              : 'gst-preset-btn px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap cursor-pointer';
+          });
+        }
+
+        function initGstReportTimelineIfEmpty() {
+          if (
+            !state.gstReportFromDate &&
+            !state.gstReportToDate &&
+            state.gstReportPreset !== 'all' &&
+            state.gstReportPreset !== 'custom'
+          ) {
+            applyGstTimelinePreset(state.gstReportPreset || 'this_month', false);
+          } else {
+            if (els.gstReportFromDate) els.gstReportFromDate.value = state.gstReportFromDate || '';
+            if (els.gstReportToDate) els.gstReportToDate.value = state.gstReportToDate || '';
+            if (els.gstReportScopeSelect) els.gstReportScopeSelect.value = state.gstReportScope || 'paid_active';
+            if (els.gstReportSupplySelect) els.gstReportSupplySelect.value = state.gstReportSupplyType || 'ALL';
+            syncGstPresetButtonsUI();
+          }
+        }
+
+        function toGstIstPartsClient(rawTs) {
+          const dt = rawTs ? new Date(rawTs) : new Date(NaN);
+          if (Number.isNaN(dt.getTime())) {
+            return { valid: false, dateKey: '', monthKey: '', displayDate: '', monthLabel: '' };
+          }
+          const ist = new Date(dt.getTime() + 330 * 60 * 1000);
+          const yyyy = String(ist.getUTCFullYear());
+          const mm = String(ist.getUTCMonth() + 1).padStart(2, '0');
+          const dd = String(ist.getUTCDate()).padStart(2, '0');
+          const monthNames = [
+            'January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December',
+          ];
+          const dateKey = `${yyyy}-${mm}-${dd}`;
+          const monthKey = `${yyyy}-${mm}`;
+          return {
+            valid: true,
+            dateKey,
+            monthKey,
+            displayDate: `${dd}-${mm}-${yyyy}`,
+            monthLabel: `${monthNames[Math.max(0, Math.min(11, Number(mm) - 1))]} ${yyyy}`,
+          };
+        }
+
+        function toGstPaise(val) {
+          return Math.round((Number(val) || 0) * 100);
+        }
+
+        function fromGstPaise(paise) {
+          return Number((Math.round(paise) / 100).toFixed(2));
+        }
+
+        function formatInrTwoDec(val) {
+          const num = Number(val) || 0;
+          const absFormatted = Math.abs(num).toLocaleString('en-IN', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          });
+          return num < -0.004 ? `-₹${absFormatted}` : `₹${absFormatted}`;
+        }
+
+        function computeClientFallbackGstBreakdown(order) {
+          if (order && order.gstBreakdown && typeof order.gstBreakdown === 'object' && order.gstBreakdown.totals) {
+            return order.gstBreakdown;
+          }
+          const profile = normalizeSellerTaxProfile(state.sellerTaxProfile);
+          const sellerState = profile.state || DEFAULT_SELLER_TAX_PROFILE.state;
+          const rawDelivState = String((order && order.deliveryState) || '').trim();
+          const shippingState =
+            (INDIA_STATES_AND_UTS.find((s) => s.name.toLowerCase() === rawDelivState.toLowerCase()) || {}).name ||
+            sellerState;
+          const isIntra = shippingState.toLowerCase() === sellerState.toLowerCase();
+          const supplyType = isIntra ? 'intra_state' : 'inter_state';
+          const items = Array.isArray(order && order.items) ? order.items : [];
+          const rules = Array.isArray(state.gstCategories) && state.gstCategories.length > 0
+            ? state.gstCategories
+            : DEFAULT_GST_CATEGORIES;
+
+          const itemLines = items.map((it) => {
+            const qty = Math.max(1, Math.floor(Number(it.quantity ?? it.qty) || 1));
+            const unitIncl = Math.max(0, Number(it.unitPrice ?? it.inclusiveUnitPrice ?? 0) || 0);
+            const cat = it.category || 'blouse';
+            const pid = it.productId || it.id || '';
+            const rule = resolveGstRuleForProduct(it.gstCategoryId || it.gst_category_id, cat);
+            const hsnCode = normalizeHsnCode(it.hsnCode || it.hsn_code, rule.id, cat);
+            let gstRate = Number(rule.fixed_rate ?? rule.low_rate ?? 5);
+            if (rule.rule_type === 'threshold') {
+              const thresh = Number(rule.threshold_amount) || 2500;
+              const low = Number(rule.low_rate ?? 5);
+              const high = Number(rule.high_rate ?? 18);
+              const preTax = Number((unitIncl / (1 + low / 100)).toFixed(2));
+              gstRate = preTax <= thresh ? low : high;
+            }
+            const totalInclusive = Number((unitIncl * qty).toFixed(2));
+            const taxableValue = Number((totalInclusive / (1 + gstRate / 100)).toFixed(2));
+            const totalTax = Number((totalInclusive - taxableValue).toFixed(2));
+            const cgst = isIntra ? Number((totalTax / 2).toFixed(2)) : 0;
+            const sgst = isIntra ? Number((totalTax - cgst).toFixed(2)) : 0;
+            const igst = isIntra ? 0 : totalTax;
+            return {
+              lineType: 'item',
+              productId: pid,
+              title: it.title || 'Item',
+              hsnCode,
+              gstCategoryId: rule.id,
+              gstCategoryName: rule.name,
+              quantity: qty,
+              inclusiveUnitPrice: unitIncl,
+              totalInclusive,
+              gstRate,
+              taxableValue,
+              totalTax,
+              cgst,
+              sgst,
+              igst,
+            };
+          });
+
+          const maxRate = itemLines.length > 0 ? Math.max(...itemLines.map((l) => l.gstRate)) : 5;
+          const shipRate = Number.isFinite(maxRate) && maxRate > 0 ? maxRate : 5;
+          const delCharge = Math.max(0, Number(Number((order && order.deliveryCharge) || 0).toFixed(2)));
+          const shipTaxable = delCharge > 0 ? Number((delCharge / (1 + shipRate / 100)).toFixed(2)) : 0;
+          const shipTax = delCharge > 0 ? Number((delCharge - shipTaxable).toFixed(2)) : 0;
+          const shipCgst = isIntra ? Number((shipTax / 2).toFixed(2)) : 0;
+          const shipSgst = isIntra ? Number((shipTax - shipCgst).toFixed(2)) : 0;
+          const shipIgst = isIntra ? 0 : shipTax;
+          const shipping = {
+            lineType: 'shipping',
+            title: 'Shipping & Handling Charges',
+            hsnCode: '9968',
+            gstCategoryId: 'shipping',
+            gstCategoryName: `Highest Cart GST Rate (${shipRate}%)`,
+            quantity: 1,
+            inclusiveUnitPrice: delCharge,
+            totalInclusive: delCharge,
+            gstRate: shipRate,
+            taxableValue: shipTaxable,
+            totalTax: shipTax,
+            cgst: shipCgst,
+            sgst: shipSgst,
+            igst: shipIgst,
+          };
+
+          const activeLines = [...itemLines, ...(delCharge > 0 ? [shipping] : [])];
+          const groupMap = new Map();
+          let itemsInclP = 0;
+          let taxableP = 0;
+          let cgstP = 0;
+          let sgstP = 0;
+          let igstP = 0;
+          itemLines.forEach((l) => { itemsInclP += toGstPaise(l.totalInclusive); });
+          activeLines.forEach((l) => {
+            const lt = toGstPaise(l.taxableValue);
+            const lc = toGstPaise(l.cgst);
+            const ls = toGstPaise(l.sgst);
+            const li = toGstPaise(l.igst);
+            const lx = toGstPaise(l.totalTax);
+            const lv = toGstPaise(l.totalInclusive);
+            taxableP += lt;
+            cgstP += lc;
+            sgstP += ls;
+            igstP += li;
+            const prev = groupMap.get(l.gstRate) || {
+              taxableP: 0, cgstP: 0, sgstP: 0, igstP: 0, totalTaxP: 0, totalInclP: 0,
+            };
+            prev.taxableP += lt;
+            prev.cgstP += lc;
+            prev.sgstP += ls;
+            prev.igstP += li;
+            prev.totalTaxP += lx;
+            prev.totalInclP += lv;
+            groupMap.set(l.gstRate, prev);
+          });
+
+          const rateGroups = Array.from(groupMap.entries())
+            .sort((a, b) => a[0] - b[0])
+            .map(([rate, g]) => ({
+              rate,
+              halfRate: Number((rate / 2).toFixed(2)),
+              taxableValue: fromGstPaise(g.taxableP),
+              cgst: fromGstPaise(g.cgstP),
+              sgst: fromGstPaise(g.sgstP),
+              igst: fromGstPaise(g.igstP),
+              totalTax: fromGstPaise(g.totalTaxP),
+              totalInclusive: fromGstPaise(g.totalInclP),
+            }));
+
+          const delInclP = toGstPaise(delCharge);
+          const totalGstP = cgstP + sgstP + igstP;
+          return {
+            sellerState,
+            shippingState,
+            supplyType,
+            customerGstin: String((order && order.customerGstin) || '').trim().toUpperCase(),
+            items: itemLines,
+            shipping,
+            rateGroups,
+            totals: {
+              itemsInclusive: fromGstPaise(itemsInclP),
+              deliveryInclusive: fromGstPaise(delInclP),
+              grandTotal: fromGstPaise(itemsInclP + delInclP),
+              taxableTotal: fromGstPaise(taxableP),
+              cgstTotal: fromGstPaise(cgstP),
+              sgstTotal: fromGstPaise(sgstP),
+              igstTotal: fromGstPaise(igstP),
+              totalGst: fromGstPaise(totalGstP),
+            },
+          };
+        }
+
+        function computeGstReportFromLocalOrders() {
+          const fromDate = String(state.gstReportFromDate || '').trim();
+          const toDate = String(state.gstReportToDate || '').trim();
+          const scope = state.gstReportScope || 'paid_active';
+          const supplyFilter = state.gstReportSupplyType || 'ALL';
+          const profile = normalizeSellerTaxProfile(state.sellerTaxProfile);
+
+          let ordersInDateRange = 0;
+          let excludedUnpaidCount = 0;
+          let excludedCancelledRefundedCount = 0;
+
+          const invoices = [];
+          const monthMap = new Map();
+          const rateStateMap = new Map();
+          const hsnMap = new Map();
+
+          let totalUnitsSold = 0;
+          let totalB2bCount = 0;
+          let totalB2cCount = 0;
+          let totalItemsInclP = 0;
+          let totalDeliveryInclP = 0;
+          let totalTaxableP = 0;
+          let totalCgstP = 0;
+          let totalSgstP = 0;
+          let totalIgstP = 0;
+          let totalGstP = 0;
+          let totalGrandP = 0;
+
+          (state.orders || []).forEach((order) => {
+            if (!order) return;
+            const ist = toGstIstPartsClient(order.paidAt || order.createdAt);
+            if (!ist.valid) return;
+            if (fromDate && ist.dateKey < fromDate) return;
+            if (toDate && ist.dateKey > toDate) return;
+
+            ordersInDateRange += 1;
+            const status = getEffectiveOrderStatus(order);
+            const refunded = isOrderRefunded(order);
+            const cancelled = status === 'Cancelled';
+            const paid = isOrderPaid(order);
+
+            if (cancelled || refunded) excludedCancelledRefundedCount += 1;
+            else if (!paid) excludedUnpaidCount += 1;
+
+            if (scope === 'paid_active' && (!paid || cancelled || refunded)) return;
+            if (scope === 'active' && (cancelled || refunded)) return;
+            if (scope === 'cancelled_refunded' && !cancelled && !refunded) return;
+
+            const gst = computeClientFallbackGstBreakdown(order);
+            const cleanGstin = String(order.customerGstin || gst.customerGstin || '').trim().toUpperCase();
+            const supplyClass = cleanGstin ? 'B2B' : 'B2C';
+            const orderSupplyType = gst.supplyType === 'inter_state' ? 'inter_state' : 'intra_state';
+
+            if (supplyFilter === 'intra_state' && orderSupplyType !== 'intra_state') return;
+            if (supplyFilter === 'inter_state' && orderSupplyType !== 'inter_state') return;
+            if (supplyFilter === 'b2b' && supplyClass !== 'B2B') return;
+            if (supplyFilter === 'b2c' && supplyClass !== 'B2C') return;
+
+            const placeOfSupplyState = String(order.deliveryState || gst.shippingState || profile.state).trim() || profile.state;
+            const activeLines = [
+              ...(Array.isArray(gst.items) ? gst.items : []),
+              ...(gst.shipping && Number(gst.shipping.totalInclusive) > 0 ? [gst.shipping] : []),
+            ];
+            const units =
+              Number(order.totalUnits) > 0
+                ? Number(order.totalUnits)
+                : (Array.isArray(gst.items) ? gst.items : []).reduce((acc, l) => acc + Math.max(1, Number(l.quantity) || 1), 0);
+
+            const hsnSet = new Set();
+            const rateSet = new Set();
+            activeLines.forEach((line) => {
+              const hsn = String(line.hsnCode || (line.lineType === 'shipping' ? '9968' : '5007')).trim();
+              if (hsn) hsnSet.add(hsn);
+              const rNum = Number(line.gstRate);
+              if (Number.isFinite(rNum)) rateSet.add(`${rNum}%`);
+              const hsnKey = `${hsn || 'OTHER'}__${Number.isFinite(rNum) ? rNum : 0}`;
+              const prevH = hsnMap.get(hsnKey) || {
+                hsnCode: hsn || 'OTHER',
+                description:
+                  line.lineType === 'shipping'
+                    ? 'Shipping & Handling Charges (SAC 9968)'
+                    : String(line.gstCategoryName || 'Apparel & Handloom Goods'),
+                uqc: line.lineType === 'shipping' ? 'OTH' : 'PCS',
+                gstRate: Number.isFinite(rNum) ? rNum : 0,
+                quantity: 0,
+                taxableP: 0,
+                cgstP: 0,
+                sgstP: 0,
+                igstP: 0,
+                totalTaxP: 0,
+                totalInclP: 0,
+              };
+              prevH.quantity += Math.max(1, Math.floor(Number(line.quantity) || 1));
+              prevH.taxableP += toGstPaise(line.taxableValue);
+              prevH.cgstP += toGstPaise(line.cgst);
+              prevH.sgstP += toGstPaise(line.sgst);
+              prevH.igstP += toGstPaise(line.igst);
+              prevH.totalTaxP += toGstPaise(line.totalTax);
+              prevH.totalInclP += toGstPaise(line.totalInclusive);
+              hsnMap.set(hsnKey, prevH);
+            });
+
+            (Array.isArray(gst.rateGroups) ? gst.rateGroups : []).forEach((rg) => {
+              const rVal = Number(rg.rate);
+              const rsKey = `${orderSupplyType}__${placeOfSupplyState}__${rVal}`;
+              const prevRs = rateStateMap.get(rsKey) || {
+                supplyType: orderSupplyType,
+                supplyTypeLabel: orderSupplyType === 'intra_state' ? 'Intra-State' : 'Inter-State',
+                state: placeOfSupplyState,
+                gstRate: Number.isFinite(rVal) ? rVal : 0,
+                orderIds: new Set(),
+                taxableP: 0,
+                cgstP: 0,
+                sgstP: 0,
+                igstP: 0,
+                totalTaxP: 0,
+                totalInclP: 0,
+              };
+              prevRs.orderIds.add(order.id || order.orderNumber);
+              prevRs.taxableP += toGstPaise(rg.taxableValue);
+              prevRs.cgstP += toGstPaise(rg.cgst);
+              prevRs.sgstP += toGstPaise(rg.sgst);
+              prevRs.igstP += toGstPaise(rg.igst);
+              prevRs.totalTaxP += toGstPaise(rg.totalTax);
+              prevRs.totalInclP += toGstPaise(rg.totalInclusive);
+              rateStateMap.set(rsKey, prevRs);
+            });
+
+            const iP = toGstPaise(gst.totals.itemsInclusive);
+            const dP = toGstPaise(gst.totals.deliveryInclusive);
+            const tP = toGstPaise(gst.totals.taxableTotal);
+            const cP = toGstPaise(gst.totals.cgstTotal);
+            const sP = toGstPaise(gst.totals.sgstTotal);
+            const gP = toGstPaise(gst.totals.igstTotal);
+            const gstP = toGstPaise(gst.totals.totalGst);
+            const grandP = toGstPaise(gst.totals.grandTotal);
+
+            totalUnitsSold += units;
+            if (supplyClass === 'B2B') totalB2bCount += 1;
+            else totalB2cCount += 1;
+            totalItemsInclP += iP;
+            totalDeliveryInclP += dP;
+            totalTaxableP += tP;
+            totalCgstP += cP;
+            totalSgstP += sP;
+            totalIgstP += gP;
+            totalGstP += gstP;
+            totalGrandP += grandP;
+
+            const mEntry = monthMap.get(ist.monthKey) || {
+              monthKey: ist.monthKey,
+              monthLabel: ist.monthLabel,
+              invoiceCount: 0,
+              b2bCount: 0,
+              b2cCount: 0,
+              unitsSold: 0,
+              itemsInclP: 0,
+              deliveryInclP: 0,
+              taxableP: 0,
+              cgstP: 0,
+              sgstP: 0,
+              igstP: 0,
+              totalGstP: 0,
+              grandP: 0,
+            };
+            mEntry.invoiceCount += 1;
+            if (supplyClass === 'B2B') mEntry.b2bCount += 1;
+            else mEntry.b2cCount += 1;
+            mEntry.unitsSold += units;
+            mEntry.itemsInclP += iP;
+            mEntry.deliveryInclP += dP;
+            mEntry.taxableP += tP;
+            mEntry.cgstP += cP;
+            mEntry.sgstP += sP;
+            mEntry.igstP += gP;
+            mEntry.totalGstP += gstP;
+            mEntry.grandP += grandP;
+            monthMap.set(ist.monthKey, mEntry);
+
+            invoices.push({
+              orderId: order.id,
+              orderNumber: order.orderNumber || '',
+              invoiceNumber: order.invoiceNumber || (order.orderNumber ? `INV-${order.orderNumber}` : `INV-${order.id}`),
+              invoiceToken: order.invoiceToken || '',
+              createdAt: order.createdAt || '',
+              paidAt: order.paidAt || null,
+              taxDateIst: ist.dateKey,
+              taxDateDisplay: ist.displayDate,
+              taxMonthKey: ist.monthKey,
+              taxMonthLabel: ist.monthLabel,
+              orderStatus: getOrderStatusDisplayLabel(order),
+              paymentStatus: paid ? 'Paid' : (order.paymentStatus || 'Pending'),
+              refundStatus: order.refundStatus || '',
+              paymentMode: order.paymentMode || '',
+              paymentRef: order.razorpayPaymentId || order.paymentUtr || '',
+              customerName: order.customerName || '',
+              customerPhone: order.customerPhoneWa || order.customerPhone || '',
+              customerGstin: cleanGstin,
+              supplyClass,
+              placeOfSupplyState,
+              sellerState: gst.sellerState || profile.state,
+              supplyType: orderSupplyType,
+              supplyTypeLabel: orderSupplyType === 'intra_state' ? 'Intra-State' : 'Inter-State',
+              units,
+              itemsInclusive: fromGstPaise(iP),
+              deliveryInclusive: fromGstPaise(dP),
+              taxableValue: fromGstPaise(tP),
+              cgst: fromGstPaise(cP),
+              sgst: fromGstPaise(sP),
+              igst: fromGstPaise(gP),
+              totalGst: fromGstPaise(gstP),
+              grandTotal: fromGstPaise(grandP),
+              hsnCodes: Array.from(hsnSet).sort().join(', '),
+              gstRates: Array.from(rateSet).sort((a, b) => parseFloat(a) - parseFloat(b)).join(', '),
+            });
+          });
+
+          invoices.sort((a, b) => {
+            if (a.taxDateIst !== b.taxDateIst) return a.taxDateIst.localeCompare(b.taxDateIst);
+            return (a.invoiceNumber || a.orderNumber).localeCompare(b.invoiceNumber || b.orderNumber);
+          });
+
+          const sortedMonths = Array.from(monthMap.values()).sort((a, b) => a.monthKey.localeCompare(b.monthKey));
+          let cInv = 0; let cUnits = 0; let cTaxP = 0; let cCgstP = 0; let cSgstP = 0; let cIgstP = 0; let cGstP = 0; let cGrandP = 0;
+          const monthlySummary = sortedMonths.map((m) => {
+            cInv += m.invoiceCount;
+            cUnits += m.unitsSold;
+            cTaxP += m.taxableP;
+            cCgstP += m.cgstP;
+            cSgstP += m.sgstP;
+            cIgstP += m.igstP;
+            cGstP += m.totalGstP;
+            cGrandP += m.grandP;
+            return {
+              monthKey: m.monthKey,
+              monthLabel: m.monthLabel,
+              invoiceCount: m.invoiceCount,
+              b2bCount: m.b2bCount,
+              b2cCount: m.b2cCount,
+              unitsSold: m.unitsSold,
+              itemsInclusive: fromGstPaise(m.itemsInclP),
+              deliveryInclusive: fromGstPaise(m.deliveryInclP),
+              taxableTotal: fromGstPaise(m.taxableP),
+              cgstTotal: fromGstPaise(m.cgstP),
+              sgstTotal: fromGstPaise(m.sgstP),
+              igstTotal: fromGstPaise(m.igstP),
+              totalGst: fromGstPaise(m.totalGstP),
+              grandTotal: fromGstPaise(m.grandP),
+              cumulativeInvoices: cInv,
+              cumulativeUnits: cUnits,
+              cumulativeTaxable: fromGstPaise(cTaxP),
+              cumulativeCgst: fromGstPaise(cCgstP),
+              cumulativeSgst: fromGstPaise(cSgstP),
+              cumulativeIgst: fromGstPaise(cIgstP),
+              cumulativeGst: fromGstPaise(cGstP),
+              cumulativeGrandTotal: fromGstPaise(cGrandP),
+            };
+          });
+
+          const rateStateSummary = Array.from(rateStateMap.values())
+            .sort((a, b) => {
+              if (a.supplyType !== b.supplyType) return a.supplyType.localeCompare(b.supplyType);
+              if (a.state !== b.state) return a.state.localeCompare(b.state);
+              return a.gstRate - b.gstRate;
+            })
+            .map((e) => ({
+              supplyType: e.supplyType,
+              supplyTypeLabel: e.supplyTypeLabel,
+              state: e.state,
+              gstRate: e.gstRate,
+              invoiceCount: e.orderIds.size,
+              taxableValue: fromGstPaise(e.taxableP),
+              cgst: fromGstPaise(e.cgstP),
+              sgst: fromGstPaise(e.sgstP),
+              igst: fromGstPaise(e.igstP),
+              totalTax: fromGstPaise(e.totalTaxP),
+              totalInclusive: fromGstPaise(e.totalInclP),
+            }));
+
+          const hsnSummary = Array.from(hsnMap.values())
+            .sort((a, b) => {
+              if (a.hsnCode !== b.hsnCode) return a.hsnCode.localeCompare(b.hsnCode);
+              return a.gstRate - b.gstRate;
+            })
+            .map((e) => ({
+              hsnCode: e.hsnCode,
+              description: e.description,
+              uqc: e.uqc,
+              gstRate: e.gstRate,
+              quantity: e.quantity,
+              taxableValue: fromGstPaise(e.taxableP),
+              cgst: fromGstPaise(e.cgstP),
+              sgst: fromGstPaise(e.sgstP),
+              igst: fromGstPaise(e.igstP),
+              totalTax: fromGstPaise(e.totalTaxP),
+              totalInclusive: fromGstPaise(e.totalInclP),
+            }));
+
+          return {
+            filters: {
+              fromDate: fromDate || null,
+              toDate: toDate || null,
+              scope,
+              supplyType: supplyFilter,
+            },
+            sellerTaxProfile: profile,
+            meta: {
+              ordersInDateRange,
+              includedCount: invoices.length,
+              excludedUnpaidCount,
+              excludedCancelledRefundedCount,
+              generatedAt: new Date().toISOString(),
+            },
+            totals: {
+              invoiceCount: invoices.length,
+              b2bCount: totalB2bCount,
+              b2cCount: totalB2cCount,
+              unitsSold: totalUnitsSold,
+              itemsInclusive: fromGstPaise(totalItemsInclP),
+              deliveryInclusive: fromGstPaise(totalDeliveryInclP),
+              taxableTotal: fromGstPaise(totalTaxableP),
+              cgstTotal: fromGstPaise(totalCgstP),
+              sgstTotal: fromGstPaise(totalSgstP),
+              igstTotal: fromGstPaise(totalIgstP),
+              totalGst: fromGstPaise(totalGstP),
+              grandTotal: fromGstPaise(totalGrandP),
+            },
+            monthlySummary,
+            rateStateSummary,
+            hsnSummary,
+            invoices,
+          };
+        }
+
+        async function loadGstSalesReport() {
+          if (!state.isAuthenticated) return;
+          initGstReportTimelineIfEmpty();
+          state.gstReportLoading = true;
+          if (els.gstReportStatusNote) {
+            els.gstReportStatusNote.textContent = 'Calculating cumulative GST sales report…';
+          }
+          if (els.gstReportRefreshBtn) els.gstReportRefreshBtn.disabled = true;
+
+          try {
+            let report = null;
+            if (state.isServerSupabase) {
+              const params = new URLSearchParams();
+              if (state.gstReportFromDate) params.set('from', state.gstReportFromDate);
+              if (state.gstReportToDate) params.set('to', state.gstReportToDate);
+              if (state.gstReportScope) params.set('scope', state.gstReportScope);
+              if (state.gstReportSupplyType) params.set('supplyType', state.gstReportSupplyType);
+              const res = await adminApiRequest(`/api/admin/gst-report?${params.toString()}`);
+              if (res && res.report) {
+                report = res.report;
+              }
+            } else {
+              report = computeGstReportFromLocalOrders();
+            }
+            if (report) {
+              state.gstReportData = report;
+              renderGstSalesReportUI();
+            }
+          } catch (err) {
+            // Fallback to local calculation if endpoint unavailable
+            try {
+              state.gstReportData = computeGstReportFromLocalOrders();
+              renderGstSalesReportUI();
+            } catch (_) {}
+            showToast((err && err.message) || 'Could not load GST sales report');
+          } finally {
+            state.gstReportLoading = false;
+            if (els.gstReportRefreshBtn) els.gstReportRefreshBtn.disabled = false;
+          }
+        }
+
+        function describeGstTimelineRange(report) {
+          const f = (report && report.filters) || {};
+          const from = f.fromDate || state.gstReportFromDate || '';
+          const to = f.toDate || state.gstReportToDate || '';
+          if (from && to) return `${from} to ${to} (IST)`;
+          if (from) return `From ${from} (IST)`;
+          if (to) return `Up to ${to} (IST)`;
+          return 'All Time';
+        }
+
+        function renderGstSalesReportUI() {
+          const report = state.gstReportData || computeGstReportFromLocalOrders();
+          const seller = (report && report.sellerTaxProfile) || normalizeSellerTaxProfile(state.sellerTaxProfile);
+          const totals = (report && report.totals) || {};
+          const meta = (report && report.meta) || {};
+          const months = Array.isArray(report && report.monthlySummary) ? report.monthlySummary : [];
+          const rateStates = Array.isArray(report && report.rateStateSummary) ? report.rateStateSummary : [];
+          const hsnRows = Array.isArray(report && report.hsnSummary) ? report.hsnSummary : [];
+          const invoices = Array.isArray(report && report.invoices) ? report.invoices : [];
+
+          if (els.gstReportSellerName) {
+            els.gstReportSellerName.textContent = seller.legalName || DEFAULT_SELLER_TAX_PROFILE.legalName;
+          }
+          if (els.gstReportSellerGstin) {
+            els.gstReportSellerGstin.textContent = seller.gstin
+              ? `GSTIN: ${seller.gstin}`
+              : 'GSTIN: Pending (Configure in Settings)';
+            els.gstReportSellerGstin.className = seller.gstin
+              ? 'font-mono font-semibold text-emerald-800'
+              : 'font-mono font-medium text-amber-800';
+          }
+          if (els.gstReportSellerState) {
+            els.gstReportSellerState.textContent = `Origin State: ${seller.state || DEFAULT_SELLER_TAX_PROFILE.state}`;
+          }
+
+          if (els.gstReportStatusNote) {
+            const timelineText = describeGstTimelineRange(report);
+            const parts = [`${totals.invoiceCount || 0} invoices included · ${timelineText}`];
+            if (meta.excludedUnpaidCount > 0) parts.push(`${meta.excludedUnpaidCount} unpaid`);
+            if (meta.excludedCancelledRefundedCount > 0) parts.push(`${meta.excludedCancelledRefundedCount} cancelled/refunded`);
+            els.gstReportStatusNote.textContent = parts.join(' · ');
+          }
+
+          if (els.gstKpiInvoices) els.gstKpiInvoices.textContent = String(totals.invoiceCount || 0);
+          if (els.gstKpiInvoicesMeta) {
+            els.gstKpiInvoicesMeta.textContent = `${totals.b2cCount || 0} B2C · ${totals.b2bCount || 0} B2B · ${totals.unitsSold || 0} units`;
+          }
+          if (els.gstKpiGross) els.gstKpiGross.textContent = formatInrTwoDec(totals.grandTotal || 0);
+          if (els.gstKpiGrossMeta) {
+            els.gstKpiGrossMeta.textContent = `Items ${formatInrTwoDec(totals.itemsInclusive || 0)} · Shipping ${formatInrTwoDec(totals.deliveryInclusive || 0)}`;
+          }
+          if (els.gstKpiTaxable) els.gstKpiTaxable.textContent = formatInrTwoDec(totals.taxableTotal || 0);
+          if (els.gstKpiTotalGst) els.gstKpiTotalGst.textContent = formatInrTwoDec(totals.totalGst || 0);
+          if (els.gstKpiGstSplit) {
+            els.gstKpiGstSplit.textContent = `CGST ${formatInrTwoDec(totals.cgstTotal || 0)} · SGST ${formatInrTwoDec(totals.sgstTotal || 0)} · IGST ${formatInrTwoDec(totals.igstTotal || 0)}`;
+          }
+
+          const hasData = invoices.length > 0;
+          if (els.gstReportEmptyState) els.gstReportEmptyState.classList.toggle('hidden', hasData);
+          if (els.gstReportMonthlySection) els.gstReportMonthlySection.classList.toggle('hidden', !hasData);
+          if (els.gstReportBreakdownsGrid) els.gstReportBreakdownsGrid.classList.toggle('hidden', !hasData);
+          if (els.gstReportInvoicesSection) els.gstReportInvoicesSection.classList.toggle('hidden', !hasData);
+
+          if (!hasData) return;
+
+          // 1. Month-by-Month Cumulative Table
+          if (els.gstMonthlyBadge) {
+            els.gstMonthlyBadge.textContent = `${months.length} ${months.length === 1 ? 'month' : 'months'}`;
+          }
+          if (els.gstMonthlyTableBody) {
+            els.gstMonthlyTableBody.innerHTML = months
+              .map(
+                (m) => `
+                  <tr class="hover:bg-ivory/70">
+                    <td class="py-2.5 px-4 font-semibold text-stone-900">
+                      ${escapeHtml(m.monthLabel)}
+                      <span class="block text-[10px] font-mono font-normal text-stone-500">${escapeHtml(m.monthKey)}${m.b2bCount ? ` · ${m.b2bCount} B2B` : ''}</span>
+                    </td>
+                    <td class="py-2.5 px-3 text-right">${m.invoiceCount}</td>
+                    <td class="py-2.5 px-3 text-right">${m.unitsSold}</td>
+                    <td class="py-2.5 px-3 text-right font-medium text-stone-900">${formatInrTwoDec(m.taxableTotal)}</td>
+                    <td class="py-2.5 px-3 text-right text-stone-700">${formatInrTwoDec(m.cgstTotal)}</td>
+                    <td class="py-2.5 px-3 text-right text-stone-700">${formatInrTwoDec(m.sgstTotal)}</td>
+                    <td class="py-2.5 px-3 text-right text-stone-700">${formatInrTwoDec(m.igstTotal)}</td>
+                    <td class="py-2.5 px-3 text-right font-semibold text-emerald-700">${formatInrTwoDec(m.totalGst)}</td>
+                    <td class="py-2.5 px-3 text-right font-semibold text-[#431067]">${formatInrTwoDec(m.grandTotal)}</td>
+                    <td class="py-2.5 px-3 text-right bg-sand/40 font-semibold text-emerald-800">${formatInrTwoDec(m.cumulativeGst)}</td>
+                    <td class="py-2.5 px-4 text-right bg-sand/40 font-bold text-[#2F094B]">${formatInrTwoDec(m.cumulativeGrandTotal)}</td>
+                  </tr>
+                `
+              )
+              .join('');
+          }
+          if (els.gstMonthlyTableFoot) {
+            els.gstMonthlyTableFoot.innerHTML = `
+              <tr>
+                <td class="py-3 px-4 uppercase tracking-wider text-[11px] text-[#431067]">Cumulative Total (${months.length} ${months.length === 1 ? 'Month' : 'Months'})</td>
+                <td class="py-3 px-3 text-right">${totals.invoiceCount || 0}</td>
+                <td class="py-3 px-3 text-right">${totals.unitsSold || 0}</td>
+                <td class="py-3 px-3 text-right">${formatInrTwoDec(totals.taxableTotal || 0)}</td>
+                <td class="py-3 px-3 text-right">${formatInrTwoDec(totals.cgstTotal || 0)}</td>
+                <td class="py-3 px-3 text-right">${formatInrTwoDec(totals.sgstTotal || 0)}</td>
+                <td class="py-3 px-3 text-right">${formatInrTwoDec(totals.igstTotal || 0)}</td>
+                <td class="py-3 px-3 text-right text-emerald-800">${formatInrTwoDec(totals.totalGst || 0)}</td>
+                <td class="py-3 px-3 text-right text-[#431067]">${formatInrTwoDec(totals.grandTotal || 0)}</td>
+                <td class="py-3 px-3 text-right bg-sand/70 text-emerald-900">${formatInrTwoDec(totals.totalGst || 0)}</td>
+                <td class="py-3 px-4 text-right bg-sand/70 text-[#2F094B]">${formatInrTwoDec(totals.grandTotal || 0)}</td>
+              </tr>
+            `;
+          }
+
+          // 2. Place of Supply & Rate Summary
+          if (els.gstRateStateBadge) {
+            els.gstRateStateBadge.textContent = `${rateStates.length} groups`;
+          }
+          if (els.gstRateStateBody) {
+            els.gstRateStateBody.innerHTML = rateStates
+              .map((rs) => {
+                const isIntra = rs.supplyType === 'intra_state';
+                const cgstSgst = Number(rs.cgst || 0) + Number(rs.sgst || 0);
+                return `
+                  <tr class="hover:bg-ivory/70">
+                    <td class="py-2.5 px-3.5">
+                      <p class="font-semibold text-stone-900">${escapeHtml(rs.state)}</p>
+                      <span class="text-[10px] ${isIntra ? 'text-emerald-700' : 'text-[#431067]'} font-medium">${escapeHtml(rs.supplyTypeLabel)} · ${rs.invoiceCount} inv</span>
+                    </td>
+                    <td class="py-2.5 px-2.5 text-right font-mono font-semibold text-stone-800">${rs.gstRate}%</td>
+                    <td class="py-2.5 px-2.5 text-right">${formatInrTwoDec(rs.taxableValue)}</td>
+                    <td class="py-2.5 px-2.5 text-right text-stone-700">${formatInrTwoDec(cgstSgst)}</td>
+                    <td class="py-2.5 px-2.5 text-right text-stone-700">${formatInrTwoDec(rs.igst)}</td>
+                    <td class="py-2.5 px-3.5 text-right font-semibold text-[#431067]">${formatInrTwoDec(rs.totalInclusive)}</td>
+                  </tr>
+                `;
+              })
+              .join('');
+          }
+
+          // 3. HSN / SAC Summary
+          if (els.gstHsnBadge) {
+            els.gstHsnBadge.textContent = `${hsnRows.length} HSN rows`;
+          }
+          if (els.gstHsnBody) {
+            els.gstHsnBody.innerHTML = hsnRows
+              .map(
+                (h) => `
+                  <tr class="hover:bg-ivory/70">
+                    <td class="py-2.5 px-3.5">
+                      <p class="font-mono font-bold text-[#431067]">${escapeHtml(h.hsnCode)} <span class="font-sans font-normal text-[10px] text-stone-500">(${escapeHtml(h.uqc)})</span></p>
+                      <p class="text-[11px] text-stone-600 truncate max-w-[220px]">${escapeHtml(h.description)}</p>
+                    </td>
+                    <td class="py-2.5 px-2.5 text-right font-mono font-semibold text-stone-800">${h.gstRate}%</td>
+                    <td class="py-2.5 px-2.5 text-right font-semibold">${h.quantity}</td>
+                    <td class="py-2.5 px-2.5 text-right">${formatInrTwoDec(h.taxableValue)}</td>
+                    <td class="py-2.5 px-2.5 text-right font-semibold text-emerald-700">${formatInrTwoDec(h.totalTax)}</td>
+                    <td class="py-2.5 px-3.5 text-right font-semibold text-stone-900">${formatInrTwoDec(h.totalInclusive)}</td>
+                  </tr>
+                `
+              )
+              .join('');
+          }
+
+          // 4. Invoice-Wise Sales Register
+          if (els.gstInvoicesSummary) {
+            els.gstInvoicesSummary.textContent = `Showing ${invoices.length} ${invoices.length === 1 ? 'invoice' : 'invoices'} · Chronological IST order`;
+          }
+          if (els.gstInvoicesTableBody) {
+            els.gstInvoicesTableBody.innerHTML = '';
+            invoices.forEach((inv) => {
+              const tr = document.createElement('tr');
+              tr.className = 'hover:bg-ivory/70';
+              tr.innerHTML = `
+                <td class="py-2.5 px-4">
+                  <p class="font-mono font-bold text-[#431067]">${escapeHtml(inv.invoiceNumber)}</p>
+                  <p class="text-[11px] text-stone-500">${escapeHtml(inv.taxDateDisplay)} · ${escapeHtml(inv.orderNumber)}</p>
+                </td>
+                <td class="py-2.5 px-3">
+                  <p class="font-semibold text-stone-900">${escapeHtml(inv.customerName || 'Guest Customer')}</p>
+                  <p class="text-[11px] text-stone-600">${escapeHtml(inv.placeOfSupplyState)} (${escapeHtml(inv.supplyTypeLabel)})${inv.customerGstin ? ` · <span class="font-mono font-semibold text-[#431067]">GSTIN: ${escapeHtml(inv.customerGstin)}</span>` : ' · B2C'}</p>
+                </td>
+                <td class="py-2.5 px-3">
+                  <p class="font-mono text-[11px] text-stone-800">${escapeHtml(inv.hsnCodes || '—')}</p>
+                  <p class="text-[10px] text-stone-500">${escapeHtml(inv.gstRates || '')} · ${inv.units} u</p>
+                </td>
+                <td class="py-2.5 px-3 text-right">${formatInrTwoDec(inv.taxableValue)}</td>
+                <td class="py-2.5 px-3 text-right text-stone-700">${formatInrTwoDec(inv.cgst)}</td>
+                <td class="py-2.5 px-3 text-right text-stone-700">${formatInrTwoDec(inv.sgst)}</td>
+                <td class="py-2.5 px-3 text-right text-stone-700">${formatInrTwoDec(inv.igst)}</td>
+                <td class="py-2.5 px-3 text-right font-semibold text-emerald-700">${formatInrTwoDec(inv.totalGst)}</td>
+                <td class="py-2.5 px-3 text-right font-bold text-[#431067]">${formatInrTwoDec(inv.grandTotal)}</td>
+                <td class="py-2.5 px-4 text-right">
+                  <button type="button" class="gst-inv-pdf-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[#431067] bg-ivory hover:bg-sand border border-[#431067]/30 rounded-md transition-colors cursor-pointer">
+                    <i class="fa-solid fa-file-pdf text-[10px]" aria-hidden="true"></i>
+                    <span>PDF</span>
+                  </button>
+                </td>
+              `;
+              const pdfBtn = tr.querySelector('.gst-inv-pdf-btn');
+              if (pdfBtn) {
+                pdfBtn.addEventListener('click', () => {
+                  const matchedOrder =
+                    (state.orders || []).find(
+                      (o) => String(o.id) === String(inv.orderId) || String(o.orderNumber) === String(inv.orderNumber)
+                    ) || {
+                      id: inv.orderId,
+                      orderNumber: inv.orderNumber,
+                      invoiceNumber: inv.invoiceNumber,
+                      createdAt: inv.createdAt,
+                      paidAt: inv.paidAt,
+                      customerName: inv.customerName,
+                      customerPhone: inv.customerPhone,
+                      customerGstin: inv.customerGstin,
+                      deliveryState: inv.placeOfSupplyState,
+                      sellerState: inv.sellerState,
+                      paymentStatus: inv.paymentStatus,
+                      paymentMode: inv.paymentMode,
+                      razorpayPaymentId: inv.paymentRef,
+                    };
+                  const q = new URLSearchParams({ format: 'pdf' });
+                  if (inv.invoiceToken) q.set('token', String(inv.invoiceToken));
+                  const pdfUrl = `/api/store/orders/${encodeURIComponent(String(inv.orderId || inv.orderNumber || ''))}/invoice?${q.toString()}`;
+                  const fileName = `${String(inv.invoiceNumber || 'Tax_Invoice').replace(/[^A-Za-z0-9_-]/g, '_')}.pdf`;
+                  downloadOrderInvoicePdf(matchedOrder, pdfBtn, pdfUrl, fileName);
+                });
+              }
+              els.gstInvoicesTableBody.appendChild(tr);
+            });
+          }
+          if (els.gstInvoicesTableFoot) {
+            els.gstInvoicesTableFoot.innerHTML = `
+              <tr>
+                <td colspan="3" class="py-3 px-4 uppercase tracking-wider text-[11px] text-[#431067]">Cumulative Sales Register Total (${invoices.length} Invoices · ${totals.unitsSold || 0} Units)</td>
+                <td class="py-3 px-3 text-right">${formatInrTwoDec(totals.taxableTotal || 0)}</td>
+                <td class="py-3 px-3 text-right">${formatInrTwoDec(totals.cgstTotal || 0)}</td>
+                <td class="py-3 px-3 text-right">${formatInrTwoDec(totals.sgstTotal || 0)}</td>
+                <td class="py-3 px-3 text-right">${formatInrTwoDec(totals.igstTotal || 0)}</td>
+                <td class="py-3 px-3 text-right text-emerald-800">${formatInrTwoDec(totals.totalGst || 0)}</td>
+                <td class="py-3 px-3 text-right text-[#431067]">${formatInrTwoDec(totals.grandTotal || 0)}</td>
+                <td class="py-3 px-4"></td>
+              </tr>
+            `;
+          }
+        }
+
+        function getGstDownloadFileSlug() {
+          const from = state.gstReportFromDate || '';
+          const to = state.gstReportToDate || '';
+          if (from && to) return `${from}_to_${to}`;
+          if (from) return `from_${from}`;
+          if (to) return `upto_${to}`;
+          return `all-time-${new Date().toISOString().slice(0, 10)}`;
+        }
+
+        function triggerCsvDownload(fileName, csvRowsArray) {
+          const csvContent =
+            '\uFEFF' + csvRowsArray.map((row) => row.map(escapeCsvCell).join(',')).join('\r\n');
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = fileName;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function csvFixed2(num) {
+          return Number(num || 0).toFixed(2);
+        }
+
+        async function exportGstCumulativeSummaryCsv() {
+          if (!state.gstReportData) {
+            await loadGstSalesReport();
+          }
+          const report = state.gstReportData || computeGstReportFromLocalOrders();
+          const invoices = Array.isArray(report && report.invoices) ? report.invoices : [];
+          if (invoices.length === 0) {
+            showToast('No sales invoices in this timeline to export GST summary');
+            return;
+          }
+
+          const seller = report.sellerTaxProfile || normalizeSellerTaxProfile(state.sellerTaxProfile);
+          const totals = report.totals || {};
+          const months = report.monthlySummary || [];
+          const rateStates = report.rateStateSummary || [];
+          const hsnRows = report.hsnSummary || [];
+          const scopeLabel =
+            els.gstReportScopeSelect && els.gstReportScopeSelect.selectedOptions[0]
+              ? els.gstReportScopeSelect.selectedOptions[0].textContent
+              : state.gstReportScope;
+          const supplyLabel =
+            els.gstReportSupplySelect && els.gstReportSupplySelect.selectedOptions[0]
+              ? els.gstReportSupplySelect.selectedOptions[0].textContent
+              : state.gstReportSupplyType;
+
+          const rows = [];
+          rows.push(['NEYDHAL CLOTHING - WEBSITE SALES GST FILING SUMMARY (GSTR-1 / GSTR-3B)']);
+          rows.push(['Legal / Store Name', seller.legalName || 'Neydhal Clothing', 'Seller GSTIN', seller.gstin || 'Not Configured']);
+          rows.push(['Origin State', seller.state || 'Tamil Nadu', 'Business Address', seller.address || '']);
+          rows.push(['Filing Timeline (IST)', describeGstTimelineRange(report), 'Sales Scope', scopeLabel]);
+          rows.push(['Supply Filter', supplyLabel, 'Generated At (UTC)', report.meta?.generatedAt || new Date().toISOString()]);
+          rows.push([]);
+
+          rows.push(['SECTION 1: TIMELINE CUMULATIVE TOTALS']);
+          rows.push([
+            'Total Tax Invoices',
+            'B2C Invoices',
+            'B2B Invoices',
+            'Total Units Sold',
+            'Items Incl GST (INR)',
+            'Shipping Incl GST (INR)',
+            'Total Taxable Value (INR)',
+            'CGST (INR)',
+            'SGST (INR)',
+            'IGST (INR)',
+            'Total Output GST (INR)',
+            'Gross Sales Incl GST (INR)',
+          ]);
+          rows.push([
+            totals.invoiceCount || 0,
+            totals.b2cCount || 0,
+            totals.b2bCount || 0,
+            totals.unitsSold || 0,
+            csvFixed2(totals.itemsInclusive),
+            csvFixed2(totals.deliveryInclusive),
+            csvFixed2(totals.taxableTotal),
+            csvFixed2(totals.cgstTotal),
+            csvFixed2(totals.sgstTotal),
+            csvFixed2(totals.igstTotal),
+            csvFixed2(totals.totalGst),
+            csvFixed2(totals.grandTotal),
+          ]);
+          rows.push([]);
+
+          rows.push(['SECTION 2: MONTH-BY-MONTH CUMULATIVE SALES SUMMARY (IST CALENDAR MONTHS)']);
+          rows.push([
+            'Month Code',
+            'Filing Month',
+            'Invoices',
+            'B2B',
+            'B2C',
+            'Units Sold',
+            'Monthly Taxable (INR)',
+            'Monthly CGST (INR)',
+            'Monthly SGST (INR)',
+            'Monthly IGST (INR)',
+            'Monthly Total GST (INR)',
+            'Monthly Gross Sales (INR)',
+            'Running Cumulative Taxable (INR)',
+            'Running Cumulative GST (INR)',
+            'Running Cumulative Gross Sales (INR)',
+          ]);
+          months.forEach((m) => {
+            rows.push([
+              m.monthKey,
+              m.monthLabel,
+              m.invoiceCount,
+              m.b2bCount,
+              m.b2cCount,
+              m.unitsSold,
+              csvFixed2(m.taxableTotal),
+              csvFixed2(m.cgstTotal),
+              csvFixed2(m.sgstTotal),
+              csvFixed2(m.igstTotal),
+              csvFixed2(m.totalGst),
+              csvFixed2(m.grandTotal),
+              csvFixed2(m.cumulativeTaxable),
+              csvFixed2(m.cumulativeGst),
+              csvFixed2(m.cumulativeGrandTotal),
+            ]);
+          });
+          rows.push([
+            'CUMULATIVE TOTAL',
+            `${months.length} Months`,
+            totals.invoiceCount || 0,
+            totals.b2bCount || 0,
+            totals.b2cCount || 0,
+            totals.unitsSold || 0,
+            csvFixed2(totals.taxableTotal),
+            csvFixed2(totals.cgstTotal),
+            csvFixed2(totals.sgstTotal),
+            csvFixed2(totals.igstTotal),
+            csvFixed2(totals.totalGst),
+            csvFixed2(totals.grandTotal),
+            csvFixed2(totals.taxableTotal),
+            csvFixed2(totals.totalGst),
+            csvFixed2(totals.grandTotal),
+          ]);
+          rows.push([]);
+
+          rows.push(['SECTION 3: PLACE OF SUPPLY & GST RATE SUMMARY (GSTR-1 TABLE 7 B2CS / TABLE 4 B2B)']);
+          rows.push([
+            'Supply Type',
+            'Place of Supply (State)',
+            'GST Rate (%)',
+            'Invoice Count',
+            'Taxable Value (INR)',
+            'CGST (INR)',
+            'SGST (INR)',
+            'IGST (INR)',
+            'Total Tax (INR)',
+            'Total Invoice Value (INR)',
+          ]);
+          rateStates.forEach((rs) => {
+            rows.push([
+              rs.supplyTypeLabel,
+              rs.state,
+              rs.gstRate,
+              rs.invoiceCount,
+              csvFixed2(rs.taxableValue),
+              csvFixed2(rs.cgst),
+              csvFixed2(rs.sgst),
+              csvFixed2(rs.igst),
+              csvFixed2(rs.totalTax),
+              csvFixed2(rs.totalInclusive),
+            ]);
+          });
+          rows.push([
+            'TOTAL',
+            '',
+            '',
+            totals.invoiceCount || 0,
+            csvFixed2(totals.taxableTotal),
+            csvFixed2(totals.cgstTotal),
+            csvFixed2(totals.sgstTotal),
+            csvFixed2(totals.igstTotal),
+            csvFixed2(totals.totalGst),
+            csvFixed2(totals.grandTotal),
+          ]);
+          rows.push([]);
+
+          rows.push(['SECTION 4: HSN / SAC-WISE SUMMARY (GSTR-1 TABLE 12)']);
+          rows.push([
+            'HSN / SAC Code',
+            'Description',
+            'UQC',
+            'GST Rate (%)',
+            'Total Quantity',
+            'Taxable Value (INR)',
+            'CGST (INR)',
+            'SGST (INR)',
+            'IGST (INR)',
+            'Total Tax (INR)',
+            'Total Value Incl GST (INR)',
+          ]);
+          hsnRows.forEach((h) => {
+            rows.push([
+              h.hsnCode,
+              h.description,
+              h.uqc,
+              h.gstRate,
+              h.quantity,
+              csvFixed2(h.taxableValue),
+              csvFixed2(h.cgst),
+              csvFixed2(h.sgst),
+              csvFixed2(h.igst),
+              csvFixed2(h.totalTax),
+              csvFixed2(h.totalInclusive),
+            ]);
+          });
+          rows.push([
+            'TOTAL',
+            '',
+            '',
+            '',
+            hsnRows.reduce((s, h) => s + (Number(h.quantity) || 0), 0),
+            csvFixed2(totals.taxableTotal),
+            csvFixed2(totals.cgstTotal),
+            csvFixed2(totals.sgstTotal),
+            csvFixed2(totals.igstTotal),
+            csvFixed2(totals.totalGst),
+            csvFixed2(totals.grandTotal),
+          ]);
+
+          const fileName = `neydhal-gst-cumulative-summary-${getGstDownloadFileSlug()}.csv`;
+          triggerCsvDownload(fileName, rows);
+          showToast(`Downloaded ${fileName}`);
+        }
+
+        async function exportGstInvoiceRegisterCsv() {
+          if (!state.gstReportData) {
+            await loadGstSalesReport();
+          }
+          const report = state.gstReportData || computeGstReportFromLocalOrders();
+          const invoices = Array.isArray(report && report.invoices) ? report.invoices : [];
+          if (invoices.length === 0) {
+            showToast('No sales invoices in this timeline to export register');
+            return;
+          }
+          const totals = report.totals || {};
+
+          const headers = [
+            'Invoice Date (IST)',
+            'Filing Month',
+            'Invoice Number',
+            'Order Number',
+            'Order Status',
+            'Payment Status',
+            'B2B / B2C',
+            'Customer Name',
+            'Customer Phone',
+            'Customer GSTIN',
+            'Place of Supply State',
+            'Seller Origin State',
+            'Supply Type',
+            'HSN / SAC Codes',
+            'GST Rates',
+            'Units',
+            'Items Incl GST (INR)',
+            'Shipping Incl GST (INR)',
+            'Taxable Value (INR)',
+            'CGST (INR)',
+            'SGST (INR)',
+            'IGST (INR)',
+            'Total Output GST (INR)',
+            'Invoice Grand Total (INR)',
+            'Payment Mode',
+            'Payment Ref / UTR',
+          ];
+
+          const rows = invoices.map((inv) => [
+            inv.taxDateDisplay,
+            inv.taxMonthKey,
+            inv.invoiceNumber,
+            inv.orderNumber,
+            inv.orderStatus,
+            inv.paymentStatus,
+            inv.supplyClass,
+            inv.customerName,
+            inv.customerPhone,
+            inv.customerGstin,
+            inv.placeOfSupplyState,
+            inv.sellerState,
+            inv.supplyTypeLabel,
+            inv.hsnCodes,
+            inv.gstRates,
+            inv.units,
+            csvFixed2(inv.itemsInclusive),
+            csvFixed2(inv.deliveryInclusive),
+            csvFixed2(inv.taxableValue),
+            csvFixed2(inv.cgst),
+            csvFixed2(inv.sgst),
+            csvFixed2(inv.igst),
+            csvFixed2(inv.totalGst),
+            csvFixed2(inv.grandTotal),
+            inv.paymentMode,
+            inv.paymentRef,
+          ]);
+
+          rows.push([
+            'CUMULATIVE TOTAL',
+            describeGstTimelineRange(report),
+            `${invoices.length} Invoices`,
+            '',
+            '',
+            '',
+            `${totals.b2cCount || 0} B2C / ${totals.b2bCount || 0} B2B`,
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+            totals.unitsSold || 0,
+            csvFixed2(totals.itemsInclusive),
+            csvFixed2(totals.deliveryInclusive),
+            csvFixed2(totals.taxableTotal),
+            csvFixed2(totals.cgstTotal),
+            csvFixed2(totals.sgstTotal),
+            csvFixed2(totals.igstTotal),
+            csvFixed2(totals.totalGst),
+            csvFixed2(totals.grandTotal),
+            '',
+            '',
+          ]);
+
+          const fileName = `neydhal-gst-sales-register-${getGstDownloadFileSlug()}.csv`;
+          triggerCsvDownload(fileName, [headers, ...rows]);
+          showToast(`Exported ${invoices.length} GST tax invoices`);
+        }
+
         function renderActiveAnalyticsUI() {
           syncAnalyticsLoadAllOrdersBtn();
+          if (els.analyticsLoadAllOrdersBtn && state.activeAnalyticsSubtab === 'gst') {
+            els.analyticsLoadAllOrdersBtn.classList.add('hidden');
+          }
           if (state.activeAnalyticsSubtab === 'customers') {
             renderCustomerAnalyticsUI();
+          } else if (state.activeAnalyticsSubtab === 'gst') {
+            if (state.gstReportData) {
+              renderGstSalesReportUI();
+            } else {
+              loadGstSalesReport();
+            }
           } else {
             renderOrderAnalyticsUI();
           }
         }
 
         function switchAnalyticsSubtab(subtab) {
-          const target = subtab === 'customers' ? 'customers' : 'orders';
+          const target = subtab === 'customers' ? 'customers' : subtab === 'gst' ? 'gst' : 'orders';
           state.activeAnalyticsSubtab = target;
           const isCustomers = target === 'customers';
+          const isGst = target === 'gst';
+          const isOrders = target === 'orders';
 
-          if (els.analyticsPanelOrders) els.analyticsPanelOrders.classList.toggle('hidden', isCustomers);
+          if (els.analyticsPanelOrders) els.analyticsPanelOrders.classList.toggle('hidden', !isOrders);
           if (els.analyticsPanelCustomers) els.analyticsPanelCustomers.classList.toggle('hidden', !isCustomers);
+          if (els.analyticsPanelGst) els.analyticsPanelGst.classList.toggle('hidden', !isGst);
+
+          const activeCls = 'px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-[#431067] text-white shadow-sm transition-colors cursor-pointer whitespace-nowrap';
+          const inactiveCls = 'px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-stone-700 hover:text-[#431067] transition-colors cursor-pointer whitespace-nowrap';
 
           if (els.analyticsSubtabOrders) {
-            els.analyticsSubtabOrders.setAttribute('aria-selected', !isCustomers ? 'true' : 'false');
-            els.analyticsSubtabOrders.className = !isCustomers
-              ? 'px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-[#431067] text-white shadow-sm transition-colors cursor-pointer whitespace-nowrap'
-              : 'px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-stone-700 hover:text-[#431067] transition-colors cursor-pointer whitespace-nowrap';
+            els.analyticsSubtabOrders.setAttribute('aria-selected', isOrders ? 'true' : 'false');
+            els.analyticsSubtabOrders.className = isOrders ? activeCls : inactiveCls;
           }
           if (els.analyticsSubtabCustomers) {
             els.analyticsSubtabCustomers.setAttribute('aria-selected', isCustomers ? 'true' : 'false');
-            els.analyticsSubtabCustomers.className = isCustomers
-              ? 'px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-[#431067] text-white shadow-sm transition-colors cursor-pointer whitespace-nowrap'
-              : 'px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-stone-700 hover:text-[#431067] transition-colors cursor-pointer whitespace-nowrap';
+            els.analyticsSubtabCustomers.className = isCustomers ? activeCls : inactiveCls;
+          }
+          if (els.analyticsSubtabGst) {
+            els.analyticsSubtabGst.setAttribute('aria-selected', isGst ? 'true' : 'false');
+            els.analyticsSubtabGst.className = isGst ? activeCls : inactiveCls;
           }
 
           if (isCustomers) {
             loadCustomerAccountsForAnalytics(false);
+          }
+          if (isGst) {
+            loadGstSalesReport();
+            return;
           }
           renderActiveAnalyticsUI();
         }
@@ -19389,7 +21265,7 @@
             if (scope === 'active') {
               if (status === 'Cancelled' || refunded) return false;
             } else if (scope === 'confirmed') {
-              if (!['Confirmed', 'ToBePacked', 'Paid', 'Dispatched'].includes(status) || refunded) return false;
+              if (!['Confirmed', 'ToBePacked', 'PackedReady', 'Paid', 'Dispatched'].includes(status) || refunded) return false;
             }
 
             if (tf !== 'all') {
@@ -21334,12 +23210,15 @@
           if (idx === -1) return;
           const prod = state.products[idx];
           const nextHidden = !Boolean(prod.hidden);
+          const catUnpublished = !nextHidden && isCategoryHidden(prod.category, prod.subcategory);
           await updateProductFields(
             productId,
             { hidden: nextHidden },
             nextHidden
-              ? `Hidden "${prod.title}" from customer storefront`
-              : `"${prod.title}" is now visible on customer storefront`
+              ? `Unpublished "${prod.title}" — hidden from customer storefront`
+              : catUnpublished
+                ? `Published "${prod.title}" (Note: "${prod.subcategory}" category is still Unpublished — publish the category for customers to see it)`
+                : `Published "${prod.title}" — now live on customer storefront`
           );
         }
 
@@ -21415,6 +23294,7 @@
             }
 
             const item = normalizeProduct({ ...rawInput, _descriptionLoaded: true });
+            const isDraftUnpublished = Boolean(item.hidden);
             if (!state.categories[item.category].includes(item.subcategory)) {
               state.categories[item.category].push(item.subcategory);
               saveLocalCategories(state.categories);
@@ -21435,7 +23315,11 @@
                   notifyCustomerStorefront();
                   renderAdminUI();
                   syncCategoryFormUI();
-                  showToast(`Added "${inserted.title}" (${inserted.sku}) under ${inserted.subcategory}`);
+                  showToast(
+                    inserted.hidden
+                      ? `Saved "${inserted.title}" (${inserted.sku}) as Unpublished — click Publish to show on storefront`
+                      : `Published "${inserted.title}" (${inserted.sku}) under ${inserted.subcategory}`
+                  );
                   return true;
                 }
               } catch (err) {
@@ -21474,12 +23358,20 @@
                   .single();
                 if (error) throw error;
                 if (data) {
-                  const { product: inserted } = upsertProductInState({ ...data, _descriptionLoaded: true });
+                  const { product: inserted } = upsertProductInState({
+                    ...data,
+                    hidden: isDraftUnpublished,
+                    _descriptionLoaded: true,
+                  });
                   saveLocalProducts(state.products);
                   notifyCustomerStorefront();
                   renderAdminUI();
                   syncCategoryFormUI();
-                  showToast(`Added "${inserted.title}" (${inserted.sku}) under ${inserted.subcategory}`);
+                  showToast(
+                    inserted.hidden
+                      ? `Saved "${inserted.title}" (${inserted.sku}) as Unpublished — click Publish to show on storefront`
+                      : `Published "${inserted.title}" (${inserted.sku}) under ${inserted.subcategory}`
+                  );
                   return true;
                 }
               } catch (err) {
@@ -21500,7 +23392,11 @@
             notifyCustomerStorefront();
             renderAdminUI();
             syncCategoryFormUI();
-            showToast(`Added "${item.title}" (${item.sku}) under ${item.subcategory} — live on storefront`);
+            showToast(
+              item.hidden
+                ? `Saved "${item.title}" (${item.sku}) as Unpublished — click Publish to show on storefront`
+                : `Published "${item.title}" (${item.sku}) under ${item.subcategory} — live on storefront`
+            );
             return true;
           } finally {
             state.createProductInFlight = false;
@@ -21598,7 +23494,7 @@
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="text-[10px] font-bold uppercase tracking-wider text-[#431067]">${product.category === 'saree' ? 'Saree' : 'Blouse'}</span>
               ${isOos ? '<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-rose-100 text-rose-800 border border-rose-200">Out of Stock</span>' : ''}
-              ${isHidden ? '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-stone-800 text-white"><i class="fa-solid fa-eye-slash text-[8px]" aria-hidden="true"></i><span>Hidden</span></span>' : catHidden ? '<span class="px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider rounded bg-amber-50 text-amber-800 border border-amber-200">Cat. Hidden</span>' : ''}
+              ${isHidden ? '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-amber-100 text-amber-900 border border-amber-300"><i class="fa-solid fa-file-pen text-[8px]" aria-hidden="true"></i><span>Unpublished</span></span>' : catHidden ? '<span class="px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider rounded bg-amber-50 text-amber-800 border border-amber-200">Cat. Unpublished</span>' : ''}
             </div>
             <div class="font-medium text-stone-900 truncate max-w-[210px]">${escapeHtml(product.title)}</div>
             <div class="text-xs text-stone-500 truncate max-w-[210px]">${escapeHtml(product.fabric)}</div>
@@ -22032,13 +23928,13 @@
 
           const hideToggleBtn = document.createElement('button');
           hideToggleBtn.type = 'button';
-          hideToggleBtn.ariaLabel = isHidden ? `Show ${product.title} on Storefront` : `Hide ${product.title} from Storefront`;
+          hideToggleBtn.ariaLabel = isHidden ? `Publish ${product.title} to Storefront` : `Unpublish ${product.title} from Storefront`;
           hideToggleBtn.className = isHidden
-            ? 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-white bg-stone-800 hover:bg-stone-900 border border-stone-900 rounded-lg transition-colors'
+            ? 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 border border-emerald-700 rounded-lg shadow-xs transition-colors'
             : 'inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-stone-700 bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors';
           hideToggleBtn.innerHTML = isHidden
-            ? '<i class="fa-regular fa-eye text-[11px]" aria-hidden="true"></i><span>Show</span>'
-            : '<i class="fa-regular fa-eye-slash text-[11px]" aria-hidden="true"></i><span>Hide</span>';
+            ? '<i class="fa-solid fa-check text-[11px]" aria-hidden="true"></i><span>Publish</span>'
+            : '<i class="fa-regular fa-eye-slash text-[11px]" aria-hidden="true"></i><span>Unpublish</span>';
           hideToggleBtn.addEventListener('click', () => toggleProductHidden(product.id));
 
           actionBtnsWrap.appendChild(editBtn);
@@ -22105,7 +24001,7 @@
               <span class="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-[#431067] text-white">${product.category === 'saree' ? 'Saree' : 'Blouse'}</span>
               <span class="text-[11px] font-mono font-bold text-[#431067] bg-sand px-1.5 py-0.5 rounded">${escapeHtml(product.sku)}</span>
               <span class="text-[10px] font-mono font-semibold text-stone-700 bg-ivory border border-stonewarm px-1.5 py-0.5 rounded">HSN ${escapeHtml(product.hsn_code || defaultHsnForGstCategory(product.gst_category_id, product.category))}</span>
-              ${isHidden ? '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-stone-800 text-white"><i class="fa-solid fa-eye-slash text-[8px]" aria-hidden="true"></i><span>Hidden</span></span>' : catHidden ? '<span class="px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider rounded bg-amber-50 text-amber-800 border border-amber-200">Cat. Hidden</span>' : ''}
+              ${isHidden ? '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-amber-100 text-amber-900 border border-amber-300"><i class="fa-solid fa-file-pen text-[8px]" aria-hidden="true"></i><span>Unpublished</span></span>' : catHidden ? '<span class="px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider rounded bg-amber-50 text-amber-800 border border-amber-200">Cat. Unpublished</span>' : ''}
             </div>
             <span class="${
               isOos
@@ -22227,13 +24123,13 @@
 
           const hideToggleBtn = document.createElement('button');
           hideToggleBtn.type = 'button';
-          hideToggleBtn.ariaLabel = isHidden ? `Show ${product.title} on Storefront` : `Hide ${product.title} from Storefront`;
+          hideToggleBtn.ariaLabel = isHidden ? `Publish ${product.title} to Storefront` : `Unpublish ${product.title} from Storefront`;
           hideToggleBtn.className = isHidden
-            ? 'inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-white bg-stone-800 hover:bg-stone-900 border border-stone-900 rounded-md transition-colors'
+            ? 'inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-white bg-emerald-600 hover:bg-emerald-700 border border-emerald-700 rounded-md shadow-xs transition-colors'
             : 'inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-stone-700 bg-ivory hover:bg-sand border border-stonewarm rounded-md transition-colors';
           hideToggleBtn.innerHTML = isHidden
-            ? '<i class="fa-regular fa-eye text-[10px]" aria-hidden="true"></i><span>Show</span>'
-            : '<i class="fa-regular fa-eye-slash text-[10px]" aria-hidden="true"></i><span>Hide</span>';
+            ? '<i class="fa-solid fa-check text-[10px]" aria-hidden="true"></i><span>Publish</span>'
+            : '<i class="fa-regular fa-eye-slash text-[10px]" aria-hidden="true"></i><span>Unpublish</span>';
           hideToggleBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             toggleProductHidden(product.id);
@@ -22551,7 +24447,7 @@
             els.catAddFormHeading.textContent = `Add ${type === 'saree' ? 'Saree' : 'Blouse'} to "${name}"`;
           }
           if (els.catAddSubmitLabel) {
-            els.catAddSubmitLabel.textContent = `Add Product to ${name}`;
+            els.catAddSubmitLabel.textContent = `Save Draft to ${name}`;
           }
 
           if (type === 'saree') {
@@ -22668,14 +24564,14 @@
           }
           if (els.toggleOpenedCatHiddenBtn) {
             els.toggleOpenedCatHiddenBtn.className = catHidden
-              ? 'col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-stone-800 hover:bg-stone-900 border border-stone-900 rounded-lg transition-colors whitespace-nowrap shrink-0'
+              ? 'col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 border border-emerald-700 rounded-lg shadow-xs transition-colors whitespace-nowrap shrink-0'
               : 'col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-stone-700 bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap shrink-0';
             els.toggleOpenedCatHiddenBtn.innerHTML = catHidden
-              ? '<i class="fa-regular fa-eye text-[11px]" aria-hidden="true"></i><span>Show Category</span>'
-              : '<i class="fa-regular fa-eye-slash text-[11px]" aria-hidden="true"></i><span>Hide Category</span>';
+              ? '<i class="fa-solid fa-check text-[11px]" aria-hidden="true"></i><span>Publish Category</span>'
+              : '<i class="fa-regular fa-eye-slash text-[11px]" aria-hidden="true"></i><span>Unpublish Category</span>';
             els.toggleOpenedCatHiddenBtn.setAttribute(
               'aria-label',
-              catHidden ? `Show ${name} on customer storefront` : `Hide ${name} from customer storefront`
+              catHidden ? `Publish ${name} to customer storefront` : `Unpublish ${name} from customer storefront`
             );
           }
           if (els.openedCatTitle) {
@@ -22685,11 +24581,12 @@
             els.openedCatStats.textContent = `${catProducts.length} ${catProducts.length === 1 ? 'product' : 'products'} · ${totalUnits} units in stock`;
           }
 
+          const visFilterLabel = visFilter === 'visible' ? 'published' : visFilter === 'hidden' ? 'unpublished' : visFilter;
           if (els.openedCatFilterSummary) {
             els.openedCatFilterSummary.textContent =
               visFilter === 'ALL'
                 ? `${catProducts.length} ${catProducts.length === 1 ? 'product' : 'products'}`
-                : `Showing ${filteredCatProducts.length} of ${catProducts.length} (${visFilter})`;
+                : `Showing ${filteredCatProducts.length} of ${catProducts.length} (${visFilterLabel})`;
           }
           if (els.openedCatVisBtns) {
             const countsMap = { ALL: catProducts.length, visible: visibleProductsCount, hidden: hiddenProductsCount };
@@ -22816,9 +24713,10 @@
             if (filteredCats.length === 0) {
               const emptyBox = document.createElement('div');
               emptyBox.className = 'col-span-full bg-white border border-dashed border-stonewarm rounded-xl p-6 text-center space-y-2.5';
+              const visLabel = visFilter === 'visible' ? 'published ' : visFilter === 'hidden' ? 'unpublished ' : '';
               emptyBox.innerHTML = `
                 <p class="text-sm font-medium text-stone-700">
-                  No ${escapeHtml(visFilter === 'ALL' ? '' : visFilter + ' ')}${type} categories found.
+                  No ${escapeHtml(visLabel)}${type} categories found.
                 </p>
                 <button
                   type="button"
@@ -22848,7 +24746,7 @@
               card.tabIndex = 0;
               card.ariaLabel = `Open ${catName} ${type} category`;
               card.className = isHidden
-                ? 'group w-full min-w-0 bg-stone-50/90 border border-dashed border-stone-400 rounded-xl overflow-hidden shadow-sm opacity-85 hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067] transition-all duration-200 cursor-pointer flex flex-row items-stretch focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]'
+                ? 'group w-full min-w-0 bg-stone-50/90 border border-dashed border-stone-400 rounded-xl overflow-hidden shadow-sm opacity-90 hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067] transition-all duration-200 cursor-pointer flex flex-row items-stretch focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]'
                 : 'group w-full min-w-0 bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067] transition-all duration-200 cursor-pointer flex flex-row items-stretch focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]';
 
               card.addEventListener('click', () => openCategoryWorkspace(type, catName));
@@ -22880,8 +24778,8 @@
               if (isHidden) {
                 const hiddenBadge = document.createElement('span');
                 hiddenBadge.className =
-                  'absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-stone-900/90 text-white rounded';
-                hiddenBadge.innerHTML = '<i class="fa-solid fa-eye-slash text-[8px]" aria-hidden="true"></i><span>Hidden</span>';
+                  'absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-amber-100 text-amber-950 border border-amber-300 rounded shadow-xs';
+                hiddenBadge.innerHTML = '<i class="fa-solid fa-file-pen text-[8px]" aria-hidden="true"></i><span>Unpublished</span>';
                 imgWrap.appendChild(hiddenBadge);
               }
 
@@ -22904,14 +24802,14 @@
 
               const hideBtn = document.createElement('button');
               hideBtn.type = 'button';
-              hideBtn.ariaLabel = isHidden ? `Show category ${catName} on storefront` : `Hide category ${catName} from storefront`;
-              hideBtn.title = isHidden ? `Show "${catName}" to customers` : `Hide "${catName}" from customers`;
+              hideBtn.ariaLabel = isHidden ? `Publish category ${catName} to storefront` : `Unpublish category ${catName} from storefront`;
+              hideBtn.title = isHidden ? `Publish "${catName}" to customer storefront` : `Unpublish "${catName}" from customer storefront`;
               hideBtn.className = isHidden
-                ? 'h-7 px-2 rounded-lg bg-stone-800 hover:bg-stone-900 text-white border border-stone-900 shrink-0 inline-flex items-center gap-1 text-[10px] font-semibold transition-colors'
-                : 'w-7 h-7 rounded-lg bg-ivory hover:bg-sand text-stone-600 hover:text-[#431067] border border-stonewarm shrink-0 flex items-center justify-center transition-colors';
+                ? 'h-7 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-700 shrink-0 inline-flex items-center gap-1 text-[10px] font-semibold shadow-xs transition-colors'
+                : 'h-7 px-2 rounded-lg bg-ivory hover:bg-sand text-stone-600 hover:text-[#431067] border border-stonewarm shrink-0 inline-flex items-center gap-1 text-[10px] font-medium transition-colors';
               hideBtn.innerHTML = isHidden
-                ? '<i class="fa-regular fa-eye text-[10px]" aria-hidden="true"></i><span>Show</span>'
-                : '<i class="fa-regular fa-eye-slash text-[11px]" aria-hidden="true"></i>';
+                ? '<i class="fa-solid fa-check text-[10px]" aria-hidden="true"></i><span>Publish</span>'
+                : '<i class="fa-regular fa-eye-slash text-[10px]" aria-hidden="true"></i><span>Unpublish</span>';
               hideBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 toggleCategoryHidden(type, catName);
@@ -22938,7 +24836,7 @@
               const footer = document.createElement('div');
               footer.className = 'pt-1.5 border-t border-stonewarm/60 flex items-center justify-between text-xs font-semibold text-[#431067]';
               footer.innerHTML = `
-                <span>${isHidden ? 'Hidden on Store · Manage' : 'Open &amp; Manage'}</span>
+                <span>${isHidden ? 'Unpublished · Click Publish' : 'Published · Open &amp; Manage'}</span>
                 <i class="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-0.5 transition-transform" aria-hidden="true"></i>
               `;
 
@@ -23194,12 +25092,12 @@
             slugParts = ['special-offers'];
           } else if (presetMode === 'visible') {
             items = getFlatInventoryFilteredProducts({ category: 'ALL', visibility: 'visible', subcategory: 'ALL', stock: 'ALL', discount: 'ALL', search: '' });
-            label = 'Visible Items';
-            slugParts = ['visible'];
+            label = 'Published Items';
+            slugParts = ['published'];
           } else if (presetMode === 'hidden') {
             items = getFlatInventoryFilteredProducts({ category: 'ALL', visibility: 'hidden', subcategory: 'ALL', stock: 'ALL', discount: 'ALL', search: '' });
-            label = 'Hidden Items';
-            slugParts = ['hidden'];
+            label = 'Unpublished Items';
+            slugParts = ['unpublished'];
           } else {
             items = getFlatInventoryFilteredProducts({ category: 'ALL', visibility: 'ALL', subcategory: 'ALL', stock: 'ALL', discount: 'ALL', search: '' });
             label = 'All Inventory';
@@ -24880,6 +26778,8 @@
                   orderStatus: 'Dispatched',
                   toBePacked: false,
                   toBePackedAt: null,
+                  packedReady: false,
+                  packedReadyAt: null,
                   dispatchDetails: {
                     courierId: effectiveCourierId,
                     courierName,
@@ -25013,11 +26913,19 @@
                       orderStatus: 'Refunded',
                       paymentStatus: 'Refunded',
                       refundStatus: 'Refunded',
+                      toBePacked: false,
+                      toBePackedAt: null,
+                      packedReady: false,
+                      packedReadyAt: null,
                       cancellationReason,
                       cancelledAt: order.cancelledAt || new Date().toISOString(),
                     }
                   : {
                       orderStatus: 'Cancelled',
+                      toBePacked: false,
+                      toBePackedAt: null,
+                      packedReady: false,
+                      packedReadyAt: null,
                       cancellationReason,
                       refundStatus: refundEligible ? 'Pending' : 'Not Required',
                       cancelledAt: order.cancelledAt || new Date().toISOString(),
@@ -25374,6 +27282,10 @@
                   orderStatus: 'Refunded',
                   paymentStatus: 'Refunded',
                   refundStatus: 'Refunded',
+                  toBePacked: false,
+                  toBePackedAt: null,
+                  packedReady: false,
+                  packedReadyAt: null,
                   refundedAt: refundedAtIso,
                   refundDetails: {
                     amount,
@@ -25494,6 +27406,94 @@
           }
           if (els.analyticsSubtabCustomers) {
             els.analyticsSubtabCustomers.addEventListener('click', () => switchAnalyticsSubtab('customers'));
+          }
+          if (els.analyticsSubtabGst) {
+            els.analyticsSubtabGst.addEventListener('click', () => switchAnalyticsSubtab('gst'));
+          }
+          if (els.ordersGotoGstBtn) {
+            els.ordersGotoGstBtn.addEventListener('click', () => {
+              state.activeAnalyticsSubtab = 'gst';
+              switchAdminTab('analytics');
+            });
+          }
+          if (els.settingsGotoGstReportBtn) {
+            els.settingsGotoGstReportBtn.addEventListener('click', () => {
+              state.activeAnalyticsSubtab = 'gst';
+              switchAdminTab('analytics');
+            });
+          }
+          if (els.gstReportEditProfileBtn) {
+            els.gstReportEditProfileBtn.addEventListener('click', () => {
+              if (!hasPerm('settings_delivery', 'view')) {
+                showToast('You do not have permission to view Seller Tax Profile Settings.');
+                return;
+              }
+              switchAdminTab('settings', '#seller-tax-settings');
+            });
+          }
+          if (els.gstPresetBtns) {
+            els.gstPresetBtns.forEach((btn) => {
+              btn.addEventListener('click', () => {
+                const preset = btn.getAttribute('data-gst-preset') || 'this_month';
+                applyGstTimelinePreset(preset, true);
+              });
+            });
+          }
+          if (els.gstReportMonthInput) {
+            els.gstReportMonthInput.addEventListener('change', (e) => {
+              const val = String(e.target.value || '').trim();
+              const match = /^(\d{4})-(\d{2})$/.exec(val);
+              if (!match) {
+                applyGstTimelinePreset('all', true);
+                return;
+              }
+              const range = formatGstMonthDays(Number(match[1]), Number(match[2]));
+              state.gstReportPreset = 'month';
+              state.gstReportFromDate = range.fromDate;
+              state.gstReportToDate = range.toDate;
+              if (els.gstReportFromDate) els.gstReportFromDate.value = range.fromDate;
+              if (els.gstReportToDate) els.gstReportToDate.value = range.toDate;
+              syncGstPresetButtonsUI();
+              loadGstSalesReport();
+            });
+          }
+          const handleGstCustomDateChange = () => {
+            state.gstReportPreset = 'custom';
+            state.gstReportFromDate = els.gstReportFromDate ? String(els.gstReportFromDate.value || '').trim() : '';
+            state.gstReportToDate = els.gstReportToDate ? String(els.gstReportToDate.value || '').trim() : '';
+            if (els.gstReportMonthInput) els.gstReportMonthInput.value = '';
+            syncGstPresetButtonsUI();
+            loadGstSalesReport();
+          };
+          if (els.gstReportFromDate) {
+            els.gstReportFromDate.addEventListener('change', handleGstCustomDateChange);
+          }
+          if (els.gstReportToDate) {
+            els.gstReportToDate.addEventListener('change', handleGstCustomDateChange);
+          }
+          if (els.gstReportScopeSelect) {
+            els.gstReportScopeSelect.addEventListener('change', (e) => {
+              state.gstReportScope = e.target.value || 'paid_active';
+              loadGstSalesReport();
+            });
+          }
+          if (els.gstReportSupplySelect) {
+            els.gstReportSupplySelect.addEventListener('change', (e) => {
+              state.gstReportSupplyType = e.target.value || 'ALL';
+              loadGstSalesReport();
+            });
+          }
+          if (els.gstReportRefreshBtn) {
+            els.gstReportRefreshBtn.addEventListener('click', () => loadGstSalesReport());
+          }
+          if (els.gstReportShowAllBtn) {
+            els.gstReportShowAllBtn.addEventListener('click', () => applyGstTimelinePreset('all', true));
+          }
+          if (els.gstExportSummaryCsvBtn) {
+            els.gstExportSummaryCsvBtn.addEventListener('click', exportGstCumulativeSummaryCsv);
+          }
+          if (els.gstExportRegisterCsvBtn) {
+            els.gstExportRegisterCsvBtn.addEventListener('click', exportGstInvoiceRegisterCsv);
           }
           if (els.analyticsLoadAllOrdersBtn) {
             els.analyticsLoadAllOrdersBtn.addEventListener('click', loadAllOrdersForAnalytics);
@@ -25782,7 +27782,7 @@
               await state.activeUploads.newSareeCat;
             }
             const imgVal = els.newSareeCatImageUrl ? els.newSareeCatImageUrl.value : '';
-            if (addCategory('saree', els.newSareeCategoryInput.value, imgVal)) {
+            if (addCategory('saree', els.newSareeCategoryInput.value, imgVal, { hidden: true })) {
               els.newSareeCategoryInput.value = '';
               if (els.newSareeCatImageUrl) els.newSareeCatImageUrl.value = '';
               if (els.newSareeCatFile) els.newSareeCatFile.value = '';
@@ -25796,7 +27796,7 @@
               await state.activeUploads.newBlouseCat;
             }
             const imgVal = els.newBlouseCatImageUrl ? els.newBlouseCatImageUrl.value : '';
-            if (addCategory('blouse', els.newBlouseCategoryInput.value, imgVal)) {
+            if (addCategory('blouse', els.newBlouseCategoryInput.value, imgVal, { hidden: true })) {
               els.newBlouseCategoryInput.value = '';
               if (els.newBlouseCatImageUrl) els.newBlouseCatImageUrl.value = '';
               if (els.newBlouseCatFile) els.newBlouseCatFile.value = '';
@@ -26175,6 +28175,7 @@
                   cost_price: costPrice,
                   cost_gst_mode: costGstMode,
                   offer_zone: true,
+                  hidden: true,
                   sizes,
                   size_stock,
                   size_prices,
@@ -26393,6 +28394,7 @@
                   discount_percent: discountPercent,
                   cost_price: costPrice,
                   cost_gst_mode: costGstMode,
+                  hidden: true,
                   sizes,
                   size_stock,
                   size_prices,
@@ -26408,6 +28410,10 @@
                 if (submitBtn) submitBtn.disabled = false;
               }
               if (!created) return;
+              if (state.openedCategoryVisibilityFilter === 'visible') {
+                state.openedCategoryVisibilityFilter = 'ALL';
+                renderOpenedCategoryWorkspace();
+              }
 
               els.catAddProductForm.reset();
               if (els.catNewSku) delete els.catNewSku.dataset.manualSku;
@@ -26580,6 +28586,7 @@
                 discount_percent: discountPercent,
                 cost_price: costPrice,
                 cost_gst_mode: costGstMode,
+                hidden: true,
                 sizes,
                 size_stock,
                 size_prices,
@@ -26595,6 +28602,11 @@
               if (submitBtn) submitBtn.disabled = false;
             }
             if (!created) return;
+            if (state.adminVisibilityFilter === 'visible' || state.adminStockFilter === 'visible') {
+              state.adminVisibilityFilter = 'ALL';
+              if (state.adminStockFilter === 'visible') state.adminStockFilter = 'ALL';
+              renderAdminProducts();
+            }
 
             els.addProductForm.reset();
             if (skuInputEl) delete skuInputEl.dataset.manualSku;

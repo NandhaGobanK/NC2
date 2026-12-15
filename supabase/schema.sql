@@ -132,6 +132,8 @@ create table if not exists public.orders (
   assigned_at timestamptz null,
   to_be_packed boolean not null default false,
   to_be_packed_at timestamptz null,
+  packed_ready boolean not null default false,
+  packed_ready_at timestamptz null,
   customer_gstin text not null default '',
   seller_state text not null default 'Tamil Nadu',
   taxable_subtotal numeric(12,2) not null default 0,
@@ -160,6 +162,8 @@ alter table public.orders add column if not exists assigned_staff_username text 
 alter table public.orders add column if not exists assigned_at timestamptz null;
 alter table public.orders add column if not exists to_be_packed boolean not null default false;
 alter table public.orders add column if not exists to_be_packed_at timestamptz null;
+alter table public.orders add column if not exists packed_ready boolean not null default false;
+alter table public.orders add column if not exists packed_ready_at timestamptz null;
 alter table public.orders add column if not exists customer_gstin text not null default '';
 alter table public.orders add column if not exists seller_state text not null default 'Tamil Nadu';
 alter table public.orders add column if not exists taxable_subtotal numeric(12,2) not null default 0;

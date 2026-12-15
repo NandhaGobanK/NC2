@@ -15,9 +15,31 @@ const __dirname =
   typeof import.meta !== 'undefined' && import.meta.url
     ? path.dirname(fileURLToPath(import.meta.url))
     : process.cwd();
+function resolveCliArg(flag: string): string {
+  const argv = process.argv.slice(2);
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === flag && i + 1 < argv.length) {
+      return String(argv[i + 1] || '').trim();
+    }
+    if (arg.startsWith(`${flag}=`)) {
+      return arg.slice(flag.length + 1).trim();
+    }
+  }
+  return '';
+}
+
 const isProduction = process.env.NODE_ENV === 'production';
 const isVercel = Boolean(process.env.VERCEL);
-const PORT = Number(process.env.PORT) || 3000;
+const cliPort = Number(resolveCliArg('--port'));
+const envPort = Number(process.env.PORT);
+const PORT =
+  Number.isInteger(cliPort) && cliPort > 0 && cliPort < 65536
+    ? cliPort
+    : Number.isInteger(envPort) && envPort > 0 && envPort < 65536
+      ? envPort
+      : 3000;
+const HOST = resolveCliArg('--host') || '0.0.0.0';
 
 const DATA_DIR = path.resolve(__dirname, '.data');
 const AUTH_STORE_FILE = path.resolve(DATA_DIR, 'admin-auth.json');
@@ -4135,27 +4157,41 @@ function parseRefundDetailsFromActivityLog(
 
 function extractPackingStateFromActivityLog(
   activityLog: unknown[]
-): { pushed: boolean; at: string | null } {
+): { toBePacked: boolean; toBePackedAt: string | null; packedReady: boolean; packedReadyAt: string | null } {
   for (let i = activityLog.length - 1; i >= 0; i -= 1) {
     const entry = activityLog[i];
     if (!entry || typeof entry !== 'object') continue;
     const rec = entry as Record<string, unknown>;
     const action = String(rec.action || '').trim();
-    if (action === 'Pushed to Yet to be Packed') {
-      return { pushed: true, at: rec.timestamp ? String(rec.timestamp) : null };
+    if (action === 'Pushed to Packed and Ready to Dispatch') {
+      return {
+        toBePacked: false,
+        toBePackedAt: null,
+        packedReady: true,
+        packedReadyAt: rec.timestamp ? String(rec.timestamp) : null,
+      };
+    }
+    if (action === 'Pushed to Yet to be Packed' || action === 'Moved Back to Yet to be Packed') {
+      return {
+        toBePacked: true,
+        toBePackedAt: rec.timestamp ? String(rec.timestamp) : null,
+        packedReady: false,
+        packedReadyAt: null,
+      };
     }
     if (
       action === 'Moved Back to Confirmed & Paid' ||
       action === 'Removed from Yet to be Packed' ||
+      action === 'Removed from Packed and Ready to Dispatch' ||
       action === 'Order Marked as Dispatched' ||
       action === 'Order Cancelled' ||
       action === 'Order Cancelled & Refund Initiated' ||
       action === 'Order Refunded'
     ) {
-      return { pushed: false, at: null };
+      return { toBePacked: false, toBePackedAt: null, packedReady: false, packedReadyAt: null };
     }
   }
-  return { pushed: false, at: null };
+  return { toBePacked: false, toBePackedAt: null, packedReady: false, packedReadyAt: null };
 }
 
 function mapOrderRowToClient(row: Record<string, unknown>) {
@@ -4219,18 +4255,32 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
         ? 'Pending'
         : 'Not Required'
       : '';
+  const rawPackedReady =
+    row.packed_ready !== undefined && row.packed_ready !== null
+      ? Boolean(row.packed_ready)
+      : logPackingState.packedReady;
+  const packedReady =
+    !isRefunded &&
+    orderStatus !== 'Cancelled' &&
+    orderStatus !== 'Dispatched' &&
+    isPaid &&
+    rawPackedReady;
+  const packedReadyAt = packedReady
+    ? (row.packed_ready_at ? String(row.packed_ready_at) : logPackingState.packedReadyAt)
+    : null;
   const rawToBePacked =
     row.to_be_packed !== undefined && row.to_be_packed !== null
       ? Boolean(row.to_be_packed)
-      : logPackingState.pushed;
+      : logPackingState.toBePacked;
   const toBePacked =
     !isRefunded &&
     orderStatus !== 'Cancelled' &&
     orderStatus !== 'Dispatched' &&
     isPaid &&
+    !packedReady &&
     rawToBePacked;
   const toBePackedAt = toBePacked
-    ? (row.to_be_packed_at ? String(row.to_be_packed_at) : logPackingState.at)
+    ? (row.to_be_packed_at ? String(row.to_be_packed_at) : logPackingState.toBePackedAt)
     : null;
   const refundDetails = rawRefundDetails || logRefundFallback?.refundDetails || null;
   const refundedAt = rawRefundedAt || (isRefunded ? logRefundFallback?.refundedAt || null : null);
@@ -4345,6 +4395,8 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
     paidAt,
     toBePacked,
     toBePackedAt,
+    packedReady,
+    packedReadyAt,
     stockDeducted,
     stockDeductedAt: paidAt || (stockDeducted ? String(row.created_at || '') || null : null),
     dispatchDetails: row.dispatch_details || null,
@@ -4589,6 +4641,578 @@ function renderTaxInvoiceHtml(
   </div>
 </body>
 </html>`;
+}
+
+const IST_MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+function formatIstMonthLabel(monthKey: string): string {
+  const m = /^(\d{4})-(\d{2})$/.exec(String(monthKey || '').trim());
+  if (!m) return monthKey || 'Unknown';
+  const year = m[1];
+  const monthIdx = Math.max(0, Math.min(11, Number(m[2]) - 1));
+  return `${IST_MONTH_NAMES[monthIdx] || m[2]} ${year}`;
+}
+
+function toIstDateParts(rawTimestamp: unknown): {
+  valid: boolean;
+  dateKey: string;
+  monthKey: string;
+  displayDate: string;
+  monthLabel: string;
+  iso: string;
+} {
+  const rawStr = String(rawTimestamp || '').trim();
+  const parsed = rawStr ? new Date(rawStr) : new Date(NaN);
+  if (Number.isNaN(parsed.getTime())) {
+    return {
+      valid: false,
+      dateKey: '',
+      monthKey: '',
+      displayDate: '',
+      monthLabel: '',
+      iso: '',
+    };
+  }
+  const istMs = parsed.getTime() + 330 * 60 * 1000;
+  const istDate = new Date(istMs);
+  const yyyy = String(istDate.getUTCFullYear());
+  const mm = String(istDate.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(istDate.getUTCDate()).padStart(2, '0');
+  const dateKey = `${yyyy}-${mm}-${dd}`;
+  const monthKey = `${yyyy}-${mm}`;
+  return {
+    valid: true,
+    dateKey,
+    monthKey,
+    displayDate: `${dd}-${mm}-${yyyy}`,
+    monthLabel: formatIstMonthLabel(monthKey),
+    iso: parsed.toISOString(),
+  };
+}
+
+function normalizeIstDateBound(raw: unknown): string {
+  const clean = String(raw || '').trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(clean) ? clean : '';
+}
+
+function buildGstSalesReport(params: {
+  rows: Array<Record<string, unknown>>;
+  gstCategories: GstCategoryRule[];
+  sellerTaxProfile: SellerTaxProfile;
+  fromDate?: string;
+  toDate?: string;
+  scope?: string;
+  supplyType?: string;
+}) {
+  const fromDate = normalizeIstDateBound(params.fromDate);
+  const toDate = normalizeIstDateBound(params.toDate);
+  const scopeRaw = String(params.scope || 'paid_active').trim().toLowerCase();
+  const scope =
+    scopeRaw === 'active' || scopeRaw === 'cancelled_refunded' || scopeRaw === 'all'
+      ? scopeRaw
+      : 'paid_active';
+  const supplyRaw = String(params.supplyType || 'ALL').trim();
+  const supplyType =
+    supplyRaw === 'intra_state' ||
+    supplyRaw === 'inter_state' ||
+    supplyRaw === 'b2b' ||
+    supplyRaw === 'b2c'
+      ? supplyRaw
+      : 'ALL';
+
+  const activeGstRules =
+    Array.isArray(params.gstCategories) && params.gstCategories.length > 0
+      ? params.gstCategories
+      : DEFAULT_GST_CATEGORIES;
+  const sellerProfile = params.sellerTaxProfile || DEFAULT_SELLER_TAX_PROFILE;
+  const fallbackSellerState = canonicalizeIndianStateName(sellerProfile.state) || SELLER_DEFAULT_STATE;
+
+  let ordersInDateRange = 0;
+  let excludedUnpaidCount = 0;
+  let excludedCancelledRefundedCount = 0;
+
+  type InvoiceRow = {
+    orderId: string;
+    orderNumber: string;
+    invoiceNumber: string;
+    invoiceToken: string;
+    createdAt: string;
+    paidAt: string | null;
+    taxDateIst: string;
+    taxDateDisplay: string;
+    taxMonthKey: string;
+    taxMonthLabel: string;
+    orderStatus: string;
+    paymentStatus: string;
+    refundStatus: string;
+    paymentMode: string;
+    paymentRef: string;
+    customerName: string;
+    customerPhone: string;
+    customerGstin: string;
+    supplyClass: 'B2B' | 'B2C';
+    placeOfSupplyState: string;
+    sellerState: string;
+    supplyType: 'intra_state' | 'inter_state';
+    supplyTypeLabel: 'Intra-State' | 'Inter-State';
+    units: number;
+    itemsInclusive: number;
+    deliveryInclusive: number;
+    taxableValue: number;
+    cgst: number;
+    sgst: number;
+    igst: number;
+    totalGst: number;
+    grandTotal: number;
+    hsnCodes: string;
+    gstRates: string;
+  };
+
+  const invoices: InvoiceRow[] = [];
+
+  const monthMap = new Map<
+    string,
+    {
+      monthKey: string;
+      monthLabel: string;
+      invoiceCount: number;
+      b2bCount: number;
+      b2cCount: number;
+      unitsSold: number;
+      itemsInclPaise: number;
+      deliveryInclPaise: number;
+      taxablePaise: number;
+      cgstPaise: number;
+      sgstPaise: number;
+      igstPaise: number;
+      totalGstPaise: number;
+      grandTotalPaise: number;
+    }
+  >();
+
+  const rateStateMap = new Map<
+    string,
+    {
+      supplyType: 'intra_state' | 'inter_state';
+      supplyTypeLabel: 'Intra-State' | 'Inter-State';
+      state: string;
+      gstRate: number;
+      orderIds: Set<string>;
+      taxablePaise: number;
+      cgstPaise: number;
+      sgstPaise: number;
+      igstPaise: number;
+      totalTaxPaise: number;
+      totalInclusivePaise: number;
+    }
+  >();
+
+  const hsnMap = new Map<
+    string,
+    {
+      hsnCode: string;
+      description: string;
+      uqc: string;
+      gstRate: number;
+      quantity: number;
+      taxablePaise: number;
+      cgstPaise: number;
+      sgstPaise: number;
+      igstPaise: number;
+      totalTaxPaise: number;
+      totalInclusivePaise: number;
+    }
+  >();
+
+  let totalUnitsSold = 0;
+  let totalB2bCount = 0;
+  let totalB2cCount = 0;
+  let totalItemsInclPaise = 0;
+  let totalDeliveryInclPaise = 0;
+  let totalTaxablePaise = 0;
+  let totalCgstPaise = 0;
+  let totalSgstPaise = 0;
+  let totalIgstPaise = 0;
+  let totalGstPaise = 0;
+  let totalGrandPaise = 0;
+
+  for (const row of params.rows || []) {
+    if (!row || typeof row !== 'object') continue;
+    const mapped = mapOrderRowToClient(row);
+
+    // Recompute breakdown if no persisted gst_breakdown so live gstCategories & sellerState apply
+    let gst: GstOrderBreakdownResult = mapped.gstBreakdown;
+    const hasStoredBreakdown = Boolean(row.gst_breakdown && typeof row.gst_breakdown === 'object');
+    if (!hasStoredBreakdown) {
+      const rawItemsArr = Array.isArray(row.items) ? row.items : [];
+      gst = calculateGstOrderBreakdown({
+        items: rawItemsArr.map((it) => {
+          const rec = (it && typeof it === 'object' ? it : {}) as Record<string, unknown>;
+          const qty = Math.max(1, Math.floor(Number(rec.quantity ?? rec.qty) || 1));
+          const unitIncl = Number(rec.unitPrice ?? rec.inclusiveUnitPrice ?? 0) || 0;
+          const cat = String(rec.category || 'blouse');
+          const pid = String(rec.productId || rec.id || '');
+          return {
+            productId: pid,
+            sku: String(rec.sku || ''),
+            title: String(rec.title || 'Item'),
+            category: cat,
+            size: String(rec.size || ''),
+            quantity: qty,
+            inclusiveUnitPrice: unitIncl,
+            gstCategoryId: String(rec.gstCategoryId || rec.gst_category_id || inferDefaultGstCategoryId(cat, pid)),
+            hsnCode: String(rec.hsnCode || rec.hsn_code || ''),
+          };
+        }),
+        deliveryCharge: Number(mapped.deliveryCharge) || 0,
+        shippingState: mapped.deliveryState || fallbackSellerState,
+        sellerState: String(row.seller_state || '').trim() || fallbackSellerState,
+        isEstimate: !canonicalizeIndianStateName(row.delivery_state),
+        customerGstin: mapped.customerGstin || '',
+        gstCategories: activeGstRules,
+      });
+    }
+
+    const taxTimestamp = mapped.paidAt || mapped.createdAt;
+    const ist = toIstDateParts(taxTimestamp);
+    if (!ist.valid) continue;
+
+    if (fromDate && ist.dateKey < fromDate) continue;
+    if (toDate && ist.dateKey > toDate) continue;
+
+    ordersInDateRange += 1;
+
+    const status = String(mapped.orderStatus || '').trim();
+    const isRefunded = status === 'Refunded' || String(mapped.paymentStatus || '') === 'Refunded' || Boolean(mapped.refundedAt);
+    const isCancelled = status === 'Cancelled';
+    const isPaid = String(mapped.paymentStatus || '') === 'Paid' || Boolean(mapped.paidAt) || Boolean(mapped.stockDeducted);
+
+    if (isCancelled || isRefunded) {
+      excludedCancelledRefundedCount += 1;
+    } else if (!isPaid) {
+      excludedUnpaidCount += 1;
+    }
+
+    if (scope === 'paid_active') {
+      if (!isPaid || isCancelled || isRefunded) continue;
+    } else if (scope === 'active') {
+      if (isCancelled || isRefunded) continue;
+    } else if (scope === 'cancelled_refunded') {
+      if (!isCancelled && !isRefunded) continue;
+    }
+
+    const cleanCustomerGstin = String(mapped.customerGstin || gst.customerGstin || '').trim().toUpperCase();
+    const supplyClass: 'B2B' | 'B2C' = cleanCustomerGstin ? 'B2B' : 'B2C';
+    const orderSupplyType: 'intra_state' | 'inter_state' =
+      gst.supplyType === 'inter_state' ? 'inter_state' : 'intra_state';
+
+    if (supplyType === 'intra_state' && orderSupplyType !== 'intra_state') continue;
+    if (supplyType === 'inter_state' && orderSupplyType !== 'inter_state') continue;
+    if (supplyType === 'b2b' && supplyClass !== 'B2B') continue;
+    if (supplyType === 'b2c' && supplyClass !== 'B2C') continue;
+
+    const placeOfSupplyState =
+      canonicalizeIndianStateName(mapped.deliveryState || gst.shippingState) ||
+      String(mapped.deliveryState || gst.shippingState || fallbackSellerState).trim() ||
+      fallbackSellerState;
+
+    const activeLines = [
+      ...(Array.isArray(gst.items) ? gst.items : []),
+      ...(gst.shipping && Number(gst.shipping.totalInclusive) > 0 ? [gst.shipping] : []),
+    ];
+
+    const units =
+      Number(mapped.totalUnits) > 0
+        ? Number(mapped.totalUnits)
+        : (Array.isArray(gst.items) ? gst.items : []).reduce((acc, l) => acc + Math.max(1, Number(l.quantity) || 1), 0);
+
+    const hsnSet = new Set<string>();
+    const rateSet = new Set<string>();
+    activeLines.forEach((line) => {
+      const hsn = String(line.hsnCode || (line.lineType === 'shipping' ? '9968' : '5007')).trim();
+      if (hsn) hsnSet.add(hsn);
+      const rateNum = Number(line.gstRate);
+      if (Number.isFinite(rateNum)) rateSet.add(`${rateNum}%`);
+
+      const hsnKey = `${hsn || 'OTHER'}__${Number.isFinite(rateNum) ? rateNum : 0}`;
+      const existingHsn = hsnMap.get(hsnKey) || {
+        hsnCode: hsn || 'OTHER',
+        description:
+          line.lineType === 'shipping'
+            ? 'Shipping & Handling Charges (SAC 9968)'
+            : String(line.gstCategoryName || 'Apparel & Handloom Goods'),
+        uqc: line.lineType === 'shipping' ? 'OTH' : 'PCS',
+        gstRate: Number.isFinite(rateNum) ? rateNum : 0,
+        quantity: 0,
+        taxablePaise: 0,
+        cgstPaise: 0,
+        sgstPaise: 0,
+        igstPaise: 0,
+        totalTaxPaise: 0,
+        totalInclusivePaise: 0,
+      };
+      existingHsn.quantity += Math.max(1, Math.floor(Number(line.quantity) || 1));
+      existingHsn.taxablePaise += toPaiseInt(line.taxableValue);
+      existingHsn.cgstPaise += toPaiseInt(line.cgst);
+      existingHsn.sgstPaise += toPaiseInt(line.sgst);
+      existingHsn.igstPaise += toPaiseInt(line.igst);
+      existingHsn.totalTaxPaise += toPaiseInt(line.totalTax);
+      existingHsn.totalInclusivePaise += toPaiseInt(line.totalInclusive);
+      hsnMap.set(hsnKey, existingHsn);
+    });
+
+    (Array.isArray(gst.rateGroups) ? gst.rateGroups : []).forEach((rg) => {
+      const rateVal = Number(rg.rate);
+      const rsKey = `${orderSupplyType}__${placeOfSupplyState}__${rateVal}`;
+      const prevRs = rateStateMap.get(rsKey) || {
+        supplyType: orderSupplyType,
+        supplyTypeLabel: orderSupplyType === 'intra_state' ? 'Intra-State' : 'Inter-State',
+        state: placeOfSupplyState,
+        gstRate: Number.isFinite(rateVal) ? rateVal : 0,
+        orderIds: new Set<string>(),
+        taxablePaise: 0,
+        cgstPaise: 0,
+        sgstPaise: 0,
+        igstPaise: 0,
+        totalTaxPaise: 0,
+        totalInclusivePaise: 0,
+      };
+      prevRs.orderIds.add(mapped.id || mapped.orderNumber || mapped.invoiceNumber);
+      prevRs.taxablePaise += toPaiseInt(rg.taxableValue);
+      prevRs.cgstPaise += toPaiseInt(rg.cgst);
+      prevRs.sgstPaise += toPaiseInt(rg.sgst);
+      prevRs.igstPaise += toPaiseInt(rg.igst);
+      prevRs.totalTaxPaise += toPaiseInt(rg.totalTax);
+      prevRs.totalInclusivePaise += toPaiseInt(rg.totalInclusive);
+      rateStateMap.set(rsKey, prevRs);
+    });
+
+    const itemsInclPaise = toPaiseInt(gst.totals.itemsInclusive);
+    const deliveryInclPaise = toPaiseInt(gst.totals.deliveryInclusive);
+    const taxablePaise = toPaiseInt(gst.totals.taxableTotal);
+    const cgstPaise = toPaiseInt(gst.totals.cgstTotal);
+    const sgstPaise = toPaiseInt(gst.totals.sgstTotal);
+    const igstPaise = toPaiseInt(gst.totals.igstTotal);
+    const gstPaise = toPaiseInt(gst.totals.totalGst);
+    const grandPaise = toPaiseInt(gst.totals.grandTotal);
+
+    totalUnitsSold += units;
+    if (supplyClass === 'B2B') totalB2bCount += 1;
+    else totalB2cCount += 1;
+    totalItemsInclPaise += itemsInclPaise;
+    totalDeliveryInclPaise += deliveryInclPaise;
+    totalTaxablePaise += taxablePaise;
+    totalCgstPaise += cgstPaise;
+    totalSgstPaise += sgstPaise;
+    totalIgstPaise += igstPaise;
+    totalGstPaise += gstPaise;
+    totalGrandPaise += grandPaise;
+
+    const mEntry = monthMap.get(ist.monthKey) || {
+      monthKey: ist.monthKey,
+      monthLabel: ist.monthLabel,
+      invoiceCount: 0,
+      b2bCount: 0,
+      b2cCount: 0,
+      unitsSold: 0,
+      itemsInclPaise: 0,
+      deliveryInclPaise: 0,
+      taxablePaise: 0,
+      cgstPaise: 0,
+      sgstPaise: 0,
+      igstPaise: 0,
+      totalGstPaise: 0,
+      grandTotalPaise: 0,
+    };
+    mEntry.invoiceCount += 1;
+    if (supplyClass === 'B2B') mEntry.b2bCount += 1;
+    else mEntry.b2cCount += 1;
+    mEntry.unitsSold += units;
+    mEntry.itemsInclPaise += itemsInclPaise;
+    mEntry.deliveryInclPaise += deliveryInclPaise;
+    mEntry.taxablePaise += taxablePaise;
+    mEntry.cgstPaise += cgstPaise;
+    mEntry.sgstPaise += sgstPaise;
+    mEntry.igstPaise += igstPaise;
+    mEntry.totalGstPaise += gstPaise;
+    mEntry.grandTotalPaise += grandPaise;
+    monthMap.set(ist.monthKey, mEntry);
+
+    invoices.push({
+      orderId: mapped.id,
+      orderNumber: mapped.orderNumber,
+      invoiceNumber: mapped.invoiceNumber || (mapped.orderNumber ? `INV-${mapped.orderNumber}` : `INV-${mapped.id}`),
+      invoiceToken: mapped.invoiceToken || createOrderInvoiceToken(mapped.id),
+      createdAt: mapped.createdAt,
+      paidAt: mapped.paidAt,
+      taxDateIst: ist.dateKey,
+      taxDateDisplay: ist.displayDate,
+      taxMonthKey: ist.monthKey,
+      taxMonthLabel: ist.monthLabel,
+      orderStatus: mapped.orderStatus,
+      paymentStatus: mapped.paymentStatus,
+      refundStatus: mapped.refundStatus,
+      paymentMode: mapped.paymentMode,
+      paymentRef: mapped.razorpayPaymentId || mapped.paymentUtr || '',
+      customerName: mapped.customerName,
+      customerPhone: mapped.customerPhoneWa || mapped.customerPhone,
+      customerGstin: cleanCustomerGstin,
+      supplyClass,
+      placeOfSupplyState,
+      sellerState: gst.sellerState || fallbackSellerState,
+      supplyType: orderSupplyType,
+      supplyTypeLabel: orderSupplyType === 'intra_state' ? 'Intra-State' : 'Inter-State',
+      units,
+      itemsInclusive: fromPaiseInt(itemsInclPaise),
+      deliveryInclusive: fromPaiseInt(deliveryInclPaise),
+      taxableValue: fromPaiseInt(taxablePaise),
+      cgst: fromPaiseInt(cgstPaise),
+      sgst: fromPaiseInt(sgstPaise),
+      igst: fromPaiseInt(igstPaise),
+      totalGst: fromPaiseInt(gstPaise),
+      grandTotal: fromPaiseInt(grandPaise),
+      hsnCodes: Array.from(hsnSet).sort().join(', '),
+      gstRates: Array.from(rateSet).sort((a, b) => parseFloat(a) - parseFloat(b)).join(', '),
+    });
+  }
+
+  invoices.sort((a, b) => {
+    if (a.taxDateIst !== b.taxDateIst) return a.taxDateIst.localeCompare(b.taxDateIst);
+    return (a.invoiceNumber || a.orderNumber).localeCompare(b.invoiceNumber || b.orderNumber);
+  });
+
+  // Chronological monthly summary with running cumulative totals
+  const sortedMonths = Array.from(monthMap.values()).sort((a, b) => a.monthKey.localeCompare(b.monthKey));
+  let cumInvoices = 0;
+  let cumUnits = 0;
+  let cumTaxablePaise = 0;
+  let cumCgstPaise = 0;
+  let cumSgstPaise = 0;
+  let cumIgstPaise = 0;
+  let cumGstPaise = 0;
+  let cumGrandPaise = 0;
+
+  const monthlySummary = sortedMonths.map((m) => {
+    cumInvoices += m.invoiceCount;
+    cumUnits += m.unitsSold;
+    cumTaxablePaise += m.taxablePaise;
+    cumCgstPaise += m.cgstPaise;
+    cumSgstPaise += m.sgstPaise;
+    cumIgstPaise += m.igstPaise;
+    cumGstPaise += m.totalGstPaise;
+    cumGrandPaise += m.grandTotalPaise;
+    return {
+      monthKey: m.monthKey,
+      monthLabel: m.monthLabel,
+      invoiceCount: m.invoiceCount,
+      b2bCount: m.b2bCount,
+      b2cCount: m.b2cCount,
+      unitsSold: m.unitsSold,
+      itemsInclusive: fromPaiseInt(m.itemsInclPaise),
+      deliveryInclusive: fromPaiseInt(m.deliveryInclPaise),
+      taxableTotal: fromPaiseInt(m.taxablePaise),
+      cgstTotal: fromPaiseInt(m.cgstPaise),
+      sgstTotal: fromPaiseInt(m.sgstPaise),
+      igstTotal: fromPaiseInt(m.igstPaise),
+      totalGst: fromPaiseInt(m.totalGstPaise),
+      grandTotal: fromPaiseInt(m.grandTotalPaise),
+      cumulativeInvoices: cumInvoices,
+      cumulativeUnits: cumUnits,
+      cumulativeTaxable: fromPaiseInt(cumTaxablePaise),
+      cumulativeCgst: fromPaiseInt(cumCgstPaise),
+      cumulativeSgst: fromPaiseInt(cumSgstPaise),
+      cumulativeIgst: fromPaiseInt(cumIgstPaise),
+      cumulativeGst: fromPaiseInt(cumGstPaise),
+      cumulativeGrandTotal: fromPaiseInt(cumGrandPaise),
+    };
+  });
+
+  const rateStateSummary = Array.from(rateStateMap.values())
+    .sort((a, b) => {
+      if (a.supplyType !== b.supplyType) return a.supplyType.localeCompare(b.supplyType);
+      if (a.state !== b.state) return a.state.localeCompare(b.state);
+      return a.gstRate - b.gstRate;
+    })
+    .map((entry) => ({
+      supplyType: entry.supplyType,
+      supplyTypeLabel: entry.supplyTypeLabel,
+      state: entry.state,
+      gstRate: entry.gstRate,
+      invoiceCount: entry.orderIds.size,
+      taxableValue: fromPaiseInt(entry.taxablePaise),
+      cgst: fromPaiseInt(entry.cgstPaise),
+      sgst: fromPaiseInt(entry.sgstPaise),
+      igst: fromPaiseInt(entry.igstPaise),
+      totalTax: fromPaiseInt(entry.totalTaxPaise),
+      totalInclusive: fromPaiseInt(entry.totalInclusivePaise),
+    }));
+
+  const hsnSummary = Array.from(hsnMap.values())
+    .sort((a, b) => {
+      if (a.hsnCode !== b.hsnCode) return a.hsnCode.localeCompare(b.hsnCode);
+      return a.gstRate - b.gstRate;
+    })
+    .map((entry) => ({
+      hsnCode: entry.hsnCode,
+      description: entry.description,
+      uqc: entry.uqc,
+      gstRate: entry.gstRate,
+      quantity: entry.quantity,
+      taxableValue: fromPaiseInt(entry.taxablePaise),
+      cgst: fromPaiseInt(entry.cgstPaise),
+      sgst: fromPaiseInt(entry.sgstPaise),
+      igst: fromPaiseInt(entry.igstPaise),
+      totalTax: fromPaiseInt(entry.totalTaxPaise),
+      totalInclusive: fromPaiseInt(entry.totalInclusivePaise),
+    }));
+
+  return {
+    filters: {
+      fromDate: fromDate || null,
+      toDate: toDate || null,
+      scope,
+      supplyType,
+    },
+    sellerTaxProfile: sellerProfile,
+    meta: {
+      ordersInDateRange,
+      includedCount: invoices.length,
+      excludedUnpaidCount,
+      excludedCancelledRefundedCount,
+      generatedAt: new Date().toISOString(),
+    },
+    totals: {
+      invoiceCount: invoices.length,
+      b2bCount: totalB2bCount,
+      b2cCount: totalB2cCount,
+      unitsSold: totalUnitsSold,
+      itemsInclusive: fromPaiseInt(totalItemsInclPaise),
+      deliveryInclusive: fromPaiseInt(totalDeliveryInclPaise),
+      taxableTotal: fromPaiseInt(totalTaxablePaise),
+      cgstTotal: fromPaiseInt(totalCgstPaise),
+      sgstTotal: fromPaiseInt(totalSgstPaise),
+      igstTotal: fromPaiseInt(totalIgstPaise),
+      totalGst: fromPaiseInt(totalGstPaise),
+      grandTotal: fromPaiseInt(totalGrandPaise),
+    },
+    monthlySummary,
+    rateStateSummary,
+    hsnSummary,
+    invoices,
+  };
 }
 
 export interface InvoicePdfOrderInput {
@@ -7756,6 +8380,14 @@ function detectAndDisableUnsupportedProductColumn(err: unknown): boolean {
 
 function stripUnsupportedProductFields<T extends Record<string, unknown>>(row: T): Record<string, unknown> {
   const next: Record<string, unknown> = { ...row };
+  delete next.review_average;
+  delete next.review_count;
+  if ('createdAt' in next) {
+    if (!next.created_at && next.createdAt) {
+      next.created_at = next.createdAt;
+    }
+    delete next.createdAt;
+  }
   if (!productsImagesColumnSupported) {
     delete next.images;
   }
@@ -8956,6 +9588,7 @@ let ordersRazorpayColumnsSupported = true;
 let ordersAssignmentColumnsSupported = true;
 let ordersGstColumnsSupported = true;
 let ordersPackingColumnsSupported = true;
+let ordersPackedReadyColumnsSupported = true;
 function getOrderAdminColumns(): string {
   const cols = [ORDER_ADMIN_COLUMNS_BASE];
   if (ordersCustomerColumnsSupported) {
@@ -8974,6 +9607,9 @@ function getOrderAdminColumns(): string {
   }
   if (ordersPackingColumnsSupported) {
     cols.push('to_be_packed, to_be_packed_at');
+  }
+  if (ordersPackedReadyColumnsSupported) {
+    cols.push('packed_ready, packed_ready_at');
   }
   return cols.join(', ');
 }
@@ -9025,6 +9661,14 @@ function detectAndDisableUnsupportedOrderColumn(err: unknown): boolean {
       isMissingColumnNamedError(err, 'to_be_packed_at'))
   ) {
     ordersPackingColumnsSupported = false;
+    changed = true;
+  }
+  if (
+    ordersPackedReadyColumnsSupported &&
+    (isMissingColumnNamedError(err, 'packed_ready') ||
+      isMissingColumnNamedError(err, 'packed_ready_at'))
+  ) {
+    ordersPackedReadyColumnsSupported = false;
     changed = true;
   }
   return changed;
@@ -11461,22 +12105,31 @@ export function createApiApp(): express.Express {
   // PUBLIC STOREFRONT API ROUTES
   // =========================================================================
   app.get('/api/store/version', async (req, res) => {
-    const wantsProbe = req.query.probe === '1';
-    if (wantsProbe) {
-      res.setHeader('Cache-Control', 'no-store');
-      res.setHeader('CDN-Cache-Control', 'no-store');
-      res.setHeader('Vercel-CDN-Cache-Control', 'no-store');
-      if (supabaseAdmin) {
-        const isAdmin = Boolean(await getAuthenticatedAdmin(req));
-        await probeStoreDbForChanges(isAdmin);
+    try {
+      const wantsProbe = req.query.probe === '1';
+      if (wantsProbe) {
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('CDN-Cache-Control', 'no-store');
+        res.setHeader('Vercel-CDN-Cache-Control', 'no-store');
+        if (supabaseAdmin) {
+          const isAdmin = Boolean(await getAuthenticatedAdmin(req));
+          await probeStoreDbForChanges(isAdmin);
+        }
+      } else {
+        res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate, s-maxage=2');
       }
-    } else {
-      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate, s-maxage=2');
+      res.json({
+        version: storeVersion,
+        supabaseConfigured: isSupabaseEnabled(),
+      });
+    } catch (err) {
+      console.warn('[Store Version] Probe failed:', err);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        version: storeVersion,
+        supabaseConfigured: isSupabaseEnabled(),
+      });
     }
-    res.json({
-      version: storeVersion,
-      supabaseConfigured: isSupabaseEnabled(),
-    });
   });
 
   app.get('/api/store/youtube-thumb/:videoId', async (req, res) => {
@@ -14594,14 +15247,20 @@ export function createApiApp(): express.Express {
   });
 
   app.get('/api/admin/auth/google/url', async (req, res) => {
-    const store = await readAuthStore();
-    if (store.admins.length === 0) {
-      res.status(400).json({
-        error: 'Complete first-time permanent admin setup with a Google account before using Google Sign-In.',
-      });
-      return;
+    try {
+      const store = await readAuthStore();
+      if (store.admins.length === 0) {
+        res.status(400).json({
+          error: 'Complete first-time permanent admin setup with a Google account before using Google Sign-In.',
+        });
+        return;
+      }
+      buildGoogleAuthUrlResponse(req, res, 'admin', 'login');
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Admin Google auth URL check failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not initialize Google Sign-In.' });
     }
-    buildGoogleAuthUrlResponse(req, res, 'admin', 'login');
   });
 
   app.post('/api/admin/auth/setup', async (req, res) => {
@@ -18684,16 +19343,27 @@ export function createApiApp(): express.Express {
   });
 
   app.get('/api/admin/version', requireConsoleActor, async (req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-    if (req.query.probe === '1' && supabaseAdmin) {
-      await probeAdminDbForChanges();
+    try {
+      res.setHeader('Cache-Control', 'no-store');
+      if (req.query.probe === '1' && supabaseAdmin) {
+        await probeAdminDbForChanges();
+      }
+      res.json({
+        version: adminVersion,
+        storeVersion,
+        dbToken: formatAdminDbToken(lastAdminDbFp),
+        supabaseConfigured: isSupabaseEnabled(),
+      });
+    } catch (err) {
+      console.warn('[Admin Version] Probe failed:', err);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        version: adminVersion,
+        storeVersion,
+        dbToken: formatAdminDbToken(lastAdminDbFp),
+        supabaseConfigured: isSupabaseEnabled(),
+      });
     }
-    res.json({
-      version: adminVersion,
-      storeVersion,
-      dbToken: formatAdminDbToken(lastAdminDbFp),
-      supabaseConfigured: isSupabaseEnabled(),
-    });
   });
 
   app.get('/api/admin/events', requireConsoleActor, (req, res) => {
@@ -19059,6 +19729,87 @@ export function createApiApp(): express.Express {
     }
   );
 
+  app.get(
+    '/api/admin/gst-report',
+    requireConsoleAccess('analytics', 'view'),
+    async (req, res) => {
+      if (!supabaseAdmin) {
+        res.status(503).json({ error: 'Supabase not configured on server.' });
+        return;
+      }
+      try {
+        const fromDate = normalizeIstDateBound(req.query.from);
+        const toDate = normalizeIstDateBound(req.query.to);
+        const scope = String(req.query.scope || 'paid_active').trim();
+        const supplyType = String(req.query.supplyType || 'ALL').trim();
+
+        const [settingsRow, gstCategories] = await Promise.all([
+          fetchStoreSettingsRow(supabaseAdmin, 'public').catch(() => ({} as Record<string, unknown>)),
+          fetchGstCategories(supabaseAdmin).catch(() => [...DEFAULT_GST_CATEGORIES]),
+        ]);
+        const sellerTaxProfile = extractSellerTaxProfileFromSettingsRow(settingsRow);
+
+        const allRows: Array<Record<string, unknown>> = [];
+        const batchSize = 1000;
+        const maxBatches = 25;
+
+        // Bound created_at upper limit safely (+2 days for timezone margin; paid_at >= created_at always)
+        let upperCreatedAtIso = '';
+        if (toDate) {
+          const upperDt = new Date(`${toDate}T23:59:59.999Z`);
+          if (!Number.isNaN(upperDt.getTime())) {
+            upperCreatedAtIso = new Date(upperDt.getTime() + 48 * 60 * 60 * 1000).toISOString();
+          }
+        }
+
+        for (let batchIdx = 0; batchIdx < maxBatches; batchIdx += 1) {
+          const rangeFrom = batchIdx * batchSize;
+          const rangeTo = rangeFrom + batchSize - 1;
+          const runBatchQuery = () => {
+            let q = supabaseAdmin!
+              .from('orders')
+              .select(getOrderAdminColumns() as '*')
+              .order('created_at', { ascending: false });
+            if (upperCreatedAtIso) {
+              q = q.lte('created_at', upperCreatedAtIso);
+            }
+            return q.range(rangeFrom, rangeTo);
+          };
+
+          let batchRes = await runBatchQuery();
+          if (batchRes.error && detectAndDisableUnsupportedOrderColumn(batchRes.error)) {
+            batchRes = await runBatchQuery();
+          }
+          if (batchRes.error) throw batchRes.error;
+
+          const rows = Array.isArray(batchRes.data)
+            ? (batchRes.data as Array<Record<string, unknown>>)
+            : [];
+          allRows.push(...rows);
+
+          if (rows.length < batchSize) break;
+        }
+
+        const report = buildGstSalesReport({
+          rows: allRows,
+          gstCategories,
+          sellerTaxProfile,
+          fromDate,
+          toDate,
+          scope,
+          supplyType,
+        });
+
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        res.json({ ok: true, report });
+      } catch (err) {
+        const diag = getSupabaseDiagnostic(err);
+        console.error('Admin GST report query failed:', diag.rawMessage || err);
+        res.status(500).json({ error: 'Could not generate GST sales report.' });
+      }
+    }
+  );
+
   // Products CRUD
   app.post('/api/admin/products', requireConsoleAccess('inventory', 'write'), async (req, res) => {
     if (!supabaseAdmin) {
@@ -19140,7 +19891,7 @@ export function createApiApp(): express.Express {
             ])
           )[1];
 
-      for (let attempt = 0; attempt < 5 && productInsertRes.error && detectAndDisableUnsupportedProductColumn(productInsertRes.error); attempt++) {
+      for (let attempt = 0; attempt < 10 && productInsertRes.error && detectAndDisableUnsupportedProductColumn(productInsertRes.error); attempt++) {
         productInsertRes = await supabaseAdmin
           .from('products')
           .insert(buildInsertPayload())
@@ -19189,7 +19940,21 @@ export function createApiApp(): express.Express {
         rawSettingsCache = null;
       }
       await syncProductImagesTable(normalized.id, normalized.images);
-      const savedProduct = normalizeServerProduct({
+      const isNewHidden = body.hidden === true || body.published === false;
+      if (isNewHidden) {
+        const settingsForVis = await getCachedAdminSettingsRow().catch(() => null);
+        if (settingsForVis) {
+          const vis = extractVisibilityFromSettingsRow(settingsForVis);
+          if (!vis.hiddenProducts.includes(normalized.id)) {
+            await persistVisibilityUpdate(settingsForVis, {
+              hiddenCategories: vis.hiddenCategories,
+              hiddenProducts: sanitizeVisibilityList([...vis.hiddenProducts, normalized.id]),
+            });
+          }
+        }
+      }
+
+      const savedBaseProduct = normalizeServerProduct({
         ...insertedRec,
         ...(!productsImagesColumnSupported ? { images: normalized.images, image_url: normalized.image_url } : {}),
         ...(!productsColorVariantsColumnSupported ? { color_variants: normalized.color_variants } : {}),
@@ -19201,6 +19966,7 @@ export function createApiApp(): express.Express {
         ...(!productsCostPriceColumnSupported ? { cost_price: normalized.cost_price } : {}),
         ...(!productsCostGstModeColumnSupported ? { cost_gst_mode: normalized.cost_gst_mode } : {}),
       });
+      const savedProduct = { ...savedBaseProduct, hidden: isNewHidden };
       const updatedMs = toTsMs(insertedRec.updated_at) || toTsMs(insertedRec.created_at);
       applyProductWriteThrough('upsert', savedProduct, updatedMs, { isNewProduct: true });
 
@@ -19256,7 +20022,7 @@ export function createApiApp(): express.Express {
         }
       }
 
-      if (body.hidden !== true && !savedProduct.out_of_stock && Number(savedProduct.stock_quantity || 0) > 0) {
+      if (!isNewHidden && !savedProduct.out_of_stock && Number(savedProduct.stock_quantity || 0) > 0) {
         const effPrice =
           savedProduct.discount_price !== null &&
           savedProduct.discount_price > 0 &&
@@ -19498,8 +20264,16 @@ export function createApiApp(): express.Express {
         updateFields.description = merged.description;
       }
 
+      const hasVisibilityPatch = body.hidden !== undefined || body.published !== undefined;
+      const nextHiddenInput =
+        body.hidden !== undefined
+          ? Boolean(body.hidden)
+          : body.published !== undefined
+            ? !Boolean(body.published)
+            : undefined;
+
       const needSettingsForUpdate =
-        body.hidden !== undefined ||
+        hasVisibilityPatch ||
         body.color_variants !== undefined ||
         body.colorVariants !== undefined ||
         (!cachedExisting && !rawSettingsCache);
@@ -19514,7 +20288,7 @@ export function createApiApp(): express.Express {
         needSettingsForUpdate ? getCachedAdminSettingsRow() : Promise.resolve(null),
       ]);
 
-      for (let attempt = 0; attempt < 5 && updateRes.error && detectAndDisableUnsupportedProductColumn(updateRes.error); attempt++) {
+      for (let attempt = 0; attempt < 10 && updateRes.error && detectAndDisableUnsupportedProductColumn(updateRes.error); attempt++) {
         updateRes = await supabaseAdmin
           .from('products')
           .update(stripUnsupportedProductFields(updateFields))
@@ -19594,26 +20368,32 @@ export function createApiApp(): express.Express {
         ...(!productsCostPriceColumnSupported ? { cost_price: merged.cost_price } : {}),
         ...(!productsCostGstModeColumnSupported ? { cost_gst_mode: merged.cost_gst_mode } : {}),
       });
-      let isProductHidden = Boolean((cachedExisting as { hidden?: boolean } | null)?.hidden);
-      if (body.hidden !== undefined && fetchedSettings) {
-        isProductHidden = Boolean(body.hidden);
-        const vis = extractVisibilityFromSettingsRow(fetchedSettings);
-        const nextHiddenProds = isProductHidden
-          ? sanitizeVisibilityList([...vis.hiddenProducts, productId])
-          : vis.hiddenProducts.filter((id) => id !== productId);
-        const changed =
-          nextHiddenProds.length !== vis.hiddenProducts.length ||
-          nextHiddenProds.some((id, idx) => id !== vis.hiddenProducts[idx]);
-        if (changed) {
-          await persistVisibilityUpdate(fetchedSettings, {
-            hiddenCategories: vis.hiddenCategories,
-            hiddenProducts: nextHiddenProds,
-          });
-        }
-      } else if (!cachedExisting) {
-        const settingsForVis = fetchedSettings || rawSettingsCache?.row;
-        if (settingsForVis) {
-          isProductHidden = extractVisibilityFromSettingsRow(settingsForVis).hiddenProducts.includes(productId);
+      const settingsForVisCheck = fetchedSettings || fallbackSettingsRow || rawSettingsCache?.row || null;
+      const prevProductHidden =
+        cachedExisting && typeof (cachedExisting as { hidden?: boolean }).hidden === 'boolean'
+          ? Boolean((cachedExisting as { hidden?: boolean }).hidden)
+          : settingsForVisCheck
+            ? extractVisibilityFromSettingsRow(settingsForVisCheck).hiddenProducts.includes(productId)
+            : false;
+      let isProductHidden = prevProductHidden;
+      if (hasVisibilityPatch && nextHiddenInput !== undefined) {
+        isProductHidden = nextHiddenInput;
+        const settingsForVisUpdate =
+          settingsForVisCheck || (await fetchStoreSettingsRow(supabaseAdmin, 'admin').catch(() => null));
+        if (settingsForVisUpdate) {
+          const vis = extractVisibilityFromSettingsRow(settingsForVisUpdate);
+          const nextHiddenProds = isProductHidden
+            ? sanitizeVisibilityList([...vis.hiddenProducts, productId])
+            : vis.hiddenProducts.filter((id) => id !== productId);
+          const changed =
+            nextHiddenProds.length !== vis.hiddenProducts.length ||
+            nextHiddenProds.some((id, idx) => id !== vis.hiddenProducts[idx]);
+          if (changed) {
+            await persistVisibilityUpdate(settingsForVisUpdate, {
+              hiddenCategories: vis.hiddenCategories,
+              hiddenProducts: nextHiddenProds,
+            });
+          }
         }
       }
 
@@ -19792,6 +20572,29 @@ export function createApiApp(): express.Express {
         }
       }
 
+      const justPublished = prevProductHidden && !isProductHidden;
+      if (isProductHidden) {
+        await removeCustomerStockNotificationsForProduct(savedProduct.id).catch(() => {});
+      } else if (justPublished && !savedProduct.out_of_stock && Number(savedProduct.stock_quantity || 0) > 0) {
+        const effPrice =
+          savedProduct.discount_price !== null &&
+          savedProduct.discount_price > 0 &&
+          savedProduct.discount_price < savedProduct.price
+            ? savedProduct.discount_price
+            : savedProduct.price;
+        await emitCustomerStoreNotification({
+          category: 'new_stock',
+          badge: 'New Arrival',
+          title: `New Stock · ${savedProduct.title}`,
+          message: `Fresh in ${savedProduct.subcategory} (${savedProduct.sku}) · ₹${Number(effPrice || 0).toLocaleString('en-IN')}`,
+          productId: savedProduct.id,
+          productSku: savedProduct.sku,
+          productImage: savedProduct.image_url,
+          targetUrl: `/product.html?id=${encodeURIComponent(savedProduct.id)}`,
+          tag: `new-stock:${savedProduct.id}`,
+        }).catch(() => {});
+      }
+
       await flushR2CatalogSync();
       res.json({ ok: true, product: savedProduct, updatedLinkedProducts, storeVersion, adminVersion });
     } catch (err) {
@@ -19955,7 +20758,7 @@ export function createApiApp(): express.Express {
         let { error } = await supabaseAdmin
           .from('products')
           .upsert(buildRows(), { onConflict: 'id' });
-        for (let attempt = 0; attempt < 5 && error && detectAndDisableUnsupportedProductColumn(error); attempt++) {
+        for (let attempt = 0; attempt < 10 && error && detectAndDisableUnsupportedProductColumn(error); attempt++) {
           const retry = await supabaseAdmin.from('products').upsert(buildRows(), { onConflict: 'id' });
           error = retry.error;
         }
@@ -20010,6 +20813,13 @@ export function createApiApp(): express.Express {
       const type = req.body?.type === 'saree' ? 'saree' : 'blouse';
       const name = String(req.body?.name || '').trim();
       let imageUrl = String(req.body?.imageUrl || '').trim();
+      const hasVisibilityArg = req.body?.hidden !== undefined || req.body?.published !== undefined;
+      const isHidden =
+        req.body?.hidden !== undefined
+          ? Boolean(req.body.hidden)
+          : req.body?.published !== undefined
+            ? !Boolean(req.body.published)
+            : false;
       if (!name) {
         res.status(400).json({ error: 'Category name is required.' });
         return;
@@ -20028,9 +20838,40 @@ export function createApiApp(): express.Express {
         { onConflict: 'type,name' }
       );
       if (error) throw error;
-      applyCategoryWriteThrough('upsert', { type, name, imageUrl });
+
+      let nextHiddenCats: string[] | undefined;
+      if (hasVisibilityArg) {
+        const currentSettings = await getCachedAdminSettingsRow();
+        const vis = extractVisibilityFromSettingsRow(currentSettings);
+        const catKey = `${type}::${name}`;
+        nextHiddenCats = isHidden
+          ? sanitizeVisibilityList([...vis.hiddenCategories, catKey])
+          : vis.hiddenCategories.filter((k) => k !== catKey);
+        const visChanged =
+          nextHiddenCats.length !== vis.hiddenCategories.length ||
+          nextHiddenCats.some((k, idx) => k !== vis.hiddenCategories[idx]);
+        if (visChanged) {
+          await persistVisibilityUpdate(currentSettings, {
+            hiddenCategories: nextHiddenCats,
+            hiddenProducts: vis.hiddenProducts,
+          });
+        }
+      }
+
+      applyCategoryWriteThrough('upsert', {
+        type,
+        name,
+        imageUrl,
+        ...(nextHiddenCats ? { hiddenCategories: nextHiddenCats } : {}),
+      });
       await flushR2CatalogSync();
-      res.status(201).json({ ok: true, imageUrl, storeVersion, adminVersion });
+      res.status(201).json({
+        ok: true,
+        imageUrl,
+        ...(nextHiddenCats ? { hiddenCategories: nextHiddenCats } : {}),
+        storeVersion,
+        adminVersion,
+      });
     } catch (err) {
       console.error('Create category failed:', err);
       res.status(500).json({ error: 'Could not save category in Supabase.' });
@@ -20430,6 +21271,10 @@ export function createApiApp(): express.Express {
           delete candidate.to_be_packed;
           delete candidate.to_be_packed_at;
         }
+        if (!ordersPackedReadyColumnsSupported) {
+          delete candidate.packed_ready;
+          delete candidate.packed_ready_at;
+        }
         continue;
       }
 
@@ -20497,13 +21342,14 @@ export function createApiApp(): express.Express {
       let existingOrderStatus: string = String(cachedOrder?.orderStatus || '');
       let existingPaymentStatus: string = String(cachedOrder?.paymentStatus || '');
       let existingToBePackedAt: unknown = cachedOrder?.toBePackedAt ?? null;
+      let existingPackedReadyAt: unknown = cachedOrder?.packedReadyAt ?? null;
       let existingActivityLog: unknown[] = Array.isArray(cachedOrder?.activityLog)
         ? [...cachedOrder.activityLog]
         : [];
       let existingAssignedStaffId = String(
         cachedOrder?.assignedStaffId || cachedOrderAssignmentsFallback[orderId]?.assignedStaffId || ''
       ).trim();
-      if ((patch.paidAt !== undefined || patch.toBePacked !== undefined || actor.role === 'staff') && !cachedOrder) {
+      if ((patch.paidAt !== undefined || patch.toBePacked !== undefined || patch.packedReady !== undefined || actor.role === 'staff') && !cachedOrder) {
         let fetchRes = await supabaseAdmin
           .from('orders')
           .select(getOrderAdminColumns() as '*')
@@ -20526,6 +21372,7 @@ export function createApiApp(): express.Express {
         existingOrderStatus = String(existingRow.order_status || '');
         existingPaymentStatus = String(existingRow.payment_status || '');
         existingToBePackedAt = existingRow.to_be_packed_at ?? null;
+        existingPackedReadyAt = existingRow.packed_ready_at ?? null;
         existingActivityLog = Array.isArray(existingRow.activity_log) ? [...existingRow.activity_log] : [];
         existingAssignedStaffId = String(
           existingRow.assigned_staff_id || cachedOrderAssignmentsFallback[orderId]?.assignedStaffId || ''
@@ -20549,12 +21396,15 @@ export function createApiApp(): express.Express {
         if (rawSt === 'Paid' && patch.paymentStatus === undefined) {
           dbUpdate.payment_status = 'Paid';
         }
-        if (
-          (rawSt === 'Dispatched' || rawSt === 'Cancelled' || rawSt === 'Refunded') &&
-          ordersPackingColumnsSupported
-        ) {
-          dbUpdate.to_be_packed = false;
-          dbUpdate.to_be_packed_at = null;
+        if (rawSt === 'Dispatched' || rawSt === 'Cancelled' || rawSt === 'Refunded') {
+          if (ordersPackingColumnsSupported) {
+            dbUpdate.to_be_packed = false;
+            dbUpdate.to_be_packed_at = null;
+          }
+          if (ordersPackedReadyColumnsSupported) {
+            dbUpdate.packed_ready = false;
+            dbUpdate.packed_ready_at = null;
+          }
         }
       }
       if (patch.paymentStatus !== undefined) {
@@ -20568,9 +21418,15 @@ export function createApiApp(): express.Express {
             dbUpdate.order_status = 'Confirmed';
           }
         }
-        if (String(patch.paymentStatus) === 'Refunded' && ordersPackingColumnsSupported) {
-          dbUpdate.to_be_packed = false;
-          dbUpdate.to_be_packed_at = null;
+        if (String(patch.paymentStatus) === 'Refunded') {
+          if (ordersPackingColumnsSupported) {
+            dbUpdate.to_be_packed = false;
+            dbUpdate.to_be_packed_at = null;
+          }
+          if (ordersPackedReadyColumnsSupported) {
+            dbUpdate.packed_ready = false;
+            dbUpdate.packed_ready_at = null;
+          }
         }
       }
       if (patch.paymentMode !== undefined) dbUpdate.payment_mode = String(patch.paymentMode || '');
@@ -20602,7 +21458,11 @@ export function createApiApp(): express.Express {
             dbUpdate.to_be_packed = true;
             dbUpdate.to_be_packed_at = packTs;
           }
-          if (!Array.isArray(patch.activityLog)) {
+          if (ordersPackedReadyColumnsSupported && patch.packedReady === undefined) {
+            dbUpdate.packed_ready = false;
+            dbUpdate.packed_ready_at = null;
+          }
+          if (!Array.isArray(patch.activityLog) && patch.packedReady === undefined) {
             dbUpdate.activity_log = [
               ...existingActivityLog,
               {
@@ -20618,7 +21478,7 @@ export function createApiApp(): express.Express {
             dbUpdate.to_be_packed = false;
             dbUpdate.to_be_packed_at = null;
           }
-          if (!Array.isArray(patch.activityLog) && patch.orderStatus === undefined) {
+          if (!Array.isArray(patch.activityLog) && patch.orderStatus === undefined && patch.packedReady === undefined) {
             dbUpdate.activity_log = [
               ...existingActivityLog,
               {
@@ -20626,6 +21486,56 @@ export function createApiApp(): express.Express {
                 timestamp: new Date().toISOString(),
                 action: 'Moved Back to Confirmed & Paid',
                 details: `Removed from Yet to be packed by @${actor.username}`,
+              },
+            ].slice(-60);
+          }
+        }
+      }
+      if (patch.packedReady !== undefined) {
+        const wantPackedReady = Boolean(patch.packedReady);
+        const effSt = String(dbUpdate.order_status || existingOrderStatus || '');
+        const effPay = String(dbUpdate.payment_status || existingPaymentStatus || '');
+        const effPaid = effPay === 'Paid' || Boolean(existingPaidAt) || Boolean(dbUpdate.paid_at);
+        if (wantPackedReady) {
+          if (!effPaid || effSt === 'Dispatched' || effSt === 'Cancelled' || effSt === 'Refunded' || effPay === 'Refunded') {
+            res.status(400).json({
+              error: 'Only Paid and Confirmed orders can be pushed to Packed and Ready to Dispatch.',
+            });
+            return;
+          }
+          const readyTs = existingPackedReadyAt || patch.packedReadyAt || new Date().toISOString();
+          if (ordersPackedReadyColumnsSupported) {
+            dbUpdate.packed_ready = true;
+            dbUpdate.packed_ready_at = readyTs;
+          }
+          if (ordersPackingColumnsSupported && patch.toBePacked === undefined) {
+            dbUpdate.to_be_packed = false;
+            dbUpdate.to_be_packed_at = null;
+          }
+          if (!Array.isArray(patch.activityLog)) {
+            dbUpdate.activity_log = [
+              ...existingActivityLog,
+              {
+                id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+                timestamp: new Date().toISOString(),
+                action: 'Pushed to Packed and Ready to Dispatch',
+                details: `Packed and pushed ready for dispatch by @${actor.username}`,
+              },
+            ].slice(-60);
+          }
+        } else {
+          if (ordersPackedReadyColumnsSupported) {
+            dbUpdate.packed_ready = false;
+            dbUpdate.packed_ready_at = null;
+          }
+          if (!Array.isArray(patch.activityLog) && patch.orderStatus === undefined && patch.toBePacked === undefined) {
+            dbUpdate.activity_log = [
+              ...existingActivityLog,
+              {
+                id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+                timestamp: new Date().toISOString(),
+                action: 'Removed from Packed and Ready to Dispatch',
+                details: `Removed from Packed and Ready to Dispatch by @${actor.username}`,
               },
             ].slice(-60);
           }
@@ -20702,6 +21612,12 @@ export function createApiApp(): express.Express {
           ? {
               to_be_packed: Boolean(patch.toBePacked),
               to_be_packed_at: Boolean(patch.toBePacked) ? (patch.toBePackedAt || existingToBePackedAt || new Date().toISOString()) : null,
+            }
+          : {}),
+        ...(patch.packedReady !== undefined && rawUpdated.packed_ready === undefined
+          ? {
+              packed_ready: Boolean(patch.packedReady),
+              packed_ready_at: Boolean(patch.packedReady) ? (patch.packedReadyAt || existingPackedReadyAt || new Date().toISOString()) : null,
             }
           : {}),
         ...(patch.orderStatus === 'Refunded' || patch.paymentStatus === 'Refunded'
@@ -22192,7 +23108,7 @@ export function createApiApp(): express.Express {
         let { error } = await supabaseAdmin
           .from('products')
           .upsert(buildRows(), { onConflict: 'id' });
-        for (let attempt = 0; attempt < 5 && error && detectAndDisableUnsupportedProductColumn(error); attempt++) {
+        for (let attempt = 0; attempt < 10 && error && detectAndDisableUnsupportedProductColumn(error); attempt++) {
           const retry = await supabaseAdmin.from('products').upsert(buildRows(), { onConflict: 'id' });
           error = retry.error;
         }
@@ -23150,6 +24066,8 @@ async function startServer(): Promise<void> {
   const app = createApiApp();
   const htmlRoutePaths = Object.keys(HTML_PAGE_FILE_BY_PATH);
 
+  let viteServer: { close: () => Promise<void> } | null = null;
+
   if (isProduction) {
     const distDir = path.resolve(__dirname, 'dist');
     app.get(htmlRoutePaths, async (req, res, next) => {
@@ -23185,10 +24103,15 @@ async function startServer(): Promise<void> {
     const { createServer: createViteServer } = (await import(
       /* @vite-ignore */ viteModuleName
     )) as typeof import('vite');
+    const disableHmr = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        ...(disableHmr ? { hmr: false, ws: false, watch: null } : {}),
+      },
       appType: 'mpa',
     });
+    viteServer = vite;
     app.get(htmlRoutePaths, async (req, res, next) => {
       if (Object.prototype.hasOwnProperty.call(req.query, 'html-proxy')) {
         next();
@@ -23219,11 +24142,12 @@ async function startServer(): Promise<void> {
     app.use(vite.middlewares);
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server listening on http://0.0.0.0:${PORT}`);
+  let refreshTimer: ReturnType<typeof setInterval> | null = null;
+  const httpServer = app.listen(PORT, HOST, () => {
+    console.log(`Server listening on http://${HOST}:${PORT}`);
 
     // Background periodic refresh for active ST Courier shipments in persistent server mode
-    const refreshTimer = setInterval(() => {
+    refreshTimer = setInterval(() => {
       if (stPeriodicRefreshRunning) return;
       stPeriodicRefreshRunning = true;
       refreshActiveStCourierShipments()
@@ -23236,9 +24160,52 @@ async function startServer(): Promise<void> {
     }, ST_TRACKING_CACHE_TTL_MS);
     refreshTimer.unref();
   });
+
+  httpServer.on('error', (err: NodeJS.ErrnoException) => {
+    console.error('HTTP server error:', err);
+    if (err.code === 'EADDRINUSE' || err.code === 'EACCES') {
+      process.exit(1);
+    }
+  });
+
+  let shuttingDown = false;
+  const shutdown = (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    if (refreshTimer) {
+      clearInterval(refreshTimer);
+      refreshTimer = null;
+    }
+    const forceExitTimer = setTimeout(() => {
+      process.exit(0);
+    }, 3000);
+    forceExitTimer.unref();
+
+    Promise.allSettled([
+      new Promise<void>((resolve) => httpServer.close(() => resolve())),
+      viteServer ? viteServer.close() : Promise.resolve(),
+    ]).finally(() => {
+      clearTimeout(forceExitTimer);
+      console.log(`Server shut down cleanly (${signal}).`);
+      process.exit(0);
+    });
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
 if (!isVercel) {
+  process.on('unhandledRejection', (reason) => {
+    console.error('[Process] Unhandled promise rejection:', reason);
+  });
+  process.on('uncaughtException', (err: NodeJS.ErrnoException) => {
+    console.error('[Process] Uncaught exception:', err);
+    if (err?.code === 'EADDRINUSE' || err?.code === 'EACCES') {
+      process.exit(1);
+    }
+  });
+
   startServer().catch((err) => {
     console.error('Failed to start server:', err);
     process.exit(1);
