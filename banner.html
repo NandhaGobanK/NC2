@@ -144,24 +144,38 @@
       }
     </style>
     <script src="/storefront-wishlist.js?v=1"></script>
+    <script src="/storefront-nav-drawer.js?v=1" defer></script>
   </head>
 
   <body class="min-h-screen flex flex-col selection:bg-[#431067] selection:text-white">
     <!-- Top Bar Navigation -->
     <header class="sticky top-0 z-40 bg-[#431067]/95 backdrop-blur-md border-b border-[#5D1B8C] text-white">
       <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6 lg:gap-8">
-        <!-- Zone 1: Logo + Brand Wordmark -->
-        <a
-          href="index.html"
-          class="inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap min-w-0 p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
-        >
-          <img
-            src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
-            alt="Neydhal Clothing logo"
-            class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white p-1 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
-          />
-          <span class="truncate">Neydhal Clothing</span>
-        </a>
+        <!-- Zone 1: Menu Button + Logo (left) + Brand Wordmark -->
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+          <button
+            id="nc-header-menu-btn"
+            type="button"
+            aria-label="Open navigation menu"
+            aria-expanded="false"
+            aria-controls="nc-nav-drawer"
+            title="Menu — All Pages"
+            class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-white bg-[#561883] hover:bg-[#67219A] border border-gold-soft/40 shadow-sm transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+          >
+            <i class="fa-solid fa-bars text-sm text-gold-soft" aria-hidden="true"></i>
+          </button>
+          <a
+            href="index.html"
+            class="inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap min-w-0 p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
+          >
+            <img
+              src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
+              alt="Neydhal Clothing logo"
+              class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white p-1 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
+            />
+            <span class="truncate">Neydhal Clothing</span>
+          </a>
+        </div>
 
         <!-- Zone 2: Primary Nav Links -->
         <nav aria-label="Primary Navigation" class="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-medium text-white/85">
@@ -1876,16 +1890,60 @@
             actionsRow.appendChild(disabledBtn);
           } else {
             const inBagQty = getBagQtyFor(product.id, selectedOption);
+            const bagGroup = document.createElement('div');
+            bagGroup.className =
+              inBagQty > 0
+                ? 'w-full min-h-[34px] sm:min-h-[36px] inline-flex items-stretch rounded-lg bg-[#431067] text-white border border-[#431067] overflow-hidden shadow-xs'
+                : 'w-full min-h-[34px] sm:min-h-[36px] inline-flex items-stretch rounded-lg bg-[#F3ECF8] text-[#431067] border border-[#431067]/25 overflow-hidden';
+
+            const decBtn = document.createElement('button');
+            decBtn.type = 'button';
+            decBtn.disabled = inBagQty <= 0;
+            decBtn.setAttribute('aria-label', `Decrease bag quantity for ${product.title}`);
+            decBtn.className =
+              inBagQty > 0
+                ? 'w-7 sm:w-8 shrink-0 inline-flex items-center justify-center text-[11px] sm:text-xs font-bold text-white hover:bg-[#5D1B8C] active:bg-[#2F094B] border-r border-white/20 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold-soft'
+                : 'w-7 sm:w-8 shrink-0 inline-flex items-center justify-center text-[11px] sm:text-xs font-bold text-[#431067]/35 border-r border-[#431067]/15 cursor-not-allowed';
+            decBtn.innerHTML = '<i class="fa-solid fa-minus text-[9px] sm:text-[10px]" aria-hidden="true"></i>';
+            decBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (inBagQty > 0) updateBagQty(product.id, selectedOption, -1);
+            });
+
             const bagBtn = document.createElement('button');
             bagBtn.type = 'button';
             bagBtn.className =
-              'w-full min-h-[34px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 py-1.5 sm:py-2 px-2 sm:px-3 text-[11px] sm:text-xs font-semibold rounded-lg bg-[#F3ECF8] hover:bg-[#E7DBF2] text-[#431067] border border-[#431067]/25 transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] focus-visible:ring-offset-1';
-            bagBtn.innerHTML = `<i class="fa-solid fa-bag-shopping text-[10px] text-[#431067]" aria-hidden="true"></i><span>${inBagQty > 0 ? `In Bag (${inBagQty})` : 'Add to Bag'}</span>`;
+              inBagQty > 0
+                ? 'flex-1 min-w-0 inline-flex items-center justify-center gap-1 px-1.5 text-[11px] sm:text-xs font-semibold text-white hover:bg-[#5D1B8C] active:bg-[#2F094B] transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold-soft'
+                : 'flex-1 min-w-0 inline-flex items-center justify-center gap-1 px-1.5 text-[11px] sm:text-xs font-semibold text-[#431067] hover:bg-[#E7DBF2] active:bg-[#DECDEE] transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#431067]';
+            bagBtn.innerHTML = `<i class="fa-solid fa-bag-shopping text-[10px] ${inBagQty > 0 ? 'text-gold-soft' : 'text-[#431067]'}" aria-hidden="true"></i><span class="truncate">${inBagQty > 0 ? `In Bag (${inBagQty})` : 'Add to Bag'}</span>`;
             bagBtn.addEventListener('click', (e) => {
               e.stopPropagation();
-              addToBag(product.id, selectedOption);
+              if (inBagQty > 0) {
+                document.getElementById('open-bag-btn')?.click();
+              } else {
+                addToBag(product.id, selectedOption);
+              }
             });
-            actionsRow.appendChild(bagBtn);
+
+            const incBtn = document.createElement('button');
+            incBtn.type = 'button';
+            incBtn.setAttribute('aria-label', `Increase bag quantity for ${product.title}`);
+            incBtn.className =
+              inBagQty > 0
+                ? 'w-7 sm:w-8 shrink-0 inline-flex items-center justify-center text-[11px] sm:text-xs font-bold text-white hover:bg-[#5D1B8C] active:bg-[#2F094B] border-l border-white/20 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold-soft'
+                : 'w-7 sm:w-8 shrink-0 inline-flex items-center justify-center text-[11px] sm:text-xs font-bold text-[#431067] hover:bg-[#E7DBF2] active:bg-[#DECDEE] border-l border-[#431067]/15 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#431067]';
+            incBtn.innerHTML = '<i class="fa-solid fa-plus text-[9px] sm:text-[10px]" aria-hidden="true"></i>';
+            incBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (inBagQty > 0) updateBagQty(product.id, selectedOption, 1);
+              else addToBag(product.id, selectedOption);
+            });
+
+            bagGroup.appendChild(decBtn);
+            bagGroup.appendChild(bagBtn);
+            bagGroup.appendChild(incBtn);
+            actionsRow.appendChild(bagGroup);
           }
 
           bottomStack.appendChild(actionsRow);

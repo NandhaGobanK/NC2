@@ -145,24 +145,38 @@
       }
     </style>
     <script src="/storefront-wishlist.js?v=1"></script>
+    <script src="/storefront-nav-drawer.js?v=1" defer></script>
   </head>
 
   <body class="min-h-screen flex flex-col selection:bg-[#431067] selection:text-white">
     <!-- Top Bar Navigation (Strict 3-Zone Customer Header) -->
     <header class="sticky top-0 z-40 bg-[#431067]/95 backdrop-blur-md border-b border-[#5D1B8C] text-white">
       <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6 lg:gap-8">
-        <!-- Zone 1: Logo (left) + Brand Wordmark -->
-        <a
-          href="index.html"
-          class="inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap min-w-0 p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
-        >
-          <img
-            src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
-            alt="Neydhal Clothing logo"
-            class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white p-1 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
-          />
-          <span class="truncate">Neydhal Clothing</span>
-        </a>
+        <!-- Zone 1: Menu Button + Logo (left) + Brand Wordmark -->
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+          <button
+            id="nc-header-menu-btn"
+            type="button"
+            aria-label="Open navigation menu"
+            aria-expanded="false"
+            aria-controls="nc-nav-drawer"
+            title="Menu — All Pages"
+            class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-white bg-[#561883] hover:bg-[#67219A] border border-gold-soft/40 shadow-sm transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+          >
+            <i class="fa-solid fa-bars text-sm text-gold-soft" aria-hidden="true"></i>
+          </button>
+          <a
+            href="index.html"
+            class="inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap min-w-0 p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
+          >
+            <img
+              src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
+              alt="Neydhal Clothing logo"
+              class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white p-1 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
+            />
+            <span class="truncate">Neydhal Clothing</span>
+          </a>
+        </div>
 
         <!-- Zone 2: Clean Single-Line Nav Links -->
         <nav aria-label="Primary Navigation" class="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-medium text-white/85">
