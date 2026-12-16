@@ -166,9 +166,9 @@
   <body class="min-h-screen flex flex-col selection:bg-[#431067] selection:text-white">
     <!-- Top Bar Navigation -->
     <header class="sticky top-0 z-40 bg-[#431067]/95 backdrop-blur-md border-b border-[#5D1B8C] text-white">
-      <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6 lg:gap-8">
+      <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-2.5 sm:px-5 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4 lg:gap-8">
         <!-- Zone 1: Menu Button + Logo (left) + Brand Wordmark -->
-        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <button
             id="nc-header-menu-btn"
             type="button"
@@ -176,20 +176,20 @@
             aria-expanded="false"
             aria-controls="nc-nav-drawer"
             title="Menu — All Pages"
-            class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-white bg-[#561883] hover:bg-[#67219A] border border-gold-soft/40 shadow-sm transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+            class="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-lg text-white bg-[#561883] hover:bg-[#67219A] border border-gold-soft/40 shadow-sm transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
           >
-            <i class="fa-solid fa-bars text-sm text-gold-soft" aria-hidden="true"></i>
+            <i class="fa-solid fa-bars text-xs sm:text-sm text-gold-soft" aria-hidden="true"></i>
           </button>
           <a
             href="index.html"
-            class="inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap min-w-0 p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
+            class="inline-flex items-center gap-1.5 sm:gap-2.5 font-display text-[14px] min-[375px]:text-[15px] min-[420px]:text-base sm:text-xl lg:text-2xl font-semibold tracking-tight text-white whitespace-nowrap shrink-0 p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
           >
             <img
               src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
               alt="Neydhal Clothing logo"
-              class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white p-1 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
+              class="w-8 h-8 sm:w-9 sm:h-9 lg:w-10 lg:h-10 rounded-full bg-white p-1 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
             />
-            <span class="truncate">Neydhal Clothing</span>
+            <span class="whitespace-nowrap">Neydhal Clothing</span>
           </a>
         </div>
 
@@ -238,23 +238,22 @@
         </nav>
 
         <!-- Zone 3: Search (mobile/tablet), Updates & My Account Actions -->
-        <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+        <div class="flex items-center gap-1 sm:gap-1.5 md:gap-2 shrink-0">
           <a
             href="search.html"
             id="header-search-btn"
             aria-label="Search Products &amp; SKU"
             title="Search Sarees, Blouses &amp; SKUs"
-            class="inline-flex lg:hidden items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+            class="inline-flex lg:hidden items-center justify-center w-8 h-8 sm:w-9 sm:h-9 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
           >
             <i class="fa-solid fa-magnifying-glass text-gold-soft text-xs" aria-hidden="true"></i>
-            <span class="hidden md:inline ml-1.5">Search</span>
           </a>
           <button
             id="nc-header-notif-btn"
             type="button"
             aria-label="Store Updates &amp; Alerts"
             title="New Stock, Restock &amp; Notice Board Alerts"
-            class="relative inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+            class="relative inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
           >
             <span class="relative inline-flex items-center justify-center">
               <i class="fa-solid fa-bell text-gold-soft text-xs" aria-hidden="true"></i>
@@ -284,10 +283,10 @@
             id="header-account-btn"
             aria-label="Login"
             title="Login"
-            class="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 md:px-3 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+            class="inline-flex items-center justify-center gap-1.5 w-8 h-8 sm:w-auto sm:h-9 sm:px-2.5 md:px-3 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
           >
             <i class="fa-solid fa-user text-gold-soft text-xs" aria-hidden="true"></i>
-            <span data-nc-header-account-label="1">Login</span>
+            <span class="hidden sm:inline" data-nc-header-account-label="1">Login</span>
           </a>
         </div>
       </div>

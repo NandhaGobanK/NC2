@@ -192,9 +192,9 @@
   <body class="min-h-screen flex flex-col selection:bg-[#431067] selection:text-white">
     <!-- Top Bar Navigation -->
     <header class="sticky top-0 z-40 bg-[#431067]/95 backdrop-blur-md border-b border-[#5D1B8C] text-white">
-      <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6 lg:gap-8">
+      <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-2.5 sm:px-5 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4 lg:gap-8">
         <!-- Zone 1: Menu Button + Logo (left) + Brand Wordmark -->
-        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <button
             id="nc-header-menu-btn"
             type="button"
@@ -202,20 +202,20 @@
             aria-expanded="false"
             aria-controls="nc-nav-drawer"
             title="Menu — All Pages"
-            class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-white bg-[#561883] hover:bg-[#67219A] border border-gold-soft/40 shadow-sm transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+            class="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-lg text-white bg-[#561883] hover:bg-[#67219A] border border-gold-soft/40 shadow-sm transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
           >
-            <i class="fa-solid fa-bars text-sm text-gold-soft" aria-hidden="true"></i>
+            <i class="fa-solid fa-bars text-xs sm:text-sm text-gold-soft" aria-hidden="true"></i>
           </button>
           <a
             href="index.html"
-            class="inline-flex items-center gap-2 sm:gap-2.5 font-display text-base sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap min-w-0 p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
+            class="inline-flex items-center gap-1.5 sm:gap-2.5 font-display text-[14px] min-[375px]:text-[15px] min-[420px]:text-base sm:text-xl lg:text-2xl font-semibold tracking-tight text-white whitespace-nowrap shrink-0 p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
           >
             <img
               src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
               alt="Neydhal Clothing logo"
-              class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white p-1 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
+              class="w-8 h-8 sm:w-9 sm:h-9 lg:w-10 lg:h-10 rounded-full bg-white p-1 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
             />
-            <span class="truncate">Neydhal Clothing</span>
+            <span class="whitespace-nowrap">Neydhal Clothing</span>
           </a>
         </div>
 
@@ -264,23 +264,22 @@
         </nav>
 
         <!-- Zone 3: Search (mobile/tablet), Updates, Bag & My Account -->
-        <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+        <div class="flex items-center gap-1 sm:gap-1.5 md:gap-2 shrink-0">
           <a
             href="search.html"
             id="header-search-btn"
             aria-label="Search Products &amp; SKU"
             title="Search Sarees, Blouses &amp; SKUs"
-            class="inline-flex lg:hidden items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+            class="inline-flex lg:hidden items-center justify-center w-8 h-8 sm:w-9 sm:h-9 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
           >
             <i class="fa-solid fa-magnifying-glass text-gold-soft text-xs" aria-hidden="true"></i>
-            <span class="hidden md:inline ml-1.5">Search</span>
           </a>
           <button
             id="nc-header-notif-btn"
             type="button"
             aria-label="Store Updates &amp; Alerts"
             title="New Stock, Restock &amp; Notice Board Alerts"
-            class="relative inline-flex items-center justify-center w-9 h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+            class="relative inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
           >
             <span class="relative inline-flex items-center justify-center">
               <i class="fa-solid fa-bell text-gold-soft text-xs" aria-hidden="true"></i>
@@ -310,10 +309,10 @@
             id="header-account-btn"
             aria-label="Login"
             title="Login"
-            class="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 md:px-3 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+            class="inline-flex items-center justify-center gap-1.5 w-8 h-8 sm:w-auto sm:h-9 sm:px-2.5 md:px-3 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
           >
             <i class="fa-solid fa-user text-gold-soft text-xs" aria-hidden="true"></i>
-            <span data-nc-header-account-label="1">Login</span>
+            <span class="hidden sm:inline" data-nc-header-account-label="1">Login</span>
           </a>
         </div>
       </div>
@@ -794,6 +793,7 @@
           renderedVideoId: null,
           ytPlayer: null,
           embedResizeObserver: null,
+          progressTimer: null,
           hdRetryCount: 0,
           itemsLoopActive: false,
           itemsLoopResetExact: false,
@@ -1220,6 +1220,10 @@
           if (els.embedWrap && state.renderedVideoId !== activeShort.videoId) {
             state.renderedVideoId = activeShort.videoId;
             state.hdRetryCount = 0;
+            if (state.progressTimer) {
+              clearInterval(state.progressTimer);
+              state.progressTimer = null;
+            }
             if (state.embedResizeObserver && typeof state.embedResizeObserver.disconnect === 'function') {
               try {
                 state.embedResizeObserver.disconnect();
@@ -1315,6 +1319,258 @@
             });
             els.embedWrap.appendChild(soundBtn);
 
+            const formatVideoTime = (seconds) => {
+              const total = Math.max(0, Math.floor(Number(seconds) || 0));
+              const hrs = Math.floor(total / 3600);
+              const mins = Math.floor((total % 3600) / 60);
+              const secs = total % 60;
+              if (hrs > 0) {
+                return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+              }
+              return `${mins}:${String(secs).padStart(2, '0')}`;
+            };
+
+            const controlsBar = document.createElement('div');
+            controlsBar.id = 'short-player-controls';
+            controlsBar.className =
+              'absolute inset-x-0 bottom-0 z-20 px-2 sm:px-3 pt-7 pb-2 sm:pb-2.5 bg-gradient-to-t from-black/85 via-black/55 to-transparent text-white select-none';
+            controlsBar.innerHTML = `
+              <div class="relative group/seek h-5 flex items-center cursor-pointer">
+                <div
+                  id="short-seek-tooltip"
+                  class="hidden pointer-events-none absolute -top-6 -translate-x-1/2 px-1.5 py-0.5 rounded bg-[#431067] border border-gold-soft/70 text-[10px] font-semibold text-white tabular-nums shadow-sm whitespace-nowrap"
+                >0:00</div>
+                <div class="relative w-full h-1.5 group-hover/seek:h-2 transition-all rounded-full bg-white/30 overflow-visible">
+                  <div id="short-seek-fill" class="h-full rounded-full bg-gold-soft" style="width: 0%;"></div>
+                  <span
+                    id="short-seek-thumb"
+                    class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-white border-2 border-[#431067] shadow-sm pointer-events-none transition-transform group-hover/seek:scale-110"
+                    style="left: 0%;"
+                  ></span>
+                </div>
+                <input
+                  id="short-seek-range"
+                  type="range"
+                  min="0"
+                  max="1000"
+                  step="1"
+                  value="0"
+                  aria-label="Seek video timeline"
+                  class="absolute inset-0 w-full h-full opacity-0 cursor-pointer touch-none m-0"
+                />
+              </div>
+              <div class="mt-1 flex items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1 sm:gap-1.5 min-w-0">
+                  <button
+                    id="short-play-toggle-btn"
+                    type="button"
+                    aria-label="Pause video"
+                    title="Play / Pause"
+                    class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 inline-flex items-center justify-center text-white transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+                  >
+                    <i class="fa-solid fa-pause text-[10px] sm:text-xs" aria-hidden="true"></i>
+                  </button>
+                  <button
+                    id="short-skip-back-btn"
+                    type="button"
+                    aria-label="Skip back 5 seconds"
+                    title="Back 5s"
+                    class="h-6 sm:h-7 px-1.5 sm:px-2 rounded-md bg-white/15 hover:bg-white/25 border border-white/20 inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-semibold text-white tabular-nums transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+                  >
+                    <i class="fa-solid fa-rotate-left text-[9px] text-gold-soft" aria-hidden="true"></i>
+                    <span>5s</span>
+                  </button>
+                  <button
+                    id="short-skip-fwd-btn"
+                    type="button"
+                    aria-label="Skip forward 5 seconds"
+                    title="Forward 5s"
+                    class="h-6 sm:h-7 px-1.5 sm:px-2 rounded-md bg-white/15 hover:bg-white/25 border border-white/20 inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-semibold text-white tabular-nums transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+                  >
+                    <span>5s</span>
+                    <i class="fa-solid fa-rotate-right text-[9px] text-gold-soft" aria-hidden="true"></i>
+                  </button>
+                </div>
+                <span
+                  id="short-time-display"
+                  class="text-[10px] sm:text-[11px] font-medium text-white/95 tabular-nums whitespace-nowrap shrink-0"
+                >0:00 / 0:00</span>
+              </div>
+            `;
+            els.embedWrap.appendChild(controlsBar);
+
+            const seekRange = controlsBar.querySelector('#short-seek-range');
+            const seekFill = controlsBar.querySelector('#short-seek-fill');
+            const seekThumb = controlsBar.querySelector('#short-seek-thumb');
+            const seekTooltip = controlsBar.querySelector('#short-seek-tooltip');
+            const playToggleBtn = controlsBar.querySelector('#short-play-toggle-btn');
+            const skipBackBtn = controlsBar.querySelector('#short-skip-back-btn');
+            const skipFwdBtn = controlsBar.querySelector('#short-skip-fwd-btn');
+            const timeDisplay = controlsBar.querySelector('#short-time-display');
+
+            let isScrubbing = false;
+            let lastKnownDuration = 0;
+
+            const setPlayIcon = (playing) => {
+              if (!playToggleBtn) return;
+              playToggleBtn.setAttribute('aria-label', playing ? 'Pause video' : 'Play video');
+              playToggleBtn.innerHTML = playing
+                ? '<i class="fa-solid fa-pause text-[10px] sm:text-xs" aria-hidden="true"></i>'
+                : '<i class="fa-solid fa-play text-[10px] sm:text-xs ml-0.5" aria-hidden="true"></i>';
+            };
+
+            const applySeekVisual = (currentSec, durationSec) => {
+              const dur = Math.max(0, Number(durationSec) || 0);
+              const cur = dur > 0 ? Math.min(dur, Math.max(0, Number(currentSec) || 0)) : 0;
+              const pct = dur > 0 ? (cur / dur) * 100 : 0;
+              if (seekRange && !isScrubbing) {
+                seekRange.value = String(Math.round(pct * 10));
+              }
+              if (seekFill) seekFill.style.width = `${pct.toFixed(2)}%`;
+              if (seekThumb) seekThumb.style.left = `${pct.toFixed(2)}%`;
+              if (timeDisplay) {
+                timeDisplay.textContent = `${formatVideoTime(cur)} / ${formatVideoTime(dur)}`;
+              }
+            };
+
+            const syncPlayerProgress = () => {
+              const player = state.ytPlayer;
+              if (!player || isScrubbing) return;
+              try {
+                const dur = typeof player.getDuration === 'function' ? Number(player.getDuration()) || 0 : 0;
+                const cur = typeof player.getCurrentTime === 'function' ? Number(player.getCurrentTime()) || 0 : 0;
+                if (dur > 0) lastKnownDuration = dur;
+                applySeekVisual(cur, lastKnownDuration);
+                if (window.YT && window.YT.PlayerState && typeof player.getPlayerState === 'function') {
+                  const st = player.getPlayerState();
+                  if (st === window.YT.PlayerState.PLAYING || st === window.YT.PlayerState.BUFFERING) {
+                    setPlayIcon(true);
+                  } else if (st === window.YT.PlayerState.PAUSED) {
+                    setPlayIcon(false);
+                  }
+                }
+              } catch (_) {}
+            };
+
+            state.progressTimer = setInterval(syncPlayerProgress, 200);
+
+            const seekToSeconds = (targetSec) => {
+              const player = state.ytPlayer;
+              if (!player || typeof player.seekTo !== 'function') return;
+              try {
+                const dur =
+                  (typeof player.getDuration === 'function' ? Number(player.getDuration()) || 0 : 0) ||
+                  lastKnownDuration;
+                const clamped = dur > 0 ? Math.min(dur, Math.max(0, targetSec)) : Math.max(0, targetSec);
+                player.seekTo(clamped, true);
+                applySeekVisual(clamped, dur);
+                hidePosterCover();
+              } catch (_) {}
+            };
+
+            if (seekRange) {
+              const showTooltipAt = (ratio) => {
+                if (!seekTooltip) return;
+                const dur =
+                  (state.ytPlayer && typeof state.ytPlayer.getDuration === 'function'
+                    ? Number(state.ytPlayer.getDuration()) || 0
+                    : 0) || lastKnownDuration;
+                if (dur <= 0) return;
+                const clampedRatio = Math.min(1, Math.max(0, ratio));
+                seekTooltip.textContent = formatVideoTime(clampedRatio * dur);
+                seekTooltip.style.left = `${Math.min(92, Math.max(8, clampedRatio * 100))}%`;
+                seekTooltip.classList.remove('hidden');
+              };
+
+              seekRange.addEventListener('pointerdown', (e) => {
+                e.stopPropagation();
+                isScrubbing = true;
+              });
+              seekRange.addEventListener('input', (e) => {
+                e.stopPropagation();
+                const dur =
+                  (state.ytPlayer && typeof state.ytPlayer.getDuration === 'function'
+                    ? Number(state.ytPlayer.getDuration()) || 0
+                    : 0) || lastKnownDuration;
+                const ratio = Math.min(1, Math.max(0, (Number(seekRange.value) || 0) / 1000));
+                const previewSec = ratio * dur;
+                applySeekVisual(previewSec, dur);
+                showTooltipAt(ratio);
+              });
+              const commitSeek = (e) => {
+                if (e) e.stopPropagation();
+                const dur =
+                  (state.ytPlayer && typeof state.ytPlayer.getDuration === 'function'
+                    ? Number(state.ytPlayer.getDuration()) || 0
+                    : 0) || lastKnownDuration;
+                const ratio = Math.min(1, Math.max(0, (Number(seekRange.value) || 0) / 1000));
+                isScrubbing = false;
+                if (seekTooltip) seekTooltip.classList.add('hidden');
+                if (dur > 0) {
+                  seekToSeconds(ratio * dur);
+                }
+              };
+              seekRange.addEventListener('change', commitSeek);
+              seekRange.addEventListener('pointerup', () => {
+                isScrubbing = false;
+                if (seekTooltip) seekTooltip.classList.add('hidden');
+              });
+              seekRange.addEventListener('pointercancel', () => {
+                isScrubbing = false;
+                if (seekTooltip) seekTooltip.classList.add('hidden');
+              });
+              seekRange.addEventListener('mousemove', (e) => {
+                const rect = seekRange.getBoundingClientRect();
+                if (!rect.width) return;
+                showTooltipAt((e.clientX - rect.left) / rect.width);
+              });
+              seekRange.addEventListener('mouseleave', () => {
+                if (!isScrubbing && seekTooltip) seekTooltip.classList.add('hidden');
+              });
+            }
+
+            if (playToggleBtn) {
+              playToggleBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const player = state.ytPlayer;
+                if (!player) return;
+                try {
+                  const st = typeof player.getPlayerState === 'function' ? player.getPlayerState() : -1;
+                  if (window.YT && window.YT.PlayerState && st === window.YT.PlayerState.PLAYING) {
+                    if (typeof player.pauseVideo === 'function') player.pauseVideo();
+                    setPlayIcon(false);
+                  } else {
+                    if (typeof player.playVideo === 'function') player.playVideo();
+                    setPlayIcon(true);
+                    hidePosterCover();
+                  }
+                } catch (_) {}
+              });
+            }
+
+            if (skipBackBtn) {
+              skipBackBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const player = state.ytPlayer;
+                if (!player || typeof player.getCurrentTime !== 'function') return;
+                const cur = Number(player.getCurrentTime()) || 0;
+                seekToSeconds(Math.max(0, cur - 5));
+              });
+            }
+
+            if (skipFwdBtn) {
+              skipFwdBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const player = state.ytPlayer;
+                if (!player || typeof player.getCurrentTime !== 'function') return;
+                const cur = Number(player.getCurrentTime()) || 0;
+                seekToSeconds(cur + 5);
+              });
+            }
+
             const syncIframeToFrameAndHd = () => {
               if (!els.embedWrap || !iframe.isConnected) return;
               const rect = els.embedWrap.getBoundingClientRect();
@@ -1376,6 +1632,7 @@
                         if (typeof ev.target.mute === 'function') ev.target.mute();
                         if (typeof ev.target.playVideo === 'function') ev.target.playVideo();
                       } catch (_) {}
+                      syncPlayerProgress();
                     },
                     onPlaybackQualityChange: (ev) => {
                       const q = ev && ev.data ? String(ev.data) : '';
@@ -1399,9 +1656,14 @@
                       ) {
                         applyHd1080Quality(ev.target);
                         if (ev.data === window.YT.PlayerState.PLAYING) {
+                          setPlayIcon(true);
                           hidePosterCover();
                           setTimeout(() => applyHd1080Quality(ev.target), 350);
                         }
+                        syncPlayerProgress();
+                      } else if (ev.data === window.YT.PlayerState.PAUSED) {
+                        setPlayIcon(false);
+                        syncPlayerProgress();
                       } else if (ev.data === window.YT.PlayerState.ENDED) {
                         try {
                           ev.target.seekTo(0);
