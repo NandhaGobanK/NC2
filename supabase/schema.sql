@@ -135,6 +135,7 @@ create table if not exists public.orders (
   packed_ready boolean not null default false,
   packed_ready_at timestamptz null,
   customer_gstin text not null default '',
+  customer_business_name text not null default '',
   seller_state text not null default 'Tamil Nadu',
   taxable_subtotal numeric(12,2) not null default 0,
   cgst_total numeric(12,2) not null default 0,
@@ -143,6 +144,10 @@ create table if not exists public.orders (
   total_gst numeric(12,2) not null default 0,
   gst_breakdown jsonb null,
   invoice_number text not null default '',
+  credit_note_number text not null default '',
+  credit_note_date timestamptz null,
+  credit_note_reason text not null default '',
+  credit_note_breakdown jsonb null,
   activity_log jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -165,6 +170,7 @@ alter table public.orders add column if not exists to_be_packed_at timestamptz n
 alter table public.orders add column if not exists packed_ready boolean not null default false;
 alter table public.orders add column if not exists packed_ready_at timestamptz null;
 alter table public.orders add column if not exists customer_gstin text not null default '';
+alter table public.orders add column if not exists customer_business_name text not null default '';
 alter table public.orders add column if not exists seller_state text not null default 'Tamil Nadu';
 alter table public.orders add column if not exists taxable_subtotal numeric(12,2) not null default 0;
 alter table public.orders add column if not exists cgst_total numeric(12,2) not null default 0;
@@ -173,6 +179,10 @@ alter table public.orders add column if not exists igst_total numeric(12,2) not 
 alter table public.orders add column if not exists total_gst numeric(12,2) not null default 0;
 alter table public.orders add column if not exists gst_breakdown jsonb null;
 alter table public.orders add column if not exists invoice_number text not null default '';
+alter table public.orders add column if not exists credit_note_number text not null default '';
+alter table public.orders add column if not exists credit_note_date timestamptz null;
+alter table public.orders add column if not exists credit_note_reason text not null default '';
+alter table public.orders add column if not exists credit_note_breakdown jsonb null;
 
 create index if not exists idx_orders_customer_id
   on public.orders (customer_id) where customer_id <> '';

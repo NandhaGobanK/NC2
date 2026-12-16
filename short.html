@@ -164,13 +164,13 @@
 
       @media (min-width: 768px) {
         .short-player-frame {
-          max-width: min(100%, clamp(220px, calc((100vh - 14.5rem) * 9 / 16), 410px));
-          max-width: min(100%, clamp(220px, calc((100dvh - 14.5rem) * 9 / 16), 410px));
+          max-width: min(100%, clamp(220px, calc((100vh - 14.5rem) * 9 / 16), 720px));
+          max-width: min(100%, clamp(220px, calc((100dvh - 14.5rem) * 9 / 16), 720px));
         }
 
         .short-items-loop-viewport {
-          height: clamp(250px, calc(100vh - 21rem), 440px);
-          height: clamp(250px, calc(100dvh - 21rem), 440px);
+          height: clamp(250px, calc(100vh - 21rem), 760px);
+          height: clamp(250px, calc(100dvh - 21rem), 760px);
         }
       }
 
@@ -191,7 +191,7 @@
   <body class="min-h-screen flex flex-col selection:bg-[#431067] selection:text-white">
     <!-- Top Bar Navigation -->
     <header class="sticky top-0 z-40 bg-[#431067]/95 backdrop-blur-md border-b border-[#5D1B8C] text-white">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6 lg:gap-8">
+      <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6 lg:gap-8">
         <!-- Zone 1: Logo + Brand Wordmark -->
         <a
           href="index.html"
@@ -298,7 +298,7 @@
         aria-label="Store Notice Board"
         class="border-b border-[#5D1B8C] bg-[#431067] text-white"
       >
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex items-center gap-2 sm:gap-3">
+        <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex items-center gap-2 sm:gap-3">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#561883] border border-gold-soft/40 text-[11px] font-bold uppercase tracking-[0.14em] text-gold-soft whitespace-nowrap shrink-0">
             <i class="fa-solid fa-bullhorn text-[10px]" aria-hidden="true"></i>
             <span>Notice</span>
@@ -357,7 +357,7 @@
 
       <!-- Breadcrumb & Back Strip -->
       <section class="border-b border-stonewarm bg-sand/50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 lg:py-2.5 flex flex-col gap-1.5 lg:gap-2">
+        <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-8 py-2 lg:py-2.5 flex flex-col gap-1.5 lg:gap-2">
           <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-stone-600 flex-wrap min-w-0 w-full">
             <a href="index.html" class="hover:text-[#431067] font-medium transition-colors">Home</a>
             <i class="fa-solid fa-chevron-right text-[9px] text-gold" aria-hidden="true"></i>
@@ -388,7 +388,7 @@
       </section>
 
       <!-- Main Short Player & Featured Items Stage -->
-      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 lg:py-6">
+      <section class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 lg:py-6">
         <div id="short-loading-state" class="text-center py-16">
           <div class="w-10 h-10 border-2 border-[#431067]/20 border-t-[#431067] rounded-full animate-spin mx-auto mb-3"></div>
           <p class="text-sm text-stone-600">Loading video &amp; featured pieces…</p>
@@ -525,7 +525,7 @@
 
     <!-- Quiet Editorial Footer -->
     <footer class="border-t border-[#5D1B8C] bg-[#431067] text-ivory">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div class="flex flex-col items-center sm:items-start gap-3 text-center sm:text-left">
           <div class="inline-flex items-center gap-2">
             <img

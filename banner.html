@@ -149,7 +149,7 @@
   <body class="min-h-screen flex flex-col selection:bg-[#431067] selection:text-white">
     <!-- Top Bar Navigation -->
     <header class="sticky top-0 z-40 bg-[#431067]/95 backdrop-blur-md border-b border-[#5D1B8C] text-white">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6 lg:gap-8">
+      <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6 lg:gap-8">
         <!-- Zone 1: Logo + Brand Wordmark -->
         <a
           href="index.html"
@@ -256,7 +256,7 @@
         aria-label="Store Notice Board"
         class="border-b border-[#5D1B8C] bg-[#431067] text-white"
       >
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex items-center gap-2 sm:gap-3">
+        <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex items-center gap-2 sm:gap-3">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#561883] border border-gold-soft/40 text-[11px] font-bold uppercase tracking-[0.14em] text-gold-soft whitespace-nowrap shrink-0">
             <i class="fa-solid fa-bullhorn text-[10px]" aria-hidden="true"></i>
             <span>Notice</span>
@@ -315,7 +315,7 @@
 
       <!-- Breadcrumb Strip -->
       <section class="border-b border-stonewarm bg-sand/50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2">
           <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-stone-600 flex-wrap min-w-0">
             <a href="index.html" class="hover:text-[#431067] font-medium transition-colors">Home</a>
             <i class="fa-solid fa-chevron-right text-[9px] text-gold" aria-hidden="true"></i>
@@ -344,7 +344,7 @@
       </section>
 
       <!-- Main Banner & Products Container -->
-      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7">
+      <section class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7">
         <!-- Loading State -->
         <div id="banner-loading-state" class="text-center py-16">
           <div class="w-10 h-10 border-2 border-[#431067]/20 border-t-[#431067] rounded-full animate-spin mx-auto mb-3"></div>
@@ -382,36 +382,40 @@
         <!-- Showcase Stage -->
         <div id="banner-showcase-stage" class="hidden space-y-6">
           <!-- Banner Hero Header Card -->
-          <div class="relative rounded-2xl overflow-hidden bg-[#2F094B] border border-[#5D1B8C] shadow-md">
-            <div id="banner-hero-media" class="relative w-full aspect-[16/9] sm:aspect-[21/8] max-h-[360px] bg-[#2F094B] overflow-hidden flex items-center justify-center">
-              <img
-                id="banner-hero-img"
-                src=""
-                alt="Featured Banner"
-                referrerpolicy="no-referrer"
-                class="hidden w-full h-full object-contain sm:object-cover object-center"
-              />
+          <div class="relative -mx-4 md:mx-0 rounded-none md:rounded-2xl overflow-hidden bg-[#2F094B] border-y md:border border-[#5D1B8C] shadow-md">
+            <div id="banner-hero-media" class="relative w-full aspect-[4/5] md:aspect-[1024/450] lg:aspect-[1920/650] xl:aspect-[16/5] md:max-h-[76vh] bg-[#2F094B] overflow-hidden flex items-center justify-center">
+              <picture id="banner-hero-picture" class="block w-full h-full">
+                <source id="banner-hero-source-desktop" media="(min-width: 768px)" srcset="" />
+                <source id="banner-hero-source-mobile" media="(max-width: 767px)" srcset="" />
+                <img
+                  id="banner-hero-img"
+                  src=""
+                  alt="Featured Banner"
+                  referrerpolicy="no-referrer"
+                  class="hidden w-full h-full object-cover object-center"
+                />
+              </picture>
               <div
                 id="banner-hero-fallback"
                 class="hidden absolute inset-0 bg-gradient-to-br from-[#2F094B] via-[#431067] to-[#5D1B8C] items-center justify-center"
               >
                 <i class="fa-solid fa-sparkles text-5xl text-gold-soft/30" aria-hidden="true"></i>
               </div>
-              <div class="absolute inset-x-0 bottom-0 p-4 sm:p-6 lg:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div class="absolute inset-x-0 bottom-0 p-5 pb-6 md:px-8 md:py-6 lg:px-10 lg:py-8 bg-gradient-to-t from-[#19042A]/75 via-[#19042A]/25 to-transparent flex flex-col md:flex-row md:items-end justify-between gap-3">
                 <div class="min-w-0 drop-shadow-[0_1px_6px_rgba(0,0,0,0.65)]">
                   <p
                     id="banner-hero-eyebrow"
-                    class="hidden text-[10px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-gold-soft mb-1"
+                    class="hidden text-[10px] md:text-xs font-semibold uppercase tracking-[0.18em] text-gold-soft mb-1"
                   ></p>
                   <h1
                     id="banner-hero-title"
-                    class="font-display text-xl sm:text-3xl lg:text-4xl font-semibold text-white leading-tight text-balance"
+                    class="font-display text-2xl md:text-3xl lg:text-4xl 2xl:text-5xl font-semibold text-white leading-tight text-balance"
                   >
                     Featured Banner
                   </h1>
                   <p
                     id="banner-hero-subtitle"
-                    class="hidden mt-1.5 text-xs sm:text-sm text-white/95 max-w-2xl"
+                    class="hidden mt-1.5 text-xs md:text-sm 2xl:text-base text-white/95 max-w-2xl"
                   ></p>
                 </div>
               </div>
@@ -482,7 +486,7 @@
           <!-- Products Grid -->
           <div
             id="banner-products-grid"
-            class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4"
+            class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 min-[2100px]:grid-cols-7 min-[2700px]:grid-cols-8 gap-3 md:gap-4 xl:gap-5"
           ></div>
 
           <!-- Filtered / No Products State -->
@@ -521,7 +525,7 @@
             <h2 class="font-display text-lg sm:text-xl font-semibold text-stone-900 mb-3">
               More Featured Banners
             </h2>
-            <div id="other-banners-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+            <div id="other-banners-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5"></div>
           </section>
         </div>
       </section>
@@ -529,7 +533,7 @@
 
     <!-- Quiet Editorial Footer -->
     <footer class="border-t border-[#5D1B8C] bg-[#431067] text-ivory">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div class="flex flex-col items-center sm:items-start gap-3 text-center sm:text-left">
           <div class="inline-flex items-center gap-2">
             <img
@@ -993,6 +997,9 @@
           emptyState: document.getElementById('banner-empty-state'),
           showcaseStage: document.getElementById('banner-showcase-stage'),
           breadcrumbTitle: document.getElementById('banner-breadcrumb-title'),
+          heroPicture: document.getElementById('banner-hero-picture'),
+          heroSourceDesktop: document.getElementById('banner-hero-source-desktop'),
+          heroSourceMobile: document.getElementById('banner-hero-source-mobile'),
           heroImg: document.getElementById('banner-hero-img'),
           heroFallback: document.getElementById('banner-hero-fallback'),
           heroEyebrow: document.getElementById('banner-hero-eyebrow'),
@@ -1094,8 +1101,9 @@
         function normalizeHomeBanner(raw, idx = 0) {
           if (!raw || typeof raw !== 'object') return null;
           const imageUrl = sanitizeImageUrl(raw.imageUrl || raw.image_url);
+          const mobileImageUrl = sanitizeImageUrl(raw.mobileImageUrl || raw.mobile_image_url);
           const title = String(raw.title || '').trim().slice(0, 120);
-          if (!imageUrl && !title) return null;
+          if (!imageUrl && !mobileImageUrl && !title) return null;
           const id =
             String(raw.id || `banner-${idx + 1}`).trim().replace(/[^a-zA-Z0-9_-]/g, '') || `banner-${idx + 1}`;
           const productIds = Array.isArray(raw.productIds)
@@ -1108,6 +1116,7 @@
             subtitle: String(raw.subtitle || '').trim().slice(0, 200),
             ctaLabel: String(raw.ctaLabel ?? raw.cta_label ?? '').trim().slice(0, 40) || (['Explore Sarees', 'Shop Collection', 'Browse Categories'][idx] || 'View Items'),
             imageUrl,
+            mobileImageUrl,
             productIds,
           };
         }
@@ -2373,8 +2382,12 @@
           }
 
           if (els.heroImg && els.heroFallback) {
-            if (activeBanner.imageUrl) {
-              els.heroImg.src = activeBanner.imageUrl;
+            const desktopUrl = activeBanner.imageUrl || '';
+            const mobileUrl = activeBanner.mobileImageUrl || desktopUrl;
+            if (desktopUrl || mobileUrl) {
+              if (els.heroSourceDesktop) els.heroSourceDesktop.srcset = desktopUrl || mobileUrl;
+              if (els.heroSourceMobile) els.heroSourceMobile.srcset = mobileUrl || desktopUrl;
+              els.heroImg.src = desktopUrl || mobileUrl;
               els.heroImg.alt = activeBanner.title || activeBanner.eyebrow || 'Neydhal Clothing Banner';
               els.heroImg.classList.remove('hidden');
               els.heroFallback.classList.add('hidden');
@@ -2385,6 +2398,8 @@
                 els.heroFallback.classList.add('flex');
               };
             } else {
+              if (els.heroSourceDesktop) els.heroSourceDesktop.srcset = '';
+              if (els.heroSourceMobile) els.heroSourceMobile.srcset = '';
               els.heroImg.classList.add('hidden');
               els.heroFallback.classList.remove('hidden');
               els.heroFallback.classList.add('flex');

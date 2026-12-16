@@ -974,6 +974,10 @@ async function deleteR2MediaUrlsIfUnused(rawUrls: Array<string | null | undefine
         const clean = String(banner.imageUrl || '').trim();
         if (clean) stillUsedSet.add(clean);
       });
+      const activeSellerTaxProfile = extractSellerTaxProfileFromSettingsRow(settingsRefRow);
+      if (activeSellerTaxProfile.signatureImageUrl) {
+        stillUsedSet.add(String(activeSellerTaxProfile.signatureImageUrl).trim());
+      }
     }
     for (const row of catRefRes.data || []) {
       const u = String((row as Record<string, unknown>).image_url || '').trim();
@@ -1040,7 +1044,7 @@ function sanitizeR2EntitySegment(raw: string, fallback: string): string {
 
 async function offloadImageDataUriToR2(
   imageUrl: string,
-  folder: 'products' | 'categories' | 'banners',
+  folder: 'products' | 'categories' | 'banners' | 'signatures',
   entityId: string,
   throwOnError = false
 ): Promise<string> {
@@ -1057,7 +1061,13 @@ async function offloadImageDataUriToR2(
   }
   const safeName = sanitizeR2EntitySegment(
     entityId,
-    folder === 'products' ? 'item' : folder === 'banners' ? 'banner' : 'category'
+    folder === 'products'
+      ? 'item'
+      : folder === 'banners'
+        ? 'banner'
+        : folder === 'signatures'
+          ? 'seller-signature'
+          : 'category'
   );
   const hash8 = sha256Hex(parsed.buffer).slice(0, 8);
   const key = `${folder}/${safeName}-${hash8}.${parsed.ext}`;
@@ -3081,6 +3091,65 @@ const INDIA_STATES_AND_UTS_LIST = [
   'Puducherry',
 ] as const;
 
+const INDIA_STATE_GST_CODES: Record<string, string> = {
+  'Jammu and Kashmir': '01',
+  'Himachal Pradesh': '02',
+  'Punjab': '03',
+  'Chandigarh': '04',
+  'Uttarakhand': '05',
+  'Haryana': '06',
+  'Delhi': '07',
+  'Rajasthan': '08',
+  'Uttar Pradesh': '09',
+  'Bihar': '10',
+  'Sikkim': '11',
+  'Arunachal Pradesh': '12',
+  'Nagaland': '13',
+  'Manipur': '14',
+  'Mizoram': '15',
+  'Tripura': '16',
+  'Meghalaya': '17',
+  'Assam': '18',
+  'West Bengal': '19',
+  'Jharkhand': '20',
+  'Odisha': '21',
+  'Chhattisgarh': '22',
+  'Madhya Pradesh': '23',
+  'Gujarat': '24',
+  'Dadra and Nagar Haveli and Daman and Diu': '26',
+  'Maharashtra': '27',
+  'Karnataka': '29',
+  'Goa': '30',
+  'Lakshadweep': '31',
+  'Kerala': '32',
+  'Tamil Nadu': '33',
+  'Puducherry': '34',
+  'Andaman and Nicobar Islands': '35',
+  'Telangana': '36',
+  'Andhra Pradesh': '37',
+  'Ladakh': '38',
+};
+
+function getIndianStateGstCode(stateName: unknown, gstin?: unknown): string {
+  const cleanGstin = String(gstin || '').trim().toUpperCase();
+  if (/^[0-9]{2}/.test(cleanGstin)) {
+    return cleanGstin.slice(0, 2);
+  }
+  const canonical = canonicalizeIndianStateName(stateName);
+  if (canonical && INDIA_STATE_GST_CODES[canonical]) {
+    return INDIA_STATE_GST_CODES[canonical];
+  }
+  return INDIA_STATE_GST_CODES[SELLER_DEFAULT_STATE] || '33';
+}
+
+function getIndianStateFromGstinPrefix(gstin: unknown): string {
+  const cleanGstin = String(gstin || '').trim().toUpperCase();
+  if (!/^[0-9]{2}/.test(cleanGstin)) return '';
+  const code = cleanGstin.slice(0, 2);
+  const found = Object.entries(INDIA_STATE_GST_CODES).find(([, val]) => val === code);
+  return found ? found[0] : '';
+}
+
 interface GstCategoryRule {
   id: string;
   name: string;
@@ -3135,17 +3204,168 @@ interface SellerTaxProfile {
   legalName: string;
   tradeName: string;
   gstin: string;
+  pan: string;
+  phone: string;
+  email: string;
   address: string;
+  shipFromAddress: string;
   state: string;
+  stateCode: string;
+  bankName: string;
+  bankAccountNo: string;
+  bankIfsc: string;
+  bankBranch: string;
+  termsAndConditions: string;
+  signatureImageUrl: string;
 }
 
 const DEFAULT_SELLER_TAX_PROFILE: SellerTaxProfile = {
   legalName: 'Neydhal Clothing',
   tradeName: 'Neydhal Clothing',
   gstin: '',
+  pan: '',
+  phone: '',
+  email: '',
   address: 'Tamil Nadu, India',
+  shipFromAddress: '',
   state: SELLER_DEFAULT_STATE,
+  stateCode: '33',
+  bankName: '',
+  bankAccountNo: '',
+  bankIfsc: '',
+  bankBranch: '',
+  termsAndConditions:
+    '1. Goods once sold can only be returned or exchanged for manufacturing defects / transit damage per store policy.\n2. All disputes are subject to jurisdiction of the Seller Origin State courts.\n3. All product and shipping charges are inclusive of applicable Indian GST.',
+  signatureImageUrl: '',
 };
+
+function sanitizeSignatureImageUrl(raw: unknown): string {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('data:image/')) {
+    const parsed = parseImageDataUri(trimmed);
+    return parsed ? trimmed : '';
+  }
+  if (trimmed.length > 2000) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '';
+    const host = parsed.hostname.toLowerCase();
+    if (
+      !host ||
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '::1' ||
+      host === '0.0.0.0' ||
+      host.endsWith('.local') ||
+      host.startsWith('169.254.') ||
+      host.startsWith('10.') ||
+      host.startsWith('192.168.') ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host)
+    ) {
+      return '';
+    }
+    return parsed.toString();
+  } catch {
+    return '';
+  }
+}
+
+function isPngOrJpegBuffer(buf: Buffer): boolean {
+  if (!Buffer.isBuffer(buf) || buf.length < 8) return false;
+  const isPng = buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  const isJpg = buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  return isPng || isJpg;
+}
+
+function detectSafeImageMimeFromBuffer(buf: Buffer): string | null {
+  if (!Buffer.isBuffer(buf) || buf.length < 8) return null;
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'image/png';
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (
+    buf.length >= 12 &&
+    buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buf.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return 'image/webp';
+  }
+  if (buf.subarray(0, 4).toString('ascii') === 'GIF8') return 'image/gif';
+  return null;
+}
+
+async function fetchSafeSignatureMedia(
+  rawUrl: unknown
+): Promise<{ buffer: Buffer; contentType: string } | null> {
+  const clean = sanitizeSignatureImageUrl(rawUrl);
+  if (!clean) return null;
+  if (clean.startsWith('data:image/')) {
+    const parsed = parseImageDataUri(clean);
+    if (!parsed) return null;
+    return { buffer: parsed.buffer, contentType: parsed.contentType };
+  }
+  const r2Key = extractR2ObjectKeyFromUrl(clean);
+  if (r2Key) {
+    try {
+      const r2Buf = await r2GetObject(r2Key);
+      if (r2Buf && r2Buf.length > 0 && r2Buf.length <= MAX_R2_IMAGE_BYTES) {
+        const mime = detectSafeImageMimeFromBuffer(r2Buf);
+        if (mime) return { buffer: r2Buf, contentType: mime };
+      }
+    } catch {
+      // Fall through to safe external HTTPS fetch if direct R2 read failed
+    }
+  }
+  try {
+    const resp = await fetch(clean, {
+      method: 'GET',
+      redirect: 'error',
+      signal: AbortSignal.timeout(4500),
+    });
+    if (!resp.ok) return null;
+    const len = Number(resp.headers.get('content-length') || 0);
+    if (len > MAX_R2_IMAGE_BYTES) return null;
+    const ab = await resp.arrayBuffer();
+    const buf = Buffer.from(ab);
+    if (buf.length === 0 || buf.length > MAX_R2_IMAGE_BYTES) return null;
+    const mime = detectSafeImageMimeFromBuffer(buf);
+    if (!mime) return null;
+    return { buffer: buf, contentType: mime };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchSafeSignatureBufferForPdf(rawUrl: unknown): Promise<Buffer | null> {
+  const media = await fetchSafeSignatureMedia(rawUrl);
+  if (!media) return null;
+  return isPngOrJpegBuffer(media.buffer) ? media.buffer : null;
+}
+
+type ShippingGstMode = 'highest_item_rate' | 'custom';
+
+interface ShippingGstRule {
+  mode: ShippingGstMode;
+  customRate: number;
+}
+
+const DEFAULT_SHIPPING_GST_RULE: ShippingGstRule = {
+  mode: 'highest_item_rate',
+  customRate: 18,
+};
+
+let latestKnownShippingGstRule: ShippingGstRule = { ...DEFAULT_SHIPPING_GST_RULE };
+
+function normalizeShippingGstRule(raw: unknown): ShippingGstRule {
+  const rec = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const mode: ShippingGstMode =
+    String(rec.mode || '').trim().toLowerCase() === 'custom' ? 'custom' : 'highest_item_rate';
+  const rawRate = Number(rec.customRate ?? rec.custom_rate ?? rec.rate);
+  const customRate =
+    Number.isFinite(rawRate) && rawRate >= 0 && rawRate <= 100
+      ? Number(rawRate.toFixed(2))
+      : DEFAULT_SHIPPING_GST_RULE.customRate;
+  return { mode, customRate };
+}
 
 const DEFAULT_FALLBACK_PRODUCTS: Array<Record<string, unknown>> = [
   {
@@ -3432,6 +3652,8 @@ interface GstBreakdownLine {
   ruleApplied: string;
   quantity: number;
   inclusiveUnitPrice: number;
+  originalInclusiveUnitPrice?: number;
+  discountAmount?: number;
   totalInclusive: number;
   gstRate: number;
   taxableValue: number;
@@ -3454,10 +3676,17 @@ interface GstRateGroup {
 
 interface GstOrderBreakdownResult {
   sellerState: string;
+  sellerStateCode?: string;
   shippingState: string;
+  shippingStateCode?: string;
   isEstimate: boolean;
   supplyType: 'intra_state' | 'inter_state';
+  supplyClass?: 'B2B' | 'B2C';
   customerGstin: string;
+  customerBusinessName?: string;
+  customerBillingAddress?: string;
+  buyerState?: string;
+  buyerStateCode?: string;
   items: GstBreakdownLine[];
   shipping: GstBreakdownLine;
   rateGroups: GstRateGroup[];
@@ -3470,6 +3699,8 @@ interface GstOrderBreakdownResult {
     sgstTotal: number;
     igstTotal: number;
     totalGst: number;
+    originalItemsTotal?: number;
+    discountSavingsTotal?: number;
   };
 }
 
@@ -3516,12 +3747,18 @@ function computeExactGstLine(params: {
   ruleApplied: string;
   quantity: number;
   inclusiveUnitPrice: number;
+  originalInclusiveUnitPrice?: number;
   gstRate: number;
   isIntraState: boolean;
 }): GstBreakdownLine {
   const qty = Math.max(1, Math.floor(Number(params.quantity) || 1));
   const unitIncl = Math.max(0, Number(Number(params.inclusiveUnitPrice || 0).toFixed(2)));
+  const origUnitIncl =
+    params.originalInclusiveUnitPrice && Number(params.originalInclusiveUnitPrice) > unitIncl
+      ? Number(Number(params.originalInclusiveUnitPrice).toFixed(2))
+      : unitIncl;
   const totalInclusive = Number((unitIncl * qty).toFixed(2));
+  const discountAmount = Number(Math.max(0, (origUnitIncl - unitIncl) * qty).toFixed(2));
   const taxableValue = Number((totalInclusive / (1 + params.gstRate / 100)).toFixed(2));
   const totalTax = Number((totalInclusive - taxableValue).toFixed(2));
   const cgst = params.isIntraState ? Number((totalTax / 2).toFixed(2)) : 0;
@@ -3540,6 +3777,7 @@ function computeExactGstLine(params: {
     ruleApplied: params.ruleApplied,
     quantity: qty,
     inclusiveUnitPrice: unitIncl,
+    ...(origUnitIncl > unitIncl ? { originalInclusiveUnitPrice: origUnitIncl, discountAmount } : {}),
     totalInclusive,
     gstRate: params.gstRate,
     taxableValue,
@@ -3548,6 +3786,56 @@ function computeExactGstLine(params: {
     sgst,
     igst,
   };
+}
+
+function buildRateGroupsFromActiveLines(lines: GstBreakdownLine[]): GstRateGroup[] {
+  const groupAccum = new Map<
+    number,
+    {
+      taxablePaise: number;
+      cgstPaise: number;
+      sgstPaise: number;
+      igstPaise: number;
+      totalTaxPaise: number;
+      totalInclusivePaise: number;
+    }
+  >();
+  lines.forEach((l) => {
+    const lTaxableP = toPaiseInt(l.taxableValue);
+    const lCgstP = toPaiseInt(l.cgst);
+    const lSgstP = toPaiseInt(l.sgst);
+    const lIgstP = toPaiseInt(l.igst);
+    const lTotalTaxP = toPaiseInt(l.totalTax);
+    const lInclP = toPaiseInt(l.totalInclusive);
+    const prev = groupAccum.get(l.gstRate) || {
+      taxablePaise: 0,
+      cgstPaise: 0,
+      sgstPaise: 0,
+      igstPaise: 0,
+      totalTaxPaise: 0,
+      totalInclusivePaise: 0,
+    };
+    prev.taxablePaise += lTaxableP;
+    prev.cgstPaise += lCgstP;
+    prev.sgstPaise += lSgstP;
+    prev.igstPaise += lIgstP;
+    prev.totalTaxPaise += lTotalTaxP;
+    prev.totalInclusivePaise += lInclP;
+    groupAccum.set(l.gstRate, prev);
+  });
+
+  return Array.from(groupAccum.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([rate, g]) => ({
+      rate,
+      halfRate: Number((rate / 2).toFixed(2)),
+      taxableValue: fromPaiseInt(g.taxablePaise),
+      cgst: fromPaiseInt(g.cgstPaise),
+      sgst: fromPaiseInt(g.sgstPaise),
+      igst: fromPaiseInt(g.igstPaise),
+      totalTax: fromPaiseInt(g.totalTaxPaise),
+      totalInclusive: fromPaiseInt(g.totalInclusivePaise),
+    }));
 }
 
 function calculateGstOrderBreakdown(params: {
@@ -3559,6 +3847,7 @@ function calculateGstOrderBreakdown(params: {
     size?: string;
     quantity: number;
     inclusiveUnitPrice: number;
+    originalInclusiveUnitPrice?: number;
     gstCategoryId?: string;
     hsnCode?: string;
   }>;
@@ -3567,13 +3856,22 @@ function calculateGstOrderBreakdown(params: {
   sellerState?: string;
   isEstimate?: boolean;
   customerGstin?: string;
+  customerBusinessName?: string;
+  customerBillingAddress?: string;
   gstCategories: GstCategoryRule[];
+  shippingGstRule?: ShippingGstRule;
 }): GstOrderBreakdownResult {
   const sellerState = canonicalizeIndianStateName(params.sellerState) || SELLER_DEFAULT_STATE;
+  const sellerStateCode = getIndianStateGstCode(sellerState);
   const normalizedShipping = canonicalizeIndianStateName(params.shippingState) || sellerState;
+  const shippingStateCode = getIndianStateGstCode(normalizedShipping);
   const isEstimate = Boolean(params.isEstimate || !canonicalizeIndianStateName(params.shippingState));
   const isIntraState = normalizedShipping.toLowerCase() === sellerState.toLowerCase();
   const supplyType: 'intra_state' | 'inter_state' = isIntraState ? 'intra_state' : 'inter_state';
+  const cleanGstin = String(params.customerGstin || '').trim().toUpperCase();
+  const supplyClass: 'B2B' | 'B2C' = cleanGstin ? 'B2B' : 'B2C';
+  const buyerState = (cleanGstin ? getIndianStateFromGstinPrefix(cleanGstin) : '') || normalizedShipping;
+  const buyerStateCode = cleanGstin ? cleanGstin.slice(0, 2) : shippingStateCode;
 
   const ruleMap = new Map<string, GstCategoryRule>();
   (params.gstCategories.length > 0 ? params.gstCategories : DEFAULT_GST_CATEGORIES).forEach((r) => {
@@ -3600,14 +3898,21 @@ function calculateGstOrderBreakdown(params: {
       ruleApplied,
       quantity: item.quantity,
       inclusiveUnitPrice: item.inclusiveUnitPrice,
+      originalInclusiveUnitPrice: item.originalInclusiveUnitPrice,
       gstRate,
       isIntraState,
     });
   });
 
+  const shippingRule = normalizeShippingGstRule(params.shippingGstRule || latestKnownShippingGstRule);
   const maxItemRate =
     itemLines.length > 0 ? Math.max(...itemLines.map((l) => l.gstRate)) : 5;
-  const shippingRate = Number.isFinite(maxItemRate) && maxItemRate > 0 ? maxItemRate : 5;
+  const highestItemRate = Number.isFinite(maxItemRate) && maxItemRate >= 0 ? maxItemRate : 5;
+  const isCustomShippingRate = shippingRule.mode === 'custom';
+  const shippingRate = isCustomShippingRate ? shippingRule.customRate : highestItemRate;
+  const shippingRuleCategoryName = isCustomShippingRate
+    ? `Custom Shipping GST (${shippingRate}%)`
+    : `Highest Cart GST Rate (${shippingRate}%)`;
   const cleanDeliveryCharge = Math.max(0, Number(Number(params.deliveryCharge || 0).toFixed(2)));
   const shippingLine: GstBreakdownLine =
     cleanDeliveryCharge > 0
@@ -3616,8 +3921,10 @@ function calculateGstOrderBreakdown(params: {
           title: 'Shipping & Handling Charges',
           hsnCode: '9968',
           gstCategoryId: 'shipping',
-          gstCategoryName: `Highest Cart GST Rate (${shippingRate}%)`,
-          ruleApplied: `${shippingRate}% (Highest Cart Item Rate)`,
+          gstCategoryName: shippingRuleCategoryName,
+          ruleApplied: isCustomShippingRate
+            ? `${shippingRate}% (Custom Shipping Rule)`
+            : `${shippingRate}% (Highest Cart Item Rate)`,
           quantity: 1,
           inclusiveUnitPrice: cleanDeliveryCharge,
           gstRate: shippingRate,
@@ -3628,8 +3935,10 @@ function calculateGstOrderBreakdown(params: {
           title: 'Shipping & Handling Charges',
           hsnCode: '9968',
           gstCategoryId: 'shipping',
-          gstCategoryName: `Highest Cart GST Rate (${shippingRate}%)`,
-          ruleApplied: `${shippingRate}% (Free Shipping)`,
+          gstCategoryName: shippingRuleCategoryName,
+          ruleApplied: isCustomShippingRate
+            ? `${shippingRate}% (Free Shipping · Custom Rule)`
+            : `${shippingRate}% (Free Shipping)`,
           quantity: 1,
           inclusiveUnitPrice: 0,
           totalInclusive: 0,
@@ -3645,20 +3954,11 @@ function calculateGstOrderBreakdown(params: {
     ...itemLines,
     ...(shippingLine.totalInclusive > 0 ? [shippingLine] : []),
   ];
-
-  const groupAccum = new Map<
-    number,
-    {
-      taxablePaise: number;
-      cgstPaise: number;
-      sgstPaise: number;
-      igstPaise: number;
-      totalTaxPaise: number;
-      totalInclusivePaise: number;
-    }
-  >();
+  const rateGroups = buildRateGroupsFromActiveLines(activeLines);
 
   let itemsInclusivePaise = 0;
+  let originalItemsPaise = 0;
+  let discountSavingsPaise = 0;
   let taxablePaise = 0;
   let cgstPaise = 0;
   let sgstPaise = 0;
@@ -3666,50 +3966,19 @@ function calculateGstOrderBreakdown(params: {
 
   itemLines.forEach((l) => {
     itemsInclusivePaise += toPaiseInt(l.totalInclusive);
+    const origIncl = l.originalInclusiveUnitPrice && l.originalInclusiveUnitPrice > l.inclusiveUnitPrice
+      ? toPaiseInt(l.originalInclusiveUnitPrice) * l.quantity
+      : toPaiseInt(l.totalInclusive);
+    originalItemsPaise += origIncl;
+    discountSavingsPaise += Math.max(0, origIncl - toPaiseInt(l.totalInclusive));
   });
 
   activeLines.forEach((l) => {
-    const lTaxableP = toPaiseInt(l.taxableValue);
-    const lCgstP = toPaiseInt(l.cgst);
-    const lSgstP = toPaiseInt(l.sgst);
-    const lIgstP = toPaiseInt(l.igst);
-    const lTotalTaxP = toPaiseInt(l.totalTax);
-    const lInclP = toPaiseInt(l.totalInclusive);
-
-    taxablePaise += lTaxableP;
-    cgstPaise += lCgstP;
-    sgstPaise += lSgstP;
-    igstPaise += lIgstP;
-
-    const prev = groupAccum.get(l.gstRate) || {
-      taxablePaise: 0,
-      cgstPaise: 0,
-      sgstPaise: 0,
-      igstPaise: 0,
-      totalTaxPaise: 0,
-      totalInclusivePaise: 0,
-    };
-    prev.taxablePaise += lTaxableP;
-    prev.cgstPaise += lCgstP;
-    prev.sgstPaise += lSgstP;
-    prev.igstPaise += lIgstP;
-    prev.totalTaxPaise += lTotalTaxP;
-    prev.totalInclusivePaise += lInclP;
-    groupAccum.set(l.gstRate, prev);
+    taxablePaise += toPaiseInt(l.taxableValue);
+    cgstPaise += toPaiseInt(l.cgst);
+    sgstPaise += toPaiseInt(l.sgst);
+    igstPaise += toPaiseInt(l.igst);
   });
-
-  const rateGroups: GstRateGroup[] = Array.from(groupAccum.entries())
-    .sort((a, b) => a[0] - b[0])
-    .map(([rate, g]) => ({
-      rate,
-      halfRate: Number((rate / 2).toFixed(2)),
-      taxableValue: fromPaiseInt(g.taxablePaise),
-      cgst: fromPaiseInt(g.cgstPaise),
-      sgst: fromPaiseInt(g.sgstPaise),
-      igst: fromPaiseInt(g.igstPaise),
-      totalTax: fromPaiseInt(g.totalTaxPaise),
-      totalInclusive: fromPaiseInt(g.totalInclusivePaise),
-    }));
 
   const deliveryInclusivePaise = toPaiseInt(shippingLine.totalInclusive);
   const grandTotalPaise = itemsInclusivePaise + deliveryInclusivePaise;
@@ -3717,10 +3986,17 @@ function calculateGstOrderBreakdown(params: {
 
   return {
     sellerState,
+    sellerStateCode,
     shippingState: normalizedShipping,
+    shippingStateCode,
     isEstimate,
     supplyType,
-    customerGstin: String(params.customerGstin || '').trim().toUpperCase(),
+    supplyClass,
+    customerGstin: cleanGstin,
+    ...(params.customerBusinessName ? { customerBusinessName: String(params.customerBusinessName).trim().slice(0, 120) } : {}),
+    ...(params.customerBillingAddress ? { customerBillingAddress: String(params.customerBillingAddress).trim().slice(0, 300) } : {}),
+    buyerState,
+    buyerStateCode,
     items: itemLines,
     shipping: shippingLine,
     rateGroups,
@@ -3733,8 +4009,154 @@ function calculateGstOrderBreakdown(params: {
       sgstTotal: fromPaiseInt(sgstPaise),
       igstTotal: fromPaiseInt(igstPaise),
       totalGst: fromPaiseInt(totalGstPaise),
+      ...(discountSavingsPaise > 0
+        ? {
+            originalItemsTotal: fromPaiseInt(originalItemsPaise),
+            discountSavingsTotal: fromPaiseInt(discountSavingsPaise),
+          }
+        : {}),
     },
   };
+}
+
+function computeGstCreditNoteBreakdown(params: {
+  originalBreakdown: GstOrderBreakdownResult;
+  refundAmount: number;
+  deliveryChargeRefunded?: number;
+}): GstOrderBreakdownResult {
+  const orig = params.originalBreakdown;
+  const isIntraState = orig.supplyType === 'intra_state';
+  const origGrandPaise = Math.max(0, toPaiseInt(orig.totals.grandTotal));
+  const origItemsPaise = Math.max(0, toPaiseInt(orig.totals.itemsInclusive));
+  const origDelivPaise = Math.max(0, toPaiseInt(orig.totals.deliveryInclusive));
+
+  const targetGrandPaise = Math.max(0, Math.min(origGrandPaise || toPaiseInt(params.refundAmount), toPaiseInt(params.refundAmount)));
+  const requestedDelivPaise =
+    params.deliveryChargeRefunded !== undefined
+      ? Math.max(0, Math.min(origDelivPaise, toPaiseInt(params.deliveryChargeRefunded)))
+      : targetGrandPaise >= origGrandPaise
+        ? origDelivPaise
+        : 0;
+  const targetDelivPaise = Math.min(targetGrandPaise, requestedDelivPaise);
+  const targetItemsPaise = Math.max(0, targetGrandPaise - targetDelivPaise);
+
+  const allocateLinesExact = (lines: GstBreakdownLine[], targetTotalPaise: number): GstBreakdownLine[] => {
+    if (lines.length === 0 || targetTotalPaise <= 0) return [];
+    const baseTotalPaise = lines.reduce((sum, l) => sum + Math.max(0, toPaiseInt(l.totalInclusive)), 0);
+    if (baseTotalPaise <= 0) return [];
+    const allocatedPaise = lines.map((l) =>
+      Math.round((Math.max(0, toPaiseInt(l.totalInclusive)) / baseTotalPaise) * targetTotalPaise)
+    );
+    const allocatedSum = allocatedPaise.reduce((s, v) => s + v, 0);
+    const delta = targetTotalPaise - allocatedSum;
+    if (delta !== 0) {
+      let largestIdx = 0;
+      allocatedPaise.forEach((v, idx) => {
+        if (v >= allocatedPaise[largestIdx]) largestIdx = idx;
+      });
+      allocatedPaise[largestIdx] = Math.max(0, allocatedPaise[largestIdx] + delta);
+    }
+
+    return lines
+      .map((line, idx) => {
+        const linePaise = allocatedPaise[idx];
+        if (linePaise <= 0) return null;
+        const inclVal = fromPaiseInt(linePaise);
+        const taxableVal = Number((inclVal / (1 + line.gstRate / 100)).toFixed(2));
+        const totalTax = Number((inclVal - taxableVal).toFixed(2));
+        const cgst = isIntraState ? Number((totalTax / 2).toFixed(2)) : 0;
+        const sgst = isIntraState ? Number((totalTax - cgst).toFixed(2)) : 0;
+        const igst = isIntraState ? 0 : totalTax;
+        const qty = Math.max(1, Number(line.quantity) || 1);
+        return {
+          ...line,
+          inclusiveUnitPrice: Number((inclVal / qty).toFixed(2)),
+          totalInclusive: inclVal,
+          taxableValue: taxableVal,
+          totalTax,
+          cgst,
+          sgst,
+          igst,
+        };
+      })
+      .filter((x): x is GstBreakdownLine => Boolean(x));
+  };
+
+  const creditItems = allocateLinesExact(orig.items || [], targetItemsPaise);
+  const creditShippingList =
+    targetDelivPaise > 0 && orig.shipping
+      ? allocateLinesExact([{ ...orig.shipping, totalInclusive: fromPaiseInt(origDelivPaise || targetDelivPaise) }], targetDelivPaise)
+      : [];
+  const creditShipping: GstBreakdownLine =
+    creditShippingList[0] || {
+      lineType: 'shipping',
+      title: 'Shipping & Handling Charges (Not Refunded)',
+      hsnCode: '9968',
+      gstCategoryId: 'shipping',
+      gstCategoryName: orig.shipping?.gstCategoryName || 'Shipping',
+      ruleApplied: '₹0.00 Refunded',
+      quantity: 1,
+      inclusiveUnitPrice: 0,
+      totalInclusive: 0,
+      gstRate: orig.shipping?.gstRate ?? 5,
+      taxableValue: 0,
+      totalTax: 0,
+      cgst: 0,
+      sgst: 0,
+      igst: 0,
+    };
+
+  const activeLines = [...creditItems, ...(creditShipping.totalInclusive > 0 ? [creditShipping] : [])];
+  const rateGroups = buildRateGroupsFromActiveLines(activeLines);
+
+  let taxablePaise = 0;
+  let cgstPaise = 0;
+  let sgstPaise = 0;
+  let igstPaise = 0;
+  activeLines.forEach((l) => {
+    taxablePaise += toPaiseInt(l.taxableValue);
+    cgstPaise += toPaiseInt(l.cgst);
+    sgstPaise += toPaiseInt(l.sgst);
+    igstPaise += toPaiseInt(l.igst);
+  });
+
+  return {
+    ...orig,
+    items: creditItems,
+    shipping: creditShipping,
+    rateGroups,
+    totals: {
+      itemsInclusive: fromPaiseInt(targetItemsPaise),
+      deliveryInclusive: fromPaiseInt(targetDelivPaise),
+      grandTotal: fromPaiseInt(targetGrandPaise),
+      taxableTotal: fromPaiseInt(taxablePaise),
+      cgstTotal: fromPaiseInt(cgstPaise),
+      sgstTotal: fromPaiseInt(sgstPaise),
+      igstTotal: fromPaiseInt(igstPaise),
+      totalGst: fromPaiseInt(cgstPaise + sgstPaise + igstPaise),
+    },
+  };
+}
+
+function buildCreditNoteNumber(orderNumber: string, invoiceNumber: string, orderId: string): string {
+  const cleanOrderNum = String(orderNumber || '').trim();
+  if (cleanOrderNum) return `CN-${cleanOrderNum}`;
+  const cleanInv = String(invoiceNumber || '').trim().replace(/^INV-/i, '');
+  if (cleanInv) return `CN-${cleanInv}`;
+  return `CN-${String(orderId || 'REF').trim()}`;
+}
+
+interface OrderCreditNoteData {
+  creditNoteNumber: string;
+  creditNoteDate: string;
+  reason: string;
+  isDamagedReturn: boolean;
+  originalInvoiceNumber: string;
+  originalInvoiceDate: string;
+  refundAmount: number;
+  itemsRefunded: number;
+  deliveryChargeRefunded: number;
+  breakdown: GstOrderBreakdownResult;
 }
 
 function createOrderInvoiceToken(orderId: string): string {
@@ -4321,6 +4743,7 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
       isEstimate: !canonicalizeIndianStateName(row.delivery_state),
       customerGstin: String(row.customer_gstin || ''),
       gstCategories: DEFAULT_GST_CATEGORIES,
+      shippingGstRule: latestKnownShippingGstRule,
     });
 
   const taxableSubtotal =
@@ -4344,18 +4767,109 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
       ? Number(row.total_gst)
       : computedFallbackBreakdown.totals.totalGst;
 
+  const invoiceNumberStr =
+    String(row.invoice_number || '').trim() || (orderNumberStr ? `INV-${orderNumberStr}` : '');
+  const cleanCustomerGstin = String(row.customer_gstin || computedFallbackBreakdown.customerGstin || '')
+    .trim()
+    .toUpperCase();
+  const customerBusinessName = String(
+    row.customer_business_name || computedFallbackBreakdown.customerBusinessName || ''
+  )
+    .trim()
+    .slice(0, 120);
+  const customerBillingAddress = String(
+    computedFallbackBreakdown.customerBillingAddress || ''
+  )
+    .trim()
+    .slice(0, 300);
+  const supplyClass: 'B2B' | 'B2C' = cleanCustomerGstin ? 'B2B' : 'B2C';
+
+  let creditNote: OrderCreditNoteData | null = null;
+  if (isRefunded) {
+    const rawCnFromCol =
+      row.credit_note_breakdown && typeof row.credit_note_breakdown === 'object'
+        ? (row.credit_note_breakdown as GstOrderBreakdownResult)
+        : null;
+    const rawCnFromRefund =
+      refundDetails &&
+      typeof refundDetails === 'object' &&
+      (refundDetails as Record<string, unknown>).creditNoteBreakdown &&
+      typeof (refundDetails as Record<string, unknown>).creditNoteBreakdown === 'object'
+        ? ((refundDetails as Record<string, unknown>).creditNoteBreakdown as GstOrderBreakdownResult)
+        : null;
+    const refundRec = (refundDetails && typeof refundDetails === 'object'
+      ? (refundDetails as Record<string, unknown>)
+      : {}) as Record<string, unknown>;
+    const refundAmt = Number(refundRec.amount ?? subtotal) || subtotal;
+    const deliveryRefunded =
+      refundRec.deliveryChargeRefunded !== undefined
+        ? Math.max(0, Number(refundRec.deliveryChargeRefunded) || 0)
+        : refundRec.includeDeliveryCharge === false
+          ? 0
+          : refundAmt >= subtotal
+            ? Number(row.delivery_charge) || 0
+            : 0;
+    const itemsRefunded =
+      refundRec.itemsAmount !== undefined
+        ? Math.max(0, Number(refundRec.itemsAmount) || 0)
+        : Math.max(0, refundAmt - deliveryRefunded);
+
+    const cnNumber =
+      String(row.credit_note_number || refundRec.creditNoteNumber || '').trim() ||
+      buildCreditNoteNumber(orderNumberStr, invoiceNumberStr, orderIdStr);
+    const cnDate =
+      (row.credit_note_date ? String(row.credit_note_date) : '') ||
+      String(refundRec.creditNoteAt || refundRec.creditNoteDate || refundedAt || new Date().toISOString());
+    const cnReason =
+      String(
+        row.credit_note_reason ||
+          refundRec.creditNoteReason ||
+          refundRec.reason ||
+          row.cancellation_reason ||
+          'Order Return / Refund'
+      )
+        .trim()
+        .slice(0, 240) || 'Order Return / Refund';
+    const isDamagedReturn =
+      Boolean(refundRec.isDamagedReturn) || /damag|defect/i.test(cnReason);
+    const cnBreakdown =
+      rawCnFromCol ||
+      rawCnFromRefund ||
+      computeGstCreditNoteBreakdown({
+        originalBreakdown: computedFallbackBreakdown,
+        refundAmount: refundAmt,
+        deliveryChargeRefunded: deliveryRefunded,
+      });
+
+    creditNote = {
+      creditNoteNumber: cnNumber,
+      creditNoteDate: cnDate,
+      reason: cnReason,
+      isDamagedReturn,
+      originalInvoiceNumber: invoiceNumberStr || (orderNumberStr ? `INV-${orderNumberStr}` : `INV-${orderIdStr}`),
+      originalInvoiceDate: paidAt || String(row.created_at || new Date().toISOString()),
+      refundAmount: cnBreakdown.totals.grandTotal,
+      itemsRefunded: itemsRefunded || cnBreakdown.totals.itemsInclusive,
+      deliveryChargeRefunded: deliveryRefunded || cnBreakdown.totals.deliveryInclusive,
+      breakdown: cnBreakdown,
+    };
+  }
+
   return {
     id: orderIdStr,
     orderNumber: orderNumberStr,
-    invoiceNumber: String(row.invoice_number || '').trim() || (orderNumberStr ? `INV-${orderNumberStr}` : ''),
+    invoiceNumber: invoiceNumberStr,
     invoiceToken: createOrderInvoiceToken(orderIdStr),
     createdAt: String(row.created_at || new Date().toISOString()),
     customerId: String(row.customer_id || ''),
     customerName: String(row.customer_name || ''),
+    customerBusinessName,
+    customerBillingAddress,
     customerEmail: normalizeGoogleEmail(row.customer_email),
     customerPhone: String(row.customer_phone || ''),
     customerPhoneWa: String(row.customer_phone_wa || ''),
-    customerGstin: String(row.customer_gstin || ''),
+    customerGstin: cleanCustomerGstin,
+    supplyClass,
     sellerState: fallbackSellerState,
     doorNumber: String(row.door_number || ''),
     streetName: String(row.street_name || ''),
@@ -4377,6 +4891,7 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
     igstTotal,
     totalGst,
     gstBreakdown: computedFallbackBreakdown,
+    creditNote,
     orderStatus,
     paymentStatus,
     refundStatus,
@@ -4422,21 +4937,71 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
 
 function renderTaxInvoiceHtml(
   order: ReturnType<typeof mapOrderRowToClient>,
-  sellerProfile: SellerTaxProfile
+  sellerProfile: SellerTaxProfile,
+  docType: 'tax_invoice' | 'credit_note' = 'tax_invoice'
 ): string {
-  const gst = order.gstBreakdown;
+  const isCreditNote = docType === 'credit_note' && Boolean(order.creditNote);
+  const cn = order.creditNote;
+  const gst = isCreditNote && cn ? cn.breakdown : order.gstBreakdown;
   const isIntra = gst.supplyType === 'intra_state';
-  const invoiceNo = order.invoiceNumber || (order.orderNumber ? `INV-${order.orderNumber}` : `INV-${order.id}`);
-  const issueDate = new Date(order.paidAt || order.createdAt || Date.now()).toLocaleDateString('en-IN', {
+  const cleanCustomerGstin = String(order.customerGstin || gst.customerGstin || '').trim().toUpperCase();
+  const isB2B = Boolean(cleanCustomerGstin);
+
+  const origInvoiceNo =
+    order.invoiceNumber || (order.orderNumber ? `INV-${order.orderNumber}` : `INV-${order.id}`);
+  const docNumber = isCreditNote && cn ? cn.creditNoteNumber : origInvoiceNo;
+  const docBadgeLabel = isCreditNote
+    ? 'GST Credit Note'
+    : isB2B
+      ? 'Tax Invoice · B2B'
+      : 'Tax Invoice · B2C';
+  const issueDate = new Date(
+    (isCreditNote && cn ? cn.creditNoteDate : order.paidAt || order.createdAt) || Date.now()
+  ).toLocaleDateString('en-IN', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   });
-  const shippingStateDisplay = order.deliveryState || gst.shippingState || sellerProfile.state;
+  const origIssueDate = new Date(order.paidAt || order.createdAt || Date.now()).toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+
+  const sellerState = sellerProfile.state || gst.sellerState || SELLER_DEFAULT_STATE;
+  const sellerStateCode = sellerProfile.stateCode || getIndianStateGstCode(sellerState, sellerProfile.gstin);
+  const sellerPan =
+    sellerProfile.pan ||
+    (sellerProfile.gstin && sellerProfile.gstin.length >= 12 ? sellerProfile.gstin.slice(2, 12) : '');
+  const shippingStateDisplay = order.deliveryState || gst.shippingState || sellerState;
+  const shippingStateCode = gst.shippingStateCode || getIndianStateGstCode(shippingStateDisplay);
+  const buyerStateDisplay = (cleanCustomerGstin ? getIndianStateFromGstinPrefix(cleanCustomerGstin) : '') || shippingStateDisplay;
+  const buyerStateCode = cleanCustomerGstin ? cleanCustomerGstin.slice(0, 2) : shippingStateCode;
+
+  const dispatchObj =
+    order.dispatchDetails && typeof order.dispatchDetails === 'object'
+      ? (order.dispatchDetails as Record<string, unknown>)
+      : null;
+  const awbNumber = String(dispatchObj?.awbNumber || '').trim();
+  const courierName = String(dispatchObj?.courierName || '').trim();
+
+  const deliveredToAddress =
+    order.deliveryAddress ||
+    [order.doorNumber, order.streetName, order.townVillage, order.cityName, shippingStateDisplay]
+      .filter(Boolean)
+      .join(', ') + (order.pincode ? ` - ${order.pincode}` : '');
+  const billToAddress = order.customerBillingAddress || deliveredToAddress;
+  const hasBankDetails = Boolean(
+    sellerProfile.bankName || sellerProfile.bankAccountNo || sellerProfile.bankIfsc
+  );
+
   const activeLines = [
     ...gst.items,
-    ...(gst.shipping.totalInclusive > 0 ? [gst.shipping] : []),
+    ...(gst.shipping && gst.shipping.totalInclusive > 0 ? [gst.shipping] : []),
   ];
+  const totalItemUnits = activeLines
+    .filter((l) => l.lineType !== 'shipping')
+    .reduce((acc, l) => acc + Math.max(1, Number(l.quantity) || 1), 0);
 
   const rowsHtml = activeLines
     .map((line, idx) => {
@@ -4449,6 +5014,12 @@ function renderTaxInvoiceHtml(
         line.size && line.size !== 'Standard' ? `Size: ${line.size}` : '',
         line.ruleApplied ? line.ruleApplied : '',
       ].filter(Boolean);
+      const rateExtra =
+        !isCreditNote &&
+        line.originalInclusiveUnitPrice &&
+        line.originalInclusiveUnitPrice > line.inclusiveUnitPrice
+          ? `<div class="sub" style="text-decoration:line-through;">MRP ₹${formatInrTwoDecimals(line.originalInclusiveUnitPrice)}</div>`
+          : '';
       return `<tr>
         <td class="center">${idx + 1}</td>
         <td>
@@ -4457,10 +5028,10 @@ function renderTaxInvoiceHtml(
         </td>
         <td class="center mono">${escapeInvoiceHtml(line.hsnCode || '-')}</td>
         <td class="center">${line.quantity}</td>
-        <td class="num">₹${formatInrTwoDecimals(line.inclusiveUnitPrice)}</td>
+        <td class="num">₹${formatInrTwoDecimals(line.inclusiveUnitPrice)}${rateExtra}</td>
         <td class="num">₹${formatInrTwoDecimals(line.taxableValue)}</td>
         ${taxCols}
-        <td class="num bold">₹${formatInrTwoDecimals(line.totalInclusive)}</td>
+        <td class="num bold">${isCreditNote ? '−' : ''}₹${formatInrTwoDecimals(line.totalInclusive)}</td>
       </tr>`;
     })
     .join('');
@@ -4492,85 +5063,139 @@ function renderTaxInvoiceHtml(
       toPaiseInt(gst.totals.igstTotal) ===
     toPaiseInt(gst.totals.grandTotal);
 
+  const totalSavingsAmt =
+    !isCreditNote ? Number(gst.totals.discountSavingsTotal || order.totalSavings || 0) : 0;
+  const accentColor = isCreditNote ? '#9f1239' : '#431067';
+  const accentSoft = isCreditNote ? '#fff1f2' : '#f3eaf9';
+  const regulatoryNotice = isCreditNote
+    ? 'GST Credit Note issued under Section 34 of the CGST Act, 2017'
+    : isB2B
+      ? 'B2B Tax Invoice · Eligible for Input Tax Credit (ITC) u/s 16 of CGST Act'
+      : '* NOT VALID FOR INPUT TAX CREDIT (B2C Retail Supply) *';
+  const termsText =
+    sellerProfile.termsAndConditions || DEFAULT_SELLER_TAX_PROFILE.termsAndConditions;
+  const termsLinesHtml = termsText
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => `<div>${escapeInvoiceHtml(line)}</div>`)
+    .join('');
+
+  const switchDocUrl = `/api/store/orders/${encodeURIComponent(order.id)}/invoice?format=html&token=${encodeURIComponent(order.invoiceToken)}${isCreditNote ? '' : '&doc=credit_note'}`;
+
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tax Invoice ${escapeInvoiceHtml(invoiceNo)} — ${escapeInvoiceHtml(sellerProfile.tradeName || 'Neydhal Clothing')}</title>
+  <title>${escapeInvoiceHtml(docBadgeLabel)} ${escapeInvoiceHtml(docNumber)} — ${escapeInvoiceHtml(sellerProfile.tradeName || 'Neydhal Clothing')}</title>
   <style>
     @page { size: A4; margin: 10mm; }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #1c1917; background: #f5f5f4; font-size: 12px; line-height: 1.45; }
-    .toolbar { max-width: 210mm; margin: 14px auto 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; background: #fff; border: 1px solid #e7e5e4; border-radius: 10px; }
+    body { margin: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #1c1917; background: #f5f5f4; font-size: 11.5px; line-height: 1.42; }
+    .toolbar { width: clamp(210mm, 84%, 92%); max-width: 94%; margin: 14px auto 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; background: #fff; border: 1px solid #e7e5e4; border-radius: 10px; }
     .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; border: 1px solid #d6d3d1; background: #fff; color: #1c1917; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none; }
-    .btn-primary { background: #431067; border-color: #431067; color: #fff; }
-    .sheet { width: 210mm; min-height: 297mm; margin: 14px auto 28px; background: #fff; border: 1px solid #e7e5e4; padding: 14mm; box-shadow: 0 8px 28px rgba(28, 25, 23, 0.08); }
-    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #431067; padding-bottom: 12px; margin-bottom: 14px; }
-    .brand { font-size: 20px; font-weight: 700; color: #431067; letter-spacing: 0.02em; margin: 0 0 4px; }
-    .doc-badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #431067; background: #f3eaf9; padding: 4px 10px; border-radius: 6px; margin-bottom: 6px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
-    .box { border: 1px solid #e7e5e4; border-radius: 8px; padding: 10px 12px; background: #fafaf9; }
-    .box h4 { margin: 0 0 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #78716c; }
+    .btn-primary { background: ${accentColor}; border-color: ${accentColor}; color: #fff; }
+    .sheet { width: clamp(210mm, 84%, 92%); max-width: 94%; min-height: 297mm; margin: 14px auto 28px; background: #fff; border: 1px solid #e7e5e4; padding: 13mm; box-shadow: 0 8px 28px rgba(28, 25, 23, 0.08); }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid ${accentColor}; padding-bottom: 12px; margin-bottom: 12px; }
+    .brand { font-size: 19px; font-weight: 700; color: ${accentColor}; letter-spacing: 0.01em; margin: 0 0 4px; }
+    .doc-badge { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: ${accentColor}; background: ${accentSoft}; padding: 4px 10px; border-radius: 6px; margin-bottom: 6px; border: 1px solid ${isCreditNote ? '#fecdd3' : '#e9d5ff'}; }
+    .notice-banner { margin-bottom: 12px; padding: 8px 12px; border-radius: 8px; border: 1px solid ${isCreditNote ? '#fecdd3' : '#fde68a'}; background: ${isCreditNote ? '#fff1f2' : '#fffbeb'}; color: ${isCreditNote ? '#9f1239' : '#92400e'}; font-size: 11px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .box { border: 1px solid #e7e5e4; border-radius: 8px; padding: 9px 11px; background: #fafaf9; }
+    .box h4 { margin: 0 0 5px; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #78716c; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
     .sub { font-size: 10px; color: #57534e; }
     .bold { font-weight: 700; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
-    th { background: #431067; color: #fff; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; padding: 7px 6px; text-align: left; }
-    td { border-bottom: 1px solid #e7e5e4; padding: 7px 6px; vertical-align: top; font-size: 11px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+    th { background: ${accentColor}; color: #fff; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.05em; padding: 6.5px 6px; text-align: left; }
+    td { border-bottom: 1px solid #e7e5e4; padding: 6.5px 6px; vertical-align: top; font-size: 11px; }
     th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
     th.center, td.center { text-align: center; }
     .item-title { font-weight: 600; color: #1c1917; }
-    .summary-grid { display: grid; grid-template-columns: 1.25fr 0.9fr; gap: 14px; align-items: start; }
-    .totals-table td { padding: 5px 8px; border-bottom: 1px solid #e7e5e4; }
-    .totals-table tr.grand td { border-top: 2px solid #431067; border-bottom: none; font-size: 14px; font-weight: 700; color: #431067; padding-top: 8px; }
-    .footer-note { margin-top: 18px; padding-top: 10px; border-top: 1px dashed #d6d3d1; display: flex; justify-content: space-between; font-size: 10px; color: #57534e; }
+    .summary-grid { display: grid; grid-template-columns: 1.25fr 0.9fr; gap: 12px; align-items: start; }
+    .totals-table td { padding: 4.5px 8px; border-bottom: 1px solid #e7e5e4; }
+    .totals-table tr.grand td { border-top: 2px solid ${accentColor}; border-bottom: none; font-size: 13.5px; font-weight: 700; color: ${accentColor}; padding-top: 7px; }
+    .bottom-meta { display: grid; grid-template-columns: 1.25fr 0.9fr; gap: 12px; margin-top: 12px; align-items: end; }
+    .sign-box { text-align: right; font-size: 10.5px; padding-top: 8px; }
+    .sign-image-wrap { min-height: 76px; max-height: 94px; margin: 8px 0 6px; display: flex; justify-content: flex-end; align-items: center; }
+    .sign-image { max-height: 88px; max-width: 220px; width: auto; height: auto; object-fit: contain; display: block; }
+    .reg-line { margin-top: 12px; padding-top: 8px; border-top: 1px dashed #d6d3d1; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 10px; color: #57534e; }
     @media print {
       body { background: #fff; }
       .toolbar { display: none !important; }
-      .sheet { width: auto; min-height: auto; margin: 0; border: none; box-shadow: none; padding: 0; }
+      .sheet { width: auto; max-width: none; min-height: auto; margin: 0; border: none; box-shadow: none; padding: 0; }
     }
   </style>
 </head>
 <body>
   <div class="toolbar">
-    <div style="font-size:12px;color:#57534e;">A4 Tax Invoice · <strong style="color:#1c1917;">${escapeInvoiceHtml(invoiceNo)}</strong></div>
-    <div style="display:flex;gap:8px;">
+    <div style="font-size:12px;color:#57534e;">A4 ${escapeInvoiceHtml(docBadgeLabel)} · <strong style="color:#1c1917;">${escapeInvoiceHtml(docNumber)}</strong></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      ${cn ? `<a class="btn" href="${escapeInvoiceHtml(switchDocUrl)}">${isCreditNote ? 'View Original Tax Invoice' : 'View GST Credit Note'}</a>` : ''}
       <a class="btn" href="/my-orders.html">Back to Orders</a>
       <button class="btn btn-primary" onclick="window.print()">Print / Save PDF</button>
     </div>
   </div>
   <div class="sheet">
     <div class="header">
-      <div>
+      <div style="max-width:56%;">
+        <div style="font-size:9.5px;text-transform:uppercase;letter-spacing:0.08em;color:#78716c;font-weight:700;margin-bottom:2px;">Sold By</div>
         <h1 class="brand">${escapeInvoiceHtml(sellerProfile.legalName || 'Neydhal Clothing')}</h1>
         <div>${escapeInvoiceHtml(sellerProfile.address || 'Tamil Nadu, India')}</div>
-        <div>State: <strong>${escapeInvoiceHtml(sellerProfile.state || 'Tamil Nadu')}</strong> (India)${sellerProfile.gstin ? ` · GSTIN: <span class="mono">${escapeInvoiceHtml(sellerProfile.gstin)}</span>` : ''}</div>
+        ${sellerProfile.shipFromAddress ? `<div class="sub"><strong>Ship From:</strong> ${escapeInvoiceHtml(sellerProfile.shipFromAddress)}</div>` : ''}
+        <div>
+          State: <strong>${escapeInvoiceHtml(sellerState)}</strong> · State Code: <strong class="mono">${escapeInvoiceHtml(sellerStateCode)}</strong>
+          ${sellerProfile.gstin ? ` · GSTIN: <strong class="mono">${escapeInvoiceHtml(sellerProfile.gstin)}</strong>` : ''}
+          ${sellerPan ? ` · PAN: <strong class="mono">${escapeInvoiceHtml(sellerPan)}</strong>` : ''}
+        </div>
+        ${sellerProfile.phone || sellerProfile.email ? `<div class="sub">${sellerProfile.phone ? `Tel: <span class="mono">${escapeInvoiceHtml(sellerProfile.phone)}</span>` : ''}${sellerProfile.phone && sellerProfile.email ? ' · ' : ''}${sellerProfile.email ? `Email: ${escapeInvoiceHtml(sellerProfile.email)}` : ''}</div>` : ''}
       </div>
-      <div style="text-align:right;">
-        <div class="doc-badge">Tax Invoice</div>
-        <div><strong>Invoice No:</strong> <span class="mono">${escapeInvoiceHtml(invoiceNo)}</span></div>
-        <div><strong>Order ID:</strong> <span class="mono">${escapeInvoiceHtml(order.orderNumber || order.id)}</span></div>
-        <div><strong>Invoice Date:</strong> ${escapeInvoiceHtml(issueDate)}</div>
-        <div><strong>Payment:</strong> ${escapeInvoiceHtml(order.paymentStatus)} (${escapeInvoiceHtml(order.paymentMode || 'Razorpay')})</div>
+      <div style="text-align:right;min-width:40%;">
+        <div class="doc-badge">${escapeInvoiceHtml(docBadgeLabel)}</div>
+        <div><strong>${isCreditNote ? 'Credit Note No:' : 'Invoice No:'}</strong> <span class="mono bold">${escapeInvoiceHtml(docNumber)}</span></div>
+        <div><strong>${isCreditNote ? 'Credit Note Date:' : 'Invoice Date:'}</strong> ${escapeInvoiceHtml(issueDate)}</div>
+        <div><strong>Order No:</strong> <span class="mono">${escapeInvoiceHtml(order.orderNumber || order.id)}</span></div>
+        <div><strong>Payment Method:</strong> ${escapeInvoiceHtml(order.paymentMode || 'Razorpay')} (${escapeInvoiceHtml(order.paymentStatus)})</div>
+        ${isCreditNote && cn ? `<div><strong>Orig. Invoice No:</strong> <span class="mono">${escapeInvoiceHtml(cn.originalInvoiceNumber)}</span> (${escapeInvoiceHtml(origIssueDate)})</div>` : ''}
       </div>
     </div>
 
+    ${
+      isCreditNote && cn
+        ? `<div class="notice-banner">
+             <div><strong>Return / Refund Reason:</strong> ${escapeInvoiceHtml(cn.reason)}${cn.isDamagedReturn ? ' · Damaged Product Return' : ''}</div>
+             <div class="mono bold">Credit Against ${escapeInvoiceHtml(cn.originalInvoiceNumber)}</div>
+           </div>`
+        : cn
+          ? `<div class="notice-banner">
+               <div><strong>Refund &amp; GST Credit Note Issued:</strong> Credit Note <span class="mono bold">${escapeInvoiceHtml(cn.creditNoteNumber)}</span> (${escapeInvoiceHtml(cn.reason)}) for ₹${formatInrTwoDecimals(cn.refundAmount)}.</div>
+             </div>`
+          : ''
+    }
+
     <div class="grid-2">
       <div class="box">
-        <h4>Bill To / Ship To</h4>
+        <h4>Bill To (${isB2B ? 'B2B Registered Buyer' : 'B2C Retail Customer'})</h4>
+        ${isB2B && order.customerBusinessName ? `<div class="bold" style="color:${accentColor};">${escapeInvoiceHtml(order.customerBusinessName)}</div>` : ''}
         <div class="bold">${escapeInvoiceHtml(order.customerName)}</div>
-        <div>${escapeInvoiceHtml(order.deliveryAddress || `${order.doorNumber}, ${order.streetName}, ${order.townVillage}, ${order.cityName}, ${shippingStateDisplay} - ${order.pincode}`)}</div>
-        <div>Phone: <span class="mono">${escapeInvoiceHtml(order.customerPhone)}</span>${order.customerEmail ? ` · Email: ${escapeInvoiceHtml(order.customerEmail)}` : ''}</div>
-        ${order.customerGstin ? `<div>Buyer GSTIN: <strong class="mono">${escapeInvoiceHtml(order.customerGstin)}</strong></div>` : ''}
+        <div>${escapeInvoiceHtml(billToAddress)}</div>
+        <div>Tel: <span class="mono">${escapeInvoiceHtml(order.customerPhone)}</span>${order.customerEmail ? ` · Email: ${escapeInvoiceHtml(order.customerEmail)}` : ''}</div>
+        <div>State: <strong>${escapeInvoiceHtml(buyerStateDisplay)}</strong> · State Code: <strong class="mono">${escapeInvoiceHtml(buyerStateCode)}</strong></div>
+        ${
+          isB2B
+            ? `<div>Buyer GSTIN: <strong class="mono">${escapeInvoiceHtml(cleanCustomerGstin)}</strong></div>`
+            : `<div class="sub">Buyer GSTIN: Unregistered / B2C Supply</div>`
+        }
       </div>
       <div class="box">
-        <h4>Place of Supply &amp; Tax Regime</h4>
-        <div><strong>Place of Supply:</strong> ${escapeInvoiceHtml(shippingStateDisplay)}</div>
-        <div><strong>Origin State:</strong> ${escapeInvoiceHtml(gst.sellerState)}</div>
-        <div><strong>Tax Type:</strong> ${isIntra ? 'Intra-State Supply (CGST + SGST)' : 'Inter-State Supply (IGST)'}</div>
-        <div><strong>Pricing Basis:</strong> GST-Inclusive Retail MRP/Selling Price</div>
-        ${order.razorpayPaymentId ? `<div><strong>Payment Ref:</strong> <span class="mono">${escapeInvoiceHtml(order.razorpayPaymentId)}</span></div>` : ''}
+        <h4>Place of Supply</h4>
+        <div class="bold">${escapeInvoiceHtml(order.customerName)}</div>
+        <div>${escapeInvoiceHtml(deliveredToAddress)}</div>
+        <div><strong>Place of Supply:</strong> ${escapeInvoiceHtml(shippingStateDisplay)} (Code: <span class="mono bold">${escapeInvoiceHtml(shippingStateCode)}</span>)</div>
+        <div><strong>Tax Regime:</strong> ${isIntra ? 'Intra-State (CGST + SGST)' : 'Inter-State (IGST)'} · Supply: <strong>${isB2B ? 'B2B' : 'B2C'}</strong></div>
+        ${awbNumber || courierName ? `<div><strong>Dispatch:</strong> ${escapeInvoiceHtml(courierName || 'Courier')}${awbNumber ? ` · AWB: <span class="mono">${escapeInvoiceHtml(awbNumber)}</span>` : ''}</div>` : ''}
+        ${order.razorpayPaymentId ? `<div class="sub"><strong>Payment Ref:</strong> <span class="mono">${escapeInvoiceHtml(order.razorpayPaymentId)}</span></div>` : ''}
       </div>
     </div>
 
@@ -4584,7 +5209,7 @@ function renderTaxInvoiceHtml(
           <th class="num">Incl. Rate</th>
           <th class="num">Taxable Value</th>
           ${isIntra ? '<th class="num">CGST</th><th class="num">SGST</th>' : '<th class="num">IGST</th>'}
-          <th class="num">Total (Incl.)</th>
+          <th class="num">${isCreditNote ? 'Credit (Incl.)' : 'Total (Incl.)'}</th>
         </tr>
       </thead>
       <tbody>
@@ -4607,16 +5232,27 @@ function renderTaxInvoiceHtml(
             ${rateSummaryRowsHtml}
           </tbody>
         </table>
-        <div class="box">
-          <h4>Amount in Words (INR)</h4>
+        <div class="box" style="margin-bottom:10px;">
+          <h4>${isCreditNote ? 'Credit Note Amount in Words (INR)' : 'Invoice Amount in Words (INR)'}</h4>
           <div class="bold">${escapeInvoiceHtml(amountInrToWords(gst.totals.grandTotal))}</div>
+          <div class="sub" style="margin-top:4px;">No. of Line Items: <strong>${activeLines.length}</strong> · Total Units: <strong>${totalItemUnits}</strong></div>
         </div>
+        ${
+          hasBankDetails
+            ? `<div class="box">
+                 <h4>Seller Bank Details</h4>
+                 <div>${sellerProfile.bankName ? `<strong>${escapeInvoiceHtml(sellerProfile.bankName)}</strong>` : ''}${sellerProfile.bankBranch ? ` · ${escapeInvoiceHtml(sellerProfile.bankBranch)}` : ''}</div>
+                 <div class="mono sub">${sellerProfile.bankAccountNo ? `A/C: ${escapeInvoiceHtml(sellerProfile.bankAccountNo)}` : ''}${sellerProfile.bankAccountNo && sellerProfile.bankIfsc ? ' · ' : ''}${sellerProfile.bankIfsc ? `IFSC: ${escapeInvoiceHtml(sellerProfile.bankIfsc)}` : ''}</div>
+               </div>`
+            : ''
+        }
       </div>
 
       <div class="box" style="background:#fff;">
-        <h4>Exact-Paisa Tax Reconciliation</h4>
+        <h4>${isCreditNote ? 'Credit Note Tax Reversal' : 'Exact-Paisa Tax Reconciliation'}</h4>
         <table class="totals-table" style="margin-bottom:0;">
           <tbody>
+            ${totalSavingsAmt > 0 ? `<tr><td>Discount Savings (on MRP)</td><td class="num" style="color:#047857;">−₹${formatInrTwoDecimals(totalSavingsAmt)}</td></tr>` : ''}
             <tr><td>Total Taxable Value</td><td class="num">₹${formatInrTwoDecimals(gst.totals.taxableTotal)}</td></tr>
             ${
               isIntra
@@ -4624,19 +5260,36 @@ function renderTaxInvoiceHtml(
                    <tr><td>Total SGST</td><td class="num">₹${formatInrTwoDecimals(gst.totals.sgstTotal)}</td></tr>`
                 : `<tr><td>Total IGST</td><td class="num">₹${formatInrTwoDecimals(gst.totals.igstTotal)}</td></tr>`
             }
-            <tr><td>Total GST Included</td><td class="num bold">₹${formatInrTwoDecimals(gst.totals.totalGst)}</td></tr>
-            <tr><td>Items Subtotal (Incl. GST)</td><td class="num">₹${formatInrTwoDecimals(gst.totals.itemsInclusive)}</td></tr>
+            <tr><td>Total GST (Inclusive)</td><td class="num bold">₹${formatInrTwoDecimals(gst.totals.totalGst)}</td></tr>
+            <tr><td>Items ${isCreditNote ? 'Credited' : 'Subtotal'} (Incl. GST)</td><td class="num">₹${formatInrTwoDecimals(gst.totals.itemsInclusive)}</td></tr>
             <tr><td>Shipping (Incl. ${gst.shipping.gstRate}% GST)</td><td class="num">₹${formatInrTwoDecimals(gst.totals.deliveryInclusive)}</td></tr>
-            <tr class="grand"><td>Grand Total Paid</td><td class="num">₹${formatInrTwoDecimals(gst.totals.grandTotal)}</td></tr>
+            <tr class="grand"><td>${isCreditNote ? 'Total Credit Value' : 'Grand Total Paid'}</td><td class="num">${isCreditNote ? '−' : ''}₹${formatInrTwoDecimals(gst.totals.grandTotal)}</td></tr>
           </tbody>
         </table>
-        ${reconciledCheck ? `<div class="sub" style="margin-top:6px;color:#047857;">✓ Taxable + GST matches Grand Total to exact paisa</div>` : ''}
+        ${reconciledCheck ? `<div class="sub" style="margin-top:6px;color:#047857;">✓ Taxable + GST matches ${isCreditNote ? 'Credit Total' : 'Grand Total'} to exact paisa</div>` : ''}
       </div>
     </div>
 
-    <div class="footer-note">
-      <div>All product and shipping prices are inclusive of applicable Indian GST.</div>
-      <div>For ${escapeInvoiceHtml(sellerProfile.legalName || 'Neydhal Clothing')} · Computer Generated Tax Invoice</div>
+    <div class="bottom-meta">
+      <div class="box">
+        <h4>Terms &amp; Conditions</h4>
+        <div class="sub">${termsLinesHtml}</div>
+      </div>
+      <div class="sign-box">
+        <div class="bold" style="color:${accentColor};">For ${escapeInvoiceHtml(sellerProfile.legalName || 'Neydhal Clothing')}</div>
+        ${
+          sanitizeSignatureImageUrl(sellerProfile.signatureImageUrl)
+            ? `<div class="sign-image-wrap"><img class="sign-image" src="${escapeInvoiceHtml(sanitizeSignatureImageUrl(sellerProfile.signatureImageUrl))}" alt="Authorized Signatory Signature" /></div>`
+            : `<div style="height:36px;"></div>`
+        }
+        <div class="bold">Authorized Signatory</div>
+        <div class="sub">Digital / System-Generated Signature</div>
+      </div>
+    </div>
+
+    <div class="reg-line">
+      <div class="bold">${escapeInvoiceHtml(regulatoryNotice)}</div>
+      <div>E. &amp; O.E. · Page 1 of 1</div>
     </div>
   </div>
 </body>
@@ -4712,6 +5365,7 @@ function buildGstSalesReport(params: {
   rows: Array<Record<string, unknown>>;
   gstCategories: GstCategoryRule[];
   sellerTaxProfile: SellerTaxProfile;
+  shippingGstRule?: ShippingGstRule;
   fromDate?: string;
   toDate?: string;
   scope?: string;
@@ -4761,6 +5415,7 @@ function buildGstSalesReport(params: {
     paymentMode: string;
     paymentRef: string;
     customerName: string;
+    customerBusinessName: string;
     customerPhone: string;
     customerGstin: string;
     supplyClass: 'B2B' | 'B2C';
@@ -4779,6 +5434,12 @@ function buildGstSalesReport(params: {
     grandTotal: number;
     hsnCodes: string;
     gstRates: string;
+    creditNoteNumber: string;
+    creditNoteDate: string;
+    creditNoteReason: string;
+    creditNoteTaxable: number;
+    creditNoteGst: number;
+    creditNoteGrandTotal: number;
   };
 
   const invoices: InvoiceRow[] = [];
@@ -4848,6 +5509,13 @@ function buildGstSalesReport(params: {
   let totalIgstPaise = 0;
   let totalGstPaise = 0;
   let totalGrandPaise = 0;
+  let creditNoteCount = 0;
+  let cnTaxablePaise = 0;
+  let cnCgstPaise = 0;
+  let cnSgstPaise = 0;
+  let cnIgstPaise = 0;
+  let cnGstPaise = 0;
+  let cnGrandPaise = 0;
 
   for (const row of params.rows || []) {
     if (!row || typeof row !== 'object') continue;
@@ -4883,6 +5551,7 @@ function buildGstSalesReport(params: {
         isEstimate: !canonicalizeIndianStateName(row.delivery_state),
         customerGstin: mapped.customerGstin || '',
         gstCategories: activeGstRules,
+        shippingGstRule: params.shippingGstRule || latestKnownShippingGstRule,
       });
     }
 
@@ -4906,6 +5575,27 @@ function buildGstSalesReport(params: {
       excludedUnpaidCount += 1;
     }
 
+    const rowGstinCheck = String(mapped.customerGstin || gst.customerGstin || '').trim().toUpperCase();
+    const rowSupplyClass: 'B2B' | 'B2C' = rowGstinCheck ? 'B2B' : 'B2C';
+    const rowOrderSupplyType: 'intra_state' | 'inter_state' =
+      gst.supplyType === 'inter_state' ? 'inter_state' : 'intra_state';
+    const matchesSupplyFilter =
+      (supplyType !== 'intra_state' || rowOrderSupplyType === 'intra_state') &&
+      (supplyType !== 'inter_state' || rowOrderSupplyType === 'inter_state') &&
+      (supplyType !== 'b2b' || rowSupplyClass === 'B2B') &&
+      (supplyType !== 'b2c' || rowSupplyClass === 'B2C');
+
+    if (isRefunded && mapped.creditNote && matchesSupplyFilter) {
+      creditNoteCount += 1;
+      const cnTotals = mapped.creditNote.breakdown.totals;
+      cnTaxablePaise += toPaiseInt(cnTotals.taxableTotal);
+      cnCgstPaise += toPaiseInt(cnTotals.cgstTotal);
+      cnSgstPaise += toPaiseInt(cnTotals.sgstTotal);
+      cnIgstPaise += toPaiseInt(cnTotals.igstTotal);
+      cnGstPaise += toPaiseInt(cnTotals.totalGst);
+      cnGrandPaise += toPaiseInt(cnTotals.grandTotal);
+    }
+
     if (scope === 'paid_active') {
       if (!isPaid || isCancelled || isRefunded) continue;
     } else if (scope === 'active') {
@@ -4914,10 +5604,9 @@ function buildGstSalesReport(params: {
       if (!isCancelled && !isRefunded) continue;
     }
 
-    const cleanCustomerGstin = String(mapped.customerGstin || gst.customerGstin || '').trim().toUpperCase();
-    const supplyClass: 'B2B' | 'B2C' = cleanCustomerGstin ? 'B2B' : 'B2C';
-    const orderSupplyType: 'intra_state' | 'inter_state' =
-      gst.supplyType === 'inter_state' ? 'inter_state' : 'intra_state';
+    const cleanCustomerGstin = rowGstinCheck;
+    const supplyClass: 'B2B' | 'B2C' = rowSupplyClass;
+    const orderSupplyType: 'intra_state' | 'inter_state' = rowOrderSupplyType;
 
     if (supplyType === 'intra_state' && orderSupplyType !== 'intra_state') continue;
     if (supplyType === 'inter_state' && orderSupplyType !== 'inter_state') continue;
@@ -5068,6 +5757,7 @@ function buildGstSalesReport(params: {
       paymentMode: mapped.paymentMode,
       paymentRef: mapped.razorpayPaymentId || mapped.paymentUtr || '',
       customerName: mapped.customerName,
+      customerBusinessName: mapped.customerBusinessName || '',
       customerPhone: mapped.customerPhoneWa || mapped.customerPhone,
       customerGstin: cleanCustomerGstin,
       supplyClass,
@@ -5086,6 +5776,12 @@ function buildGstSalesReport(params: {
       grandTotal: fromPaiseInt(grandPaise),
       hsnCodes: Array.from(hsnSet).sort().join(', '),
       gstRates: Array.from(rateSet).sort((a, b) => parseFloat(a) - parseFloat(b)).join(', '),
+      creditNoteNumber: mapped.creditNote?.creditNoteNumber || '',
+      creditNoteDate: mapped.creditNote?.creditNoteDate || '',
+      creditNoteReason: mapped.creditNote?.reason || '',
+      creditNoteTaxable: mapped.creditNote?.breakdown.totals.taxableTotal || 0,
+      creditNoteGst: mapped.creditNote?.breakdown.totals.totalGst || 0,
+      creditNoteGrandTotal: mapped.creditNote?.breakdown.totals.grandTotal || 0,
     });
   }
 
@@ -5207,6 +5903,16 @@ function buildGstSalesReport(params: {
       igstTotal: fromPaiseInt(totalIgstPaise),
       totalGst: fromPaiseInt(totalGstPaise),
       grandTotal: fromPaiseInt(totalGrandPaise),
+      creditNoteCount,
+      creditNoteTaxableTotal: fromPaiseInt(cnTaxablePaise),
+      creditNoteCgstTotal: fromPaiseInt(cnCgstPaise),
+      creditNoteSgstTotal: fromPaiseInt(cnSgstPaise),
+      creditNoteIgstTotal: fromPaiseInt(cnIgstPaise),
+      creditNoteGstTotal: fromPaiseInt(cnGstPaise),
+      creditNoteGrandTotal: fromPaiseInt(cnGrandPaise),
+      netTaxableTotal: fromPaiseInt(scope === 'all' ? totalTaxablePaise - cnTaxablePaise : totalTaxablePaise),
+      netGstTotal: fromPaiseInt(scope === 'all' ? totalGstPaise - cnGstPaise : totalGstPaise),
+      netGrandTotal: fromPaiseInt(scope === 'all' ? totalGrandPaise - cnGrandPaise : totalGrandPaise),
     },
     monthlySummary,
     rateStateSummary,
@@ -5222,6 +5928,8 @@ export interface InvoicePdfOrderInput {
   createdAt?: string;
   paidAt?: string | null;
   customerName?: string;
+  customerBusinessName?: string;
+  customerBillingAddress?: string;
   customerEmail?: string;
   customerPhone?: string;
   customerGstin?: string;
@@ -5233,10 +5941,16 @@ export interface InvoicePdfOrderInput {
   deliveryState?: string;
   pincode?: string;
   deliveryAddress?: string;
+  totalSavings?: number;
+  orderStatus?: string;
   paymentStatus?: string;
   paymentMode?: string;
+  paymentUtr?: string;
+  stockDeducted?: boolean;
   razorpayPaymentId?: string;
+  dispatchDetails?: unknown;
   gstBreakdown: GstOrderBreakdownResult;
+  creditNote?: OrderCreditNoteData | null;
 }
 
 const PDF_REGULAR_FONT_CANDIDATES = [
@@ -5263,27 +5977,61 @@ function resolveFirstExistingPath(candidates: string[]): string | null {
   return null;
 }
 
-function renderTaxInvoicePdfBuffer(
+async function renderTaxInvoicePdfBuffer(
   order: InvoicePdfOrderInput,
-  sellerProfile: SellerTaxProfile
+  sellerProfile: SellerTaxProfile,
+  docType: 'tax_invoice' | 'credit_note' = 'tax_invoice'
 ): Promise<Buffer> {
+  const sigImgBuffer = await fetchSafeSignatureBufferForPdf(sellerProfile.signatureImageUrl);
   return new Promise((resolve, reject) => {
     try {
-      const gst = order.gstBreakdown;
+      const isCreditNote = docType === 'credit_note' && Boolean(order.creditNote);
+      const cn = order.creditNote;
+      const gst = isCreditNote && cn ? cn.breakdown : order.gstBreakdown;
       const isIntra = gst.supplyType === 'intra_state';
-      const invoiceNo =
+      const cleanCustomerGstin = String(order.customerGstin || gst.customerGstin || '')
+        .trim()
+        .toUpperCase();
+      const isB2B = Boolean(cleanCustomerGstin);
+
+      const origInvoiceNo =
         String(order.invoiceNumber || '').trim() ||
         (order.orderNumber ? `INV-${order.orderNumber}` : `INV-${order.id || 'ORDER'}`);
-      const issueDate = new Date(order.paidAt || order.createdAt || Date.now()).toLocaleDateString('en-IN', {
+      const invoiceNo = isCreditNote && cn ? cn.creditNoteNumber : origInvoiceNo;
+      const docBadgeText = isCreditNote
+        ? 'GST CREDIT NOTE'
+        : isB2B
+          ? 'TAX INVOICE (B2B)'
+          : 'TAX INVOICE (B2C)';
+
+      const issueDate = new Date(
+        (isCreditNote && cn ? cn.creditNoteDate : order.paidAt || order.createdAt) || Date.now()
+      ).toLocaleDateString('en-IN', {
         day: '2-digit',
         month: 'short',
         year: 'numeric',
       });
+      const origIssueDate = new Date(order.paidAt || order.createdAt || Date.now()).toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+
+      const sellerState = sellerProfile.state || gst.sellerState || SELLER_DEFAULT_STATE;
+      const sellerStateCode =
+        sellerProfile.stateCode || getIndianStateGstCode(sellerState, sellerProfile.gstin);
+      const sellerPan =
+        sellerProfile.pan ||
+        (sellerProfile.gstin && sellerProfile.gstin.length >= 12 ? sellerProfile.gstin.slice(2, 12) : '');
       const shippingStateDisplay =
         String(order.deliveryState || '').trim() ||
         String(gst.shippingState || '').trim() ||
-        sellerProfile.state ||
-        SELLER_DEFAULT_STATE;
+        sellerState;
+      const shippingStateCode = gst.shippingStateCode || getIndianStateGstCode(shippingStateDisplay);
+      const buyerStateDisplay =
+        (cleanCustomerGstin ? getIndianStateFromGstinPrefix(cleanCustomerGstin) : '') || shippingStateDisplay;
+      const buyerStateCode = cleanCustomerGstin ? cleanCustomerGstin.slice(0, 2) : shippingStateCode;
+
       const activeLines = [
         ...(Array.isArray(gst.items) ? gst.items : []),
         ...(gst.shipping && Number(gst.shipping.totalInclusive) > 0 ? [gst.shipping] : []),
@@ -5293,9 +6041,9 @@ function renderTaxInvoicePdfBuffer(
         size: 'A4',
         margin: 34,
         info: {
-          Title: `Tax Invoice ${invoiceNo} — ${sellerProfile.tradeName || 'Neydhal Clothing'}`,
+          Title: `${docBadgeText} ${invoiceNo} — ${sellerProfile.tradeName || 'Neydhal Clothing'}`,
           Author: sellerProfile.legalName || 'Neydhal Clothing',
-          Subject: `GST Tax Invoice ${invoiceNo}`,
+          Subject: `${docBadgeText} ${invoiceNo}`,
         },
       });
 
@@ -5332,8 +6080,8 @@ function renderTaxInvoicePdfBuffer(
         return hasUnicodeRupee ? `₹${formatted}` : `Rs. ${formatted}`;
       };
 
-      const PLUM = '#431067';
-      const PLUM_LIGHT = '#F3EAF9';
+      const PLUM = isCreditNote ? '#9F1239' : '#431067';
+      const PLUM_LIGHT = isCreditNote ? '#FFF1F2' : '#F3EAF9';
       const INK = '#1C1917';
       const MUTED = '#57534E';
       const SUBTLE = '#78716C';
@@ -5350,50 +6098,82 @@ function renderTaxInvoicePdfBuffer(
       // Top Header
       const legalName = sellerProfile.legalName || 'Neydhal Clothing';
       const sellerAddr = sellerProfile.address || 'Tamil Nadu, India';
-      const sellerStateLine = `State: ${sellerProfile.state || SELLER_DEFAULT_STATE} (India)${
+      const sellerStateLine = `State: ${sellerState} (Code: ${sellerStateCode})${
         sellerProfile.gstin ? `  |  GSTIN: ${sellerProfile.gstin}` : ''
-      }`;
+      }${sellerPan ? `  |  PAN: ${sellerPan}` : ''}`;
+      const sellerContactLine = [
+        sellerProfile.phone ? `Tel: ${sellerProfile.phone}` : '',
+        sellerProfile.email ? `Email: ${sellerProfile.email}` : '',
+      ]
+        .filter(Boolean)
+        .join('  |  ');
 
-      doc.font(fontBold).fontSize(17).fillColor(PLUM).text(legalName, pageLeft, y, { width: 300 });
-      const leftAfterNameY = doc.y;
-      doc.font(fontRegular).fontSize(8.5).fillColor(MUTED).text(sellerAddr, pageLeft, leftAfterNameY + 2, { width: 300 });
-      doc.font(fontRegular).fontSize(8.5).fillColor(INK).text(sellerStateLine, pageLeft, doc.y + 2, { width: 305 });
+      doc.font(fontBold).fontSize(7.2).fillColor(SUBTLE).text('SOLD BY', pageLeft, y, { width: 300 });
+      doc.font(fontBold).fontSize(16.5).fillColor(PLUM).text(legalName, pageLeft, doc.y + 1, { width: 300 });
+      doc.font(fontRegular).fontSize(8.2).fillColor(MUTED).text(sellerAddr, pageLeft, doc.y + 2, { width: 300 });
+      if (sellerProfile.shipFromAddress) {
+        doc.font(fontRegular).fontSize(7.6).fillColor(MUTED).text(`Ship From: ${sellerProfile.shipFromAddress}`, pageLeft, doc.y + 1.5, { width: 305 });
+      }
+      doc.font(fontRegular).fontSize(8.2).fillColor(INK).text(sellerStateLine, pageLeft, doc.y + 2, { width: 312 });
+      if (sellerContactLine) {
+        doc.font(fontRegular).fontSize(7.8).fillColor(MUTED).text(sellerContactLine, pageLeft, doc.y + 1.5, { width: 310 });
+      }
       const headerLeftBottom = doc.y;
 
       const rightColW = 205;
       const rightColX = pageLeft + pageWidth - rightColW;
+      const badgeW = 114;
       doc.save();
-      doc.roundedRect(rightColX + rightColW - 88, y, 88, 17, 4).fillColor(PLUM_LIGHT).fill();
+      doc.roundedRect(rightColX + rightColW - badgeW, y, badgeW, 17, 4).fillColor(PLUM_LIGHT).fill();
       doc.restore();
       doc
         .font(fontBold)
-        .fontSize(7.5)
+        .fontSize(7.3)
         .fillColor(PLUM)
-        .text('TAX INVOICE', rightColX + rightColW - 88, y + 4.5, { width: 88, align: 'center' });
+        .text(docBadgeText, rightColX + rightColW - badgeW, y + 4.5, { width: badgeW, align: 'center' });
 
       let ry = y + 22;
       const drawMetaRow = (label: string, val: string, mono = false) => {
-        doc.font(fontBold).fontSize(8.2).fillColor(INK).text(label, rightColX, ry, { width: 78, align: 'right' });
+        doc.font(fontBold).fontSize(8.0).fillColor(INK).text(label, rightColX, ry, { width: 82, align: 'right' });
         doc
           .font(mono ? fontMono : fontRegular)
-          .fontSize(8.2)
+          .fontSize(8.0)
           .fillColor(INK)
-          .text(val, rightColX + 82, ry, { width: rightColW - 82, align: 'right' });
+          .text(val, rightColX + 86, ry, { width: rightColW - 86, align: 'right' });
         ry = doc.y + 1.5;
       };
-      drawMetaRow('Invoice No:', invoiceNo, true);
-      drawMetaRow('Order ID:', String(order.orderNumber || order.id || '-'), true);
-      drawMetaRow('Invoice Date:', issueDate);
+      drawMetaRow(isCreditNote ? 'Credit Note No:' : 'Invoice No:', invoiceNo, true);
+      drawMetaRow(isCreditNote ? 'CN Date:' : 'Invoice Date:', issueDate);
+      drawMetaRow('Order No:', String(order.orderNumber || order.id || '-'), true);
       drawMetaRow(
         'Payment:',
-        `${order.paymentStatus || 'Paid'} (${order.paymentMode || 'Razorpay'})`
+        `${order.paymentMode || 'Razorpay'} (${order.paymentStatus || 'Paid'})`
       );
+      if (isCreditNote && cn) {
+        drawMetaRow('Orig. Invoice:', `${cn.originalInvoiceNumber} (${origIssueDate})`, true);
+      }
 
       y = Math.max(headerLeftBottom, ry) + 8;
       doc.save();
       doc.moveTo(pageLeft, y).lineTo(pageLeft + pageWidth, y).lineWidth(1.6).strokeColor(PLUM).stroke();
       doc.restore();
-      y += 10;
+      y += 9;
+
+      if (cn) {
+        const bannerBg = isCreditNote ? '#FFF1F2' : '#FFFBEB';
+        const bannerStroke = isCreditNote ? '#FECDD3' : '#FDE68A';
+        const bannerText = isCreditNote
+          ? `Return / Refund Reason: ${cn.reason}${cn.isDamagedReturn ? '  |  Damaged Product Return' : ''}  |  Against Invoice: ${cn.originalInvoiceNumber}`
+          : `Refund & GST Credit Note Issued: ${cn.creditNoteNumber} (${cn.reason}) for ${money(cn.refundAmount)}`;
+        doc.font(fontBold).fontSize(7.8);
+        const bH = Math.max(20, doc.heightOfString(bannerText, { width: pageWidth - 18 }) + 10);
+        doc.save();
+        doc.roundedRect(pageLeft, y, pageWidth, bH, 4).fillColor(bannerBg).fill();
+        doc.roundedRect(pageLeft, y, pageWidth, bH, 4).lineWidth(0.7).strokeColor(bannerStroke).stroke();
+        doc.restore();
+        doc.font(fontBold).fontSize(7.8).fillColor(isCreditNote ? '#9F1239' : '#92400E').text(bannerText, pageLeft + 9, y + 5.5, { width: pageWidth - 18 });
+        y += bH + 8;
+      }
 
       // Bill To / Place of Supply Boxes
       const gap = 10;
@@ -5403,35 +6183,51 @@ function renderTaxInvoicePdfBuffer(
         [order.doorNumber, order.streetName, order.townVillage, order.cityName, shippingStateDisplay]
           .filter(Boolean)
           .join(', ') + (order.pincode ? ` - ${order.pincode}` : '');
+      const billAddr = String(order.customerBillingAddress || '').trim() || fullAddr || shippingStateDisplay;
+      const dispatchObj =
+        order.dispatchDetails && typeof order.dispatchDetails === 'object'
+          ? (order.dispatchDetails as Record<string, unknown>)
+          : null;
+      const awbNumber = String(dispatchObj?.awbNumber || '').trim();
+      const courierName = String(dispatchObj?.courierName || '').trim();
 
       const billLines = [
+        ...(isB2B && order.customerBusinessName
+          ? [{ text: String(order.customerBusinessName), bold: true }]
+          : []),
         { text: String(order.customerName || 'Valued Customer'), bold: true },
-        { text: fullAddr || shippingStateDisplay, bold: false },
+        { text: billAddr, bold: false },
         {
-          text: `Phone: ${order.customerPhone || '-'}${order.customerEmail ? `  |  Email: ${order.customerEmail}` : ''}`,
+          text: `Tel: ${order.customerPhone || '-'}${order.customerEmail ? `  |  Email: ${order.customerEmail}` : ''}`,
           bold: false,
         },
-        ...(order.customerGstin ? [{ text: `Buyer GSTIN: ${order.customerGstin}`, bold: true }] : []),
+        { text: `State: ${buyerStateDisplay}  |  State Code: ${buyerStateCode}`, bold: false },
+        isB2B
+          ? { text: `Buyer GSTIN: ${cleanCustomerGstin}`, bold: true }
+          : { text: 'Buyer GSTIN: Unregistered / B2C Supply', bold: false },
       ];
 
       const supplyLines = [
-        { text: `Place of Supply: ${shippingStateDisplay}`, bold: false },
-        { text: `Origin State: ${gst.sellerState || sellerProfile.state || SELLER_DEFAULT_STATE}`, bold: false },
+        { text: String(order.customerName || 'Valued Customer'), bold: true },
+        { text: fullAddr || shippingStateDisplay, bold: false },
+        { text: `Place of Supply: ${shippingStateDisplay} (Code: ${shippingStateCode})`, bold: false },
         {
-          text: `Tax Type: ${isIntra ? 'Intra-State Supply (CGST + SGST)' : 'Inter-State Supply (IGST)'}`,
+          text: `Regime: ${isIntra ? 'Intra-State (CGST + SGST)' : 'Inter-State (IGST)'}  |  Type: ${isB2B ? 'B2B' : 'B2C'}`,
           bold: false,
         },
-        { text: 'Pricing Basis: GST-Inclusive Retail Selling Price', bold: false },
+        ...(awbNumber || courierName
+          ? [{ text: `Dispatch: ${courierName || 'Courier'}${awbNumber ? ` · AWB: ${awbNumber}` : ''}`, bold: false }]
+          : []),
         ...(order.razorpayPaymentId ? [{ text: `Payment Ref: ${order.razorpayPaymentId}`, bold: false }] : []),
       ];
 
       const measureBoxHeight = (lines: Array<{ text: string; bold: boolean }>) => {
-        let h = 24;
+        let h = 23;
         for (const l of lines) {
-          doc.font(l.bold ? fontBold : fontRegular).fontSize(8.2);
+          doc.font(l.bold ? fontBold : fontRegular).fontSize(7.9);
           h += doc.heightOfString(l.text, { width: boxW - 18 }) + 2;
         }
-        return h + 6;
+        return h + 5;
       };
 
       const infoBoxH = Math.max(measureBoxHeight(billLines), measureBoxHeight(supplyLines));
@@ -5441,18 +6237,26 @@ function renderTaxInvoicePdfBuffer(
         doc.roundedRect(bx, y, boxW, infoBoxH, 5).lineWidth(0.7).strokeColor(BORDER).stroke();
         doc.restore();
 
-        let cy = y + 8;
-        doc.font(fontBold).fontSize(7.2).fillColor(SUBTLE).text(title.toUpperCase(), bx + 9, cy, { width: boxW - 18 });
-        cy = doc.y + 4;
+        let cy = y + 7;
+        doc.font(fontBold).fontSize(7.0).fillColor(SUBTLE).text(title.toUpperCase(), bx + 9, cy, { width: boxW - 18 });
+        cy = doc.y + 3.5;
         for (const l of lines) {
-          doc.font(l.bold ? fontBold : fontRegular).fontSize(8.2).fillColor(INK).text(l.text, bx + 9, cy, { width: boxW - 18 });
-          cy = doc.y + 2;
+          doc.font(l.bold ? fontBold : fontRegular).fontSize(7.9).fillColor(INK).text(l.text, bx + 9, cy, { width: boxW - 18 });
+          cy = doc.y + 1.8;
         }
       };
 
-      drawInfoBox(pageLeft, 'Bill To / Ship To', billLines);
-      drawInfoBox(pageLeft + boxW + gap, 'Place of Supply & Tax Regime', supplyLines);
-      y += infoBoxH + 12;
+      drawInfoBox(
+        pageLeft,
+        isB2B ? 'Bill To (B2B Registered Buyer)' : 'Bill To (B2C Retail Customer)',
+        billLines
+      );
+      drawInfoBox(
+        pageLeft + boxW + gap,
+        'Place of Supply',
+        supplyLines
+      );
+      y += infoBoxH + 10;
 
       // Line Items Table Column Layout (total = pageWidth ~ 527.28)
       type ColDef = {
@@ -5661,20 +6465,54 @@ function renderTaxInvoicePdfBuffer(
         doc.restore();
       }
 
-      ly += 10;
+      ly += 8;
+      const totalItemUnits = activeLines
+        .filter((l) => l.lineType !== 'shipping')
+        .reduce((acc, l) => acc + Math.max(1, Number(l.quantity) || 1), 0);
       const wordsText = amountInrToWords(totals.grandTotal || 0);
-      doc.font(fontBold).fontSize(8.3);
-      const wordsH = doc.heightOfString(wordsText, { width: leftSummaryW - 18 }) + 26;
+      const wordsMetaLine = `Items: ${activeLines.length}  |  Total Units: ${totalItemUnits}`;
+      doc.font(fontBold).fontSize(8.1);
+      const wordsH = doc.heightOfString(wordsText, { width: leftSummaryW - 18 }) + 38;
       doc.save();
       doc.roundedRect(pageLeft, ly, leftSummaryW, wordsH, 5).fillColor(CARD_BG).fill();
       doc.roundedRect(pageLeft, ly, leftSummaryW, wordsH, 5).lineWidth(0.7).strokeColor(BORDER).stroke();
       doc.restore();
-      doc.font(fontBold).fontSize(7.0).fillColor(SUBTLE).text('AMOUNT IN WORDS (INR)', pageLeft + 9, ly + 7, { width: leftSummaryW - 18 });
-      doc.font(fontBold).fontSize(8.3).fillColor(INK).text(wordsText, pageLeft + 9, doc.y + 3, { width: leftSummaryW - 18 });
-      const leftSummaryBottom = ly + wordsH;
+      doc.font(fontBold).fontSize(6.9).fillColor(SUBTLE).text(isCreditNote ? 'CREDIT AMOUNT IN WORDS (INR)' : 'AMOUNT IN WORDS (INR)', pageLeft + 9, ly + 6.5, { width: leftSummaryW - 18 });
+      doc.font(fontBold).fontSize(8.1).fillColor(INK).text(wordsText, pageLeft + 9, doc.y + 2.5, { width: leftSummaryW - 18 });
+      doc.font(fontRegular).fontSize(7.2).fillColor(MUTED).text(wordsMetaLine, pageLeft + 9, doc.y + 2, { width: leftSummaryW - 18 });
+      let leftSummaryBottom = ly + wordsH;
+
+      const hasBankDetails = Boolean(
+        sellerProfile.bankName || sellerProfile.bankAccountNo || sellerProfile.bankIfsc
+      );
+      if (hasBankDetails) {
+        const bY = leftSummaryBottom + 7;
+        const bankHeaderLine = [sellerProfile.bankName, sellerProfile.bankBranch].filter(Boolean).join(' · ');
+        const bankAccLine = [
+          sellerProfile.bankAccountNo ? `A/C: ${sellerProfile.bankAccountNo}` : '',
+          sellerProfile.bankIfsc ? `IFSC: ${sellerProfile.bankIfsc}` : '',
+        ]
+          .filter(Boolean)
+          .join('  |  ');
+        const bankBoxH = 38;
+        doc.save();
+        doc.roundedRect(pageLeft, bY, leftSummaryW, bankBoxH, 5).fillColor(CARD_BG).fill();
+        doc.roundedRect(pageLeft, bY, leftSummaryW, bankBoxH, 5).lineWidth(0.7).strokeColor(BORDER).stroke();
+        doc.restore();
+        doc.font(fontBold).fontSize(6.8).fillColor(SUBTLE).text('SELLER BANK DETAILS', pageLeft + 9, bY + 6, { width: leftSummaryW - 18 });
+        if (bankHeaderLine) {
+          doc.font(fontBold).fontSize(7.6).fillColor(INK).text(bankHeaderLine, pageLeft + 9, doc.y + 2, { width: leftSummaryW - 18 });
+        }
+        if (bankAccLine) {
+          doc.font(fontMono).fontSize(7.2).fillColor(MUTED).text(bankAccLine, pageLeft + 9, doc.y + 1.5, { width: leftSummaryW - 18 });
+        }
+        leftSummaryBottom = bY + bankBoxH;
+      }
 
       // Right Summary: Exact-Paisa Tax Reconciliation
+      const totalSavingsAmt = !isCreditNote ? Number(totals.discountSavingsTotal || order.totalSavings || 0) : 0;
       const summaryRows: Array<{ label: string; value: string; bold?: boolean; grand?: boolean }> = [
+        ...(totalSavingsAmt > 0 ? [{ label: 'Discount Savings (MRP)', value: `-${money(totalSavingsAmt)}` }] : []),
         { label: 'Total Taxable Value', value: money(totals.taxableTotal) },
         ...(isIntra
           ? [
@@ -5682,23 +6520,23 @@ function renderTaxInvoicePdfBuffer(
               { label: 'Total SGST', value: money(totals.sgstTotal) },
             ]
           : [{ label: 'Total IGST', value: money(totals.igstTotal) }]),
-        { label: 'Total GST Included', value: money(totals.totalGst), bold: true },
-        { label: 'Items Subtotal (Incl. GST)', value: money(totals.itemsInclusive) },
+        { label: 'Total GST (Inclusive)', value: money(totals.totalGst), bold: true },
+        { label: isCreditNote ? 'Items Credited (Incl. GST)' : 'Items Subtotal (Incl. GST)', value: money(totals.itemsInclusive) },
         {
-          label: `Shipping (Incl. ${(gst.shipping && gst.shipping.gstRate) || 5}% GST)`,
+          label: `Shipping (Incl. ${gst.shipping && gst.shipping.gstRate != null ? gst.shipping.gstRate : 5}% GST)`,
           value: money(totals.deliveryInclusive),
         },
-        { label: 'Grand Total Paid', value: money(totals.grandTotal), bold: true, grand: true },
+        { label: isCreditNote ? 'Total Credit Value' : 'Grand Total Paid', value: money(totals.grandTotal), bold: true, grand: true },
       ];
 
-      const recBoxH = 26 + summaryRows.length * 18 + (reconciledCheck ? 18 : 6);
+      const recBoxH = 26 + summaryRows.length * 17.5 + (reconciledCheck ? 18 : 6);
       doc.save();
       doc.roundedRect(rightSummaryX, y, rightSummaryW, recBoxH, 5).fillColor('#FFFFFF').fill();
       doc.roundedRect(rightSummaryX, y, rightSummaryW, recBoxH, 5).lineWidth(0.7).strokeColor(BORDER).stroke();
       doc.restore();
 
       let rsy = y + 8;
-      doc.font(fontBold).fontSize(7.0).fillColor(SUBTLE).text('EXACT-PAISA TAX RECONCILIATION', rightSummaryX + 9, rsy, { width: rightSummaryW - 18 });
+      doc.font(fontBold).fontSize(7.0).fillColor(SUBTLE).text(isCreditNote ? 'CREDIT NOTE TAX REVERSAL' : 'EXACT-PAISA TAX RECONCILIATION', rightSummaryX + 9, rsy, { width: rightSummaryW - 18 });
       rsy += 14;
 
       for (const row of summaryRows) {
@@ -5707,12 +6545,12 @@ function renderTaxInvoicePdfBuffer(
           doc.moveTo(rightSummaryX + 9, rsy).lineTo(rightSummaryX + rightSummaryW - 9, rsy).lineWidth(1.4).strokeColor(PLUM).stroke();
           doc.restore();
           rsy += 5;
-          doc.font(fontBold).fontSize(9.8).fillColor(PLUM).text(row.label, rightSummaryX + 9, rsy, { width: rightSummaryW - 86 });
-          doc.font(fontBold).fontSize(9.8).fillColor(PLUM).text(row.value, rightSummaryX + 9, rsy, { width: rightSummaryW - 18, align: 'right' });
+          doc.font(fontBold).fontSize(9.6).fillColor(PLUM).text(row.label, rightSummaryX + 9, rsy, { width: rightSummaryW - 86 });
+          doc.font(fontBold).fontSize(9.6).fillColor(PLUM).text(row.value, rightSummaryX + 9, rsy, { width: rightSummaryW - 18, align: 'right' });
           rsy += 16;
         } else {
-          doc.font(row.bold ? fontBold : fontRegular).fontSize(8.0).fillColor(INK).text(row.label, rightSummaryX + 9, rsy + 2, { width: rightSummaryW - 84 });
-          doc.font(row.bold ? fontBold : fontRegular).fontSize(8.0).fillColor(INK).text(row.value, rightSummaryX + 9, rsy + 2, { width: rightSummaryW - 18, align: 'right' });
+          doc.font(row.bold ? fontBold : fontRegular).fontSize(7.9).fillColor(INK).text(row.label, rightSummaryX + 9, rsy + 2, { width: rightSummaryW - 84 });
+          doc.font(row.bold ? fontBold : fontRegular).fontSize(7.9).fillColor(INK).text(row.value, rightSummaryX + 9, rsy + 2, { width: rightSummaryW - 18, align: 'right' });
           rsy += 17;
           doc.save();
           doc.moveTo(rightSummaryX + 9, rsy).lineTo(rightSummaryX + rightSummaryW - 9, rsy).lineWidth(0.4).strokeColor('#E7E5E4').stroke();
@@ -5724,16 +6562,52 @@ function renderTaxInvoicePdfBuffer(
         const checkPrefix = hasUnicodeRupee ? '✓ ' : '';
         doc
           .font(fontRegular)
-          .fontSize(7.1)
+          .fontSize(7.0)
           .fillColor(EMERALD)
-          .text(`${checkPrefix}Taxable + GST matches Grand Total to exact paisa`, rightSummaryX + 9, rsy + 3, {
+          .text(`${checkPrefix}Taxable + GST matches ${isCreditNote ? 'Credit Total' : 'Grand Total'} to exact paisa`, rightSummaryX + 9, rsy + 3, {
             width: rightSummaryW - 18,
           });
       }
 
       const rightSummaryBottom = y + recBoxH;
-      const footerY = Math.max(leftSummaryBottom, rightSummaryBottom) + 18;
+      let bottomY = Math.max(leftSummaryBottom, rightSummaryBottom) + 12;
 
+      const termsText =
+        sellerProfile.termsAndConditions || DEFAULT_SELLER_TAX_PROFILE.termsAndConditions;
+      doc.font(fontRegular).fontSize(7.1);
+      const termsH = Math.max(42, doc.heightOfString(termsText, { width: leftSummaryW - 16 }) + 20);
+      const minSignBlockH = sigImgBuffer ? 104 : 48;
+      const bottomBlockH = Math.max(termsH, minSignBlockH);
+      if (bottomY + bottomBlockH + 26 > pageBottom) {
+        doc.addPage();
+        bottomY = 34;
+      }
+
+      doc.save();
+      doc.roundedRect(pageLeft, bottomY, leftSummaryW, termsH, 5).fillColor(CARD_BG).fill();
+      doc.roundedRect(pageLeft, bottomY, leftSummaryW, termsH, 5).lineWidth(0.6).strokeColor(BORDER).stroke();
+      doc.restore();
+      doc.font(fontBold).fontSize(6.8).fillColor(SUBTLE).text('TERMS & CONDITIONS', pageLeft + 8, bottomY + 6, { width: leftSummaryW - 16 });
+      doc.font(fontRegular).fontSize(7.1).fillColor(MUTED).text(termsText, pageLeft + 8, doc.y + 2, { width: leftSummaryW - 16 });
+
+      doc.font(fontBold).fontSize(8.2).fillColor(PLUM).text(`For ${legalName}`, rightSummaryX, bottomY + 4, { width: rightSummaryW, align: 'right' });
+      if (sigImgBuffer) {
+        const sigFitW = Math.min(170, rightSummaryW - 8);
+        const sigFitH = Math.max(48, bottomBlockH - 42);
+        try {
+          doc.image(sigImgBuffer, rightSummaryX + rightSummaryW - sigFitW, bottomY + 17, {
+            fit: [sigFitW, sigFitH],
+            align: 'right',
+            valign: 'center',
+          });
+        } catch {
+          // Ignore invalid image decode error and fall back to text signatory
+        }
+      }
+      doc.font(fontBold).fontSize(8.0).fillColor(INK).text('Authorized Signatory', rightSummaryX, bottomY + bottomBlockH - 20, { width: rightSummaryW, align: 'right' });
+      doc.font(fontRegular).fontSize(6.8).fillColor(MUTED).text('Digital / System-Generated Signature', rightSummaryX, bottomY + bottomBlockH - 10, { width: rightSummaryW, align: 'right' });
+
+      const footerY = bottomY + bottomBlockH + 10;
       doc.save();
       doc
         .moveTo(pageLeft, footerY)
@@ -5744,20 +6618,25 @@ function renderTaxInvoicePdfBuffer(
         .stroke();
       doc.restore();
 
+      const regNotice = isCreditNote
+        ? 'GST Credit Note issued u/s 34 of CGST Act, 2017'
+        : isB2B
+          ? 'B2B Tax Invoice · Eligible for Input Tax Credit (ITC)'
+          : '* NOT VALID FOR INPUT TAX CREDIT (B2C Retail Supply) *';
       doc
-        .font(fontRegular)
-        .fontSize(7.5)
+        .font(fontBold)
+        .fontSize(7.2)
         .fillColor(MUTED)
-        .text('All product and shipping prices are inclusive of applicable Indian GST.', pageLeft, footerY + 7, {
-          width: pageWidth / 2,
+        .text(regNotice, pageLeft, footerY + 6, {
+          width: pageWidth * 0.65,
           align: 'left',
         });
       doc
         .font(fontRegular)
-        .fontSize(7.5)
+        .fontSize(7.2)
         .fillColor(MUTED)
-        .text(`For ${legalName} · Computer Generated Tax Invoice`, pageLeft + pageWidth / 2, footerY + 7, {
-          width: pageWidth / 2,
+        .text('E. & O.E. · Page 1 of 1', pageLeft + pageWidth * 0.65, footerY + 6, {
+          width: pageWidth * 0.35,
           align: 'right',
         });
 
@@ -6507,13 +7386,47 @@ function extractSellerTaxProfileFromSettingsRow(
       ? (stateMap.__sellerTaxProfile as Record<string, unknown>)
       : {};
   const gstinCheck = sanitizeOptionalGstin(rawProfile.gstin);
+  const validGstin = gstinCheck.valid ? gstinCheck.gstin : '';
+  const state = canonicalizeIndianStateName(rawProfile.state) || SELLER_DEFAULT_STATE;
+  const rawPan = String(rawProfile.pan || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+  const derivedPan = rawPan || (validGstin.length >= 12 ? validGstin.slice(2, 12) : '');
+  const stateCode =
+    String(rawProfile.stateCode || '').trim().replace(/\D/g, '').slice(0, 2) ||
+    getIndianStateGstCode(state) ||
+    '33';
   return {
     legalName: String(rawProfile.legalName || DEFAULT_SELLER_TAX_PROFILE.legalName).trim().slice(0, 120) || DEFAULT_SELLER_TAX_PROFILE.legalName,
-    tradeName: String(rawProfile.tradeName || DEFAULT_SELLER_TAX_PROFILE.tradeName).trim().slice(0, 120) || DEFAULT_SELLER_TAX_PROFILE.tradeName,
-    gstin: gstinCheck.valid ? gstinCheck.gstin : '',
+    tradeName: String(rawProfile.tradeName || rawProfile.legalName || DEFAULT_SELLER_TAX_PROFILE.tradeName).trim().slice(0, 120) || DEFAULT_SELLER_TAX_PROFILE.tradeName,
+    gstin: validGstin,
+    pan: derivedPan,
+    phone: String(rawProfile.phone || '').trim().slice(0, 40),
+    email: String(rawProfile.email || '').trim().slice(0, 120),
     address: String(rawProfile.address || DEFAULT_SELLER_TAX_PROFILE.address).trim().slice(0, 240) || DEFAULT_SELLER_TAX_PROFILE.address,
-    state: canonicalizeIndianStateName(rawProfile.state) || SELLER_DEFAULT_STATE,
+    shipFromAddress: String(rawProfile.shipFromAddress || '').trim().slice(0, 240),
+    state,
+    stateCode,
+    bankName: String(rawProfile.bankName || '').trim().slice(0, 100),
+    bankAccountNo: String(rawProfile.bankAccountNo || '').trim().slice(0, 50),
+    bankIfsc: String(rawProfile.bankIfsc || '').trim().toUpperCase().slice(0, 20),
+    bankBranch: String(rawProfile.bankBranch || '').trim().slice(0, 100),
+    termsAndConditions:
+      String(rawProfile.termsAndConditions ?? DEFAULT_SELLER_TAX_PROFILE.termsAndConditions)
+        .trim()
+        .slice(0, 1000) || DEFAULT_SELLER_TAX_PROFILE.termsAndConditions,
+    signatureImageUrl: sanitizeSignatureImageUrl(rawProfile.signatureImageUrl),
   };
+}
+
+function extractShippingGstRuleFromSettingsRow(
+  row: Record<string, unknown> | null | undefined
+): ShippingGstRule {
+  const stateMap =
+    row && row.delivery_state_prices && typeof row.delivery_state_prices === 'object'
+      ? (row.delivery_state_prices as Record<string, unknown>)
+      : {};
+  const normalized = normalizeShippingGstRule(stateMap.__shippingGstRule);
+  latestKnownShippingGstRule = normalized;
+  return normalized;
 }
 
 const STAFF_FEATURE_KEYS = [
@@ -9587,6 +10500,7 @@ let ordersCustomerColumnsSupported = true;
 let ordersRazorpayColumnsSupported = true;
 let ordersAssignmentColumnsSupported = true;
 let ordersGstColumnsSupported = true;
+let ordersCreditNoteColumnsSupported = true;
 let ordersPackingColumnsSupported = true;
 let ordersPackedReadyColumnsSupported = true;
 function getOrderAdminColumns(): string {
@@ -9603,6 +10517,11 @@ function getOrderAdminColumns(): string {
   if (ordersGstColumnsSupported) {
     cols.push(
       'customer_gstin, seller_state, taxable_subtotal, cgst_total, sgst_total, igst_total, total_gst, gst_breakdown, invoice_number'
+    );
+  }
+  if (ordersCreditNoteColumnsSupported) {
+    cols.push(
+      'customer_business_name, credit_note_number, credit_note_date, credit_note_reason, credit_note_breakdown'
     );
   }
   if (ordersPackingColumnsSupported) {
@@ -9653,6 +10572,17 @@ function detectAndDisableUnsupportedOrderColumn(err: unknown): boolean {
       isMissingColumnNamedError(err, 'invoice_number'))
   ) {
     ordersGstColumnsSupported = false;
+    changed = true;
+  }
+  if (
+    ordersCreditNoteColumnsSupported &&
+    (isMissingColumnNamedError(err, 'customer_business_name') ||
+      isMissingColumnNamedError(err, 'credit_note_number') ||
+      isMissingColumnNamedError(err, 'credit_note_date') ||
+      isMissingColumnNamedError(err, 'credit_note_reason') ||
+      isMissingColumnNamedError(err, 'credit_note_breakdown'))
+  ) {
+    ordersCreditNoteColumnsSupported = false;
     changed = true;
   }
   if (
@@ -10380,6 +11310,7 @@ export function createApiApp(): express.Express {
       homeBanners: StoreHomeBanner[];
       hiddenCategories: string[];
       sellerTaxProfile?: SellerTaxProfile;
+      shippingGstRule?: ShippingGstRule;
       deliveryCharges: {
         defaultPrice: number;
         statePrices: Record<string, unknown>;
@@ -10530,6 +11461,9 @@ export function createApiApp(): express.Express {
           data.settings && data.settings.sellerTaxProfile
             ? data.settings.sellerTaxProfile
             : { ...DEFAULT_SELLER_TAX_PROFILE },
+        shippingGstRule: normalizeShippingGstRule(
+          data.settings && data.settings.shippingGstRule
+        ),
       },
       ...(resolvedDbFp ? { dbFp: resolvedDbFp } : {}),
     };
@@ -11476,6 +12410,11 @@ export function createApiApp(): express.Express {
             (parsed.settings as Record<string, unknown>).sellerTaxProfile
               ? ((parsed.settings as Record<string, unknown>).sellerTaxProfile as SellerTaxProfile)
               : { ...DEFAULT_SELLER_TAX_PROFILE },
+          shippingGstRule: normalizeShippingGstRule(
+            parsed.settings && typeof parsed.settings === 'object'
+              ? (parsed.settings as Record<string, unknown>).shippingGstRule
+              : undefined
+          ),
           youtubeShorts: sanitizeYoutubeShorts(
             (parsed.settings as Record<string, unknown>)?.youtubeShorts
           ),
@@ -11752,6 +12691,7 @@ export function createApiApp(): express.Express {
           homeBanners,
           hiddenCategories: visibility.hiddenCategories,
           sellerTaxProfile: extractSellerTaxProfileFromSettingsRow(settingsRow as Record<string, unknown>),
+          shippingGstRule: extractShippingGstRuleFromSettingsRow(settingsRow as Record<string, unknown>),
           deliveryCharges: {
             defaultPrice: Math.max(0, Number(settingsRow.delivery_default_price) || 0),
             statePrices: extractCleanStatePrices(settingsRow.delivery_state_prices),
@@ -11961,6 +12901,7 @@ export function createApiApp(): express.Express {
           hiddenCategories: visibility.hiddenCategories,
           orderDeletionLocked: settingsRow.order_deletion_locked !== false,
           sellerTaxProfile: extractSellerTaxProfileFromSettingsRow(settingsRow as Record<string, unknown>),
+          shippingGstRule: extractShippingGstRuleFromSettingsRow(settingsRow as Record<string, unknown>),
           deliveryCharges: {
             defaultPrice: Math.max(0, Number(settingsRow.delivery_default_price) || 0),
             statePrices: extractCleanStatePrices(settingsRow.delivery_state_prices),
@@ -12188,6 +13129,7 @@ export function createApiApp(): express.Express {
         gstCategories: DEFAULT_GST_CATEGORIES,
         settings: {
           sellerTaxProfile: DEFAULT_SELLER_TAX_PROFILE,
+          shippingGstRule: latestKnownShippingGstRule,
         },
         ...(supabaseInitIssue ? { supabaseWarning: supabaseInitIssue } : {}),
       });
@@ -12238,6 +13180,7 @@ export function createApiApp(): express.Express {
         gstCategories: DEFAULT_GST_CATEGORIES,
         settings: {
           sellerTaxProfile: DEFAULT_SELLER_TAX_PROFILE,
+          shippingGstRule: latestKnownShippingGstRule,
         },
       });
     }
@@ -13478,6 +14421,9 @@ export function createApiApp(): express.Express {
       }
 
       const sellerTaxProfile = extractSellerTaxProfileFromSettingsRow(settingsRow);
+      const shippingGstRule = supabaseAdmin
+        ? extractShippingGstRuleFromSettingsRow(settingsRow)
+        : latestKnownShippingGstRule;
       const effectiveShippingState = canonicalState || sellerTaxProfile.state || SELLER_DEFAULT_STATE;
       const isEstimate = !canonicalState;
 
@@ -13489,6 +14435,7 @@ export function createApiApp(): express.Express {
         size?: string;
         quantity: number;
         inclusiveUnitPrice: number;
+        originalInclusiveUnitPrice?: number;
         gstCategoryId?: string;
         hsnCode?: string;
       }> = [];
@@ -13502,7 +14449,7 @@ export function createApiApp(): express.Express {
           const sizeKey = prod.category === 'saree'
             ? prod.sizes[0] || 'Standard'
             : String(rec.size || prod.sizes[0] || 'M').trim().toUpperCase();
-          const { unitPrice } = computeProductUnitPrice(prod, sizeKey);
+          const { unitPrice, originalUnitPrice } = computeProductUnitPrice(prod, sizeKey);
           if (unitPrice <= 0) {
             res.status(400).json({ error: `Product "${prod.title}" has no valid price.` });
             return;
@@ -13515,6 +14462,7 @@ export function createApiApp(): express.Express {
             size: sizeKey,
             quantity: qty,
             inclusiveUnitPrice: unitPrice,
+            originalInclusiveUnitPrice: originalUnitPrice,
             gstCategoryId: prod.gst_category_id,
             hsnCode: prod.hsn_code,
           });
@@ -13528,6 +14476,7 @@ export function createApiApp(): express.Express {
           const gstCatId =
             String(rec.gstCategoryId || rec.gst_category_id || '').trim() ||
             inferDefaultGstCategoryId(fallbackCategory, prodId);
+          const rawOrigUnit = Number(rec.originalUnitPrice ?? rec.originalInclusiveUnitPrice ?? rawUnit);
           calcItems.push({
             productId: prodId,
             sku: String(rec.sku || '').trim(),
@@ -13536,6 +14485,7 @@ export function createApiApp(): express.Express {
             size: String(rec.size || (fallbackCategory === 'saree' ? 'Standard' : 'M')).trim(),
             quantity: qty,
             inclusiveUnitPrice: Math.round(rawUnit * 100) / 100,
+            originalInclusiveUnitPrice: Number.isFinite(rawOrigUnit) && rawOrigUnit > rawUnit ? Math.round(rawOrigUnit * 100) / 100 : undefined,
             gstCategoryId: gstCatId,
             hsnCode: String(rec.hsnCode || rec.hsn_code || defaultHsnForGstCategory(gstCatId, fallbackCategory)).trim(),
           });
@@ -13565,6 +14515,9 @@ export function createApiApp(): express.Express {
         }
       }
 
+      const customerBusinessName = String(body.customerBusinessName || '').trim().slice(0, 120);
+      const customerBillingAddress = String(body.customerBillingAddress || '').trim().slice(0, 300);
+
       const breakdown = calculateGstOrderBreakdown({
         items: calcItems,
         deliveryCharge,
@@ -13572,13 +14525,17 @@ export function createApiApp(): express.Express {
         sellerState: sellerTaxProfile.state,
         isEstimate,
         customerGstin: gstinCheck.gstin,
+        customerBusinessName,
+        customerBillingAddress,
         gstCategories,
+        shippingGstRule,
       });
 
       res.set('Cache-Control', 'no-store');
       res.json({
         ok: true,
         sellerTaxProfile,
+        shippingGstRule,
         gstCategories,
         ...breakdown,
       });
@@ -13676,12 +14633,22 @@ export function createApiApp(): express.Express {
 
       const sellerProfile = extractSellerTaxProfileFromSettingsRow(settingsRow as Record<string, unknown>);
       const format = String(req.query.format || '').trim().toLowerCase();
+      const rawDoc = String(req.query.doc || req.query.type || '').trim().toLowerCase();
+      const wantCreditNote = rawDoc === 'credit_note' || rawDoc === 'credit-note' || rawDoc === 'cn';
+      if (wantCreditNote && (!mapped.creditNote || mapped.orderStatus !== 'Refunded')) {
+        res.status(400).json({
+          error: 'GST Credit Note is only available after the order has been refunded.',
+        });
+        return;
+      }
+      const docType: 'tax_invoice' | 'credit_note' = wantCreditNote ? 'credit_note' : 'tax_invoice';
       const invoiceNo =
         mapped.invoiceNumber || (mapped.orderNumber ? `INV-${mapped.orderNumber}` : `INV-${mapped.id}`);
-      const safePdfFileName = `${invoiceNo.replace(/[^A-Za-z0-9_-]/g, '_') || 'Tax_Invoice'}.pdf`;
+      const docNumber = wantCreditNote && mapped.creditNote ? mapped.creditNote.creditNoteNumber : invoiceNo;
+      const safePdfFileName = `${docNumber.replace(/[^A-Za-z0-9_-]/g, '_') || (wantCreditNote ? 'GST_Credit_Note' : 'Tax_Invoice')}.pdf`;
 
       if (format === 'pdf') {
-        const pdfBuffer = await renderTaxInvoicePdfBuffer(mapped, sellerProfile);
+        const pdfBuffer = await renderTaxInvoicePdfBuffer(mapped, sellerProfile, docType);
         const inlinePreview = String(req.query.inline || '').trim() === '1';
         res.setHeader('Content-Type', 'application/pdf');
         res.setHeader(
@@ -13697,18 +14664,27 @@ export function createApiApp(): express.Express {
       if (format === 'html') {
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         res.set('Cache-Control', 'no-store');
-        res.send(renderTaxInvoiceHtml(mapped, sellerProfile));
+        res.send(renderTaxInvoiceHtml(mapped, sellerProfile, docType));
         return;
       }
 
+      const encodedId = encodeURIComponent(mapped.id);
+      const encodedTok = encodeURIComponent(mapped.invoiceToken);
       res.set('Cache-Control', 'no-store');
       res.json({
         ok: true,
         order: mapped,
         sellerTaxProfile: sellerProfile,
         gstBreakdown: mapped.gstBreakdown,
-        pdfUrl: `/api/store/orders/${encodeURIComponent(mapped.id)}/invoice?format=pdf&token=${encodeURIComponent(mapped.invoiceToken)}`,
-        htmlUrl: `/api/store/orders/${encodeURIComponent(mapped.id)}/invoice?format=html&token=${encodeURIComponent(mapped.invoiceToken)}`,
+        creditNote: mapped.creditNote || null,
+        pdfUrl: `/api/store/orders/${encodedId}/invoice?format=pdf&token=${encodedTok}`,
+        htmlUrl: `/api/store/orders/${encodedId}/invoice?format=html&token=${encodedTok}`,
+        ...(mapped.creditNote && mapped.orderStatus === 'Refunded'
+          ? {
+              creditNotePdfUrl: `/api/store/orders/${encodedId}/invoice?format=pdf&doc=credit_note&token=${encodedTok}`,
+              creditNoteHtmlUrl: `/api/store/orders/${encodedId}/invoice?format=html&doc=credit_note&token=${encodedTok}`,
+            }
+          : {}),
       });
     } catch (err) {
       console.error('Tax invoice fetch failed:', err);
@@ -13738,20 +14714,45 @@ export function createApiApp(): express.Express {
         ? await fetchStoreSettingsRow(supabaseAdmin, 'public').catch(() => ({}))
         : {};
       const sellerProfile = extractSellerTaxProfileFromSettingsRow(settingsRow as Record<string, unknown>);
+      const shippingGstRule = supabaseAdmin
+        ? extractShippingGstRuleFromSettingsRow(settingsRow as Record<string, unknown>)
+        : latestKnownShippingGstRule;
       if (body.sellerTaxProfile && typeof body.sellerTaxProfile === 'object') {
         const incomingSeller = body.sellerTaxProfile as Record<string, unknown>;
         if (!sellerProfile.gstin && typeof incomingSeller.gstin === 'string') {
           const check = sanitizeOptionalGstin(incomingSeller.gstin);
           if (check.valid) sellerProfile.gstin = check.gstin;
         }
-        if (typeof incomingSeller.legalName === 'string' && incomingSeller.legalName.trim() && !supabaseAdmin) {
-          sellerProfile.legalName = incomingSeller.legalName.trim().slice(0, 120);
-        }
-        if (typeof incomingSeller.address === 'string' && incomingSeller.address.trim() && !supabaseAdmin) {
-          sellerProfile.address = incomingSeller.address.trim().slice(0, 240);
-        }
-        if (typeof incomingSeller.state === 'string' && !supabaseAdmin) {
-          sellerProfile.state = canonicalizeIndianStateName(incomingSeller.state) || sellerProfile.state;
+        if (!supabaseAdmin) {
+          if (typeof incomingSeller.legalName === 'string' && incomingSeller.legalName.trim()) {
+            sellerProfile.legalName = incomingSeller.legalName.trim().slice(0, 120);
+          }
+          if (typeof incomingSeller.tradeName === 'string' && incomingSeller.tradeName.trim()) {
+            sellerProfile.tradeName = incomingSeller.tradeName.trim().slice(0, 120);
+          }
+          if (typeof incomingSeller.address === 'string' && incomingSeller.address.trim()) {
+            sellerProfile.address = incomingSeller.address.trim().slice(0, 240);
+          }
+          if (typeof incomingSeller.shipFromAddress === 'string') {
+            sellerProfile.shipFromAddress = incomingSeller.shipFromAddress.trim().slice(0, 240);
+          }
+          if (typeof incomingSeller.state === 'string') {
+            sellerProfile.state = canonicalizeIndianStateName(incomingSeller.state) || sellerProfile.state;
+            sellerProfile.stateCode = getIndianStateGstCode(sellerProfile.state);
+          }
+          if (typeof incomingSeller.pan === 'string') sellerProfile.pan = incomingSeller.pan.trim().toUpperCase().slice(0, 10);
+          if (typeof incomingSeller.phone === 'string') sellerProfile.phone = incomingSeller.phone.trim().slice(0, 40);
+          if (typeof incomingSeller.email === 'string') sellerProfile.email = incomingSeller.email.trim().slice(0, 120);
+          if (typeof incomingSeller.bankName === 'string') sellerProfile.bankName = incomingSeller.bankName.trim().slice(0, 100);
+          if (typeof incomingSeller.bankAccountNo === 'string') sellerProfile.bankAccountNo = incomingSeller.bankAccountNo.trim().slice(0, 50);
+          if (typeof incomingSeller.bankIfsc === 'string') sellerProfile.bankIfsc = incomingSeller.bankIfsc.trim().toUpperCase().slice(0, 20);
+          if (typeof incomingSeller.bankBranch === 'string') sellerProfile.bankBranch = incomingSeller.bankBranch.trim().slice(0, 100);
+          if (typeof incomingSeller.termsAndConditions === 'string' && incomingSeller.termsAndConditions.trim()) {
+            sellerProfile.termsAndConditions = incomingSeller.termsAndConditions.trim().slice(0, 1000);
+          }
+          if (incomingSeller.signatureImageUrl !== undefined) {
+            sellerProfile.signatureImageUrl = sanitizeSignatureImageUrl(incomingSeller.signatureImageUrl);
+          }
         }
       }
 
@@ -13762,6 +14763,8 @@ export function createApiApp(): express.Express {
         sellerProfile.state ||
         SELLER_DEFAULT_STATE;
       const customerGstinCheck = sanitizeOptionalGstin(rawOrder.customerGstin);
+      const customerBusinessName = String(rawOrder.customerBusinessName || '').trim().slice(0, 120);
+      const customerBillingAddress = String(rawOrder.customerBillingAddress || '').trim().slice(0, 300);
 
       let gstBreakdown =
         (body.gstBreakdown && typeof body.gstBreakdown === 'object'
@@ -13778,6 +14781,7 @@ export function createApiApp(): express.Express {
             const rec = (it && typeof it === 'object' ? it : {}) as Record<string, unknown>;
             const qty = Math.max(1, Math.floor(Number(rec.quantity ?? rec.qty) || 1));
             const unitIncl = Number(rec.unitPrice ?? rec.inclusiveUnitPrice ?? rec.price ?? 0) || 0;
+            const origUnitIncl = Number(rec.originalUnitPrice ?? rec.originalInclusiveUnitPrice ?? unitIncl) || unitIncl;
             const cat = String(rec.category || 'blouse');
             const pid = String(rec.productId || rec.id || '');
             return {
@@ -13788,6 +14792,7 @@ export function createApiApp(): express.Express {
               size: String(rec.size || 'Standard'),
               quantity: qty,
               inclusiveUnitPrice: unitIncl,
+              originalInclusiveUnitPrice: origUnitIncl > unitIncl ? origUnitIncl : undefined,
               gstCategoryId: String(rec.gstCategoryId || rec.gst_category_id || inferDefaultGstCategoryId(cat, pid)),
               hsnCode: String(rec.hsnCode || rec.hsn_code || ''),
             };
@@ -13797,7 +14802,10 @@ export function createApiApp(): express.Express {
           sellerState: sellerProfile.state || SELLER_DEFAULT_STATE,
           isEstimate: false,
           customerGstin: customerGstinCheck.valid ? customerGstinCheck.gstin : '',
+          customerBusinessName,
+          customerBillingAddress,
           gstCategories: categories,
+          shippingGstRule,
         });
       }
 
@@ -13807,6 +14815,52 @@ export function createApiApp(): express.Express {
         String(rawOrder.invoiceNumber || '').trim() ||
         (orderNumberStr ? `INV-${orderNumberStr}` : `INV-${orderIdStr}`);
 
+      const rawDocType = String(body.docType || rawOrder.docType || 'tax_invoice').trim().toLowerCase();
+      const wantCreditNote = rawDocType === 'credit_note' || rawDocType === 'credit-note' || rawDocType === 'cn';
+      const refundObj =
+        rawOrder.refundDetails && typeof rawOrder.refundDetails === 'object'
+          ? (rawOrder.refundDetails as Record<string, unknown>)
+          : {};
+      let creditNote: OrderCreditNoteData | null =
+        rawOrder.creditNote && typeof rawOrder.creditNote === 'object'
+          ? (rawOrder.creditNote as OrderCreditNoteData)
+          : null;
+
+      if (wantCreditNote && !creditNote) {
+        const refundAmt = Math.max(0, Number(refundObj.amount ?? rawOrder.subtotal) || gstBreakdown.totals.grandTotal);
+        const delivRefunded =
+          refundObj.deliveryChargeRefunded !== undefined
+            ? Math.max(0, Number(refundObj.deliveryChargeRefunded) || 0)
+            : undefined;
+        const cnBreakdown = computeGstCreditNoteBreakdown({
+          originalBreakdown: gstBreakdown,
+          refundAmount: refundAmt,
+          deliveryChargeRefunded: delivRefunded,
+        });
+        const cnReason = String(
+          rawOrder.creditNoteReason || refundObj.creditNoteReason || refundObj.notes || 'Damaged / Returned Order Refund'
+        ).trim().slice(0, 240);
+        creditNote = {
+          creditNoteNumber:
+            String(rawOrder.creditNoteNumber || refundObj.creditNoteNumber || '').trim() ||
+            buildCreditNoteNumber(orderNumberStr, invoiceNo, orderIdStr),
+          creditNoteDate: String(
+            rawOrder.creditNoteDate || refundObj.creditNoteAt || rawOrder.refundedAt || refundObj.refundedAt || new Date().toISOString()
+          ),
+          reason: cnReason,
+          isDamagedReturn: Boolean(refundObj.isDamagedReturn || /damag/i.test(cnReason)),
+          originalInvoiceNumber: invoiceNo,
+          originalInvoiceDate: String(rawOrder.paidAt || rawOrder.createdAt || new Date().toISOString()),
+          refundAmount: cnBreakdown.totals.grandTotal,
+          itemsRefunded: cnBreakdown.totals.itemsInclusive,
+          deliveryChargeRefunded: cnBreakdown.totals.deliveryInclusive,
+          breakdown: cnBreakdown,
+        };
+      }
+
+      const docType: 'tax_invoice' | 'credit_note' = wantCreditNote && creditNote ? 'credit_note' : 'tax_invoice';
+      const docNumber = docType === 'credit_note' && creditNote ? creditNote.creditNoteNumber : invoiceNo;
+
       const pdfOrder: InvoicePdfOrderInput = {
         id: orderIdStr,
         orderNumber: orderNumberStr,
@@ -13814,6 +14868,8 @@ export function createApiApp(): express.Express {
         createdAt: String(rawOrder.createdAt || new Date().toISOString()),
         paidAt: rawOrder.paidAt ? String(rawOrder.paidAt) : null,
         customerName: String(rawOrder.customerName || 'Valued Customer'),
+        customerBusinessName: customerBusinessName || gstBreakdown.customerBusinessName || '',
+        customerBillingAddress: customerBillingAddress || gstBreakdown.customerBillingAddress || '',
         customerEmail: String(rawOrder.customerEmail || ''),
         customerPhone: String(rawOrder.customerPhone || ''),
         customerGstin: customerGstinCheck.valid ? customerGstinCheck.gstin : '',
@@ -13825,14 +14881,20 @@ export function createApiApp(): express.Express {
         deliveryState,
         pincode: String(rawOrder.pincode || ''),
         deliveryAddress: String(rawOrder.deliveryAddress || ''),
+        totalSavings: Number(rawOrder.totalSavings) || 0,
+        orderStatus: String(rawOrder.orderStatus || ''),
         paymentStatus: String(rawOrder.paymentStatus || 'Paid'),
         paymentMode: String(rawOrder.paymentMode || 'Razorpay'),
+        paymentUtr: String(rawOrder.paymentUtr || ''),
+        stockDeducted: Boolean(rawOrder.stockDeducted),
         razorpayPaymentId: String(rawOrder.razorpayPaymentId || ''),
+        dispatchDetails: rawOrder.dispatchDetails || null,
         gstBreakdown,
+        creditNote,
       };
 
-      const pdfBuffer = await renderTaxInvoicePdfBuffer(pdfOrder, sellerProfile);
-      const safePdfFileName = `${invoiceNo.replace(/[^A-Za-z0-9_-]/g, '_') || 'Tax_Invoice'}.pdf`;
+      const pdfBuffer = await renderTaxInvoicePdfBuffer(pdfOrder, sellerProfile, docType);
+      const safePdfFileName = `${docNumber.replace(/[^A-Za-z0-9_-]/g, '_') || (docType === 'credit_note' ? 'GST_Credit_Note' : 'Tax_Invoice')}.pdf`;
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${safePdfFileName}"`);
       res.setHeader('Content-Length', String(pdfBuffer.length));
@@ -13895,6 +14957,12 @@ export function createApiApp(): express.Express {
         return;
       }
       const customerGstin = gstinCheck.gstin;
+      const customerBusinessName = customerGstin
+        ? String(body.customerBusinessName || '').trim().slice(0, 120)
+        : '';
+      const customerBillingAddress = customerGstin
+        ? String(body.customerBillingAddress || '').trim().slice(0, 300)
+        : '';
       const rawItems = Array.isArray(body.items) ? body.items : [];
 
       if (
@@ -14113,6 +15181,7 @@ export function createApiApp(): express.Express {
       const defaultRate = Math.max(0, Number(settingsRow.delivery_default_price) || 0);
       const deliveryCharge = Number.isFinite(stateRate) && stateRate >= 0 ? Math.round(stateRate) : defaultRate;
       const sellerTaxProfile = extractSellerTaxProfileFromSettingsRow(settingsRow);
+      const shippingGstRule = extractShippingGstRuleFromSettingsRow(settingsRow);
       const gstBreakdown = calculateGstOrderBreakdown({
         items: validatedItems.map((vi) => ({
           productId: String(vi.productId || ''),
@@ -14122,6 +15191,7 @@ export function createApiApp(): express.Express {
           size: String(vi.size || ''),
           quantity: Number(vi.quantity) || 1,
           inclusiveUnitPrice: Number(vi.unitPrice) || 0,
+          originalInclusiveUnitPrice: Number(vi.originalUnitPrice) || undefined,
           gstCategoryId: String(vi.gstCategoryId || ''),
           hsnCode: String(vi.hsnCode || ''),
         })),
@@ -14130,7 +15200,10 @@ export function createApiApp(): express.Express {
         sellerState: sellerTaxProfile.state,
         isEstimate: false,
         customerGstin,
+        customerBusinessName,
+        customerBillingAddress,
         gstCategories,
+        shippingGstRule,
       });
       validatedItems.forEach((vi, idx) => {
         const gstLine = gstBreakdown.items[idx];
@@ -14368,6 +15441,9 @@ export function createApiApp(): express.Express {
                   invoice_number: `INV-${finalOrderNumber}`,
                 }
               : {}),
+            ...(ordersCreditNoteColumnsSupported && customerBusinessName
+              ? { customer_business_name: customerBusinessName }
+              : {}),
           };
 
           const notifRow = {
@@ -14388,7 +15464,7 @@ export function createApiApp(): express.Express {
             .select(getOrderAdminColumns() as '*')
             .single();
 
-          for (let colAttempt = 0; colAttempt < 3 && orderInsertRes.error && detectAndDisableUnsupportedOrderColumn(orderInsertRes.error); colAttempt += 1) {
+          for (let colAttempt = 0; colAttempt < 4 && orderInsertRes.error && detectAndDisableUnsupportedOrderColumn(orderInsertRes.error); colAttempt += 1) {
             if (!ordersCustomerColumnsSupported) {
               delete rowToInsert.customer_id;
               delete rowToInsert.customer_email;
@@ -14406,6 +15482,9 @@ export function createApiApp(): express.Express {
               delete rowToInsert.total_gst;
               delete rowToInsert.gst_breakdown;
               delete rowToInsert.invoice_number;
+            }
+            if (!ordersCreditNoteColumnsSupported) {
+              delete rowToInsert.customer_business_name;
             }
             orderInsertRes = await supabaseAdmin
               .from('orders')
@@ -14921,8 +16000,17 @@ export function createApiApp(): express.Express {
           const speedRequested = String(refundEntity.speed_requested || '').trim();
           if (mapped.orderStatus !== 'Refunded') {
             const refundedAt = new Date().toISOString();
+            const cnNumber = buildCreditNoteNumber(mapped.orderNumber, mapped.invoiceNumber, mapped.id);
+            const cnReason = String(notes.credit_note_reason || notes.reason || 'Order Return & Refund').trim().slice(0, 240);
+            const isDamagedReturn = String(notes.is_damaged_return || '').toLowerCase() === 'yes' || /damag/i.test(cnReason);
+            const cnBreakdown = computeGstCreditNoteBreakdown({
+              originalBreakdown: mapped.gstBreakdown,
+              refundAmount: refundAmtInr,
+            });
             const refundDetails = {
               amount: refundAmtInr,
+              itemsAmount: cnBreakdown.totals.itemsInclusive,
+              deliveryChargeRefunded: cnBreakdown.totals.deliveryInclusive,
               mode:
                 speedProcessed === 'instant' || speedRequested === 'optimum'
                   ? 'Razorpay Instant Refund'
@@ -14935,25 +16023,43 @@ export function createApiApp(): express.Express {
               razorpayPaymentId: paymentId,
               razorpayStatus: String(refundEntity.status || 'processed'),
               refundedAt,
-              notes: 'Refund processed via Razorpay webhook.',
+              creditNoteNumber: cnNumber,
+              creditNoteAt: refundedAt,
+              creditNoteReason: cnReason,
+              isDamagedReturn,
+              creditNoteBreakdown: cnBreakdown,
+              notes: cnReason || 'Refund processed via Razorpay webhook.',
             };
             const existingLog = Array.isArray(orderRow.activity_log) ? [...orderRow.activity_log] : [];
             existingLog.push({
               id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
               timestamp: refundedAt,
-              action: 'Order Refunded (Razorpay)',
-              details: `Mode: ${refundDetails.mode} · Ref No: ${refundDetails.refNumber} · Amount: ₹${refundAmtInr.toLocaleString('en-IN')}`,
+              action: 'Order Refunded & GST Credit Note Issued',
+              details: `Credit Note: ${cnNumber} (${cnReason}) · Mode: ${refundDetails.mode} · Ref No: ${refundDetails.refNumber} · Amount: ₹${refundAmtInr.toLocaleString('en-IN')}`,
             });
-            await supabaseAdmin
-              .from('orders')
-              .update({
-                order_status: 'Refunded',
-                payment_status: 'Refunded',
-                refund_details: refundDetails,
-                refunded_at: refundedAt,
-                activity_log: existingLog,
-              })
-              .eq('id', mapped.id);
+            const whPayload: Record<string, unknown> = {
+              order_status: 'Refunded',
+              payment_status: 'Refunded',
+              refund_details: refundDetails,
+              refunded_at: refundedAt,
+              activity_log: existingLog,
+              ...(ordersCreditNoteColumnsSupported
+                ? {
+                    credit_note_number: cnNumber,
+                    credit_note_date: refundedAt,
+                    credit_note_reason: cnReason,
+                    credit_note_breakdown: cnBreakdown,
+                  }
+                : {}),
+            };
+            let whRes = await supabaseAdmin.from('orders').update(whPayload).eq('id', mapped.id);
+            if (whRes.error && detectAndDisableUnsupportedOrderColumn(whRes.error)) {
+              delete whPayload.credit_note_number;
+              delete whPayload.credit_note_date;
+              delete whPayload.credit_note_reason;
+              delete whPayload.credit_note_breakdown;
+              await supabaseAdmin.from('orders').update(whPayload).eq('id', mapped.id);
+            }
             notifyAdminDataChanged('orders-updated');
           } else if (
             mapped.refundDetails &&
@@ -15081,6 +16187,9 @@ export function createApiApp(): express.Express {
           customerPhone: found.customerPhone,
           customerPhoneWa: found.customerPhoneWa,
           customerGstin: found.customerGstin,
+          customerBusinessName: found.customerBusinessName,
+          customerBillingAddress: found.customerBillingAddress,
+          supplyClass: found.supplyClass,
           sellerState: found.sellerState,
           doorNumber: found.doorNumber,
           streetName: found.streetName,
@@ -15102,6 +16211,7 @@ export function createApiApp(): express.Express {
           igstTotal: found.igstTotal,
           totalGst: found.totalGst,
           gstBreakdown: found.gstBreakdown,
+          creditNote: found.creditNote,
           orderStatus: found.orderStatus,
           paymentStatus: found.paymentStatus,
           refundStatus: found.refundStatus,
@@ -18223,6 +19333,9 @@ export function createApiApp(): express.Express {
           customerPhone: found.customerPhone,
           customerPhoneWa: found.customerPhoneWa,
           customerGstin: found.customerGstin,
+          customerBusinessName: found.customerBusinessName,
+          customerBillingAddress: found.customerBillingAddress,
+          supplyClass: found.supplyClass,
           sellerState: found.sellerState,
           doorNumber: found.doorNumber,
           streetName: found.streetName,
@@ -18244,6 +19357,7 @@ export function createApiApp(): express.Express {
           igstTotal: found.igstTotal,
           totalGst: found.totalGst,
           gstBreakdown: found.gstBreakdown,
+          creditNote: found.creditNote,
           orderStatus: found.orderStatus,
           paymentStatus: found.paymentStatus,
           refundStatus: found.refundStatus,
@@ -19748,6 +20862,7 @@ export function createApiApp(): express.Express {
           fetchGstCategories(supabaseAdmin).catch(() => [...DEFAULT_GST_CATEGORIES]),
         ]);
         const sellerTaxProfile = extractSellerTaxProfileFromSettingsRow(settingsRow);
+        const shippingGstRule = extractShippingGstRuleFromSettingsRow(settingsRow);
 
         const allRows: Array<Record<string, unknown>> = [];
         const batchSize = 1000;
@@ -19794,6 +20909,7 @@ export function createApiApp(): express.Express {
           rows: allRows,
           gstCategories,
           sellerTaxProfile,
+          shippingGstRule,
           fromDate,
           toDate,
           scope,
@@ -21275,6 +22391,24 @@ export function createApiApp(): express.Express {
           delete candidate.packed_ready;
           delete candidate.packed_ready_at;
         }
+        if (!ordersCreditNoteColumnsSupported) {
+          delete candidate.customer_business_name;
+          delete candidate.credit_note_number;
+          delete candidate.credit_note_date;
+          delete candidate.credit_note_reason;
+          delete candidate.credit_note_breakdown;
+        }
+        if (!ordersGstColumnsSupported) {
+          delete candidate.customer_gstin;
+          delete candidate.seller_state;
+          delete candidate.taxable_subtotal;
+          delete candidate.cgst_total;
+          delete candidate.sgst_total;
+          delete candidate.igst_total;
+          delete candidate.total_gst;
+          delete candidate.gst_breakdown;
+          delete candidate.invoice_number;
+        }
         continue;
       }
 
@@ -21338,6 +22472,7 @@ export function createApiApp(): express.Express {
       const cachedOrder = adminBootstrapCache?.data.orders.find((o) => o.id === orderId) || null;
       const patch = req.body || {};
 
+      let existingMappedOrder = cachedOrder;
       let existingPaidAt: unknown = cachedOrder?.paidAt ?? null;
       let existingOrderStatus: string = String(cachedOrder?.orderStatus || '');
       let existingPaymentStatus: string = String(cachedOrder?.paymentStatus || '');
@@ -21349,7 +22484,11 @@ export function createApiApp(): express.Express {
       let existingAssignedStaffId = String(
         cachedOrder?.assignedStaffId || cachedOrderAssignmentsFallback[orderId]?.assignedStaffId || ''
       ).trim();
-      if ((patch.paidAt !== undefined || patch.toBePacked !== undefined || patch.packedReady !== undefined || actor.role === 'staff') && !cachedOrder) {
+      const wantsRefundPatch =
+        patch.refundDetails !== undefined ||
+        patch.orderStatus === 'Refunded' ||
+        patch.paymentStatus === 'Refunded';
+      if ((patch.paidAt !== undefined || patch.toBePacked !== undefined || patch.packedReady !== undefined || actor.role === 'staff' || wantsRefundPatch) && !cachedOrder) {
         let fetchRes = await supabaseAdmin
           .from('orders')
           .select(getOrderAdminColumns() as '*')
@@ -21368,6 +22507,7 @@ export function createApiApp(): express.Express {
           return;
         }
         const existingRow = fetchRes.data as unknown as Record<string, unknown>;
+        existingMappedOrder = mapOrderRowToClient(existingRow);
         existingPaidAt = existingRow.paid_at;
         existingOrderStatus = String(existingRow.order_status || '');
         existingPaymentStatus = String(existingRow.payment_status || '');
@@ -21563,7 +22703,6 @@ export function createApiApp(): express.Express {
         dbUpdate.cancellation_reason = String(patch.cancellationReason || '');
       }
       if (patch.cancelledAt !== undefined) dbUpdate.cancelled_at = patch.cancelledAt || null;
-      if (patch.refundDetails !== undefined) dbUpdate.refund_details = patch.refundDetails || null;
       if (patch.refundedAt !== undefined) {
         dbUpdate.refunded_at = patch.refundedAt || null;
       } else if (
@@ -21574,6 +22713,70 @@ export function createApiApp(): express.Express {
         dbUpdate.refunded_at = String((patch.refundDetails as Record<string, unknown>).refundedAt);
       } else if (patch.orderStatus === 'Refunded' || patch.paymentStatus === 'Refunded') {
         dbUpdate.refunded_at = new Date().toISOString();
+      }
+      if (wantsRefundPatch) {
+        const rawRd =
+          patch.refundDetails && typeof patch.refundDetails === 'object'
+            ? { ...(patch.refundDetails as Record<string, unknown>) }
+            : patch.refundDetails === null
+              ? null
+              : {};
+        if (rawRd === null) {
+          dbUpdate.refund_details = null;
+        } else {
+          const effRefundDate = String(
+            dbUpdate.refunded_at || rawRd.creditNoteAt || rawRd.refundedAt || new Date().toISOString()
+          );
+          const cnNumber =
+            String(patch.creditNoteNumber || rawRd.creditNoteNumber || '').trim() ||
+            buildCreditNoteNumber(
+              existingMappedOrder?.orderNumber || '',
+              existingMappedOrder?.invoiceNumber || '',
+              orderId
+            );
+          const rawReason = String(
+            patch.creditNoteReason ?? rawRd.creditNoteReason ?? rawRd.notes ?? patch.cancellationReason ?? ''
+          )
+            .trim()
+            .slice(0, 240);
+          const isDamagedReturn = Boolean(
+            patch.isDamagedReturn ?? rawRd.isDamagedReturn ?? /damag/i.test(rawReason)
+          );
+          const cnReason =
+            rawReason || (isDamagedReturn ? 'Damaged Product Return' : 'Order Returned / Refunded');
+          const refundAmt = Math.max(
+            0,
+            Number(rawRd.amount ?? existingMappedOrder?.subtotal ?? 0) || 0
+          );
+          const delivRefunded =
+            rawRd.deliveryChargeRefunded !== undefined
+              ? Math.max(0, Number(rawRd.deliveryChargeRefunded) || 0)
+              : undefined;
+          const cnBreakdown = existingMappedOrder?.gstBreakdown
+            ? computeGstCreditNoteBreakdown({
+                originalBreakdown: existingMappedOrder.gstBreakdown,
+                refundAmount: refundAmt,
+                deliveryChargeRefunded: delivRefunded,
+              })
+            : null;
+          const enrichedRefundDetails: Record<string, unknown> = {
+            ...rawRd,
+            creditNoteNumber: cnNumber,
+            creditNoteAt: effRefundDate,
+            creditNoteReason: cnReason,
+            isDamagedReturn,
+            ...(cnBreakdown ? { creditNoteBreakdown: cnBreakdown } : {}),
+          };
+          dbUpdate.refund_details = enrichedRefundDetails;
+          if (ordersCreditNoteColumnsSupported) {
+            dbUpdate.credit_note_number = cnNumber;
+            dbUpdate.credit_note_date = effRefundDate;
+            dbUpdate.credit_note_reason = cnReason;
+            if (cnBreakdown) {
+              dbUpdate.credit_note_breakdown = cnBreakdown;
+            }
+          }
+        }
       }
       if (Array.isArray(patch.activityLog)) {
         let seenPaidAction = false;
@@ -21846,6 +23049,21 @@ export function createApiApp(): express.Express {
           Math.round((refundAmountInr - deliveryChargeRefunded) * 100) / 100
         );
 
+        const isDamagedReturn = Boolean(body.isDamagedReturn);
+        const rawCnReason = String(body.creditNoteReason ?? body.reason ?? '').trim().slice(0, 240);
+        const creditNoteReason =
+          rawCnReason || (isDamagedReturn ? 'Damaged Product Return' : 'Order Cancelled & Refunded');
+        const creditNoteNumber = buildCreditNoteNumber(
+          mapped.orderNumber,
+          mapped.invoiceNumber,
+          mapped.id
+        );
+        const creditNoteBreakdown = computeGstCreditNoteBreakdown({
+          originalBreakdown: mapped.gstBreakdown,
+          refundAmount: refundAmountInr,
+          deliveryChargeRefunded,
+        });
+
         const rzpRefund = await razorpayApiRequest<{
           id: string;
           entity?: string;
@@ -21863,6 +23081,9 @@ export function createApiApp(): express.Express {
           notes: {
             order_id: mapped.id,
             order_number: mapped.orderNumber,
+            credit_note_number: creditNoteNumber,
+            credit_note_reason: creditNoteReason.slice(0, 120),
+            is_damaged_return: isDamagedReturn || /damag/i.test(creditNoteReason) ? 'yes' : 'no',
             refund_speed: speedChoice,
             include_delivery_charge: includeDeliveryCharge ? 'yes' : 'no',
             delivery_charge_refunded: String(deliveryChargeRefunded),
@@ -21889,6 +23110,12 @@ export function createApiApp(): express.Express {
           razorpayPaymentId: paymentId,
           razorpayStatus: String(rzpRefund.status || 'processed'),
           refundedAt: refundedAtIso,
+          creditNoteNumber,
+          creditNoteAt: refundedAtIso,
+          creditNoteReason,
+          isDamagedReturn: isDamagedReturn || /damag/i.test(creditNoteReason),
+          creditNoteBreakdown,
+          notes: creditNoteReason,
         };
 
         const existingLog = Array.isArray(existingRow.activity_log) ? [...existingRow.activity_log] : [];
@@ -21897,9 +23124,9 @@ export function createApiApp(): express.Express {
           timestamp: refundedAtIso,
           action:
             speedChoice === 'instant'
-              ? 'Razorpay Instant Refund Initiated'
-              : 'Razorpay Normal Refund Initiated',
-          details: `Amount: ₹${refundAmountInr.toLocaleString('en-IN')} (Items ₹${itemsRefunded.toLocaleString('en-IN')} + Delivery ₹${deliveryChargeRefunded.toLocaleString('en-IN')}) · Mode: ${modeLabel} · Speed: ${speedProcessed} · Ref No: ${refundDetails.refNumber} · Status: ${refundDetails.razorpayStatus} · By: ${actor.username}`,
+              ? 'Razorpay Instant Refund & GST Credit Note Issued'
+              : 'Razorpay Normal Refund & GST Credit Note Issued',
+          details: `Credit Note: ${creditNoteNumber} (${creditNoteReason}) · Amount: ₹${refundAmountInr.toLocaleString('en-IN')} (Items ₹${itemsRefunded.toLocaleString('en-IN')} + Delivery ₹${deliveryChargeRefunded.toLocaleString('en-IN')}) · GST Reversed: ₹${creditNoteBreakdown.totals.totalGst.toLocaleString('en-IN')} · Mode: ${modeLabel} · Speed: ${speedProcessed} · Ref No: ${refundDetails.refNumber} · Status: ${refundDetails.razorpayStatus} · By: ${actor.username}`,
         });
 
         const dbUpdate: Record<string, unknown> = {
@@ -21908,6 +23135,14 @@ export function createApiApp(): express.Express {
           refund_details: refundDetails,
           refunded_at: refundedAtIso,
           activity_log: existingLog,
+          ...(ordersCreditNoteColumnsSupported
+            ? {
+                credit_note_number: creditNoteNumber,
+                credit_note_date: refundedAtIso,
+                credit_note_reason: creditNoteReason,
+                credit_note_breakdown: creditNoteBreakdown,
+              }
+            : {}),
         };
         if (ordersRazorpayColumnsSupported && !existingRow.razorpay_payment_id) {
           dbUpdate.razorpay_payment_id = paymentId;
@@ -21921,6 +23156,10 @@ export function createApiApp(): express.Express {
           payment_status: 'Refunded',
           refund_details: refundDetails,
           refunded_at: refundedAtIso,
+          credit_note_number: creditNoteNumber,
+          credit_note_date: refundedAtIso,
+          credit_note_reason: creditNoteReason,
+          credit_note_breakdown: creditNoteBreakdown,
           activity_log: existingLog,
         };
 
@@ -22291,7 +23530,9 @@ export function createApiApp(): express.Express {
         return;
       }
       if (
-        (body.deliveryCharges !== undefined || body.sellerTaxProfile !== undefined) &&
+        (body.deliveryCharges !== undefined ||
+          body.sellerTaxProfile !== undefined ||
+          body.shippingGstRule !== undefined) &&
         !hasFeatureAccess(actor.permissions, 'settings_delivery', 'write')
       ) {
         res.status(403).json({
@@ -22300,8 +23541,40 @@ export function createApiApp(): express.Express {
         return;
       }
     }
+    let validatedShippingGstRule: ShippingGstRule | null = null;
+    if (body.shippingGstRule !== undefined) {
+      if (!body.shippingGstRule || typeof body.shippingGstRule !== 'object') {
+        res.status(400).json({ error: 'Invalid Shipping GST rule payload.' });
+        return;
+      }
+      const rawRule = body.shippingGstRule as Record<string, unknown>;
+      const rawMode = String(rawRule.mode || '').trim().toLowerCase();
+      if (rawMode !== 'highest_item_rate' && rawMode !== 'custom') {
+        res.status(400).json({
+          error: 'Shipping GST rule mode must be either highest_item_rate or custom.',
+        });
+        return;
+      }
+      const rawCustomRate = Number(rawRule.customRate ?? rawRule.custom_rate ?? rawRule.rate);
+      if (
+        rawMode === 'custom' &&
+        (!Number.isFinite(rawCustomRate) || rawCustomRate < 0 || rawCustomRate > 100)
+      ) {
+        res.status(400).json({ error: 'Custom Shipping GST % must be between 0 and 100.' });
+        return;
+      }
+      validatedShippingGstRule = normalizeShippingGstRule(rawRule);
+      latestKnownShippingGstRule = validatedShippingGstRule;
+    }
     if (!supabaseAdmin) {
-      res.json({ ok: true, localOnly: true });
+      if (validatedShippingGstRule) {
+        notifyStoreDataChanged('catalog-updated');
+      }
+      res.json({
+        ok: true,
+        localOnly: true,
+        ...(validatedShippingGstRule ? { shippingGstRule: validatedShippingGstRule } : {}),
+      });
       return;
     }
     try {
@@ -22362,6 +23635,7 @@ export function createApiApp(): express.Express {
       }
 
       let nextSellerTaxProfile: SellerTaxProfile | null = null;
+      let prevSignatureImageUrl = '';
       if (body.sellerTaxProfile && typeof body.sellerTaxProfile === 'object') {
         const rawStp = body.sellerTaxProfile as Record<string, unknown>;
         const gstinRes = sanitizeOptionalGstin(rawStp.gstin);
@@ -22376,12 +23650,51 @@ export function createApiApp(): express.Express {
           return;
         }
         const existingProfile = extractSellerTaxProfileFromSettingsRow(currentSettings);
+        prevSignatureImageUrl = existingProfile.signatureImageUrl || '';
+        const nextState = canonStpState || existingProfile.state || SELLER_DEFAULT_STATE;
+        const rawPan = String(rawStp.pan ?? existingProfile.pan ?? '')
+          .trim()
+          .toUpperCase()
+          .replace(/[^A-Z0-9]/g, '')
+          .slice(0, 10);
+        const derivedPan = rawPan || (gstinRes.gstin.length >= 12 ? gstinRes.gstin.slice(2, 12) : '');
+        const nextStateCode =
+          String(rawStp.stateCode ?? '').trim().replace(/\D/g, '').slice(0, 2) ||
+          getIndianStateGstCode(nextState) ||
+          existingProfile.stateCode ||
+          '33';
+        let nextSignatureImageUrl = existingProfile.signatureImageUrl || '';
+        if (rawStp.signatureImageUrl !== undefined) {
+          nextSignatureImageUrl = sanitizeSignatureImageUrl(rawStp.signatureImageUrl);
+          if (nextSignatureImageUrl && nextSignatureImageUrl.startsWith('data:image/') && isR2Configured()) {
+            nextSignatureImageUrl = await offloadImageDataUriToR2(
+              nextSignatureImageUrl,
+              'signatures',
+              'seller-signature',
+              true
+            );
+          }
+        }
         nextSellerTaxProfile = {
           legalName: String(rawStp.legalName || existingProfile.legalName).trim().slice(0, 120) || existingProfile.legalName,
           tradeName: String(rawStp.tradeName || rawStp.legalName || existingProfile.tradeName).trim().slice(0, 120) || existingProfile.tradeName,
           gstin: gstinRes.gstin,
+          pan: derivedPan,
+          phone: String(rawStp.phone ?? existingProfile.phone ?? '').trim().slice(0, 40),
+          email: String(rawStp.email ?? existingProfile.email ?? '').trim().slice(0, 120),
           address: String(rawStp.address ?? existingProfile.address).trim().slice(0, 240),
-          state: canonStpState || existingProfile.state || SELLER_DEFAULT_STATE,
+          shipFromAddress: String(rawStp.shipFromAddress ?? existingProfile.shipFromAddress ?? '').trim().slice(0, 240),
+          state: nextState,
+          stateCode: nextStateCode,
+          bankName: String(rawStp.bankName ?? existingProfile.bankName ?? '').trim().slice(0, 100),
+          bankAccountNo: String(rawStp.bankAccountNo ?? existingProfile.bankAccountNo ?? '').trim().slice(0, 50),
+          bankIfsc: String(rawStp.bankIfsc ?? existingProfile.bankIfsc ?? '').trim().toUpperCase().slice(0, 20),
+          bankBranch: String(rawStp.bankBranch ?? existingProfile.bankBranch ?? '').trim().slice(0, 100),
+          termsAndConditions:
+            String(rawStp.termsAndConditions ?? existingProfile.termsAndConditions ?? DEFAULT_SELLER_TAX_PROFILE.termsAndConditions)
+              .trim()
+              .slice(0, 1000) || DEFAULT_SELLER_TAX_PROFILE.termsAndConditions,
+          signatureImageUrl: nextSignatureImageUrl,
         };
       }
 
@@ -22411,11 +23724,20 @@ export function createApiApp(): express.Express {
           if (nextSellerTaxProfile !== null) {
             nextMap.__sellerTaxProfile = nextSellerTaxProfile;
           }
+          if (validatedShippingGstRule !== null) {
+            nextMap.__shippingGstRule = validatedShippingGstRule;
+          }
           dbUpdate.delivery_state_prices = nextMap;
         }
       }
 
-      if ((nextYoutubeShorts !== null || nextHomeBanners !== null || nextSellerTaxProfile !== null) && !dbUpdate.delivery_state_prices) {
+      if (
+        (nextYoutubeShorts !== null ||
+          nextHomeBanners !== null ||
+          nextSellerTaxProfile !== null ||
+          validatedShippingGstRule !== null) &&
+        !dbUpdate.delivery_state_prices
+      ) {
         const cleanExisting = extractCleanStatePrices(currentSettings.delivery_state_prices);
         const preservedMeta = extractInternalStatePriceMeta(existingMap);
         dbUpdate.delivery_state_prices = {
@@ -22425,6 +23747,7 @@ export function createApiApp(): express.Express {
           ...(nextYoutubeShorts !== null ? { __youtubeShorts: nextYoutubeShorts } : {}),
           ...(nextHomeBanners !== null ? { __homeBanners: nextHomeBanners } : {}),
           ...(nextSellerTaxProfile !== null ? { __sellerTaxProfile: nextSellerTaxProfile } : {}),
+          ...(validatedShippingGstRule !== null ? { __shippingGstRule: validatedShippingGstRule } : {}),
         };
       }
 
@@ -22456,7 +23779,14 @@ export function createApiApp(): express.Express {
           storeSettingsHomeBannersColumnSupported = false;
           delete fallbackUpdate.home_banners;
         }
-        if ((nextSocialLinks || nextYoutubeShorts !== null || nextHomeBanners !== null || nextSellerTaxProfile !== null) && !fallbackUpdate.delivery_state_prices) {
+        if (
+          (nextSocialLinks ||
+            nextYoutubeShorts !== null ||
+            nextHomeBanners !== null ||
+            nextSellerTaxProfile !== null ||
+            validatedShippingGstRule !== null) &&
+          !fallbackUpdate.delivery_state_prices
+        ) {
           const cleanExisting = extractCleanStatePrices(currentSettings.delivery_state_prices);
           const preservedMeta = extractInternalStatePriceMeta(existingMap);
           fallbackUpdate.delivery_state_prices = {
@@ -22466,6 +23796,7 @@ export function createApiApp(): express.Express {
             ...(nextYoutubeShorts !== null ? { __youtubeShorts: nextYoutubeShorts } : {}),
             ...(nextHomeBanners !== null ? { __homeBanners: nextHomeBanners } : {}),
             ...(nextSellerTaxProfile !== null ? { __sellerTaxProfile: nextSellerTaxProfile } : {}),
+            ...(validatedShippingGstRule !== null ? { __shippingGstRule: validatedShippingGstRule } : {}),
           };
         }
         if (Object.keys(fallbackUpdate).length > 0) {
@@ -22491,6 +23822,10 @@ export function createApiApp(): express.Express {
         }
       }
 
+      if (nextSellerTaxProfile !== null && prevSignatureImageUrl && prevSignatureImageUrl !== nextSellerTaxProfile.signatureImageUrl) {
+        await deleteR2MediaUrlsIfUnused([prevSignatureImageUrl]).catch(() => {});
+      }
+
       notifyStoreDataChanged('catalog-updated');
       await flushR2CatalogSync();
       res.json({
@@ -22498,6 +23833,8 @@ export function createApiApp(): express.Express {
         storeVersion,
         adminVersion,
         ...(nextHomeBanners !== null ? { homeBanners: nextHomeBanners } : {}),
+        ...(validatedShippingGstRule !== null ? { shippingGstRule: validatedShippingGstRule } : {}),
+        ...(nextSellerTaxProfile !== null ? { sellerTaxProfile: nextSellerTaxProfile } : {}),
       });
     } catch (err) {
       console.error('Update store settings failed:', err);
@@ -23435,9 +24772,38 @@ export function createApiApp(): express.Express {
     });
   });
 
+  app.get(
+    '/api/admin/seller-signature/image',
+    requireConsoleAccess('settings_delivery', 'view'),
+    async (_req, res) => {
+      if (!supabaseAdmin) {
+        res.status(404).json({ error: 'Signature preview unavailable in local mode.' });
+        return;
+      }
+      try {
+        const settingsRow = await fetchStoreSettingsRow(supabaseAdmin, 'public').catch(() => null);
+        const profile = extractSellerTaxProfileFromSettingsRow(settingsRow as Record<string, unknown>);
+        if (!profile.signatureImageUrl) {
+          res.status(404).json({ error: 'No signature or stamp image configured.' });
+          return;
+        }
+        const media = await fetchSafeSignatureMedia(profile.signatureImageUrl);
+        if (!media) {
+          res.status(404).json({ error: 'Could not load stored signature image.' });
+          return;
+        }
+        res.setHeader('Content-Type', media.contentType);
+        res.setHeader('Cache-Control', 'no-store');
+        res.send(media.buffer);
+      } catch {
+        res.status(500).json({ error: 'Failed to load signature image.' });
+      }
+    }
+  );
+
   app.post(
     '/api/admin/r2/presign',
-    requireConsoleAccess(['inventory', 'offers', 'settings_banners'], 'write'),
+    requireConsoleAccess(['inventory', 'offers', 'settings_banners', 'settings_delivery'], 'write'),
     async (req, res) => {
     if (!isR2Configured()) {
       res.status(503).json({
@@ -23448,7 +24814,14 @@ export function createApiApp(): express.Express {
     }
     try {
       const rawScope = String(req.body?.scope || '').trim();
-      const scope = rawScope === 'category' ? 'categories' : rawScope === 'banner' ? 'banners' : 'products';
+      const scope =
+        rawScope === 'category'
+          ? 'categories'
+          : rawScope === 'banner'
+            ? 'banners'
+            : rawScope === 'signature'
+              ? 'signatures'
+              : 'products';
       const entityId = String(req.body?.entityId || `${scope}-${Date.now()}`).trim();
       const rawType = String(req.body?.contentType || '').trim();
       const byteSize = Number(req.body?.byteSize);
@@ -23463,7 +24836,13 @@ export function createApiApp(): express.Express {
       }
       const safeName = sanitizeR2EntitySegment(
         entityId,
-        scope === 'products' ? 'item' : scope === 'banners' ? 'banner' : 'category'
+        scope === 'products'
+          ? 'item'
+          : scope === 'banners'
+            ? 'banner'
+            : scope === 'signatures'
+              ? 'seller-signature'
+              : 'category'
       );
       const rand8 = crypto.randomBytes(4).toString('hex');
       const key = `${scope}/${safeName}-${rand8}.${fmt.ext}`;
@@ -23484,7 +24863,7 @@ export function createApiApp(): express.Express {
 
   app.post(
     '/api/admin/r2/upload-binary',
-    requireConsoleAccess(['inventory', 'offers', 'settings_banners'], 'write'),
+    requireConsoleAccess(['inventory', 'offers', 'settings_banners', 'settings_delivery'], 'write'),
     express.raw({ type: ['image/*', 'application/octet-stream'], limit: '5500kb' }),
     async (req, res) => {
       if (!isR2Configured()) {
@@ -23507,11 +24886,24 @@ export function createApiApp(): express.Express {
           return;
         }
         const rawScope = String(req.get('x-r2-scope') || '').trim();
-        const scope = rawScope === 'category' ? 'categories' : rawScope === 'banner' ? 'banners' : 'products';
+        const scope =
+          rawScope === 'category'
+            ? 'categories'
+            : rawScope === 'banner'
+              ? 'banners'
+              : rawScope === 'signature'
+                ? 'signatures'
+                : 'products';
         const entityId = String(req.get('x-r2-entity-id') || `${scope}-${Date.now()}`).trim();
         const safeName = sanitizeR2EntitySegment(
           entityId,
-          scope === 'products' ? 'item' : scope === 'banners' ? 'banner' : 'category'
+          scope === 'products'
+            ? 'item'
+            : scope === 'banners'
+              ? 'banner'
+              : scope === 'signatures'
+                ? 'seller-signature'
+                : 'category'
         );
         const hash8 = sha256Hex(buffer).slice(0, 8);
         const key = `${scope}/${safeName}-${hash8}.${fmt.ext}`;
@@ -23527,7 +24919,7 @@ export function createApiApp(): express.Express {
 
   app.post(
     '/api/admin/r2/upload',
-    requireConsoleAccess(['inventory', 'offers', 'settings_banners'], 'write'),
+    requireConsoleAccess(['inventory', 'offers', 'settings_banners', 'settings_delivery'], 'write'),
     async (req, res) => {
     if (!isR2Configured()) {
       res.status(503).json({
@@ -23539,7 +24931,14 @@ export function createApiApp(): express.Express {
     try {
       const dataUrl = typeof req.body?.dataUrl === 'string' ? req.body.dataUrl.trim() : '';
       const rawScope = String(req.body?.scope || '').trim();
-      const scope = rawScope === 'category' ? 'categories' : rawScope === 'banner' ? 'banners' : 'products';
+      const scope =
+        rawScope === 'category'
+          ? 'categories'
+          : rawScope === 'banner'
+            ? 'banners'
+            : rawScope === 'signature'
+              ? 'signatures'
+              : 'products';
       const entityId = String(req.body?.entityId || `${scope}-${Date.now()}`).trim();
       if (!dataUrl.startsWith('data:image/')) {
         res.status(400).json({ error: 'Valid base64 image data URI is required.' });
@@ -23556,7 +24955,7 @@ export function createApiApp(): express.Express {
 
   app.post(
     '/api/admin/r2/delete-unused',
-    requireConsoleAccess(['inventory', 'offers', 'settings_banners'], 'write'),
+    requireConsoleAccess(['inventory', 'offers', 'settings_banners', 'settings_delivery'], 'write'),
     async (req, res) => {
     if (!isR2Configured()) {
       res.json({ ok: true, deleted: 0 });

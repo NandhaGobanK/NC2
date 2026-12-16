@@ -172,7 +172,7 @@
   <body class="min-h-screen flex flex-col selection:bg-[#431067] selection:text-white">
     <!-- Top Bar Navigation -->
     <header class="sticky top-0 z-40 bg-[#431067]/95 backdrop-blur-md border-b border-[#5D1B8C] text-white">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6 lg:gap-8">
+      <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6 lg:gap-8">
         <!-- Zone 1: Logo + Brand Wordmark -->
         <a
           href="index.html"
@@ -279,7 +279,7 @@
         aria-label="Store Notice Board"
         class="border-b border-[#5D1B8C] bg-[#431067] text-white"
       >
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex items-center gap-2 sm:gap-3">
+        <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex items-center gap-2 sm:gap-3">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#561883] border border-gold-soft/40 text-[11px] font-bold uppercase tracking-[0.14em] text-gold-soft whitespace-nowrap shrink-0">
             <i class="fa-solid fa-bullhorn text-[10px]" aria-hidden="true"></i>
             <span>Notice</span>
@@ -338,7 +338,7 @@
 
       <!-- Breadcrumb & Back Strip -->
       <section class="border-b border-stonewarm bg-sand/50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-stone-600 flex-wrap">
             <a href="index.html" class="hover:text-[#431067] font-medium transition-colors">Home</a>
             <i class="fa-solid fa-chevron-right text-[9px] text-gold" aria-hidden="true"></i>
@@ -361,7 +361,7 @@
       </section>
 
       <!-- Main Product Details Content -->
-      <section class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8 space-y-8 sm:space-y-10">
+      <section class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8 space-y-8 sm:space-y-10">
         <div id="product-detail-container"></div>
 
         <!-- Product Not Found State -->
@@ -399,7 +399,7 @@
               </h2>
             </div>
           </div>
-          <div id="color-variants-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4"></div>
+          <div id="color-variants-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 min-[2100px]:grid-cols-7 min-[2700px]:grid-cols-8 gap-3 md:gap-4 xl:gap-5"></div>
         </section>
 
         <!-- Blouse Size Guide Section (Blouses Only) -->
@@ -617,14 +617,14 @@
               View Category →
             </a>
           </div>
-          <div id="related-products-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4"></div>
+          <div id="related-products-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 min-[2100px]:grid-cols-7 min-[2700px]:grid-cols-8 gap-3 md:gap-4 xl:gap-5"></div>
         </section>
       </section>
     </main>
 
     <!-- Quiet Editorial Footer -->
     <footer class="border-t border-[#5D1B8C] bg-[#431067] text-ivory">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div class="flex flex-col items-center sm:items-start gap-3 text-center sm:text-left">
           <div class="inline-flex items-center gap-2">
             <img
@@ -2956,7 +2956,7 @@
 
           els.productDetailContainer.innerHTML = '';
           const layout = document.createElement('div');
-          layout.className = 'grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 lg:gap-6 items-start';
+          layout.className = 'grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 lg:gap-6 xl:gap-10 2xl:gap-14 items-start';
 
           // Left: Multi-Image Product Gallery + Thumbnail Strip + Quick Spec Highlights
           const galleryImages =

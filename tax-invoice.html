@@ -29,7 +29,8 @@
         line-height: 1.45;
       }
       .toolbar {
-        max-width: 210mm;
+        width: clamp(210mm, 84%, 92%);
+        max-width: 94%;
         margin: 14px auto 0;
         display: flex;
         flex-wrap: wrap;
@@ -72,7 +73,8 @@
         border-color: #330b50;
       }
       .sheet {
-        width: 210mm;
+        width: clamp(210mm, 84%, 92%);
+        max-width: 94%;
         min-height: 297mm;
         margin: 14px auto 28px;
         background: #ffffff;
@@ -88,6 +90,18 @@
         border-bottom: 2px solid #431067;
         padding-bottom: 12px;
         margin-bottom: 14px;
+      }
+      .header-seller {
+        flex: 1 1 56%;
+        max-width: 56%;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .header-meta {
+        flex: 1 1 40%;
+        min-width: 40%;
+        text-align: right;
+        overflow-wrap: anywhere;
       }
       .brand {
         font-family: 'Playfair Display', Georgia, serif;
@@ -110,17 +124,43 @@
         border-radius: 6px;
         margin-bottom: 6px;
       }
+      .notice-banner {
+        margin-bottom: 12px;
+        padding: 8px 12px;
+        border-radius: 8px;
+        border: 1px solid #fde68a;
+        background: #fffbeb;
+        color: #92400e;
+        font-size: 11px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .notice-banner.cn {
+        border-color: #fecdd3;
+        background: #fff1f2;
+        color: #9f1239;
+      }
       .grid-2 {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: 12px;
         margin-bottom: 14px;
+      }
+      .grid-2 > *,
+      .summary-grid > *,
+      .bottom-meta > * {
+        min-width: 0;
       }
       .box {
         border: 1px solid #e7e5e4;
         border-radius: 8px;
         padding: 10px 12px;
         background: #fafaf9;
+        min-width: 0;
+        overflow-wrap: anywhere;
       }
       .box h4 {
         margin: 0 0 6px;
@@ -139,6 +179,15 @@
       .bold {
         font-weight: 700;
       }
+      .table-scroll {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        margin-bottom: 14px;
+      }
+      .table-scroll table {
+        margin-bottom: 0;
+      }
       table {
         width: 100%;
         border-collapse: collapse;
@@ -152,6 +201,24 @@
         letter-spacing: 0.05em;
         padding: 7px 6px;
         text-align: left;
+      }
+      .sheet-cn th {
+        background: #9f1239;
+      }
+      .sheet-cn .brand {
+        color: #9f1239;
+      }
+      .sheet-cn .header {
+        border-bottom-color: #9f1239;
+      }
+      .sheet-cn .doc-badge {
+        color: #9f1239;
+        background: #fff1f2;
+        border-color: #fecdd3;
+      }
+      .sheet-cn .totals-table tr.grand td {
+        border-top-color: #9f1239;
+        color: #9f1239;
       }
       td {
         border-bottom: 1px solid #e7e5e4;
@@ -174,7 +241,7 @@
       }
       .summary-grid {
         display: grid;
-        grid-template-columns: 1.25fr 0.9fr;
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
         gap: 14px;
         align-items: start;
       }
@@ -190,9 +257,37 @@
         color: #431067;
         padding-top: 8px;
       }
+      .bottom-meta {
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
+        gap: 14px;
+        margin-top: 14px;
+        align-items: end;
+      }
+      .sign-box {
+        text-align: right;
+        font-size: 10.5px;
+        padding-top: 8px;
+      }
+      .sign-image-wrap {
+        min-height: 78px;
+        max-height: 96px;
+        margin: 8px 0 6px;
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+      }
+      .sign-image {
+        max-height: 90px;
+        max-width: 220px;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        display: block;
+      }
       .footer-note {
-        margin-top: 18px;
-        padding-top: 10px;
+        margin-top: 14px;
+        padding-top: 9px;
         border-top: 1px dashed #d6d3d1;
         display: flex;
         justify-content: space-between;
@@ -213,19 +308,83 @@
       @media screen and (max-width: 820px) {
         .toolbar {
           margin: 10px;
+          padding: 12px;
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .toolbar-actions {
+          width: 100%;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+        .toolbar-actions .btn {
+          min-height: 40px;
+          flex: 1 1 auto;
+          white-space: nowrap;
         }
         .sheet {
           width: auto;
+          max-width: calc(100% - 20px);
           min-height: auto;
-          margin: 10px;
-          padding: 16px;
-          overflow-x: auto;
+          margin: 10px auto 24px;
+          padding: 14px;
+          border-radius: 10px;
+          overflow-x: hidden;
+        }
+        .header {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 10px;
+        }
+        .header-seller {
+          max-width: 100%;
+          width: 100%;
+        }
+        .header-meta {
+          min-width: 0;
+          width: 100%;
+          text-align: left;
+          padding-top: 10px;
+          border-top: 1px dashed #e7e5e4;
+        }
+        .brand {
+          font-size: 19px;
+        }
+        .notice-banner {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 6px;
         }
         .grid-2,
         .summary-grid,
-        .header {
-          grid-template-columns: 1fr;
+        .bottom-meta {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 10px;
+        }
+        .table-scroll {
+          border: 1px solid #e7e5e4;
+          border-radius: 8px;
+          margin-bottom: 12px;
+        }
+        .items-table {
+          min-width: 560px;
+        }
+        .slab-table {
+          min-width: 380px;
+        }
+        .sign-box {
+          text-align: left;
+          padding-top: 10px;
+          border-top: 1px dashed #e7e5e4;
+        }
+        .sign-image-wrap {
+          justify-content: flex-start;
+        }
+        .footer-note {
           flex-direction: column;
+          align-items: flex-start;
+          gap: 4px;
         }
       }
       @media print {
@@ -237,6 +396,7 @@
         }
         .sheet {
           width: auto;
+          max-width: none;
           min-height: auto;
           margin: 0;
           border: none;
@@ -249,9 +409,12 @@
   <body>
     <div id="invoice-toolbar" class="toolbar">
       <div style="font-size: 12px; color: #57534e">
-        A4 Tax Invoice · <strong id="toolbar-invoice-no" style="color: #1c1917">Loading...</strong>
+        <span id="toolbar-doc-label">A4 Tax Invoice</span> · <strong id="toolbar-invoice-no" style="color: #1c1917">Loading...</strong>
       </div>
-      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <div class="toolbar-actions" style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button id="toolbar-switch-btn" type="button" class="btn" style="display: none">
+          View GST Credit Note
+        </button>
         <a id="toolbar-back-link" class="btn" href="/my-orders.html">Back to Orders</a>
         <a id="toolbar-download-link" class="btn btn-primary" href="#" download="tax-invoice.pdf" style="display: none">
           Download PDF
@@ -272,13 +435,92 @@
     <script>
       (function () {
         const CUSTOMER_ORDERS_KEY = 'nc_customer_orders_v1';
+        const INDIA_STATE_GST_CODES = {
+          'Jammu & Kashmir': '01',
+          'Himachal Pradesh': '02',
+          Punjab: '03',
+          Chandigarh: '04',
+          Uttarakhand: '05',
+          Haryana: '06',
+          Delhi: '07',
+          Rajasthan: '08',
+          'Uttar Pradesh': '09',
+          Bihar: '10',
+          Sikkim: '11',
+          'Arunachal Pradesh': '12',
+          Nagaland: '13',
+          Manipur: '14',
+          Mizoram: '15',
+          Tripura: '16',
+          Meghalaya: '17',
+          Assam: '18',
+          'West Bengal': '19',
+          Jharkhand: '20',
+          Odisha: '21',
+          Chhattisgarh: '22',
+          'Madhya Pradesh': '23',
+          Gujarat: '24',
+          'Dadra & Nagar Haveli and Daman & Diu': '26',
+          Maharashtra: '27',
+          'Andhra Pradesh': '37',
+          Karnataka: '29',
+          Goa: '30',
+          Lakshadweep: '31',
+          Kerala: '32',
+          'Tamil Nadu': '33',
+          Puducherry: '34',
+          'Andaman & Nicobar Islands': '35',
+          Telangana: '36',
+          Ladakh: '38',
+        };
+        const STATE_BY_CODE = {};
+        Object.keys(INDIA_STATE_GST_CODES).forEach(function (k) {
+          STATE_BY_CODE[INDIA_STATE_GST_CODES[k]] = k;
+        });
+
         const SELLER_DEFAULT_PROFILE = {
           legalName: 'Neydhal Clothing',
           tradeName: 'Neydhal Clothing',
           gstin: '',
+          pan: '',
+          phone: '',
+          email: '',
           address: 'Tamil Nadu, India',
+          shipFromAddress: '',
           state: 'Tamil Nadu',
+          stateCode: '33',
+          bankName: '',
+          bankAccountNo: '',
+          bankIfsc: '',
+          bankBranch: '',
+          termsAndConditions:
+            '1. Goods once sold can only be returned or exchanged for manufacturing defects / transit damage per store policy.\n2. All disputes are subject to jurisdiction of the Seller Origin State courts.\n3. All product and shipping charges are inclusive of applicable Indian GST.',
+          signatureImageUrl: '',
         };
+
+        function sanitizeSignatureUrl(raw) {
+          const clean = String(raw || '').trim();
+          if (!clean) return '';
+          if (clean.startsWith('data:image/')) {
+            return /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(clean) ? clean : '';
+          }
+          try {
+            const parsed = new URL(clean);
+            if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+              return parsed.toString();
+            }
+          } catch {
+            // Invalid URL
+          }
+          return '';
+        }
+
+        function getStateGstCode(stateName, gstin) {
+          if (gstin && String(gstin).trim().length >= 2 && /^\d{2}/.test(String(gstin).trim())) {
+            return String(gstin).trim().slice(0, 2);
+          }
+          return INDIA_STATE_GST_CODES[String(stateName || '').trim()] || '33';
+        }
 
         function escapeHtml(raw) {
           return String(raw == null ? '' : raw)
@@ -291,6 +533,10 @@
 
         function toPaise(n) {
           return Math.round((Number(n) || 0) * 100);
+        }
+
+        function fromPaise(p) {
+          return Number((Math.round(p) / 100).toFixed(2));
         }
 
         function formatInrTwo(amount) {
@@ -356,6 +602,134 @@
           return paise > 0 ? base + ' and ' + twoDigitsWords(paise) + ' Paise Only' : base + ' Only';
         }
 
+        function buildLocalCreditNote(order, origGst) {
+          if (order.creditNote && order.creditNote.breakdown) return order.creditNote;
+          if (order.orderStatus !== 'Refunded' && !order.refundDetails && !order.refundedAt) return null;
+          const rd = order.refundDetails && typeof order.refundDetails === 'object' ? order.refundDetails : {};
+          if (rd.creditNoteBreakdown && rd.creditNoteBreakdown.totals) {
+            const cnInvNo = order.invoiceNumber || (order.orderNumber ? 'INV-' + order.orderNumber : 'INV-' + order.id);
+            return {
+              creditNoteNumber: rd.creditNoteNumber || ('CN-' + (order.orderNumber || order.id)),
+              creditNoteDate: rd.creditNoteAt || order.refundedAt || rd.refundedAt || new Date().toISOString(),
+              reason: rd.creditNoteReason || rd.notes || 'Damaged / Returned Order Refund',
+              isDamagedReturn: Boolean(rd.isDamagedReturn || /damag/i.test(String(rd.creditNoteReason || rd.notes || ''))),
+              originalInvoiceNumber: cnInvNo,
+              originalInvoiceDate: order.paidAt || order.createdAt || new Date().toISOString(),
+              refundAmount: rd.creditNoteBreakdown.totals.grandTotal,
+              itemsRefunded: rd.creditNoteBreakdown.totals.itemsInclusive,
+              deliveryChargeRefunded: rd.creditNoteBreakdown.totals.deliveryInclusive,
+              breakdown: rd.creditNoteBreakdown,
+            };
+          }
+          const origTotals = origGst.totals || {};
+          const origGrandP = Math.max(1, toPaise(origTotals.grandTotal || order.subtotal || 0));
+          const origDelivP = toPaise(origTotals.deliveryInclusive || 0);
+          const targetGrandP = Math.min(origGrandP, Math.max(0, toPaise(rd.amount != null ? rd.amount : origTotals.grandTotal)));
+          const delivRefundP = rd.deliveryChargeRefunded != null
+            ? Math.min(origDelivP, Math.max(0, toPaise(rd.deliveryChargeRefunded)))
+            : (targetGrandP >= origGrandP ? origDelivP : 0);
+          const itemsRefundP = Math.max(0, targetGrandP - delivRefundP);
+          const isIntra = origGst.supplyType === 'intra_state';
+
+          function allocLines(lines, targetP) {
+            if (!lines || !lines.length || targetP <= 0) return [];
+            const baseP = lines.reduce(function (s, l) { return s + Math.max(0, toPaise(l.totalInclusive)); }, 0);
+            if (baseP <= 0) return [];
+            const alloc = lines.map(function (l) {
+              return Math.round((Math.max(0, toPaise(l.totalInclusive)) / baseP) * targetP);
+            });
+            const diff = targetP - alloc.reduce(function (s, v) { return s + v; }, 0);
+            if (diff !== 0 && alloc.length > 0) alloc[0] = Math.max(0, alloc[0] + diff);
+            return lines.map(function (l, i) {
+              const lp = alloc[i];
+              if (lp <= 0) return null;
+              const incl = fromPaise(lp);
+              const taxb = Number((incl / (1 + Number(l.gstRate || 0) / 100)).toFixed(2));
+              const ttax = Number((incl - taxb).toFixed(2));
+              const c = isIntra ? Number((ttax / 2).toFixed(2)) : 0;
+              const s = isIntra ? Number((ttax - c).toFixed(2)) : 0;
+              const ig = isIntra ? 0 : ttax;
+              const q = Math.max(1, Number(l.quantity) || 1);
+              return Object.assign({}, l, {
+                inclusiveUnitPrice: Number((incl / q).toFixed(2)),
+                totalInclusive: incl,
+                taxableValue: taxb,
+                totalTax: ttax,
+                cgst: c,
+                sgst: s,
+                igst: ig,
+              });
+            }).filter(Boolean);
+          }
+
+          const cItems = allocLines(origGst.items || [], itemsRefundP);
+          const cShipList = delivRefundP > 0 && origGst.shipping ? allocLines([origGst.shipping], delivRefundP) : [];
+          const cShip = cShipList[0] || Object.assign({}, origGst.shipping || { lineType: 'shipping', title: 'Shipping', hsnCode: '9968', gstRate: 5, quantity: 1 }, {
+            totalInclusive: 0,
+            inclusiveUnitPrice: 0,
+            taxableValue: 0,
+            totalTax: 0,
+            cgst: 0,
+            sgst: 0,
+            igst: 0,
+          });
+          const active = cItems.concat(cShip.totalInclusive > 0 ? [cShip] : []);
+          const grpMap = {};
+          let txP = 0, cgP = 0, sgP = 0, igP = 0;
+          active.forEach(function (l) {
+            txP += toPaise(l.taxableValue);
+            cgP += toPaise(l.cgst);
+            sgP += toPaise(l.sgst);
+            igP += toPaise(l.igst);
+            const r = Number(l.gstRate || 0);
+            if (!grpMap[r]) grpMap[r] = { rate: r, halfRate: Number((r / 2).toFixed(2)), taxable: 0, cgst: 0, sgst: 0, igst: 0, totalTax: 0 };
+            grpMap[r].taxable += toPaise(l.taxableValue);
+            grpMap[r].cgst += toPaise(l.cgst);
+            grpMap[r].sgst += toPaise(l.sgst);
+            grpMap[r].igst += toPaise(l.igst);
+            grpMap[r].totalTax += toPaise(l.totalTax);
+          });
+          const rateGroups = Object.keys(grpMap).map(Number).sort(function (a, b) { return a - b; }).map(function (r) {
+            const g = grpMap[r];
+            return {
+              rate: g.rate,
+              halfRate: g.halfRate,
+              taxableValue: fromPaise(g.taxable),
+              cgst: fromPaise(g.cgst),
+              sgst: fromPaise(g.sgst),
+              igst: fromPaise(g.igst),
+              totalTax: fromPaise(g.totalTax),
+            };
+          });
+          const origInv = order.invoiceNumber || (order.orderNumber ? 'INV-' + order.orderNumber : 'INV-' + order.id);
+          return {
+            creditNoteNumber: rd.creditNoteNumber || ('CN-' + (order.orderNumber || order.id)),
+            creditNoteDate: rd.creditNoteAt || order.refundedAt || rd.refundedAt || new Date().toISOString(),
+            reason: rd.creditNoteReason || rd.notes || 'Order Returned / Refunded',
+            isDamagedReturn: Boolean(rd.isDamagedReturn || /damag/i.test(String(rd.creditNoteReason || rd.notes || ''))),
+            originalInvoiceNumber: origInv,
+            originalInvoiceDate: order.paidAt || order.createdAt || new Date().toISOString(),
+            refundAmount: fromPaise(targetGrandP),
+            itemsRefunded: fromPaise(itemsRefundP),
+            deliveryChargeRefunded: fromPaise(delivRefundP),
+            breakdown: Object.assign({}, origGst, {
+              items: cItems,
+              shipping: cShip,
+              rateGroups: rateGroups,
+              totals: {
+                itemsInclusive: fromPaise(itemsRefundP),
+                deliveryInclusive: fromPaise(delivRefundP),
+                grandTotal: fromPaise(targetGrandP),
+                taxableTotal: fromPaise(txP),
+                cgstTotal: fromPaise(cgP),
+                sgstTotal: fromPaise(sgP),
+                igstTotal: fromPaise(igP),
+                totalGst: fromPaise(cgP + sgP + igP),
+              },
+            }),
+          };
+        }
+
         function renderError(message) {
           const root = document.getElementById('invoice-root');
           const noEl = document.getElementById('toolbar-invoice-no');
@@ -363,7 +737,7 @@
           if (root) {
             root.innerHTML =
               '<div class="status-card">' +
-              '<p style="margin:0;font-size:15px;font-weight:700;color:#991b1b;">Unable to open Tax Invoice</p>' +
+              '<p style="margin:0;font-size:15px;font-weight:700;color:#991b1b;">Unable to open Document</p>' +
               '<p style="margin:8px 0 18px;font-size:12px;color:#57534e;">' +
               escapeHtml(message) +
               '</p>' +
@@ -372,19 +746,64 @@
           }
         }
 
-        function renderInvoiceSheet(order, sellerProfile, gst) {
+        function renderInvoiceSheet(order, sellerProfile, origGst, docMode) {
+          const cn = buildLocalCreditNote(order, origGst);
+          const isCreditNote = docMode === 'credit_note' && Boolean(cn);
+          const gst = isCreditNote ? cn.breakdown : origGst;
           const isIntra = gst.supplyType === 'intra_state';
-          const invoiceNo =
+          const cleanCustomerGstin = String(order.customerGstin || gst.customerGstin || '').trim().toUpperCase();
+          const isB2B = Boolean(cleanCustomerGstin);
+
+          const origInvoiceNo =
             order.invoiceNumber || (order.orderNumber ? 'INV-' + order.orderNumber : 'INV-' + order.id);
-          const issueDate = new Date(order.paidAt || order.createdAt || Date.now()).toLocaleDateString('en-IN', {
+          const docNumber = isCreditNote ? cn.creditNoteNumber : origInvoiceNo;
+          const docBadgeLabel = isCreditNote
+            ? 'GST Credit Note'
+            : isB2B
+              ? 'Tax Invoice · B2B'
+              : 'Tax Invoice · B2C';
+          const issueDate = new Date(
+            (isCreditNote ? cn.creditNoteDate : order.paidAt || order.createdAt) || Date.now()
+          ).toLocaleDateString('en-IN', {
             day: '2-digit',
             month: 'short',
             year: 'numeric',
           });
-          const shippingStateDisplay = order.deliveryState || gst.shippingState || sellerProfile.state || 'Tamil Nadu';
+          const origIssueDate = new Date(order.paidAt || order.createdAt || Date.now()).toLocaleDateString('en-IN', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+          });
+
+          const sellerState = sellerProfile.state || gst.sellerState || 'Tamil Nadu';
+          const sellerStateCode = sellerProfile.stateCode || getStateGstCode(sellerState, sellerProfile.gstin);
+          const sellerPan =
+            sellerProfile.pan ||
+            (sellerProfile.gstin && sellerProfile.gstin.length >= 12 ? sellerProfile.gstin.slice(2, 12) : '');
+          const shippingStateDisplay = order.deliveryState || gst.shippingState || sellerState;
+          const shippingStateCode = gst.shippingStateCode || getStateGstCode(shippingStateDisplay, '');
+          const buyerStateDisplay = (cleanCustomerGstin ? STATE_BY_CODE[cleanCustomerGstin.slice(0, 2)] : '') || shippingStateDisplay;
+          const buyerStateCode = cleanCustomerGstin ? cleanCustomerGstin.slice(0, 2) : shippingStateCode;
+
+          const dispatchObj = order.dispatchDetails && typeof order.dispatchDetails === 'object' ? order.dispatchDetails : null;
+          const awbNumber = String((dispatchObj && dispatchObj.awbNumber) || '').trim();
+          const courierName = String((dispatchObj && dispatchObj.courierName) || '').trim();
+
+          const deliveredToAddress =
+            order.deliveryAddress ||
+            [order.doorNumber, order.streetName, order.townVillage, order.cityName, shippingStateDisplay]
+              .filter(Boolean)
+              .join(', ') +
+              (order.pincode ? ' - ' + order.pincode : '');
+          const billToAddress = order.customerBillingAddress || deliveredToAddress;
+          const hasBankDetails = Boolean(sellerProfile.bankName || sellerProfile.bankAccountNo || sellerProfile.bankIfsc);
+
           const activeLines = (gst.items || []).concat(
             gst.shipping && Number(gst.shipping.totalInclusive) > 0 ? [gst.shipping] : []
           );
+          const totalItemUnits = activeLines
+            .filter(function (l) { return l.lineType !== 'shipping'; })
+            .reduce(function (s, l) { return s + Math.max(1, Number(l.quantity) || 1); }, 0);
 
           const rowsHtml = activeLines
             .map(function (line, idx) {
@@ -412,6 +831,15 @@
                 line.ruleApplied || '',
               ].filter(Boolean);
 
+              const mrpStrike =
+                !isCreditNote &&
+                line.originalInclusiveUnitPrice &&
+                Number(line.originalInclusiveUnitPrice) > Number(line.inclusiveUnitPrice)
+                  ? '<div class="sub" style="text-decoration:line-through;">MRP ₹' +
+                    formatInrTwo(line.originalInclusiveUnitPrice) +
+                    '</div>'
+                  : '';
+
               return (
                 '<tr>' +
                 '<td class="center">' +
@@ -430,12 +858,15 @@
                 '</td>' +
                 '<td class="num">₹' +
                 formatInrTwo(line.inclusiveUnitPrice) +
+                mrpStrike +
                 '</td>' +
                 '<td class="num">₹' +
                 formatInrTwo(line.taxableValue) +
                 '</td>' +
                 taxCols +
-                '<td class="num bold">₹' +
+                '<td class="num bold">' +
+                (isCreditNote ? '−' : '') +
+                '₹' +
                 formatInrTwo(line.totalInclusive) +
                 '</td>' +
                 '</tr>'
@@ -496,88 +927,175 @@
               toPaise(totals.sgstTotal) +
               toPaise(totals.igstTotal) ===
             toPaise(totals.grandTotal);
+          const totalSavingsAmt = !isCreditNote ? Number(totals.discountSavingsTotal || order.totalSavings || 0) : 0;
+          const accentColor = isCreditNote ? '#9f1239' : '#431067';
+          const regulatoryNotice = isCreditNote
+            ? 'GST Credit Note issued under Section 34 of the CGST Act, 2017'
+            : isB2B
+              ? 'B2B Tax Invoice · Eligible for Input Tax Credit (ITC) u/s 16 of CGST Act'
+              : '* NOT VALID FOR INPUT TAX CREDIT (B2C Retail Supply) *';
+          const termsText =
+            (sellerProfile && sellerProfile.termsAndConditions) || SELLER_DEFAULT_PROFILE.termsAndConditions;
+          const termsLinesHtml = String(termsText)
+            .split('\n')
+            .map(function (l) { return l.trim(); })
+            .filter(Boolean)
+            .map(function (l) { return '<div>' + escapeHtml(l) + '</div>'; })
+            .join('');
 
-          const fullAddr =
-            order.deliveryAddress ||
-            [order.doorNumber, order.streetName, order.townVillage, order.cityName, shippingStateDisplay]
-              .filter(Boolean)
-              .join(', ') +
-              (order.pincode ? ' - ' + order.pincode : '');
+          const bannerHtml = isCreditNote
+            ? '<div class="notice-banner cn">' +
+              '<div><strong>Return / Refund Reason:</strong> ' +
+              escapeHtml(cn.reason) +
+              (cn.isDamagedReturn ? ' · Damaged Product Return' : '') +
+              '</div>' +
+              '<div class="mono bold">Credit Against ' +
+              escapeHtml(cn.originalInvoiceNumber) +
+              '</div></div>'
+            : cn
+              ? '<div class="notice-banner">' +
+                '<div><strong>Refund &amp; GST Credit Note Issued:</strong> Credit Note <span class="mono bold">' +
+                escapeHtml(cn.creditNoteNumber) +
+                '</span> (' +
+                escapeHtml(cn.reason) +
+                ') for ₹' +
+                formatInrTwo(cn.refundAmount) +
+                '.</div></div>'
+              : '';
 
-          const sheetHtml =
-            '<div class="sheet" id="printable-invoice-sheet">' +
-            '<div class="header">' +
-            '<div>' +
+          const headerSellerHtml =
+            '<div class="header-seller">' +
+            '<div style="font-size:9.5px;text-transform:uppercase;letter-spacing:0.08em;color:#78716c;font-weight:700;margin-bottom:2px;">Sold By</div>' +
             '<h1 class="brand">' +
             escapeHtml(sellerProfile.legalName || 'Neydhal Clothing') +
             '</h1>' +
             '<div>' +
             escapeHtml(sellerProfile.address || 'Tamil Nadu, India') +
             '</div>' +
-            '<div>State: <strong>' +
-            escapeHtml(sellerProfile.state || 'Tamil Nadu') +
-            '</strong> (India)' +
-            (sellerProfile.gstin
-              ? ' · GSTIN: <span class="mono">' + escapeHtml(sellerProfile.gstin) + '</span>'
+            (sellerProfile.shipFromAddress
+              ? '<div class="sub"><strong>Ship From:</strong> ' + escapeHtml(sellerProfile.shipFromAddress) + '</div>'
               : '') +
+            '<div>State: <strong>' +
+            escapeHtml(sellerState) +
+            '</strong> · State Code: <strong class="mono">' +
+            escapeHtml(sellerStateCode) +
+            '</strong>' +
+            (sellerProfile.gstin
+              ? ' · GSTIN: <strong class="mono">' + escapeHtml(sellerProfile.gstin) + '</strong>'
+              : '') +
+            (sellerPan ? ' · PAN: <strong class="mono">' + escapeHtml(sellerPan) + '</strong>' : '') +
             '</div>' +
-            '</div>' +
-            '<div style="text-align:right;">' +
-            '<div class="doc-badge">Tax Invoice</div>' +
-            '<div><strong>Invoice No:</strong> <span class="mono">' +
-            escapeHtml(invoiceNo) +
-            '</span></div>' +
-            '<div><strong>Order ID:</strong> <span class="mono">' +
-            escapeHtml(order.orderNumber || order.id) +
-            '</span></div>' +
-            '<div><strong>Invoice Date:</strong> ' +
-            escapeHtml(issueDate) +
-            '</div>' +
-            '<div><strong>Payment:</strong> ' +
-            escapeHtml(order.paymentStatus || 'Paid') +
-            ' (' +
-            escapeHtml(order.paymentMode || 'Razorpay') +
-            ')</div>' +
-            '</div>' +
-            '</div>' +
+            (sellerProfile.phone || sellerProfile.email
+              ? '<div class="sub">' +
+                (sellerProfile.phone ? 'Tel: <span class="mono">' + escapeHtml(sellerProfile.phone) + '</span>' : '') +
+                (sellerProfile.phone && sellerProfile.email ? ' · ' : '') +
+                (sellerProfile.email ? 'Email: ' + escapeHtml(sellerProfile.email) : '') +
+                '</div>'
+              : '') +
+            '</div>';
+
+          const partyBoxesHtml =
             '<div class="grid-2">' +
             '<div class="box">' +
-            '<h4>Bill To / Ship To</h4>' +
+            '<h4>Bill To (' +
+            (isB2B ? 'B2B Registered Buyer' : 'B2C Retail Customer') +
+            ')</h4>' +
+            (isB2B && order.customerBusinessName
+              ? '<div class="bold" style="color:' + accentColor + ';">' + escapeHtml(order.customerBusinessName) + '</div>'
+              : '') +
             '<div class="bold">' +
             escapeHtml(order.customerName || 'Valued Customer') +
             '</div>' +
             '<div>' +
-            escapeHtml(fullAddr) +
+            escapeHtml(billToAddress) +
             '</div>' +
-            '<div>Phone: <span class="mono">' +
+            '<div>Tel: <span class="mono">' +
             escapeHtml(order.customerPhone || '') +
             '</span>' +
             (order.customerEmail ? ' · Email: ' + escapeHtml(order.customerEmail) : '') +
             '</div>' +
-            (order.customerGstin
-              ? '<div>Buyer GSTIN: <strong class="mono">' + escapeHtml(order.customerGstin) + '</strong></div>'
-              : '') +
+            '<div>State: <strong>' +
+            escapeHtml(buyerStateDisplay) +
+            '</strong> · State Code: <strong class="mono">' +
+            escapeHtml(buyerStateCode) +
+            '</strong></div>' +
+            (isB2B
+              ? '<div>Buyer GSTIN: <strong class="mono">' + escapeHtml(cleanCustomerGstin) + '</strong></div>'
+              : '<div class="sub">Buyer GSTIN: Unregistered / B2C Supply</div>') +
             '</div>' +
             '<div class="box">' +
-            '<h4>Place of Supply &amp; Tax Regime</h4>' +
+            '<h4>Place of Supply</h4>' +
+            '<div class="bold">' +
+            escapeHtml(order.customerName || 'Valued Customer') +
+            '</div>' +
+            '<div>' +
+            escapeHtml(deliveredToAddress) +
+            '</div>' +
             '<div><strong>Place of Supply:</strong> ' +
             escapeHtml(shippingStateDisplay) +
-            '</div>' +
-            '<div><strong>Origin State:</strong> ' +
-            escapeHtml(gst.sellerState || sellerProfile.state || 'Tamil Nadu') +
-            '</div>' +
-            '<div><strong>Tax Type:</strong> ' +
-            (isIntra ? 'Intra-State Supply (CGST + SGST)' : 'Inter-State Supply (IGST)') +
-            '</div>' +
-            '<div><strong>Pricing Basis:</strong> GST-Inclusive Retail Selling Price</div>' +
+            ' (Code: <span class="mono bold">' +
+            escapeHtml(shippingStateCode) +
+            '</span>)</div>' +
+            '<div><strong>Tax Regime:</strong> ' +
+            (isIntra ? 'Intra-State (CGST + SGST)' : 'Inter-State (IGST)') +
+            ' · Supply: <strong>' +
+            (isB2B ? 'B2B' : 'B2C') +
+            '</strong></div>' +
+            (awbNumber || courierName
+              ? '<div><strong>Dispatch:</strong> ' +
+                escapeHtml(courierName || 'Courier') +
+                (awbNumber ? ' · AWB: <span class="mono">' + escapeHtml(awbNumber) + '</span>' : '') +
+                '</div>'
+              : '') +
             (order.razorpayPaymentId
-              ? '<div><strong>Payment Ref:</strong> <span class="mono">' +
+              ? '<div class="sub"><strong>Payment Ref:</strong> <span class="mono">' +
                 escapeHtml(order.razorpayPaymentId) +
                 '</span></div>'
               : '') +
             '</div>' +
+            '</div>';
+
+          const sheetHtml =
+            '<div class="sheet ' +
+            (isCreditNote ? 'sheet-cn' : '') +
+            '" id="printable-invoice-sheet">' +
+            '<div class="header">' +
+            headerSellerHtml +
+            '<div class="header-meta">' +
+            '<div class="doc-badge">' +
+            escapeHtml(docBadgeLabel) +
             '</div>' +
-            '<table>' +
+            '<div><strong>' +
+            (isCreditNote ? 'Credit Note No:' : 'Invoice No:') +
+            '</strong> <span class="mono bold">' +
+            escapeHtml(docNumber) +
+            '</span></div>' +
+            '<div><strong>' +
+            (isCreditNote ? 'Credit Note Date:' : 'Invoice Date:') +
+            '</strong> ' +
+            escapeHtml(issueDate) +
+            '</div>' +
+            '<div><strong>Order No:</strong> <span class="mono">' +
+            escapeHtml(order.orderNumber || order.id) +
+            '</span></div>' +
+            '<div><strong>Payment:</strong> ' +
+            escapeHtml(order.paymentMode || 'Razorpay') +
+            ' (' +
+            escapeHtml(order.paymentStatus || 'Paid') +
+            ')</div>' +
+            (isCreditNote
+              ? '<div><strong>Orig. Invoice No:</strong> <span class="mono">' +
+                escapeHtml(cn.originalInvoiceNumber) +
+                '</span> (' +
+                escapeHtml(origIssueDate) +
+                ')</div>'
+              : '') +
+            '</div>' +
+            '</div>' +
+            bannerHtml +
+            partyBoxesHtml +
+            '<div class="table-scroll">' +
+            '<table class="items-table">' +
             '<thead><tr>' +
             '<th class="center">#</th>' +
             '<th>Description of Goods / Services</th>' +
@@ -586,15 +1104,19 @@
             '<th class="num">Incl. Rate</th>' +
             '<th class="num">Taxable Value</th>' +
             (isIntra ? '<th class="num">CGST</th><th class="num">SGST</th>' : '<th class="num">IGST</th>') +
-            '<th class="num">Total (Incl.)</th>' +
+            '<th class="num">' +
+            (isCreditNote ? 'Credit (Incl.)' : 'Total (Incl.)') +
+            '</th>' +
             '</tr></thead>' +
             '<tbody>' +
             rowsHtml +
             '</tbody>' +
             '</table>' +
+            '</div>' +
             '<div class="summary-grid">' +
             '<div>' +
-            '<table>' +
+            '<div class="table-scroll">' +
+            '<table class="slab-table">' +
             '<thead><tr>' +
             '<th>GST Rate Slab Summary</th>' +
             '<th class="num">Taxable</th>' +
@@ -605,16 +1127,41 @@
             rateSummaryRowsHtml +
             '</tbody>' +
             '</table>' +
-            '<div class="box">' +
-            '<h4>Amount in Words (INR)</h4>' +
+            '</div>' +
+            '<div class="box" style="margin-bottom:10px;">' +
+            '<h4>' +
+            (isCreditNote ? 'Credit Note Amount in Words (INR)' : 'Invoice Amount in Words (INR)') +
+            '</h4>' +
             '<div class="bold">' +
             escapeHtml(amountInrToWords(totals.grandTotal || 0)) +
             '</div>' +
+            '<div class="sub" style="margin-top:4px;">No. of Line Items: <strong>' +
+            activeLines.length +
+            '</strong> · Total Units: <strong>' +
+            totalItemUnits +
+            '</strong></div>' +
             '</div>' +
+            (hasBankDetails
+              ? '<div class="box"><h4>Seller Bank Details</h4><div>' +
+                (sellerProfile.bankName ? '<strong>' + escapeHtml(sellerProfile.bankName) + '</strong>' : '') +
+                (sellerProfile.bankBranch ? ' · ' + escapeHtml(sellerProfile.bankBranch) : '') +
+                '</div><div class="mono sub">' +
+                (sellerProfile.bankAccountNo ? 'A/C: ' + escapeHtml(sellerProfile.bankAccountNo) : '') +
+                (sellerProfile.bankAccountNo && sellerProfile.bankIfsc ? ' · ' : '') +
+                (sellerProfile.bankIfsc ? 'IFSC: ' + escapeHtml(sellerProfile.bankIfsc) : '') +
+                '</div></div>'
+              : '') +
             '</div>' +
             '<div class="box" style="background:#ffffff;">' +
-            '<h4>Exact-Paisa Tax Reconciliation</h4>' +
+            '<h4>' +
+            (isCreditNote ? 'Credit Note Tax Reversal' : 'Exact-Paisa Tax Reconciliation') +
+            '</h4>' +
             '<table class="totals-table" style="margin-bottom:0;"><tbody>' +
+            (totalSavingsAmt > 0
+              ? '<tr><td>Discount Savings (on MRP)</td><td class="num" style="color:#047857;">−₹' +
+                formatInrTwo(totalSavingsAmt) +
+                '</td></tr>'
+              : '') +
             '<tr><td>Total Taxable Value</td><td class="num">₹' +
             formatInrTwo(totals.taxableTotal) +
             '</td></tr>' +
@@ -627,46 +1174,97 @@
               : '<tr><td>Total IGST</td><td class="num">₹' +
                 formatInrTwo(totals.igstTotal) +
                 '</td></tr>') +
-            '<tr><td>Total GST Included</td><td class="num bold">₹' +
+            '<tr><td>Total GST (Inclusive)</td><td class="num bold">₹' +
             formatInrTwo(totals.totalGst) +
             '</td></tr>' +
-            '<tr><td>Items Subtotal (Incl. GST)</td><td class="num">₹' +
+            '<tr><td>Items ' +
+            (isCreditNote ? 'Credited' : 'Subtotal') +
+            ' (Incl. GST)</td><td class="num">₹' +
             formatInrTwo(totals.itemsInclusive) +
             '</td></tr>' +
             '<tr><td>Shipping (Incl. ' +
-            escapeHtml((gst.shipping && gst.shipping.gstRate) || 5) +
+            escapeHtml(gst.shipping && gst.shipping.gstRate != null ? gst.shipping.gstRate : 5) +
             '% GST)</td><td class="num">₹' +
             formatInrTwo(totals.deliveryInclusive) +
             '</td></tr>' +
-            '<tr class="grand"><td>Grand Total Paid</td><td class="num">₹' +
+            '<tr class="grand"><td>' +
+            (isCreditNote ? 'Total Credit Value' : 'Grand Total Paid') +
+            '</td><td class="num">' +
+            (isCreditNote ? '−' : '') +
+            '₹' +
             formatInrTwo(totals.grandTotal) +
             '</td></tr>' +
             '</tbody></table>' +
             (reconciledCheck
-              ? '<div class="sub" style="margin-top:6px;color:#047857;">✓ Taxable + GST matches Grand Total to exact paisa</div>'
+              ? '<div class="sub" style="margin-top:6px;color:#047857;">✓ Taxable + GST matches ' +
+                (isCreditNote ? 'Credit Total' : 'Grand Total') +
+                ' to exact paisa</div>'
               : '') +
             '</div>' +
             '</div>' +
-            '<div class="footer-note">' +
-            '<div>All product and shipping prices are inclusive of applicable Indian GST.</div>' +
-            '<div>For ' +
+            '<div class="bottom-meta">' +
+            '<div class="box"><h4>Terms &amp; Conditions</h4><div class="sub">' +
+            termsLinesHtml +
+            '</div></div>' +
+            '<div class="sign-box">' +
+            '<div class="bold" style="color:' +
+            accentColor +
+            ';">For ' +
             escapeHtml(sellerProfile.legalName || 'Neydhal Clothing') +
-            ' · Computer Generated Tax Invoice</div>' +
+            '</div>' +
+            (sanitizeSignatureUrl(sellerProfile.signatureImageUrl)
+              ? '<div class="sign-image-wrap"><img class="sign-image" src="' +
+                escapeHtml(sanitizeSignatureUrl(sellerProfile.signatureImageUrl)) +
+                '" alt="Authorized Signatory Signature" /></div>'
+              : '<div style="height:36px;"></div>') +
+            '<div class="bold">Authorized Signatory</div>' +
+            '<div class="sub">Digital / System-Generated Signature</div>' +
+            '</div>' +
+            '</div>' +
+            '<div class="footer-note">' +
+            '<div class="bold">' +
+            escapeHtml(regulatoryNotice) +
+            '</div>' +
+            '<div>E. &amp; O.E. · Page 1 of 1</div>' +
             '</div>' +
             '</div>';
 
-          document.title = 'Tax Invoice ' + invoiceNo + ' — Neydhal Clothing';
+          document.title = docBadgeLabel + ' ' + docNumber + ' — ' + (sellerProfile.tradeName || 'Neydhal Clothing');
+          const labelEl = document.getElementById('toolbar-doc-label');
+          if (labelEl) labelEl.textContent = 'A4 ' + docBadgeLabel;
           const noEl = document.getElementById('toolbar-invoice-no');
-          if (noEl) noEl.textContent = invoiceNo;
+          if (noEl) noEl.textContent = docNumber;
           const root = document.getElementById('invoice-root');
           if (root) root.innerHTML = sheetHtml;
 
           const printBtn = document.getElementById('toolbar-print-btn');
           if (printBtn) printBtn.disabled = false;
 
+          const switchBtn = document.getElementById('toolbar-switch-btn');
+          if (switchBtn) {
+            if (cn) {
+              switchBtn.style.display = 'inline-flex';
+              switchBtn.textContent = isCreditNote ? 'View Original Tax Invoice' : 'View GST Credit Note';
+              switchBtn.onclick = function () {
+                const nextMode = isCreditNote ? 'tax_invoice' : 'credit_note';
+                const u = new URL(window.location.href);
+                if (nextMode === 'credit_note') {
+                  u.searchParams.set('doc', 'credit_note');
+                } else {
+                  u.searchParams.delete('doc');
+                  u.searchParams.delete('type');
+                }
+                window.history.replaceState({}, '', u.toString());
+                renderInvoiceSheet(order, sellerProfile, origGst, nextMode);
+              };
+            } else {
+              switchBtn.style.display = 'none';
+            }
+          }
+
           const dlLink = document.getElementById('toolbar-download-link');
           if (dlLink) {
-            const pdfFileName = invoiceNo.replace(/[^A-Za-z0-9_-]/g, '_') + '.pdf';
+            const pdfFileName = docNumber.replace(/[^A-Za-z0-9_-]/g, '_') + '.pdf';
             const params = new URLSearchParams(window.location.search);
             const tok = (order && order.invoiceToken) || (params.get('token') || '').trim();
             const ordKey = (order && (order.id || order.orderNumber)) || (params.get('orderId') || params.get('orderNumber') || '').trim();
@@ -674,9 +1272,11 @@
               '/api/store/orders/' +
               encodeURIComponent(ordKey) +
               '/invoice?format=pdf' +
+              (isCreditNote ? '&doc=credit_note' : '') +
               (tok ? '&token=' + encodeURIComponent(tok) : '');
             dlLink.href = pdfUrl;
             dlLink.download = pdfFileName;
+            dlLink.textContent = isCreditNote ? 'Download Credit Note PDF' : 'Download PDF';
             dlLink.style.display = 'inline-flex';
             dlLink.onclick = async function (e) {
               e.preventDefault();
@@ -691,7 +1291,12 @@
                     method: 'POST',
                     credentials: 'same-origin',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ order: order, sellerTaxProfile: sellerProfile, gstBreakdown: gst }),
+                    body: JSON.stringify({
+                      order: order,
+                      sellerTaxProfile: sellerProfile,
+                      gstBreakdown: origGst,
+                      docType: isCreditNote ? 'credit_note' : 'tax_invoice',
+                    }),
                   });
                 }
                 if (!res.ok) {
@@ -716,7 +1321,7 @@
           }
         }
 
-        async function loadLocalFallbackOrder(key) {
+        async function loadLocalFallbackOrder(key, docMode) {
           let orders = [];
           try {
             const raw = localStorage.getItem(CUSTOMER_ORDERS_KEY);
@@ -747,6 +1352,8 @@
               body: JSON.stringify({
                 deliveryState: matched.deliveryState || '',
                 customerGstin: matched.customerGstin || '',
+                customerBusinessName: matched.customerBusinessName || '',
+                customerBillingAddress: matched.customerBillingAddress || '',
                 deliveryCharge: Number(matched.deliveryCharge || 0),
                 items: (Array.isArray(matched.items) ? matched.items : []).map(function (it) {
                   return {
@@ -757,6 +1364,7 @@
                     size: it.size || 'Standard',
                     quantity: Number(it.quantity || it.qty || 1),
                     unitPrice: Number(it.unitPrice || it.price || 0),
+                    originalUnitPrice: Number(it.originalUnitPrice || it.unitPrice || it.price || 0),
                     gstCategoryId: it.gstCategoryId || it.gst_category_id || '',
                     hsnCode: it.hsnCode || it.hsn_code || '',
                   };
@@ -778,7 +1386,7 @@
             renderError('Could not calculate GST breakdown for this local order.');
             return;
           }
-          renderInvoiceSheet(matched, sellerProfile, gstBreakdown);
+          renderInvoiceSheet(matched, sellerProfile, gstBreakdown, docMode);
         }
 
         async function init() {
@@ -786,6 +1394,8 @@
           const orderId = (params.get('orderId') || params.get('id') || '').trim();
           const orderNumber = (params.get('orderNumber') || '').trim();
           const token = (params.get('token') || '').trim();
+          const rawDoc = (params.get('doc') || params.get('type') || '').trim().toLowerCase();
+          const docMode = rawDoc === 'credit_note' || rawDoc === 'credit-note' || rawDoc === 'cn' ? 'credit_note' : 'tax_invoice';
           const key = orderId || orderNumber;
 
           if (params.get('from') === 'admin') {
@@ -812,7 +1422,7 @@
               return {};
             });
             if (res.status === 503 && data && data.localFallback) {
-              await loadLocalFallbackOrder(key);
+              await loadLocalFallbackOrder(key, docMode);
               return;
             }
             if (!res.ok) {
@@ -822,10 +1432,11 @@
             renderInvoiceSheet(
               data.order,
               data.sellerTaxProfile || SELLER_DEFAULT_PROFILE,
-              data.gstBreakdown || (data.order && data.order.gstBreakdown)
+              data.gstBreakdown || (data.order && data.order.gstBreakdown),
+              docMode
             );
           } catch {
-            await loadLocalFallbackOrder(key);
+            await loadLocalFallbackOrder(key, docMode);
           }
         }
 

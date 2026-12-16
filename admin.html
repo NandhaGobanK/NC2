@@ -255,7 +255,7 @@
 
     <!-- Admin Header -->
     <header id="admin-header" class="hidden sticky top-0 z-40 bg-[#431067] border-b border-[#5D1B8C] text-white overflow-x-hidden">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 sm:py-0 flex items-center justify-between gap-2 sm:gap-4 min-w-0">
+      <div class="w-full lg:max-w-[97%] 2xl:max-w-[95%] mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 sm:py-0 flex items-center justify-between gap-2 sm:gap-4 min-w-0">
         <a
           id="header-brand-link"
           href="admin.html"
@@ -287,7 +287,7 @@
         </div>
       </div>
       <div class="border-t border-[#5D1B8C]/80 bg-[#360B56]">
-        <div class="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 min-w-0">
+        <div class="w-full lg:max-w-[97%] 2xl:max-w-[95%] mx-auto px-2.5 sm:px-6 lg:px-8 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 min-w-0">
           <span class="text-[11px] font-medium text-ivory/80 inline-flex items-center gap-1.5">
             <i class="fa-solid fa-bell-concierge text-gold-soft text-[11px]" aria-hidden="true"></i>
             <span>Live Order &amp; Stock Alerts</span>
@@ -353,7 +353,7 @@
       </div>
     </header>
 
-    <main id="admin-main" class="hidden flex-1 max-w-7xl w-full min-w-0 mx-auto px-2.5 sm:px-6 lg:px-8 py-4 sm:py-10 pb-24 lg:pb-10 space-y-6 sm:space-y-8 overflow-x-hidden">
+    <main id="admin-main" class="hidden flex-1 w-full lg:max-w-[97%] 2xl:max-w-[95%] min-w-0 mx-auto px-2.5 sm:px-6 lg:px-8 py-4 sm:py-10 pb-24 lg:pb-10 space-y-6 sm:space-y-8 overflow-x-hidden">
       <!-- Admin Section Switcher: Orders, Inventory (with Categories) & Settings -->
       <div class="flex flex-col gap-3 lg:pb-4 lg:border-b lg:border-stonewarm">
         <div class="hidden lg:flex items-center justify-between gap-4">
@@ -636,7 +636,7 @@
             </form>
 
             <!-- Saree Category Cards Grid -->
-            <div id="saree-categories-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            <div id="saree-categories-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3"></div>
           </div>
 
           <!-- Blouse Categories Block -->
@@ -732,7 +732,7 @@
             </form>
 
             <!-- Blouse Category Cards Grid -->
-            <div id="blouse-categories-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            <div id="blouse-categories-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3"></div>
           </div>
         </div>
 
@@ -3606,6 +3606,30 @@
                 <p id="gst-kpi-gst-split" class="mt-0.5 text-[11px] font-medium text-stone-700 tabular-nums">CGST ₹0.00 · SGST ₹0.00 · IGST ₹0.00</p>
               </div>
             </div>
+
+            <!-- GST Credit Note Reversal & Net Payable Reconciliation Strip -->
+            <div id="gst-cn-reconciliation-bar" class="bg-ivory border border-stonewarm rounded-xl p-4 grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+              <div>
+                <p class="text-[11px] font-medium text-stone-500">Credit Notes Issued</p>
+                <p id="gst-kpi-cn-count" class="mt-0.5 text-sm font-bold text-rose-700 tabular-nums">0</p>
+              </div>
+              <div>
+                <p class="text-[11px] font-medium text-stone-500">Reversed Taxable</p>
+                <p id="gst-kpi-cn-taxable" class="mt-0.5 text-sm font-bold text-rose-700 tabular-nums">₹0.00</p>
+              </div>
+              <div>
+                <p class="text-[11px] font-medium text-stone-500">Reversed GST (CN)</p>
+                <p id="gst-kpi-cn-gst" class="mt-0.5 text-sm font-bold text-rose-700 tabular-nums">₹0.00</p>
+              </div>
+              <div>
+                <p class="text-[11px] font-medium text-stone-500">Net Taxable Value</p>
+                <p id="gst-kpi-net-taxable" class="mt-0.5 text-sm font-bold text-stone-900 tabular-nums">₹0.00</p>
+              </div>
+              <div>
+                <p class="text-[11px] font-medium text-stone-500">Net Output GST Payable</p>
+                <p id="gst-kpi-net-gst" class="mt-0.5 text-sm font-bold text-[#431067] tabular-nums">₹0.00</p>
+              </div>
+            </div>
           </section>
 
           <!-- Empty State -->
@@ -3735,7 +3759,8 @@
                     <th class="py-3 px-3 text-right">IGST</th>
                     <th class="py-3 px-3 text-right">Total GST</th>
                     <th class="py-3 px-3 text-right">Grand Total</th>
-                    <th class="py-3 px-4 text-right">PDF</th>
+                    <th class="py-3 px-3">Credit Note (Reversal)</th>
+                    <th class="py-3 px-4 text-right">PDF / CN</th>
                   </tr>
                 </thead>
                 <tbody id="gst-invoices-table-body" class="divide-y divide-stonewarm/60 text-xs tabular-nums"></tbody>
@@ -4740,6 +4765,200 @@
                 />
               </div>
 
+              <div>
+                <label for="seller-tax-pan" class="block text-xs font-semibold text-stone-800 mb-1">
+                  Seller PAN (10-Char, auto-derived if GSTIN set)
+                </label>
+                <input
+                  id="seller-tax-pan"
+                  type="text"
+                  maxlength="10"
+                  placeholder="e.g. AABCN1234D"
+                  class="w-full px-3 py-2 text-sm uppercase font-mono bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+
+              <div>
+                <label for="seller-tax-phone" class="block text-xs font-semibold text-stone-800 mb-1">
+                  Business Telephone / Support No.
+                </label>
+                <input
+                  id="seller-tax-phone"
+                  type="text"
+                  maxlength="32"
+                  placeholder="+91 98765 43210"
+                  class="w-full px-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+
+              <div>
+                <label for="seller-tax-email" class="block text-xs font-semibold text-stone-800 mb-1">
+                  Business Email (Shown on Tax Invoice)
+                </label>
+                <input
+                  id="seller-tax-email"
+                  type="email"
+                  maxlength="120"
+                  placeholder="billing@neydhalclothing.com"
+                  class="w-full px-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+
+              <div>
+                <label for="seller-tax-ship-from" class="block text-xs font-semibold text-stone-800 mb-1">
+                  Ship From / Warehouse Dispatch Address (Optional)
+                </label>
+                <input
+                  id="seller-tax-ship-from"
+                  type="text"
+                  maxlength="240"
+                  placeholder="Leave blank if same as Registered Business Address"
+                  class="w-full px-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                />
+              </div>
+
+              <div class="sm:col-span-2 pt-2 border-t border-stonewarm/70">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-[#431067] mb-2.5">
+                  Optional Bank Details &amp; Invoice Terms (Printed on A4 Tax Invoice &amp; Credit Note)
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div>
+                    <label for="seller-tax-bank-name" class="block text-[11px] font-semibold text-stone-700 mb-1">Bank Name</label>
+                    <input
+                      id="seller-tax-bank-name"
+                      type="text"
+                      maxlength="80"
+                      placeholder="e.g. ICICI BANK"
+                      class="w-full px-3 py-1.5 text-xs bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                    />
+                  </div>
+                  <div>
+                    <label for="seller-tax-bank-acc" class="block text-[11px] font-semibold text-stone-700 mb-1">Bank A/C No.</label>
+                    <input
+                      id="seller-tax-bank-acc"
+                      type="text"
+                      maxlength="34"
+                      placeholder="e.g. 017205007199"
+                      class="w-full px-3 py-1.5 text-xs font-mono bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                    />
+                  </div>
+                  <div>
+                    <label for="seller-tax-bank-ifsc" class="block text-[11px] font-semibold text-stone-700 mb-1">IFSC Code</label>
+                    <input
+                      id="seller-tax-bank-ifsc"
+                      type="text"
+                      maxlength="16"
+                      placeholder="e.g. ICIC0000172"
+                      class="w-full px-3 py-1.5 text-xs uppercase font-mono bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                    />
+                  </div>
+                  <div>
+                    <label for="seller-tax-bank-branch" class="block text-[11px] font-semibold text-stone-700 mb-1">Bank Branch</label>
+                    <input
+                      id="seller-tax-bank-branch"
+                      type="text"
+                      maxlength="100"
+                      placeholder="e.g. T. NAGAR, CHENNAI"
+                      class="w-full px-3 py-1.5 text-xs bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div class="sm:col-span-2">
+                <label for="seller-tax-terms" class="block text-xs font-semibold text-stone-800 mb-1">
+                  Terms &amp; Conditions (One line per point)
+                </label>
+                <textarea
+                  id="seller-tax-terms"
+                  rows="2"
+                  maxlength="500"
+                  placeholder="Goods once sold will be replaced only for manufacturing defects or transit damage."
+                  class="w-full px-3 py-2 text-xs bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                ></textarea>
+              </div>
+
+              <div class="sm:col-span-2 pt-3 border-t border-stonewarm/70 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-[#431067]">
+                      Authorized Signatory · Digital Signature / Store Stamp Seal
+                    </p>
+                    <p class="text-[11px] text-stone-500 mt-0.5">
+                      Uploaded to Cloudflare R2 and printed clearly above &ldquo;Authorized Signatory&rdquo; on all A4 Tax Invoices, PDFs &amp; Credit Notes.
+                    </p>
+                  </div>
+                  <span
+                    id="seller-tax-signature-badge"
+                    class="px-2.5 py-0.5 rounded-full bg-sand border border-stonewarm text-[10px] font-semibold text-stone-700 whitespace-nowrap"
+                  >
+                    Not Uploaded
+                  </span>
+                </div>
+
+                <div class="bg-ivory/80 border border-stonewarm rounded-xl p-3.5 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+                  <div class="w-full sm:w-72 shrink-0 bg-white border border-dashed border-stonewarm rounded-lg p-3 text-right flex flex-col justify-between min-h-[132px]">
+                    <div id="seller-tax-sig-preview-for" class="text-[11px] font-bold text-[#431067] truncate">
+                      For Neydhal Clothing
+                    </div>
+                    <div class="flex-1 flex items-center justify-end py-2 min-h-[76px]">
+                      <img
+                        id="seller-tax-signature-preview-img"
+                        alt="Authorized Signatory signature or store stamp preview"
+                        class="hidden max-h-20 max-w-full w-auto object-contain"
+                      />
+                      <span id="seller-tax-signature-empty-hint" class="text-[11px] italic text-stone-400">
+                        No signature / stamp uploaded
+                      </span>
+                    </div>
+                    <div class="pt-1 border-t border-stonewarm/60">
+                      <div class="text-[11px] font-bold text-stone-900 leading-tight">Authorized Signatory</div>
+                      <div class="text-[10px] text-stone-500 leading-tight">Digital / System-Generated Signature</div>
+                    </div>
+                  </div>
+
+                  <div class="flex-1 min-w-0 space-y-2.5">
+                    <input
+                      id="seller-tax-signature-file"
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+                      class="hidden"
+                    />
+                    <div class="flex flex-wrap items-center gap-2">
+                      <button
+                        id="seller-tax-signature-upload-btn"
+                        type="button"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors cursor-pointer"
+                      >
+                        <i class="fa-solid fa-cloud-arrow-up text-[11px] text-gold-soft" aria-hidden="true"></i>
+                        <span id="seller-tax-signature-upload-label">Upload Signature / Stamp</span>
+                      </button>
+                      <button
+                        id="seller-tax-signature-edit-btn"
+                        type="button"
+                        disabled
+                        class="hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <i class="fa-solid fa-wand-magic-sparkles text-[11px]" aria-hidden="true"></i>
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        id="seller-tax-signature-delete-btn"
+                        type="button"
+                        disabled
+                        class="hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-rose-700 bg-white hover:bg-rose-50 border border-rose-200 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <i class="fa-regular fa-trash-can text-[11px]" aria-hidden="true"></i>
+                        <span>Delete</span>
+                      </button>
+                    </div>
+                    <p id="seller-tax-signature-status" class="text-[11px] text-stone-600 leading-relaxed">
+                      Upload a transparent PNG or a photo of your signature / store stamp on white paper. Use <strong>Edit</strong> to trim margins, rotate, or remove white background.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
               <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-1">
                 <p class="text-[11px] text-stone-500">
                   Orders shipped within the Origin State split GST equally into CGST + SGST; orders outside charge IGST.
@@ -4785,6 +5004,114 @@
                 3 HSN Rules
               </span>
             </div>
+
+            <!-- Shipping & Handling Charges (SAC 9968) GST Rule -->
+            <form id="shipping-gst-rule-form" class="border border-stonewarm rounded-xl p-4 sm:p-5 bg-ivory/60 space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-stonewarm/70">
+                <div>
+                  <h3 class="text-sm font-semibold text-stone-900 flex items-center gap-2">
+                    <i class="fa-solid fa-truck-fast text-[#431067] text-xs" aria-hidden="true"></i>
+                    <span>Shipping &amp; Handling Charges (SAC 9968) GST Rule</span>
+                  </h3>
+                  <p class="text-xs text-stone-500 mt-0.5">
+                    Choose whether delivery charges inherit the highest cart item GST % or apply a customized fixed GST %.
+                  </p>
+                </div>
+                <span
+                  id="shipping-gst-current-status"
+                  class="text-xs font-semibold text-[#431067] tabular-nums whitespace-nowrap shrink-0"
+                >
+                  Active: Highest Cart Item Rate
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <label
+                  id="shipping-gst-option-highest-card"
+                  for="shipping-gst-mode-highest"
+                  class="flex items-start gap-3 p-3.5 min-h-[44px] rounded-xl border border-stonewarm bg-white cursor-pointer transition-colors hover:border-[#431067]/50"
+                >
+                  <input
+                    id="shipping-gst-mode-highest"
+                    name="shipping-gst-mode"
+                    type="radio"
+                    value="highest_item_rate"
+                    checked
+                    class="mt-0.5 w-4 h-4 text-[#431067] border-stone-300 focus:ring-[#431067] shrink-0"
+                  />
+                  <div class="min-w-0">
+                    <span class="block text-sm font-semibold text-stone-900">Highest Cart Item Rate (%)</span>
+                    <span class="block text-xs text-stone-500 mt-0.5 leading-relaxed">
+                      Automatically matches the highest GST % among products in the customer&apos;s order (e.g. 5% or 18%).
+                    </span>
+                  </div>
+                </label>
+
+                <label
+                  id="shipping-gst-option-custom-card"
+                  for="shipping-gst-mode-custom"
+                  class="flex items-start gap-3 p-3.5 min-h-[44px] rounded-xl border border-stonewarm bg-white cursor-pointer transition-colors hover:border-[#431067]/50"
+                >
+                  <input
+                    id="shipping-gst-mode-custom"
+                    name="shipping-gst-mode"
+                    type="radio"
+                    value="custom"
+                    class="mt-0.5 w-4 h-4 text-[#431067] border-stone-300 focus:ring-[#431067] shrink-0"
+                  />
+                  <div class="min-w-0">
+                    <span class="block text-sm font-semibold text-stone-900">Customized GST (%)</span>
+                    <span class="block text-xs text-stone-500 mt-0.5 leading-relaxed">
+                      Define a fixed custom GST percentage applied to Shipping &amp; Handling Charges on all future invoices.
+                    </span>
+                  </div>
+                </label>
+              </div>
+
+              <div id="shipping-gst-custom-wrap" class="hidden pt-1 grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
+                <div class="sm:col-span-4">
+                  <label for="shipping-gst-custom-rate" class="block text-xs font-semibold text-stone-800 mb-1">
+                    Custom Shipping GST Rate (%) *
+                  </label>
+                  <div class="relative">
+                    <input
+                      id="shipping-gst-custom-rate"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.01"
+                      value="18"
+                      class="w-full pl-3 pr-7 py-2 text-sm tabular-nums bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    />
+                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-stone-500 pointer-events-none">%</span>
+                  </div>
+                </div>
+                <div class="sm:col-span-8 space-y-1">
+                  <span class="block text-[11px] font-medium text-stone-600">Standard Indian GST Slabs</span>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" data-rate="0" class="shipping-gst-preset-btn px-3 py-1.5 text-xs font-semibold tabular-nums rounded-lg border border-stonewarm bg-white text-stone-700 hover:bg-sand transition-colors whitespace-nowrap shrink-0 cursor-pointer">0%</button>
+                    <button type="button" data-rate="5" class="shipping-gst-preset-btn px-3 py-1.5 text-xs font-semibold tabular-nums rounded-lg border border-stonewarm bg-white text-stone-700 hover:bg-sand transition-colors whitespace-nowrap shrink-0 cursor-pointer">5%</button>
+                    <button type="button" data-rate="12" class="shipping-gst-preset-btn px-3 py-1.5 text-xs font-semibold tabular-nums rounded-lg border border-stonewarm bg-white text-stone-700 hover:bg-sand transition-colors whitespace-nowrap shrink-0 cursor-pointer">12%</button>
+                    <button type="button" data-rate="18" class="shipping-gst-preset-btn px-3 py-1.5 text-xs font-semibold tabular-nums rounded-lg border border-stonewarm bg-white text-stone-700 hover:bg-sand transition-colors whitespace-nowrap shrink-0 cursor-pointer">18%</button>
+                    <button type="button" data-rate="28" class="shipping-gst-preset-btn px-3 py-1.5 text-xs font-semibold tabular-nums rounded-lg border border-stonewarm bg-white text-stone-700 hover:bg-sand transition-colors whitespace-nowrap shrink-0 cursor-pointer">28%</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <p id="shipping-gst-preview" class="text-[11px] font-medium text-stone-600 tabular-nums">
+                  Preview: Shipping &amp; Handling (SAC 9968) inherits the highest product GST % in each cart.
+                </p>
+                <button
+                  id="save-shipping-gst-rule-btn"
+                  type="submit"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <i class="fa-solid fa-floppy-disk text-xs text-gold-soft" aria-hidden="true"></i>
+                  <span>Save Shipping GST Rule</span>
+                </button>
+              </div>
+            </form>
 
             <form id="gst-category-form" class="bg-ivory/70 border border-stonewarm rounded-xl p-4 sm:p-5 space-y-4">
               <input id="gst-cat-edit-id" type="hidden" value="" />
@@ -5097,7 +5424,7 @@
 
                   <div class="bg-white border border-stonewarm rounded-xl p-3.5 space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                      <span class="text-xs font-semibold text-stone-800">Desktop Banner Image (16:5 to 2.8:1 Wide) *</span>
+                      <span class="text-xs font-semibold text-stone-800">Desktop &amp; Tablet Banner (1920 × 600–700 px · 16:5 to 3:1 · Tablet 1024 × 450) *</span>
                       <div class="flex items-center gap-2">
                         <label
                           for="banner-image-file"
@@ -5119,17 +5446,17 @@
                     <input
                       id="banner-image-url"
                       type="text"
-                      placeholder="Upload a wide image (e.g. 1920x650) or paste an image URL"
+                      placeholder="Upload wide image (1920×600 to 1920×700 px) or paste an image URL"
                       class="w-full px-3 py-1.5 text-xs bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
                     />
                     <p id="banner-upload-status" class="text-[11px] text-stone-500">
-                      Uploads automatically to Cloudflare R2 (when connected) for crisp storefront banner delivery.
+                      Uploads automatically to Cloudflare R2 (when connected). Renders full-width 16:5 to 3:1 across desktop &amp; ultra-wide screens, scaling to ~2.2:1 at 768px tablet.
                     </p>
                   </div>
 
                   <div class="bg-white border border-stonewarm rounded-xl p-3.5 space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                      <span class="text-xs font-semibold text-stone-800">Mobile Portrait Image (4:5 or 1:1 — Optional)</span>
+                      <span class="text-xs font-semibold text-stone-800">Mobile Portrait Image (800 × 1000 or 1080 × 1350 px · 4:5 Portrait — Optional)</span>
                       <div class="flex items-center gap-2">
                         <label
                           for="banner-mobile-image-file"
@@ -5151,11 +5478,11 @@
                     <input
                       id="banner-mobile-image-url"
                       type="text"
-                      placeholder="Optional portrait image (e.g. 750x900) for mobile — falls back to desktop image"
+                      placeholder="Optional 4:5 portrait image (800×1000 or 1080×1350 px) for full-width 100vw mobile"
                       class="w-full px-3 py-1.5 text-xs bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
                     />
                     <p id="banner-mobile-upload-status" class="text-[11px] text-stone-500">
-                      Art-directed mobile source prevents awkward side cropping on narrow screens.
+                      Art-directed 4:5 mobile portrait fills 100vw cleanly with taller vertical room for products and offer badges.
                     </p>
                   </div>
                 </div>
@@ -5172,7 +5499,7 @@
                   >
                     <div class="text-center px-4">
                       <i class="fa-solid fa-panorama text-2xl text-[#431067]/40 mb-1.5 block" aria-hidden="true"></i>
-                      <span>Upload a desktop banner image (16:5) to preview</span>
+                      <span>Upload a desktop banner image (1920×600–700) to preview</span>
                     </div>
                   </div>
                   <div class="flex items-center gap-3 pt-1">
@@ -5183,7 +5510,7 @@
                       <span class="text-center px-1.5">Mobile 4:5</span>
                     </div>
                     <p class="text-[11px] text-stone-500 leading-relaxed">
-                      Desktop displays wide <strong class="text-stone-700">16:5 / 2.8:1</strong>; mobile displays <strong class="text-stone-700">4:5 / 1:1</strong> using your mobile image when provided.
+                      Desktop displays edge-to-edge <strong class="text-stone-700">16:5 to 3:1</strong> (ultra-wide compatible), tablet switches at <strong class="text-stone-700">768px (~2.2:1)</strong>, and mobile displays full-width <strong class="text-stone-700">4:5 portrait</strong>.
                     </p>
                   </div>
                 </div>
@@ -5876,7 +6203,7 @@
     </main>
 
     <footer id="admin-footer" class="hidden border-t border-[#5D1B8C] bg-[#431067] text-ivory mt-10">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+      <div class="w-full lg:max-w-[97%] 2xl:max-w-[95%] mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
         <span class="inline-flex items-center gap-2.5 font-display text-base font-semibold text-white">
           <img
             src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
@@ -6651,6 +6978,41 @@
 
             <p id="refund-rzp-unavailable-note" class="hidden text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2"></p>
 
+            <!-- Return / Credit Note Reason -->
+            <div class="bg-ivory border border-stonewarm rounded-xl p-3 space-y-2.5 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <label for="refund-reason-preset" class="font-semibold text-stone-900">
+                  Return / GST Credit Note Reason *
+                </label>
+                <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-rose-800 cursor-pointer">
+                  <input
+                    id="refund-damaged-checkbox"
+                    type="checkbox"
+                    checked
+                    class="w-3.5 h-3.5 rounded border-stone-300 text-[#431067] focus:ring-[#431067]"
+                  />
+                  <span>Damaged product return</span>
+                </label>
+              </div>
+              <select
+                id="refund-reason-preset"
+                class="w-full px-3 py-2 text-xs bg-white border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+              >
+                <option value="Damaged Product Return">Damaged Product Return</option>
+                <option value="Defective / Wrong Item Delivered">Defective / Wrong Item Delivered</option>
+                <option value="Size / Fit Exchange Refund">Size / Fit Exchange Refund</option>
+                <option value="Order Cancelled Before Dispatch">Order Cancelled Before Dispatch</option>
+                <option value="Other Return / Refund">Other Return / Refund</option>
+              </select>
+              <input
+                id="refund-reason-input"
+                type="text"
+                maxlength="200"
+                placeholder="Optional detailed note for GST Credit Note (e.g. Damaged during transit)"
+                class="w-full px-3 py-1.5 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+              />
+            </div>
+
             <!-- Delivery Charge Toggle -->
             <div id="refund-delivery-toggle-wrap" class="bg-sand/45 border border-stonewarm rounded-xl p-3 space-y-1.5">
               <label class="flex items-center justify-between gap-2 text-xs cursor-pointer">
@@ -6749,10 +7111,28 @@
                 id="refund-amount-input"
                 type="number"
                 min="1"
-                step="1"
+                step="0.01"
                 placeholder="0"
                 class="w-full px-3.5 py-2 text-sm font-semibold tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
               />
+            </div>
+
+            <!-- GST Credit Note Reversal Preview -->
+            <div id="refund-cn-preview-box" class="bg-purple-50/70 border border-[#431067]/25 rounded-xl p-3 space-y-1.5 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-[#431067] inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-file-circle-minus" aria-hidden="true"></i>
+                  <span>GST Credit Note (u/s 34 CGST Act)</span>
+                </span>
+                <span id="refund-cn-number" class="font-mono font-bold text-[#431067]">CN-NC</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-[11px] text-stone-700 pt-0.5">
+                <span>Taxable Reversed: <strong id="refund-cn-taxable" class="tabular-nums text-stone-900">₹0.00</strong></span>
+                <span class="text-right">GST Reversed: <strong id="refund-cn-gst" class="tabular-nums text-rose-700">₹0.00</strong></span>
+              </div>
+              <p class="text-[10px] text-stone-600">
+                Automatically generates a GST Credit Note referencing the original Tax Invoice for full or partial return refunds.
+              </p>
             </div>
 
             <!-- Manual Refund Fields (Hidden when Razorpay Refund is active) -->
@@ -6834,6 +7214,18 @@
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-stone-500">Payment / Ref ID</span>
                   <span id="refund-confirm-ref" class="font-mono font-semibold text-[#431067] text-right break-all"></span>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1 border-t border-amber-100">
+                  <span class="text-stone-500">GST Credit Note</span>
+                  <span id="refund-confirm-cn-number" class="font-mono font-semibold text-[#431067] text-right"></span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-stone-500">Return Reason</span>
+                  <span id="refund-confirm-reason" class="font-semibold text-stone-900 text-right"></span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-stone-500">GST Tax Reversed</span>
+                  <span id="refund-confirm-gst-reversed" class="font-semibold text-rose-700 tabular-nums text-right"></span>
                 </div>
               </div>
             </div>
@@ -6941,7 +7333,7 @@
       aria-labelledby="edit-product-modal-title"
     >
       <div id="edit-product-backdrop" class="fixed inset-0 bg-stone-950/60 backdrop-blur-[2px]"></div>
-      <div class="relative z-10 w-full max-w-3xl bg-white border border-stonewarm rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="relative z-10 w-full max-w-[94%] lg:max-w-[82%] xl:max-w-[70%] 2xl:max-w-[60%] bg-white border border-stonewarm rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
         <div class="px-5 py-4 bg-[#431067] text-white flex items-center justify-between gap-3 shrink-0">
           <div>
             <p class="text-[11px] uppercase tracking-[0.16em] text-gold-soft font-semibold">Inventory Editor</p>
@@ -7460,7 +7852,7 @@
       aria-labelledby="cust-detail-modal-title"
     >
       <div id="cust-detail-modal-backdrop" class="fixed inset-0 bg-stone-950/60 backdrop-blur-[2px]"></div>
-      <div class="relative z-10 w-full max-w-3xl bg-white border border-stonewarm rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="relative z-10 w-full max-w-[94%] lg:max-w-[82%] xl:max-w-[70%] 2xl:max-w-[60%] bg-white border border-stonewarm rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
         <div class="px-5 py-4 bg-[#431067] text-white flex items-center justify-between gap-3 shrink-0">
           <div class="min-w-0">
             <p class="text-[11px] uppercase tracking-[0.16em] text-gold-soft font-semibold">Customer Product Wish &amp; Repeat Profile</p>
@@ -7478,6 +7870,129 @@
         </div>
 
         <div id="cust-detail-modal-body" class="p-5 overflow-y-auto flex-1 space-y-5 custom-scroll"></div>
+      </div>
+    </div>
+
+    <!-- Modal 8: Signature / Store Stamp Seal Editor Modal -->
+    <div
+      id="signature-editor-modal"
+      class="fixed inset-0 z-50 hidden flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sig-editor-modal-title"
+    >
+      <div id="sig-editor-backdrop" class="fixed inset-0 bg-stone-950/60 backdrop-blur-[2px]"></div>
+      <div class="relative z-10 w-full max-w-xl bg-white border border-stonewarm rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+        <div class="px-5 py-4 bg-[#431067] text-white flex items-center justify-between gap-3 shrink-0">
+          <div>
+            <p class="text-[11px] uppercase tracking-[0.16em] text-gold-soft font-semibold">Invoice Signatory Studio</p>
+            <h2 id="sig-editor-modal-title" class="font-display text-xl font-semibold">
+              Edit Signature / Store Stamp Seal
+            </h2>
+          </div>
+          <button
+            id="sig-editor-close-btn"
+            type="button"
+            aria-label="Close signature editor"
+            class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div class="p-5 overflow-y-auto flex-1 space-y-4 custom-scroll">
+          <div
+            class="rounded-xl border border-stonewarm p-4 flex items-center justify-center min-h-[190px] overflow-hidden"
+            style="background-image: linear-gradient(45deg, #f5f5f4 25%, transparent 25%), linear-gradient(-45deg, #f5f5f4 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #f5f5f4 75%), linear-gradient(-45deg, transparent 75%, #f5f5f4 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0; background-color: #ffffff;"
+          >
+            <canvas id="sig-editor-canvas" class="max-w-full max-h-48 object-contain"></canvas>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="bg-ivory border border-stonewarm rounded-xl p-3 space-y-2">
+              <span class="block font-semibold text-stone-800">Orientation &amp; Framing</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  id="sig-editor-rot-left-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold bg-white hover:bg-sand border border-stonewarm rounded-lg text-stone-800 cursor-pointer"
+                >
+                  <i class="fa-solid fa-rotate-left text-[10px]" aria-hidden="true"></i>
+                  <span>Rotate -90°</span>
+                </button>
+                <button
+                  id="sig-editor-rot-right-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold bg-white hover:bg-sand border border-stonewarm rounded-lg text-stone-800 cursor-pointer"
+                >
+                  <i class="fa-solid fa-rotate-right text-[10px]" aria-hidden="true"></i>
+                  <span>Rotate +90°</span>
+                </button>
+              </div>
+              <label class="flex items-center gap-2 pt-1 cursor-pointer select-none">
+                <input id="sig-editor-auto-trim" type="checkbox" checked class="w-4 h-4 rounded accent-[#431067]" />
+                <span class="font-medium text-stone-700">Auto-trim blank margins</span>
+              </label>
+            </div>
+
+            <div class="bg-ivory border border-stonewarm rounded-xl p-3 space-y-2.5">
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <input id="sig-editor-remove-bg" type="checkbox" class="w-4 h-4 rounded accent-[#431067]" />
+                <span class="font-semibold text-stone-800">Remove white background (Transparent PNG)</span>
+              </label>
+              <div>
+                <div class="flex items-center justify-between text-[11px] text-stone-600 mb-1">
+                  <span>White Cutoff</span>
+                  <span id="sig-editor-threshold-val" class="font-mono font-semibold">215</span>
+                </div>
+                <input id="sig-editor-threshold" type="range" min="140" max="248" value="215" class="w-full accent-[#431067]" />
+              </div>
+              <div>
+                <div class="flex items-center justify-between text-[11px] text-stone-600 mb-1">
+                  <span>Ink / Stamp Contrast</span>
+                  <span id="sig-editor-contrast-val" class="font-mono font-semibold">125%</span>
+                </div>
+                <input id="sig-editor-contrast" type="range" min="100" max="220" step="5" value="125" class="w-full accent-[#431067]" />
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stonewarm">
+            <div class="flex items-center gap-2">
+              <button
+                id="sig-editor-replace-file-btn"
+                type="button"
+                class="px-3 py-2 text-xs font-semibold text-[#431067] bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors cursor-pointer"
+              >
+                Choose Different File
+              </button>
+              <button
+                id="sig-editor-reset-btn"
+                type="button"
+                class="px-3 py-2 text-xs font-medium text-stone-700 bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors cursor-pointer"
+              >
+                Reset
+              </button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                id="sig-editor-cancel-btn"
+                type="button"
+                class="px-4 py-2 text-xs font-medium text-stone-700 bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                id="sig-editor-save-btn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <i class="fa-solid fa-cloud-arrow-up text-[11px] text-gold-soft" aria-hidden="true"></i>
+                <span id="sig-editor-save-label">Apply &amp; Save to R2</span>
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -7521,6 +8036,7 @@
           COURIERS: 'ananta_couture_couriers_v1',
           DELIVERY_CHARGES: 'ananta_couture_delivery_charges_v1',
           SELLER_TAX_PROFILE: 'neydhal_seller_tax_profile_v1',
+          SHIPPING_GST_RULE: 'neydhal_shipping_gst_rule_v1',
           GST_CATEGORIES: 'neydhal_gst_categories_v1',
           ORDER_DELETE_LOCK: 'ananta_couture_order_delete_lock_v1',
           ADMIN_NOTIFICATIONS: 'ananta_couture_admin_notifications_v1',
@@ -7544,8 +8060,24 @@
         const DEFAULT_SELLER_TAX_PROFILE = {
           legalName: 'Neydhal Clothing',
           gstin: '',
+          pan: '',
+          phone: '',
+          email: '',
           address: 'Chennai, Tamil Nadu, India',
+          shipFromAddress: '',
           state: 'Tamil Nadu',
+          stateCode: '33',
+          bankName: '',
+          bankAccountNo: '',
+          bankIfsc: '',
+          bankBranch: '',
+          termsAndConditions:
+            '1. Goods once sold will be replaced only for manufacturing defects or transit damage.\n2. All disputes are subject to seller state jurisdiction.',
+          signatureImageUrl: '',
+        };
+        const DEFAULT_SHIPPING_GST_RULE = {
+          mode: 'highest_item_rate',
+          customRate: 18,
         };
         const DEFAULT_GST_CATEGORIES = [
           {
@@ -7937,6 +8469,7 @@
           couriers: [],
           deliveryCharges: { defaultPrice: DEFAULT_DELIVERY_CHARGE, statePrices: {} },
           sellerTaxProfile: { ...DEFAULT_SELLER_TAX_PROFILE },
+          shippingGstRule: { ...DEFAULT_SHIPPING_GST_RULE },
           gstCategories: DEFAULT_GST_CATEGORIES.map((c) => ({ ...c })),
           editingGstCategoryId: null,
           confirmDeleteGstCategoryId: null,
@@ -8274,6 +8807,12 @@
           gstKpiTaxable: document.getElementById('gst-kpi-taxable'),
           gstKpiTotalGst: document.getElementById('gst-kpi-total-gst'),
           gstKpiGstSplit: document.getElementById('gst-kpi-gst-split'),
+          gstCnReconciliationBar: document.getElementById('gst-cn-reconciliation-bar'),
+          gstKpiCnCount: document.getElementById('gst-kpi-cn-count'),
+          gstKpiCnTaxable: document.getElementById('gst-kpi-cn-taxable'),
+          gstKpiCnGst: document.getElementById('gst-kpi-cn-gst'),
+          gstKpiNetTaxable: document.getElementById('gst-kpi-net-taxable'),
+          gstKpiNetGst: document.getElementById('gst-kpi-net-gst'),
           gstReportEmptyState: document.getElementById('gst-report-empty-state'),
           gstReportShowAllBtn: document.getElementById('gst-report-show-all-btn'),
           gstReportMonthlySection: document.getElementById('gst-report-monthly-section'),
@@ -8438,7 +8977,53 @@
           sellerTaxGstinError: document.getElementById('seller-tax-gstin-error'),
           sellerTaxState: document.getElementById('seller-tax-state'),
           sellerTaxAddress: document.getElementById('seller-tax-address'),
+          sellerTaxPan: document.getElementById('seller-tax-pan'),
+          sellerTaxPhone: document.getElementById('seller-tax-phone'),
+          sellerTaxEmail: document.getElementById('seller-tax-email'),
+          sellerTaxShipFrom: document.getElementById('seller-tax-ship-from'),
+          sellerTaxBankName: document.getElementById('seller-tax-bank-name'),
+          sellerTaxBankAcc: document.getElementById('seller-tax-bank-acc'),
+          sellerTaxBankIfsc: document.getElementById('seller-tax-bank-ifsc'),
+          sellerTaxBankBranch: document.getElementById('seller-tax-bank-branch'),
+          sellerTaxTerms: document.getElementById('seller-tax-terms'),
+          sellerTaxSignatureBadge: document.getElementById('seller-tax-signature-badge'),
+          sellerTaxSigPreviewFor: document.getElementById('seller-tax-sig-preview-for'),
+          sellerTaxSignaturePreviewImg: document.getElementById('seller-tax-signature-preview-img'),
+          sellerTaxSignatureEmptyHint: document.getElementById('seller-tax-signature-empty-hint'),
+          sellerTaxSignatureFile: document.getElementById('seller-tax-signature-file'),
+          sellerTaxSignatureUploadBtn: document.getElementById('seller-tax-signature-upload-btn'),
+          sellerTaxSignatureUploadLabel: document.getElementById('seller-tax-signature-upload-label'),
+          sellerTaxSignatureEditBtn: document.getElementById('seller-tax-signature-edit-btn'),
+          sellerTaxSignatureDeleteBtn: document.getElementById('seller-tax-signature-delete-btn'),
+          sellerTaxSignatureStatus: document.getElementById('seller-tax-signature-status'),
+          sigEditorModal: document.getElementById('signature-editor-modal'),
+          sigEditorBackdrop: document.getElementById('sig-editor-backdrop'),
+          sigEditorCloseBtn: document.getElementById('sig-editor-close-btn'),
+          sigEditorCancelBtn: document.getElementById('sig-editor-cancel-btn'),
+          sigEditorCanvas: document.getElementById('sig-editor-canvas'),
+          sigEditorRotLeftBtn: document.getElementById('sig-editor-rot-left-btn'),
+          sigEditorRotRightBtn: document.getElementById('sig-editor-rot-right-btn'),
+          sigEditorAutoTrim: document.getElementById('sig-editor-auto-trim'),
+          sigEditorRemoveBg: document.getElementById('sig-editor-remove-bg'),
+          sigEditorThreshold: document.getElementById('sig-editor-threshold'),
+          sigEditorThresholdVal: document.getElementById('sig-editor-threshold-val'),
+          sigEditorContrast: document.getElementById('sig-editor-contrast'),
+          sigEditorContrastVal: document.getElementById('sig-editor-contrast-val'),
+          sigEditorReplaceFileBtn: document.getElementById('sig-editor-replace-file-btn'),
+          sigEditorResetBtn: document.getElementById('sig-editor-reset-btn'),
+          sigEditorSaveBtn: document.getElementById('sig-editor-save-btn'),
+          sigEditorSaveLabel: document.getElementById('sig-editor-save-label'),
           saveSellerTaxBtn: document.getElementById('save-seller-tax-btn'),
+          shippingGstRuleForm: document.getElementById('shipping-gst-rule-form'),
+          shippingGstCurrentStatus: document.getElementById('shipping-gst-current-status'),
+          shippingGstOptionHighestCard: document.getElementById('shipping-gst-option-highest-card'),
+          shippingGstOptionCustomCard: document.getElementById('shipping-gst-option-custom-card'),
+          shippingGstModeHighest: document.getElementById('shipping-gst-mode-highest'),
+          shippingGstModeCustom: document.getElementById('shipping-gst-mode-custom'),
+          shippingGstCustomWrap: document.getElementById('shipping-gst-custom-wrap'),
+          shippingGstCustomRate: document.getElementById('shipping-gst-custom-rate'),
+          shippingGstPreview: document.getElementById('shipping-gst-preview'),
+          saveShippingGstRuleBtn: document.getElementById('save-shipping-gst-rule-btn'),
           gstCategoriesCountBadge: document.getElementById('gst-categories-count-badge'),
           gstCategoryForm: document.getElementById('gst-category-form'),
           gstCatEditId: document.getElementById('gst-cat-edit-id'),
@@ -8556,6 +9141,9 @@
           refundGatewayRazorpayBtn: document.getElementById('refund-gateway-razorpay-btn'),
           refundGatewayManualBtn: document.getElementById('refund-gateway-manual-btn'),
           refundRzpUnavailableNote: document.getElementById('refund-rzp-unavailable-note'),
+          refundDamagedCheckbox: document.getElementById('refund-damaged-checkbox'),
+          refundReasonPreset: document.getElementById('refund-reason-preset'),
+          refundReasonInput: document.getElementById('refund-reason-input'),
           refundDeliveryToggleWrap: document.getElementById('refund-delivery-toggle-wrap'),
           refundIncludeDeliveryCheckbox: document.getElementById('refund-include-delivery-checkbox'),
           refundToggleDeliveryBadge: document.getElementById('refund-toggle-delivery-badge'),
@@ -8571,6 +9159,10 @@
           refundPriceTotalVal: document.getElementById('refund-price-total-val'),
           refundManualFields: document.getElementById('refund-manual-fields'),
           refundAmountInput: document.getElementById('refund-amount-input'),
+          refundCnPreviewBox: document.getElementById('refund-cn-preview-box'),
+          refundCnNumber: document.getElementById('refund-cn-number'),
+          refundCnTaxable: document.getElementById('refund-cn-taxable'),
+          refundCnGst: document.getElementById('refund-cn-gst'),
           refundModeInput: document.getElementById('refund-mode-input'),
           refundRefInput: document.getElementById('refund-ref-input'),
           refundFormCancelBtn: document.getElementById('refund-form-cancel-btn'),
@@ -8584,6 +9176,9 @@
           refundConfirmSpeedRow: document.getElementById('refund-confirm-speed-row'),
           refundConfirmSpeed: document.getElementById('refund-confirm-speed'),
           refundConfirmRef: document.getElementById('refund-confirm-ref'),
+          refundConfirmCnNumber: document.getElementById('refund-confirm-cn-number'),
+          refundConfirmReason: document.getElementById('refund-confirm-reason'),
+          refundConfirmGstReversed: document.getElementById('refund-confirm-gst-reversed'),
           refundConfirmEditBtn: document.getElementById('refund-confirm-edit-btn'),
           refundConfirmSubmitBtn: document.getElementById('refund-confirm-submit-btn'),
           refundConfirmSubmitLabel: document.getElementById('refund-confirm-submit-label'),
@@ -10004,12 +10599,14 @@
         }
 
         async function syncAdminSettingsToServer(patch) {
-          if (!state.isServerSupabase) return;
+          if (!state.isServerSupabase) return { ok: true, localOnly: true };
           try {
-            await adminApiRequest('/api/admin/settings', { method: 'PUT', body: patch });
+            const resp = await adminApiRequest('/api/admin/settings', { method: 'PUT', body: patch });
+            return resp || { ok: true };
           } catch (err) {
             console.warn('Settings sync to Supabase failed:', err);
             showToast(err.message || 'Could not sync settings to Supabase');
+            return { ok: false, error: err };
           }
         }
 
@@ -10402,8 +10999,16 @@
           }
         }
 
+        function normalizeR2Scope(scope) {
+          if (scope === 'category') return 'category';
+          if (scope === 'banner') return 'banner';
+          if (scope === 'signature') return 'signature';
+          return 'product';
+        }
+
         async function uploadBinaryBlobToR2Proxy(blob, mimeType, scope, entityId) {
           const bearerToken = readConsoleBearerToken();
+          const r2Scope = normalizeR2Scope(scope);
           const res = await fetch('/api/admin/r2/upload-binary', {
             method: 'POST',
             credentials: 'include',
@@ -10412,8 +11017,8 @@
               'Content-Type': mimeType || 'application/octet-stream',
               'X-Requested-With': 'XMLHttpRequest',
               'X-R2-Content-Type': mimeType || 'image/webp',
-              'X-R2-Scope': scope === 'category' ? 'category' : scope === 'banner' ? 'banner' : 'product',
-              'X-R2-Entity-Id': String(entityId || `${scope}-${Date.now()}`).slice(0, 80),
+              'X-R2-Scope': r2Scope,
+              'X-R2-Entity-Id': String(entityId || `${r2Scope}-${Date.now()}`).slice(0, 80),
               ...(bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {}),
             },
             body: blob,
@@ -10456,7 +11061,7 @@
             const presign = await adminApiRequest('/api/admin/r2/presign', {
               method: 'POST',
               body: {
-                scope: scope === 'category' ? 'category' : scope === 'banner' ? 'banner' : 'product',
+                scope: normalizeR2Scope(scope),
                 entityId: cleanEntity,
                 contentType: prepared.mimeType,
                 byteSize: prepared.blob.size,
@@ -10548,7 +11153,7 @@
               method: 'POST',
               body: {
                 dataUrl: clean,
-                scope: scope === 'category' ? 'category' : scope === 'banner' ? 'banner' : 'product',
+                scope: normalizeR2Scope(scope),
                 entityId: entityId || `${scope}-${Date.now()}`,
               },
             });
@@ -16345,18 +16950,97 @@
           renderDeliveryChargesSettingsUI();
         }
 
+        const INDIA_STATE_GST_CODES_MAP = {
+          'jammu and kashmir': '01',
+          'himachal pradesh': '02',
+          punjab: '03',
+          chandigarh: '04',
+          uttarakhand: '05',
+          haryana: '06',
+          delhi: '07',
+          rajasthan: '08',
+          'uttar pradesh': '09',
+          bihar: '10',
+          sikkim: '11',
+          'arunachal pradesh': '12',
+          nagaland: '13',
+          manipur: '14',
+          mizoram: '15',
+          tripura: '16',
+          meghalaya: '17',
+          assam: '18',
+          'west bengal': '19',
+          jharkhand: '20',
+          odisha: '21',
+          chhattisgarh: '22',
+          'madhya pradesh': '23',
+          gujarat: '24',
+          'dadra and nagar haveli and daman and diu': '26',
+          maharashtra: '27',
+          'andhra pradesh': '37',
+          karnataka: '29',
+          goa: '30',
+          lakshadweep: '31',
+          kerala: '32',
+          'tamil nadu': '33',
+          puducherry: '34',
+          'andaman and nicobar islands': '35',
+          telangana: '36',
+          ladakh: '38',
+        };
+
+        function getIndianStateGstCode(stateName) {
+          const clean = String(stateName || '').trim().toLowerCase();
+          return INDIA_STATE_GST_CODES_MAP[clean] || '33';
+        }
+
         function normalizeSellerTaxProfile(raw) {
           const rec = raw && typeof raw === 'object' ? raw : {};
           const legalName = String(rec.legalName || '').trim().slice(0, 120) || DEFAULT_SELLER_TAX_PROFILE.legalName;
           const gstin = String(rec.gstin || '').trim().toUpperCase().replace(/\s+/g, '').slice(0, 15);
+          const derivedPan = gstin.length === 15 ? gstin.slice(2, 12) : '';
+          const pan = String(rec.pan || derivedPan || '').trim().toUpperCase().replace(/\s+/g, '').slice(0, 10);
+          const phone = String(rec.phone || '').trim().slice(0, 32);
+          const email = String(rec.email || '').trim().slice(0, 120);
           const address = String(rec.address || '').trim().slice(0, 240) || DEFAULT_SELLER_TAX_PROFILE.address;
+          const shipFromAddress = String(rec.shipFromAddress || '').trim().slice(0, 240);
           const rawState = String(rec.state || '').trim();
           const matchedState = INDIA_STATES_AND_UTS.find((s) => s.name.toLowerCase() === rawState.toLowerCase());
+          const stateName = matchedState ? matchedState.name : DEFAULT_SELLER_TAX_PROFILE.state;
+          const stateCode =
+            String(rec.stateCode || '').trim().slice(0, 4) ||
+            (gstin.length >= 2 && /^\d{2}$/.test(gstin.slice(0, 2)) ? gstin.slice(0, 2) : getIndianStateGstCode(stateName));
+          const bankName = String(rec.bankName || '').trim().slice(0, 80);
+          const bankAccountNo = String(rec.bankAccountNo || '').trim().slice(0, 34);
+          const bankIfsc = String(rec.bankIfsc || '').trim().toUpperCase().replace(/\s+/g, '').slice(0, 16);
+          const bankBranch = String(rec.bankBranch || '').trim().slice(0, 100);
+          const termsAndConditions =
+            rec.termsAndConditions !== undefined
+              ? String(rec.termsAndConditions || '').trim().slice(0, 500)
+              : DEFAULT_SELLER_TAX_PROFILE.termsAndConditions;
+          const rawSigUrl = String(rec.signatureImageUrl || '').trim();
+          const signatureImageUrl =
+            /^https?:\/\//i.test(rawSigUrl)
+              ? rawSigUrl.slice(0, 2000)
+              : /^data:image\/(png|jpeg|jpg|webp|gif|avif);base64,[A-Za-z0-9+/=\s]+$/i.test(rawSigUrl)
+                ? rawSigUrl.slice(0, 2500000)
+                : '';
           return {
             legalName,
             gstin,
+            pan,
+            phone,
+            email,
             address,
-            state: matchedState ? matchedState.name : DEFAULT_SELLER_TAX_PROFILE.state,
+            shipFromAddress,
+            state: stateName,
+            stateCode,
+            bankName,
+            bankAccountNo,
+            bankIfsc,
+            bankBranch,
+            termsAndConditions,
+            signatureImageUrl,
           };
         }
 
@@ -16378,6 +17062,101 @@
           } catch (_) {}
           syncAdminSettingsToServer({ sellerTaxProfile: normalized });
           return normalized;
+        }
+
+        function normalizeShippingGstRuleClient(raw) {
+          const rec = raw && typeof raw === 'object' ? raw : {};
+          const mode = String(rec.mode || '').trim().toLowerCase() === 'custom' ? 'custom' : 'highest_item_rate';
+          const rawRate = Number(rec.customRate ?? rec.custom_rate ?? rec.rate);
+          const customRate =
+            Number.isFinite(rawRate) && rawRate >= 0 && rawRate <= 100
+              ? Number(rawRate.toFixed(2))
+              : DEFAULT_SHIPPING_GST_RULE.customRate;
+          return { mode, customRate };
+        }
+
+        function loadLocalShippingGstRule() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.SHIPPING_GST_RULE);
+            if (raw) {
+              return normalizeShippingGstRuleClient(JSON.parse(raw));
+            }
+          } catch (_) {}
+          return { ...DEFAULT_SHIPPING_GST_RULE };
+        }
+
+        function saveLocalShippingGstRule(rule) {
+          const normalized = normalizeShippingGstRuleClient(rule);
+          state.shippingGstRule = normalized;
+          try {
+            localStorage.setItem(STORAGE_KEYS.SHIPPING_GST_RULE, JSON.stringify(normalized));
+          } catch (_) {}
+          return normalized;
+        }
+
+        function updateShippingGstRulePreviewUI() {
+          const isCustom = Boolean(els.shippingGstModeCustom && els.shippingGstModeCustom.checked);
+          if (els.shippingGstCustomWrap) {
+            els.shippingGstCustomWrap.classList.toggle('hidden', !isCustom);
+          }
+          if (els.shippingGstOptionHighestCard) {
+            els.shippingGstOptionHighestCard.classList.toggle('border-[#431067]', !isCustom);
+            els.shippingGstOptionHighestCard.classList.toggle('bg-sand/40', !isCustom);
+            els.shippingGstOptionHighestCard.classList.toggle('bg-white', isCustom);
+          }
+          if (els.shippingGstOptionCustomCard) {
+            els.shippingGstOptionCustomCard.classList.toggle('border-[#431067]', isCustom);
+            els.shippingGstOptionCustomCard.classList.toggle('bg-sand/40', isCustom);
+            els.shippingGstOptionCustomCard.classList.toggle('bg-white', !isCustom);
+          }
+
+          const rawVal = els.shippingGstCustomRate ? Number(els.shippingGstCustomRate.value) : 18;
+          const validRate = Number.isFinite(rawVal) && rawVal >= 0 && rawVal <= 100;
+          const rate = validRate ? Number(rawVal.toFixed(2)) : 0;
+
+          document.querySelectorAll('.shipping-gst-preset-btn').forEach((btn) => {
+            const presetRate = Number(btn.getAttribute('data-rate'));
+            const isMatch = isCustom && validRate && Math.abs(presetRate - rate) < 0.001;
+            btn.classList.toggle('bg-[#431067]', isMatch);
+            btn.classList.toggle('text-white', isMatch);
+            btn.classList.toggle('border-[#431067]', isMatch);
+            btn.classList.toggle('bg-white', !isMatch);
+            btn.classList.toggle('text-stone-700', !isMatch);
+            btn.classList.toggle('border-stonewarm', !isMatch);
+          });
+
+          if (els.shippingGstPreview) {
+            if (!isCustom) {
+              els.shippingGstPreview.textContent =
+                'Preview: Shipping & Handling (SAC 9968) inherits the highest product GST % in each customer cart.';
+            } else if (!validRate) {
+              els.shippingGstPreview.textContent = 'Enter a custom GST rate between 0% and 100%.';
+            } else {
+              const exTaxable = Number((100 / (1 + rate / 100)).toFixed(2));
+              const exTax = Number((100 - exTaxable).toFixed(2));
+              els.shippingGstPreview.textContent =
+                `Preview: Shipping (SAC 9968) applies ${rate}% GST (e.g., ₹100 delivery = ₹${exTaxable.toFixed(2)} taxable + ₹${exTax.toFixed(2)} GST).`;
+            }
+          }
+        }
+
+        function renderShippingGstRuleUI() {
+          const rule = normalizeShippingGstRuleClient(state.shippingGstRule);
+          const isCustom = rule.mode === 'custom';
+          if (els.shippingGstModeHighest) els.shippingGstModeHighest.checked = !isCustom;
+          if (els.shippingGstModeCustom) els.shippingGstModeCustom.checked = isCustom;
+          if (els.shippingGstCustomRate) els.shippingGstCustomRate.value = String(rule.customRate);
+          if (els.shippingGstCurrentStatus) {
+            els.shippingGstCurrentStatus.textContent = isCustom
+              ? `Active: Custom ${rule.customRate}% GST`
+              : 'Active: Highest Cart Item Rate';
+          }
+          updateShippingGstRulePreviewUI();
+        }
+
+        function loadShippingGstRuleFromStorage() {
+          state.shippingGstRule = loadLocalShippingGstRule();
+          renderShippingGstRuleUI();
         }
 
         function populateSellerTaxStateSelect(selectedState) {
@@ -16414,10 +17193,87 @@
           if (els.sellerTaxAddress && document.activeElement !== els.sellerTaxAddress) {
             els.sellerTaxAddress.value = profile.address;
           }
+          if (els.sellerTaxPan && document.activeElement !== els.sellerTaxPan) {
+            els.sellerTaxPan.value = profile.pan || '';
+          }
+          if (els.sellerTaxPhone && document.activeElement !== els.sellerTaxPhone) {
+            els.sellerTaxPhone.value = profile.phone || '';
+          }
+          if (els.sellerTaxEmail && document.activeElement !== els.sellerTaxEmail) {
+            els.sellerTaxEmail.value = profile.email || '';
+          }
+          if (els.sellerTaxShipFrom && document.activeElement !== els.sellerTaxShipFrom) {
+            els.sellerTaxShipFrom.value = profile.shipFromAddress || '';
+          }
+          if (els.sellerTaxBankName && document.activeElement !== els.sellerTaxBankName) {
+            els.sellerTaxBankName.value = profile.bankName || '';
+          }
+          if (els.sellerTaxBankAcc && document.activeElement !== els.sellerTaxBankAcc) {
+            els.sellerTaxBankAcc.value = profile.bankAccountNo || '';
+          }
+          if (els.sellerTaxBankIfsc && document.activeElement !== els.sellerTaxBankIfsc) {
+            els.sellerTaxBankIfsc.value = profile.bankIfsc || '';
+          }
+          if (els.sellerTaxBankBranch && document.activeElement !== els.sellerTaxBankBranch) {
+            els.sellerTaxBankBranch.value = profile.bankBranch || '';
+          }
+          if (els.sellerTaxTerms && document.activeElement !== els.sellerTaxTerms) {
+            els.sellerTaxTerms.value = profile.termsAndConditions || '';
+          }
           if (els.sellerTaxStatusBadge) {
             els.sellerTaxStatusBadge.textContent = profile.gstin
-              ? `Origin: ${profile.state} · GSTIN: ${profile.gstin}`
-              : `Origin: ${profile.state} · GSTIN Pending`;
+              ? `Origin: ${profile.state} (${profile.stateCode}) · GSTIN: ${profile.gstin}`
+              : `Origin: ${profile.state} (${profile.stateCode}) · GSTIN Pending`;
+          }
+          renderSellerSignaturePreviewUI(profile);
+        }
+
+        function renderSellerSignaturePreviewUI(profileInput) {
+          const profile = profileInput || normalizeSellerTaxProfile(state.sellerTaxProfile);
+          const sigUrl = String(profile.signatureImageUrl || '').trim();
+          const hasSig = Boolean(sigUrl);
+          if (els.sellerTaxSigPreviewFor) {
+            els.sellerTaxSigPreviewFor.textContent = `For ${profile.legalName || DEFAULT_SELLER_TAX_PROFILE.legalName}`;
+          }
+          if (els.sellerTaxSignaturePreviewImg) {
+            if (hasSig) {
+              els.sellerTaxSignaturePreviewImg.src = sigUrl;
+              els.sellerTaxSignaturePreviewImg.classList.remove('hidden');
+            } else {
+              els.sellerTaxSignaturePreviewImg.removeAttribute('src');
+              els.sellerTaxSignaturePreviewImg.classList.add('hidden');
+            }
+          }
+          if (els.sellerTaxSignatureEmptyHint) {
+            els.sellerTaxSignatureEmptyHint.classList.toggle('hidden', hasSig);
+          }
+          if (els.sellerTaxSignatureUploadLabel) {
+            els.sellerTaxSignatureUploadLabel.textContent = hasSig ? 'Replace Image' : 'Upload Signature / Stamp';
+          }
+          if (els.sellerTaxSignatureEditBtn) {
+            els.sellerTaxSignatureEditBtn.classList.toggle('hidden', !hasSig);
+            els.sellerTaxSignatureEditBtn.disabled = !hasSig;
+          }
+          if (els.sellerTaxSignatureDeleteBtn) {
+            els.sellerTaxSignatureDeleteBtn.classList.toggle('hidden', !hasSig);
+            els.sellerTaxSignatureDeleteBtn.disabled = !hasSig;
+          }
+          if (els.sellerTaxSignatureBadge) {
+            if (!hasSig) {
+              els.sellerTaxSignatureBadge.textContent = 'Not Uploaded';
+              els.sellerTaxSignatureBadge.className = 'px-2.5 py-0.5 rounded-full bg-sand border border-stonewarm text-[10px] font-semibold text-stone-700 whitespace-nowrap';
+            } else if (sigUrl.startsWith('http')) {
+              els.sellerTaxSignatureBadge.textContent = 'Stored on Cloudflare R2';
+              els.sellerTaxSignatureBadge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-semibold text-emerald-700 whitespace-nowrap';
+            } else {
+              els.sellerTaxSignatureBadge.textContent = 'Signature Ready (Local)';
+              els.sellerTaxSignatureBadge.className = 'px-2.5 py-0.5 rounded-full bg-purple-50 border border-purple-200 text-[10px] font-semibold text-[#431067] whitespace-nowrap';
+            }
+          }
+          if (els.sellerTaxSignatureStatus && !state.signatureUploadBusy) {
+            els.sellerTaxSignatureStatus.innerHTML = hasSig
+              ? 'Active on all Tax Invoices &amp; Credit Notes. Click <strong>Edit</strong> to trim margins, rotate, or remove white paper background.'
+              : 'Upload a transparent PNG or a photo of your signature / store stamp on white paper. Use <strong>Edit</strong> to trim margins, rotate, or remove white background.';
           }
         }
 
@@ -17015,6 +17871,74 @@
           return isOrderPaid(order) || isOrderRefunded(order);
         }
 
+        function buildCreditNoteNumberClient(order) {
+          const r = (order && order.refundDetails) || {};
+          const existing = String((order && order.creditNoteNumber) || r.creditNoteNumber || '').trim();
+          if (existing) return existing;
+          const base = String((order && (order.orderNumber || order.id)) || 'ORD')
+            .replace(/^#+/, '')
+            .replace(/[^A-Za-z0-9_-]/g, '');
+          return `CN-${base}`;
+        }
+
+        function getSelectedRefundReasonString() {
+          const preset = els.refundReasonPreset ? String(els.refundReasonPreset.value || '').trim() : 'Damaged Product Return';
+          const detail = els.refundReasonInput ? String(els.refundReasonInput.value || '').trim() : '';
+          if (detail) {
+            if (preset === 'Other Return / Refund' || detail.toLowerCase().includes(preset.toLowerCase())) {
+              return detail;
+            }
+            return `${preset} — ${detail}`;
+          }
+          return preset || 'Damaged Product Return';
+        }
+
+        function computeClientCreditNotePreview(order, refundAmount) {
+          const gst = computeClientFallbackGstBreakdown(order);
+          const origTotals = (gst && gst.totals) || {};
+          const origGrand = Number(origTotals.grandTotal) || Number(order && order.subtotal) || 0;
+          const origTaxable = Number(origTotals.taxableTotal) || 0;
+          const origCgst = Number(origTotals.cgstTotal) || 0;
+          const origSgst = Number(origTotals.sgstTotal) || 0;
+          const origIgst = Number(origTotals.igstTotal) || 0;
+          const origGst = Number(origTotals.totalGst) || (origCgst + origSgst + origIgst);
+
+          const amt = Math.max(0, Number(refundAmount) || 0);
+          const ratio = origGrand > 0 ? Math.min(1, amt / origGrand) : 0;
+          const isFull = origGrand > 0 && Math.abs(amt - origGrand) < 0.01;
+
+          const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+          const cgstReversed = isFull ? round2(origCgst) : round2(origCgst * ratio);
+          const sgstReversed = isFull ? round2(origSgst) : round2(origSgst * ratio);
+          const igstReversed = isFull ? round2(origIgst) : round2(origIgst * ratio);
+          const gstReversed = isFull ? round2(origGst) : round2(cgstReversed + sgstReversed + igstReversed);
+          const taxableReversed = isFull
+            ? round2(origTaxable)
+            : Math.max(0, round2(amt - gstReversed));
+
+          return {
+            creditNoteNumber: buildCreditNoteNumberClient(order),
+            refundAmount: round2(amt),
+            ratio: round2(ratio * 100) / 100,
+            isFullRefund: isFull,
+            taxableReversed,
+            cgstReversed,
+            sgstReversed,
+            igstReversed,
+            gstReversed,
+            totals: {
+              itemsInclusive: round2((Number(origTotals.itemsInclusive) || 0) * ratio),
+              deliveryInclusive: round2((Number(origTotals.deliveryInclusive) || 0) * ratio),
+              grandTotal: round2(amt),
+              taxableTotal: taxableReversed,
+              cgstTotal: cgstReversed,
+              sgstTotal: sgstReversed,
+              igstTotal: igstReversed,
+              totalGst: gstReversed,
+            },
+          };
+        }
+
         function syncRefundModalSpeedAndAmounts() {
           const order = (state.orders || []).find((o) => o.id === state.activeRefundModalOrderId);
           if (!order) return;
@@ -17063,12 +17987,12 @@
 
           const rawAmount = els.refundAmountInput ? Number(els.refundAmountInput.value) : NaN;
           const activeRefundAmt = Number.isFinite(rawAmount) && rawAmount >= 0
-            ? Math.round(rawAmount)
+            ? Math.round(rawAmount * 100) / 100
             : (includeDelivery ? totalAmount : itemsAmount);
           const deliveryRefundVal = includeDelivery
             ? Math.min(deliveryCharge, Math.max(0, activeRefundAmt - itemsAmount))
             : 0;
-          const itemsRefundVal = Math.max(0, activeRefundAmt - deliveryRefundVal);
+          const itemsRefundVal = Math.max(0, Math.round((activeRefundAmt - deliveryRefundVal) * 100) / 100);
 
           if (els.refundToggleDeliveryBadge) {
             els.refundToggleDeliveryBadge.textContent = includeDelivery
@@ -17112,6 +18036,11 @@
                 : 'Normal (5–7 working days)';
           }
           if (els.refundPriceTotalVal) els.refundPriceTotalVal.textContent = `₹${formatInr(activeRefundAmt)}`;
+
+          const cnPreview = computeClientCreditNotePreview(order, activeRefundAmt);
+          if (els.refundCnNumber) els.refundCnNumber.textContent = cnPreview.creditNoteNumber;
+          if (els.refundCnTaxable) els.refundCnTaxable.textContent = formatInrTwoDec(cnPreview.taxableReversed);
+          if (els.refundCnGst) els.refundCnGst.textContent = formatInrTwoDec(cnPreview.gstReversed);
         }
 
         function openRefundModal(order, options = {}) {
@@ -17146,7 +18075,7 @@
 
           const defaultRefundAmount =
             existing.amount != null
-              ? Math.max(0, Math.round(Number(existing.amount) || 0))
+              ? Math.max(0, Number(existing.amount) || 0)
               : includeDelivery
                 ? totalAmount
                 : itemsAmount;
@@ -17188,6 +18117,37 @@
             } else {
               els.refundModalCancelReason.textContent = '';
               els.refundModalReasonWrap.classList.add('hidden');
+            }
+          }
+
+          const storedReason = String(
+            latestOrder.creditNoteReason || existing.creditNoteReason || latestOrder.cancellationReason || ''
+          ).trim();
+          const damagedFlag =
+            existing.isDamagedReturn !== undefined
+              ? Boolean(existing.isDamagedReturn)
+              : !storedReason || /damag|defect|broken|torn/i.test(storedReason);
+          if (els.refundDamagedCheckbox) {
+            els.refundDamagedCheckbox.checked = damagedFlag;
+          }
+          if (els.refundReasonPreset) {
+            const presetOptions = Array.from(els.refundReasonPreset.options).map((o) => o.value);
+            const matchedPreset = presetOptions.find((opt) =>
+              storedReason.toLowerCase().startsWith(opt.toLowerCase())
+            );
+            if (matchedPreset) {
+              els.refundReasonPreset.value = matchedPreset;
+              const remainder = storedReason
+                .slice(matchedPreset.length)
+                .replace(/^[\s—:-]+/, '')
+                .trim();
+              if (els.refundReasonInput) els.refundReasonInput.value = remainder;
+            } else if (storedReason) {
+              els.refundReasonPreset.value = damagedFlag ? 'Damaged Product Return' : 'Other Return / Refund';
+              if (els.refundReasonInput) els.refundReasonInput.value = storedReason;
+            } else {
+              els.refundReasonPreset.value = 'Damaged Product Return';
+              if (els.refundReasonInput) els.refundReasonInput.value = '';
             }
           }
 
@@ -17425,8 +18385,11 @@
           );
         }
 
-        async function downloadOrderInvoicePdf(order, linkEl, pdfUrl, fileName) {
+        async function downloadOrderInvoicePdf(order, linkEl, pdfUrl, fileName, docType) {
           if (!order || !linkEl || linkEl.dataset.downloading === '1') return;
+          const resolvedDocType =
+            docType ||
+            (String(pdfUrl || '').includes('doc=credit_note') ? 'credit_note' : 'tax_invoice');
           const prevHtml = linkEl.innerHTML;
           linkEl.dataset.downloading = '1';
           linkEl.classList.add('opacity-60', 'pointer-events-none');
@@ -17440,7 +18403,11 @@
                   method: 'POST',
                   credentials: 'same-origin',
                   headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ order }),
+                  body: JSON.stringify({
+                    order,
+                    sellerTaxProfile: normalizeSellerTaxProfile(state.sellerTaxProfile),
+                    docType: resolvedDocType,
+                  }),
                 });
               }
             }
@@ -18677,8 +19644,8 @@
                 }
                 ${
                   order.customerGstin
-                    ? `<p class="mt-0.5 text-[11px] font-mono font-semibold text-stone-800">Buyer GSTIN: ${escapeHtml(order.customerGstin)}</p>`
-                    : ''
+                    ? `<p class="mt-0.5 text-[11px] font-mono font-semibold text-[#431067]">B2B GSTIN: ${escapeHtml(order.customerGstin)}${order.customerBusinessName ? ` · <span class="font-sans">${escapeHtml(order.customerBusinessName)}</span>` : ''}</p>`
+                    : `<p class="mt-0.5 text-[10px] font-medium text-stone-500">Supply Class: B2C (Retail)</p>`
                 }
                 ${
                   hasStructuredAddr
@@ -18869,16 +19836,20 @@
                   ? `Items ₹${formatInr(r.itemsAmount)} + Delivery ${Number(r.deliveryChargeRefunded) > 0 ? `₹${formatInr(r.deliveryChargeRefunded)}` : '₹0'}`
                   : '';
               const rzpStatusText = r.razorpayStatus ? `Status: ${escapeHtml(r.razorpayStatus)}` : '';
+              const cnNum = order.creditNoteNumber || r.creditNoteNumber || buildCreditNoteNumberClient(order);
+              const cnReasonText = order.creditNoteReason || r.creditNoteReason || order.cancellationReason || '';
               refundBanner.innerHTML = `
                 <div class="space-y-0.5 text-stone-800">
                   <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
                     <span class="font-semibold text-[#431067] inline-flex items-center gap-1.5"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i>Refunded ₹${formatInr(r.amount != null ? r.amount : order.subtotal)}</span>
                     <span>Mode: <strong>${escapeHtml(r.mode || '-')}</strong></span>
                     <span>Ref No: <strong class="font-mono text-[#431067]">${escapeHtml(r.refNumber || '-')}</strong></span>
+                    <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-white border border-[#431067]/30 text-[#431067]">CN: ${escapeHtml(cnNum)}</span>
+                    ${r.isDamagedReturn ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-800">Damaged Return</span>` : ''}
                     ${rzpStatusText ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white border border-[#431067]/20 text-[#431067]">${rzpStatusText}</span>` : ''}
                   </div>
                   ${itemsSplitText ? `<p class="text-[11px] text-[#431067] font-medium">${itemsSplitText}</p>` : ''}
-                  ${order.cancellationReason ? `<p class="text-[11px] text-stone-600">Cancellation Reason: ${escapeHtml(order.cancellationReason)}</p>` : ''}
+                  ${cnReasonText ? `<p class="text-[11px] text-stone-600">Credit Note Reason: ${escapeHtml(cnReasonText)}</p>` : ''}
                 </div>
                 <button type="button" class="order-edit-refund-btn px-2.5 py-1 text-[11px] font-semibold text-[#431067] bg-white hover:bg-sand border border-[#431067]/30 rounded-md transition-colors">
                   Edit Refund
@@ -19012,8 +19983,41 @@
             invoiceLink.innerHTML = '<i class="fa-solid fa-file-pdf" aria-hidden="true"></i><span>Tax Invoice (PDF)</span>';
             invoiceLink.addEventListener('click', (e) => {
               e.preventDefault();
-              downloadOrderInvoicePdf(order, invoiceLink, invoicePdfUrl, pdfFileName);
+              downloadOrderInvoicePdf(order, invoiceLink, invoicePdfUrl, pdfFileName, 'tax_invoice');
             });
+
+            const invoiceViewQuery = new URLSearchParams({
+              orderId: String(order.id || order.orderNumber || ''),
+              from: 'admin',
+            });
+            if (order.invoiceToken) invoiceViewQuery.set('token', String(order.invoiceToken));
+            const invoiceViewLink = document.createElement('a');
+            invoiceViewLink.href = `/tax-invoice.html?${invoiceViewQuery.toString()}`;
+            invoiceViewLink.target = '_blank';
+            invoiceViewLink.rel = 'noopener noreferrer';
+            invoiceViewLink.className =
+              'inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-ivory hover:bg-sand text-stone-800 border border-stonewarm transition-colors';
+            invoiceViewLink.innerHTML = '<i class="fa-solid fa-eye" aria-hidden="true"></i><span>View A4</span>';
+
+            let creditNoteLink = null;
+            if (isRefunded) {
+              const cnNo = order.creditNoteNumber || (order.refundDetails && order.refundDetails.creditNoteNumber) || buildCreditNoteNumberClient(order);
+              const cnPdfFileName = `${String(cnNo).replace(/[^A-Za-z0-9_-]/g, '_') || 'Credit_Note'}.pdf`;
+              const cnQuery = new URLSearchParams({ format: 'pdf', doc: 'credit_note' });
+              if (order.invoiceToken) cnQuery.set('token', String(order.invoiceToken));
+              const cnPdfUrl = `/api/store/orders/${encodeURIComponent(String(order.id || order.orderNumber || ''))}/invoice?${cnQuery.toString()}`;
+              creditNoteLink = document.createElement('a');
+              creditNoteLink.href = cnPdfUrl;
+              creditNoteLink.download = cnPdfFileName;
+              creditNoteLink.title = `Download GST Credit Note ${cnNo} as PDF`;
+              creditNoteLink.className =
+                'inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-purple-50 hover:bg-purple-100 text-[#431067] border border-[#431067]/35 transition-colors';
+              creditNoteLink.innerHTML = '<i class="fa-solid fa-file-circle-minus" aria-hidden="true"></i><span>Credit Note (PDF)</span>';
+              creditNoteLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                downloadOrderInvoicePdf(order, creditNoteLink, cnPdfUrl, cnPdfFileName, 'credit_note');
+              });
+            }
 
             let packActionBtn = null;
             let packReadyActionBtn = null;
@@ -19049,6 +20053,10 @@
 
             leftControls.appendChild(waChatLink);
             leftControls.appendChild(invoiceLink);
+            leftControls.appendChild(invoiceViewLink);
+            if (creditNoteLink) {
+              leftControls.appendChild(creditNoteLink);
+            }
             leftControls.appendChild(markPaidBtn);
             if (packReadyActionBtn) {
               leftControls.appendChild(packReadyActionBtn);
@@ -20147,8 +21155,11 @@
             };
           });
 
+          const shippingRule = normalizeShippingGstRuleClient(state.shippingGstRule);
           const maxRate = itemLines.length > 0 ? Math.max(...itemLines.map((l) => l.gstRate)) : 5;
-          const shipRate = Number.isFinite(maxRate) && maxRate > 0 ? maxRate : 5;
+          const highestRate = Number.isFinite(maxRate) && maxRate >= 0 ? maxRate : 5;
+          const isCustomShip = shippingRule.mode === 'custom';
+          const shipRate = isCustomShip ? shippingRule.customRate : highestRate;
           const delCharge = Math.max(0, Number(Number((order && order.deliveryCharge) || 0).toFixed(2)));
           const shipTaxable = delCharge > 0 ? Number((delCharge / (1 + shipRate / 100)).toFixed(2)) : 0;
           const shipTax = delCharge > 0 ? Number((delCharge - shipTaxable).toFixed(2)) : 0;
@@ -20160,7 +21171,10 @@
             title: 'Shipping & Handling Charges',
             hsnCode: '9968',
             gstCategoryId: 'shipping',
-            gstCategoryName: `Highest Cart GST Rate (${shipRate}%)`,
+            gstCategoryName: isCustomShip ? `Custom Shipping GST (${shipRate}%)` : `Highest Cart GST Rate (${shipRate}%)`,
+            ruleApplied: delCharge > 0
+              ? (isCustomShip ? `${shipRate}% (Custom Shipping Rule)` : `${shipRate}% (Highest Cart Item Rate)`)
+              : `${shipRate}% (Free Shipping)`,
             quantity: 1,
             inclusiveUnitPrice: delCharge,
             totalInclusive: delCharge,
@@ -20266,6 +21280,13 @@
           let totalIgstP = 0;
           let totalGstP = 0;
           let totalGrandP = 0;
+          let creditNoteCount = 0;
+          let cnTaxableP = 0;
+          let cnCgstP = 0;
+          let cnSgstP = 0;
+          let cnIgstP = 0;
+          let cnGstP = 0;
+          let cnGrandP = 0;
 
           (state.orders || []).forEach((order) => {
             if (!order) return;
@@ -20283,19 +21304,55 @@
             if (cancelled || refunded) excludedCancelledRefundedCount += 1;
             else if (!paid) excludedUnpaidCount += 1;
 
-            if (scope === 'paid_active' && (!paid || cancelled || refunded)) return;
-            if (scope === 'active' && (cancelled || refunded)) return;
-            if (scope === 'cancelled_refunded' && !cancelled && !refunded) return;
-
             const gst = computeClientFallbackGstBreakdown(order);
             const cleanGstin = String(order.customerGstin || gst.customerGstin || '').trim().toUpperCase();
             const supplyClass = cleanGstin ? 'B2B' : 'B2C';
             const orderSupplyType = gst.supplyType === 'inter_state' ? 'inter_state' : 'intra_state';
+            const matchesSupplyFilter =
+              (supplyFilter !== 'intra_state' || orderSupplyType === 'intra_state') &&
+              (supplyFilter !== 'inter_state' || orderSupplyType === 'inter_state') &&
+              (supplyFilter !== 'b2b' || supplyClass === 'B2B') &&
+              (supplyFilter !== 'b2c' || supplyClass === 'B2C');
 
-            if (supplyFilter === 'intra_state' && orderSupplyType !== 'intra_state') return;
-            if (supplyFilter === 'inter_state' && orderSupplyType !== 'inter_state') return;
-            if (supplyFilter === 'b2b' && supplyClass !== 'B2B') return;
-            if (supplyFilter === 'b2c' && supplyClass !== 'B2C') return;
+            const rd = (order && order.refundDetails) || {};
+            let orderCn = null;
+            if (refunded) {
+              const refundAmt =
+                rd.amount != null && Number(rd.amount) > 0
+                  ? Number(rd.amount)
+                  : Number(gst.totals && gst.totals.grandTotal) || Number(order.subtotal) || 0;
+              const storedCn = (order.creditNoteBreakdown && order.creditNoteBreakdown.totals)
+                ? order.creditNoteBreakdown
+                : (rd.creditNoteBreakdown && rd.creditNoteBreakdown.totals)
+                  ? rd.creditNoteBreakdown
+                  : computeClientCreditNotePreview(order, refundAmt);
+              orderCn = {
+                creditNoteNumber:
+                  String(order.creditNoteNumber || rd.creditNoteNumber || storedCn.creditNoteNumber || buildCreditNoteNumberClient(order)).trim(),
+                creditNoteDate: String(order.creditNoteDate || rd.creditNoteAt || rd.refundedAt || order.refundedAt || '').trim(),
+                creditNoteReason: String(order.creditNoteReason || rd.creditNoteReason || order.cancellationReason || 'Damaged Product Return / Refund').trim(),
+                taxableTotal: Number((storedCn.totals && storedCn.totals.taxableTotal) || storedCn.taxableReversed || 0),
+                cgstTotal: Number((storedCn.totals && storedCn.totals.cgstTotal) || storedCn.cgstReversed || 0),
+                sgstTotal: Number((storedCn.totals && storedCn.totals.sgstTotal) || storedCn.sgstReversed || 0),
+                igstTotal: Number((storedCn.totals && storedCn.totals.igstTotal) || storedCn.igstReversed || 0),
+                totalGst: Number((storedCn.totals && storedCn.totals.totalGst) || storedCn.gstReversed || 0),
+                grandTotal: Number((storedCn.totals && storedCn.totals.grandTotal) || storedCn.refundAmount || refundAmt || 0),
+              };
+              if (matchesSupplyFilter) {
+                creditNoteCount += 1;
+                cnTaxableP += toGstPaise(orderCn.taxableTotal);
+                cnCgstP += toGstPaise(orderCn.cgstTotal);
+                cnSgstP += toGstPaise(orderCn.sgstTotal);
+                cnIgstP += toGstPaise(orderCn.igstTotal);
+                cnGstP += toGstPaise(orderCn.totalGst);
+                cnGrandP += toGstPaise(orderCn.grandTotal);
+              }
+            }
+
+            if (scope === 'paid_active' && (!paid || cancelled || refunded)) return;
+            if (scope === 'active' && (cancelled || refunded)) return;
+            if (scope === 'cancelled_refunded' && !cancelled && !refunded) return;
+            if (!matchesSupplyFilter) return;
 
             const placeOfSupplyState = String(order.deliveryState || gst.shippingState || profile.state).trim() || profile.state;
             const activeLines = [
@@ -20435,6 +21492,7 @@
               paymentMode: order.paymentMode || '',
               paymentRef: order.razorpayPaymentId || order.paymentUtr || '',
               customerName: order.customerName || '',
+              customerBusinessName: String(order.customerBusinessName || gst.customerBusinessName || '').trim(),
               customerPhone: order.customerPhoneWa || order.customerPhone || '',
               customerGstin: cleanGstin,
               supplyClass,
@@ -20453,6 +21511,12 @@
               grandTotal: fromGstPaise(grandP),
               hsnCodes: Array.from(hsnSet).sort().join(', '),
               gstRates: Array.from(rateSet).sort((a, b) => parseFloat(a) - parseFloat(b)).join(', '),
+              creditNoteNumber: orderCn ? orderCn.creditNoteNumber : '',
+              creditNoteDate: orderCn ? orderCn.creditNoteDate : '',
+              creditNoteReason: orderCn ? orderCn.creditNoteReason : '',
+              creditNoteTaxable: orderCn ? orderCn.taxableTotal : 0,
+              creditNoteGst: orderCn ? orderCn.totalGst : 0,
+              creditNoteGrandTotal: orderCn ? orderCn.grandTotal : 0,
             });
           });
 
@@ -20565,6 +21629,16 @@
               igstTotal: fromGstPaise(totalIgstP),
               totalGst: fromGstPaise(totalGstP),
               grandTotal: fromGstPaise(totalGrandP),
+              creditNoteCount,
+              creditNoteTaxableTotal: fromGstPaise(cnTaxableP),
+              creditNoteCgstTotal: fromGstPaise(cnCgstP),
+              creditNoteSgstTotal: fromGstPaise(cnSgstP),
+              creditNoteIgstTotal: fromGstPaise(cnIgstP),
+              creditNoteGstTotal: fromGstPaise(cnGstP),
+              creditNoteGrandTotal: fromGstPaise(cnGrandP),
+              netTaxableTotal: fromGstPaise(scope === 'all' ? totalTaxableP - cnTaxableP : totalTaxableP),
+              netGstTotal: fromGstPaise(scope === 'all' ? totalGstP - cnGstP : totalGstP),
+              netGrandTotal: fromGstPaise(scope === 'all' ? totalGrandP - cnGrandP : totalGrandP),
             },
             monthlySummary,
             rateStateSummary,
@@ -20646,12 +21720,14 @@
               : 'font-mono font-medium text-amber-800';
           }
           if (els.gstReportSellerState) {
-            els.gstReportSellerState.textContent = `Origin State: ${seller.state || DEFAULT_SELLER_TAX_PROFILE.state}`;
+            const code = seller.stateCode || getIndianStateGstCode(seller.state || DEFAULT_SELLER_TAX_PROFILE.state);
+            els.gstReportSellerState.textContent = `Origin State: ${seller.state || DEFAULT_SELLER_TAX_PROFILE.state} (${code})`;
           }
 
           if (els.gstReportStatusNote) {
             const timelineText = describeGstTimelineRange(report);
             const parts = [`${totals.invoiceCount || 0} invoices included · ${timelineText}`];
+            if (totals.creditNoteCount > 0) parts.push(`${totals.creditNoteCount} Credit Notes`);
             if (meta.excludedUnpaidCount > 0) parts.push(`${meta.excludedUnpaidCount} unpaid`);
             if (meta.excludedCancelledRefundedCount > 0) parts.push(`${meta.excludedCancelledRefundedCount} cancelled/refunded`);
             els.gstReportStatusNote.textContent = parts.join(' · ');
@@ -20669,6 +21745,19 @@
           if (els.gstKpiTotalGst) els.gstKpiTotalGst.textContent = formatInrTwoDec(totals.totalGst || 0);
           if (els.gstKpiGstSplit) {
             els.gstKpiGstSplit.textContent = `CGST ${formatInrTwoDec(totals.cgstTotal || 0)} · SGST ${formatInrTwoDec(totals.sgstTotal || 0)} · IGST ${formatInrTwoDec(totals.igstTotal || 0)}`;
+          }
+          if (els.gstKpiCnCount) els.gstKpiCnCount.textContent = String(totals.creditNoteCount || 0);
+          if (els.gstKpiCnTaxable) els.gstKpiCnTaxable.textContent = `-${formatInrTwoDec(totals.creditNoteTaxableTotal || 0)}`;
+          if (els.gstKpiCnGst) els.gstKpiCnGst.textContent = `-${formatInrTwoDec(totals.creditNoteGstTotal || 0)}`;
+          if (els.gstKpiNetTaxable) {
+            els.gstKpiNetTaxable.textContent = formatInrTwoDec(
+              totals.netTaxableTotal != null ? totals.netTaxableTotal : totals.taxableTotal || 0
+            );
+          }
+          if (els.gstKpiNetGst) {
+            els.gstKpiNetGst.textContent = formatInrTwoDec(
+              totals.netGstTotal != null ? totals.netGstTotal : totals.totalGst || 0
+            );
           }
 
           const hasData = invoices.length > 0;
@@ -20784,14 +21873,15 @@
             invoices.forEach((inv) => {
               const tr = document.createElement('tr');
               tr.className = 'hover:bg-ivory/70';
+              const hasCn = Boolean(inv.creditNoteNumber);
               tr.innerHTML = `
                 <td class="py-2.5 px-4">
                   <p class="font-mono font-bold text-[#431067]">${escapeHtml(inv.invoiceNumber)}</p>
                   <p class="text-[11px] text-stone-500">${escapeHtml(inv.taxDateDisplay)} · ${escapeHtml(inv.orderNumber)}</p>
                 </td>
                 <td class="py-2.5 px-3">
-                  <p class="font-semibold text-stone-900">${escapeHtml(inv.customerName || 'Guest Customer')}</p>
-                  <p class="text-[11px] text-stone-600">${escapeHtml(inv.placeOfSupplyState)} (${escapeHtml(inv.supplyTypeLabel)})${inv.customerGstin ? ` · <span class="font-mono font-semibold text-[#431067]">GSTIN: ${escapeHtml(inv.customerGstin)}</span>` : ' · B2C'}</p>
+                  <p class="font-semibold text-stone-900">${escapeHtml(inv.customerName || 'Guest Customer')}${inv.customerBusinessName ? ` <span class="text-[11px] font-medium text-[#431067]">(${escapeHtml(inv.customerBusinessName)})</span>` : ''}</p>
+                  <p class="text-[11px] text-stone-600">${escapeHtml(inv.placeOfSupplyState)} (${escapeHtml(inv.supplyTypeLabel)})${inv.customerGstin ? ` · <span class="font-mono font-semibold text-[#431067]">B2B GSTIN: ${escapeHtml(inv.customerGstin)}</span>` : ' · B2C'}</p>
                 </td>
                 <td class="py-2.5 px-3">
                   <p class="font-mono text-[11px] text-stone-800">${escapeHtml(inv.hsnCodes || '—')}</p>
@@ -20803,39 +21893,69 @@
                 <td class="py-2.5 px-3 text-right text-stone-700">${formatInrTwoDec(inv.igst)}</td>
                 <td class="py-2.5 px-3 text-right font-semibold text-emerald-700">${formatInrTwoDec(inv.totalGst)}</td>
                 <td class="py-2.5 px-3 text-right font-bold text-[#431067]">${formatInrTwoDec(inv.grandTotal)}</td>
-                <td class="py-2.5 px-4 text-right">
+                <td class="py-2.5 px-3">
+                  ${
+                    hasCn
+                      ? `<p class="font-mono text-[11px] font-bold text-rose-700">${escapeHtml(inv.creditNoteNumber)}</p>
+                         <p class="text-[10px] text-stone-600 truncate max-w-[170px]" title="${escapeHtml(inv.creditNoteReason || '')}">GST -${formatInrTwoDec(inv.creditNoteGst || 0)} · ${escapeHtml(inv.creditNoteReason || 'Return')}</p>`
+                      : '<span class="text-stone-400">—</span>'
+                  }
+                </td>
+                <td class="py-2.5 px-4 text-right whitespace-nowrap space-x-1">
                   <button type="button" class="gst-inv-pdf-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[#431067] bg-ivory hover:bg-sand border border-[#431067]/30 rounded-md transition-colors cursor-pointer">
                     <i class="fa-solid fa-file-pdf text-[10px]" aria-hidden="true"></i>
                     <span>PDF</span>
                   </button>
+                  ${
+                    hasCn
+                      ? `<button type="button" class="gst-cn-pdf-btn inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-md transition-colors cursor-pointer">
+                          <i class="fa-solid fa-file-circle-minus text-[10px]" aria-hidden="true"></i>
+                          <span>CN</span>
+                        </button>`
+                      : ''
+                  }
                 </td>
               `;
+              const matchedOrder =
+                (state.orders || []).find(
+                  (o) => String(o.id) === String(inv.orderId) || String(o.orderNumber) === String(inv.orderNumber)
+                ) || {
+                  id: inv.orderId,
+                  orderNumber: inv.orderNumber,
+                  invoiceNumber: inv.invoiceNumber,
+                  creditNoteNumber: inv.creditNoteNumber,
+                  creditNoteReason: inv.creditNoteReason,
+                  creditNoteDate: inv.creditNoteDate,
+                  createdAt: inv.createdAt,
+                  paidAt: inv.paidAt,
+                  customerName: inv.customerName,
+                  customerBusinessName: inv.customerBusinessName,
+                  customerPhone: inv.customerPhone,
+                  customerGstin: inv.customerGstin,
+                  deliveryState: inv.placeOfSupplyState,
+                  sellerState: inv.sellerState,
+                  paymentStatus: inv.paymentStatus,
+                  paymentMode: inv.paymentMode,
+                  razorpayPaymentId: inv.paymentRef,
+                };
               const pdfBtn = tr.querySelector('.gst-inv-pdf-btn');
               if (pdfBtn) {
                 pdfBtn.addEventListener('click', () => {
-                  const matchedOrder =
-                    (state.orders || []).find(
-                      (o) => String(o.id) === String(inv.orderId) || String(o.orderNumber) === String(inv.orderNumber)
-                    ) || {
-                      id: inv.orderId,
-                      orderNumber: inv.orderNumber,
-                      invoiceNumber: inv.invoiceNumber,
-                      createdAt: inv.createdAt,
-                      paidAt: inv.paidAt,
-                      customerName: inv.customerName,
-                      customerPhone: inv.customerPhone,
-                      customerGstin: inv.customerGstin,
-                      deliveryState: inv.placeOfSupplyState,
-                      sellerState: inv.sellerState,
-                      paymentStatus: inv.paymentStatus,
-                      paymentMode: inv.paymentMode,
-                      razorpayPaymentId: inv.paymentRef,
-                    };
                   const q = new URLSearchParams({ format: 'pdf' });
                   if (inv.invoiceToken) q.set('token', String(inv.invoiceToken));
                   const pdfUrl = `/api/store/orders/${encodeURIComponent(String(inv.orderId || inv.orderNumber || ''))}/invoice?${q.toString()}`;
                   const fileName = `${String(inv.invoiceNumber || 'Tax_Invoice').replace(/[^A-Za-z0-9_-]/g, '_')}.pdf`;
-                  downloadOrderInvoicePdf(matchedOrder, pdfBtn, pdfUrl, fileName);
+                  downloadOrderInvoicePdf(matchedOrder, pdfBtn, pdfUrl, fileName, 'tax_invoice');
+                });
+              }
+              const cnBtn = tr.querySelector('.gst-cn-pdf-btn');
+              if (cnBtn) {
+                cnBtn.addEventListener('click', () => {
+                  const q = new URLSearchParams({ format: 'pdf', doc: 'credit_note' });
+                  if (inv.invoiceToken) q.set('token', String(inv.invoiceToken));
+                  const pdfUrl = `/api/store/orders/${encodeURIComponent(String(inv.orderId || inv.orderNumber || ''))}/invoice?${q.toString()}`;
+                  const fileName = `${String(inv.creditNoteNumber || 'Credit_Note').replace(/[^A-Za-z0-9_-]/g, '_')}.pdf`;
+                  downloadOrderInvoicePdf(matchedOrder, cnBtn, pdfUrl, fileName, 'credit_note');
                 });
               }
               els.gstInvoicesTableBody.appendChild(tr);
@@ -20851,6 +21971,7 @@
                 <td class="py-3 px-3 text-right">${formatInrTwoDec(totals.igstTotal || 0)}</td>
                 <td class="py-3 px-3 text-right text-emerald-800">${formatInrTwoDec(totals.totalGst || 0)}</td>
                 <td class="py-3 px-3 text-right text-[#431067]">${formatInrTwoDec(totals.grandTotal || 0)}</td>
+                <td class="py-3 px-3 text-rose-700">${totals.creditNoteCount ? `${totals.creditNoteCount} CN (-${formatInrTwoDec(totals.creditNoteGstTotal || 0)})` : '0 CN'}</td>
                 <td class="py-3 px-4"></td>
               </tr>
             `;
@@ -20911,13 +22032,13 @@
 
           const rows = [];
           rows.push(['NEYDHAL CLOTHING - WEBSITE SALES GST FILING SUMMARY (GSTR-1 / GSTR-3B)']);
-          rows.push(['Legal / Store Name', seller.legalName || 'Neydhal Clothing', 'Seller GSTIN', seller.gstin || 'Not Configured']);
-          rows.push(['Origin State', seller.state || 'Tamil Nadu', 'Business Address', seller.address || '']);
+          rows.push(['Legal / Store Name', seller.legalName || 'Neydhal Clothing', 'Seller GSTIN', seller.gstin || 'Not Configured', 'Seller PAN', seller.pan || '']);
+          rows.push(['Origin State', `${seller.state || 'Tamil Nadu'} (${seller.stateCode || getIndianStateGstCode(seller.state)})`, 'Business Address', seller.address || '']);
           rows.push(['Filing Timeline (IST)', describeGstTimelineRange(report), 'Sales Scope', scopeLabel]);
           rows.push(['Supply Filter', supplyLabel, 'Generated At (UTC)', report.meta?.generatedAt || new Date().toISOString()]);
           rows.push([]);
 
-          rows.push(['SECTION 1: TIMELINE CUMULATIVE TOTALS']);
+          rows.push(['SECTION 1: TIMELINE CUMULATIVE TOTALS & CREDIT NOTE NET PAYABLE']);
           rows.push([
             'Total Tax Invoices',
             'B2C Invoices',
@@ -20931,6 +22052,11 @@
             'IGST (INR)',
             'Total Output GST (INR)',
             'Gross Sales Incl GST (INR)',
+            'Credit Notes Issued',
+            'CN Reversed Taxable (INR)',
+            'CN Reversed GST (INR)',
+            'Net Taxable Value (INR)',
+            'Net Output GST Payable (INR)',
           ]);
           rows.push([
             totals.invoiceCount || 0,
@@ -20945,6 +22071,11 @@
             csvFixed2(totals.igstTotal),
             csvFixed2(totals.totalGst),
             csvFixed2(totals.grandTotal),
+            totals.creditNoteCount || 0,
+            csvFixed2(totals.creditNoteTaxableTotal),
+            csvFixed2(totals.creditNoteGstTotal),
+            csvFixed2(totals.netTaxableTotal != null ? totals.netTaxableTotal : totals.taxableTotal),
+            csvFixed2(totals.netGstTotal != null ? totals.netGstTotal : totals.totalGst),
           ]);
           rows.push([]);
 
@@ -21114,6 +22245,7 @@
             'Payment Status',
             'B2B / B2C',
             'Customer Name',
+            'Customer Business Name',
             'Customer Phone',
             'Customer GSTIN',
             'Place of Supply State',
@@ -21130,6 +22262,12 @@
             'IGST (INR)',
             'Total Output GST (INR)',
             'Invoice Grand Total (INR)',
+            'Credit Note No.',
+            'Credit Note Date',
+            'Credit Note Reason',
+            'CN Taxable Reversed (INR)',
+            'CN GST Reversed (INR)',
+            'CN Grand Total (INR)',
             'Payment Mode',
             'Payment Ref / UTR',
           ];
@@ -21143,6 +22281,7 @@
             inv.paymentStatus,
             inv.supplyClass,
             inv.customerName,
+            inv.customerBusinessName || '',
             inv.customerPhone,
             inv.customerGstin,
             inv.placeOfSupplyState,
@@ -21159,6 +22298,12 @@
             csvFixed2(inv.igst),
             csvFixed2(inv.totalGst),
             csvFixed2(inv.grandTotal),
+            inv.creditNoteNumber || '',
+            inv.creditNoteDate || '',
+            inv.creditNoteReason || '',
+            inv.creditNoteNumber ? csvFixed2(inv.creditNoteTaxable) : '0.00',
+            inv.creditNoteNumber ? csvFixed2(inv.creditNoteGst) : '0.00',
+            inv.creditNoteNumber ? csvFixed2(inv.creditNoteGrandTotal) : '0.00',
             inv.paymentMode,
             inv.paymentRef,
           ]);
@@ -21179,6 +22324,7 @@
             '',
             '',
             '',
+            '',
             totals.unitsSold || 0,
             csvFixed2(totals.itemsInclusive),
             csvFixed2(totals.deliveryInclusive),
@@ -21188,6 +22334,12 @@
             csvFixed2(totals.igstTotal),
             csvFixed2(totals.totalGst),
             csvFixed2(totals.grandTotal),
+            `${totals.creditNoteCount || 0} CN`,
+            '',
+            '',
+            csvFixed2(totals.creditNoteTaxableTotal),
+            csvFixed2(totals.creditNoteGstTotal),
+            csvFixed2(totals.creditNoteGrandTotal),
             '',
             '',
           ]);
@@ -22597,6 +23749,9 @@
                       localStorage.setItem(STORAGE_KEYS.SELLER_TAX_PROFILE, JSON.stringify(state.sellerTaxProfile));
                     } catch (_) {}
                   }
+                  if (boot.settings.shippingGstRule) {
+                    saveLocalShippingGstRule(boot.settings.shippingGstRule);
+                  }
                   if (Array.isArray(boot.gstCategories) && boot.gstCategories.length > 0) {
                     saveLocalGstCategories(boot.gstCategories);
                   }
@@ -22672,6 +23827,7 @@
                 const gstCatSection = document.getElementById('gst-tax-categories-settings');
                 const editingGstCat = Boolean(gstCatSection && gstCatSection.contains(document.activeElement));
                 if (!editingGstCat) {
+                  renderShippingGstRuleUI();
                   renderGstCategoriesSettingsUI();
                 }
 
@@ -26374,6 +27530,16 @@
               const gstin = els.sellerTaxGstin ? els.sellerTaxGstin.value.trim().toUpperCase() : '';
               const taxState = els.sellerTaxState ? els.sellerTaxState.value : DEFAULT_SELLER_TAX_PROFILE.state;
               const address = els.sellerTaxAddress ? els.sellerTaxAddress.value.trim() : '';
+              const rawPan = els.sellerTaxPan ? els.sellerTaxPan.value.trim().toUpperCase() : '';
+              const pan = rawPan || (gstin.length === 15 ? gstin.slice(2, 12) : '');
+              const phone = els.sellerTaxPhone ? els.sellerTaxPhone.value.trim() : '';
+              const email = els.sellerTaxEmail ? els.sellerTaxEmail.value.trim() : '';
+              const shipFromAddress = els.sellerTaxShipFrom ? els.sellerTaxShipFrom.value.trim() : '';
+              const bankName = els.sellerTaxBankName ? els.sellerTaxBankName.value.trim() : '';
+              const bankAccountNo = els.sellerTaxBankAcc ? els.sellerTaxBankAcc.value.trim() : '';
+              const bankIfsc = els.sellerTaxBankIfsc ? els.sellerTaxBankIfsc.value.trim().toUpperCase() : '';
+              const bankBranch = els.sellerTaxBankBranch ? els.sellerTaxBankBranch.value.trim() : '';
+              const termsAndConditions = els.sellerTaxTerms ? els.sellerTaxTerms.value.trim() : '';
 
               if (!legalName) {
                 showToast('Please enter the legal store business name');
@@ -26392,12 +27558,437 @@
               saveLocalSellerTaxProfile({
                 legalName,
                 gstin,
+                pan,
+                phone,
+                email,
                 state: taxState,
+                stateCode: gstin.length >= 2 && /^\d{2}$/.test(gstin.slice(0, 2)) ? gstin.slice(0, 2) : getIndianStateGstCode(taxState),
                 address,
+                shipFromAddress,
+                bankName,
+                bankAccountNo,
+                bankIfsc,
+                bankBranch,
+                termsAndConditions,
+                signatureImageUrl: (state.sellerTaxProfile && state.sellerTaxProfile.signatureImageUrl) || '',
               });
               renderSellerTaxProfileUI();
               notifyCustomerStorefront();
               showToast(`Saved Seller Tax Profile (${taxState})`);
+            });
+          }
+
+          async function prepareSignaturePngBlob(fileOrBlob) {
+            const img = await loadImageElementFromFile(fileOrBlob);
+            const origW = img.naturalWidth || img.width || 1;
+            const origH = img.naturalHeight || img.height || 1;
+            const maxW = 1400;
+            const maxH = 700;
+            const scale = Math.min(1, maxW / origW, maxH / origH);
+            const w = Math.max(1, Math.round(origW * scale));
+            const h = Math.max(1, Math.round(origH * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) throw new Error('Could not initialize image canvas.');
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, w, h);
+            const blob = await canvasToBlobAsync(canvas, 'image/png', 1);
+            if (!blob) throw new Error('Could not export signature PNG image.');
+            return {
+              blob,
+              mimeType: 'image/png',
+              wasCompressed: scale < 1 || String(fileOrBlob.type || '').toLowerCase() !== 'image/png',
+              originalBytes: fileOrBlob.size || blob.size,
+              finalBytes: blob.size,
+              sourceFile: fileOrBlob,
+            };
+          }
+
+          async function persistSellerSignatureImageUrl(nextUrl, toastMessage) {
+            const current = normalizeSellerTaxProfile(state.sellerTaxProfile);
+            const updated = normalizeSellerTaxProfile({
+              ...current,
+              legalName: (els.sellerTaxLegalName && els.sellerTaxLegalName.value.trim()) || current.legalName,
+              signatureImageUrl: nextUrl,
+            });
+            state.sellerTaxProfile = updated;
+            try {
+              localStorage.setItem(STORAGE_KEYS.SELLER_TAX_PROFILE, JSON.stringify(updated));
+            } catch (_) {}
+            if (state.isServerSupabase) {
+              const res = await syncAdminSettingsToServer({ sellerTaxProfile: updated });
+              if (res && res.ok === false) {
+                throw new Error((res.error && res.error.message) || 'Could not save signature to server.');
+              }
+              if (res && res.sellerTaxProfile) {
+                state.sellerTaxProfile = normalizeSellerTaxProfile(res.sellerTaxProfile);
+                try {
+                  localStorage.setItem(STORAGE_KEYS.SELLER_TAX_PROFILE, JSON.stringify(state.sellerTaxProfile));
+                } catch (_) {}
+              }
+            }
+            renderSellerSignaturePreviewUI(state.sellerTaxProfile);
+            notifyCustomerStorefront();
+            if (toastMessage) showToast(toastMessage);
+          }
+
+          async function uploadAndSaveSignatureBlob(fileOrBlob, alreadyPng = false) {
+            if (!hasPerm('settings_delivery', 'write')) {
+              showToast('Your account does not have edit permission for Tax & Delivery settings.');
+              return null;
+            }
+            state.signatureUploadBusy = true;
+            if (els.sellerTaxSignatureUploadBtn) els.sellerTaxSignatureUploadBtn.disabled = true;
+            if (els.sellerTaxSignatureEditBtn) els.sellerTaxSignatureEditBtn.disabled = true;
+            if (els.sellerTaxSignatureDeleteBtn) els.sellerTaxSignatureDeleteBtn.disabled = true;
+            if (els.sellerTaxSignatureStatus) {
+              els.sellerTaxSignatureStatus.textContent = state.r2Configured
+                ? 'Uploading clear PNG signature / stamp to Cloudflare R2…'
+                : 'Preparing signature / stamp image…';
+            }
+            try {
+              const prepared = alreadyPng
+                ? {
+                    blob: fileOrBlob,
+                    mimeType: 'image/png',
+                    wasCompressed: false,
+                    originalBytes: fileOrBlob.size,
+                    finalBytes: fileOrBlob.size,
+                    sourceFile: fileOrBlob,
+                  }
+                : await prepareSignaturePngBlob(fileOrBlob);
+              const uploaded = await uploadPreparedImageToR2(prepared, 'signature', 'seller-signature');
+              state.lastSignatureLocalBlob = prepared.blob;
+              state.lastSignatureLocalUrl = uploaded.url;
+              await persistSellerSignatureImageUrl(
+                uploaded.url,
+                uploaded.uploadedToR2
+                  ? 'Signature / stamp uploaded to Cloudflare R2 & saved'
+                  : 'Signature / stamp saved to Seller Tax Profile'
+              );
+              return uploaded.url;
+            } catch (err) {
+              showToast((err && err.message) || 'Could not upload signature / stamp image.');
+              return null;
+            } finally {
+              state.signatureUploadBusy = false;
+              if (els.sellerTaxSignatureUploadBtn) els.sellerTaxSignatureUploadBtn.disabled = false;
+              renderSellerSignaturePreviewUI(state.sellerTaxProfile);
+            }
+          }
+
+          const sigEditorState = {
+            img: null,
+            rotation: 0,
+            autoTrim: true,
+            removeWhiteBg: false,
+            threshold: 215,
+            contrast: 125,
+            sourceObjectUrl: '',
+          };
+
+          function closeSignatureEditorModal() {
+            if (els.sigEditorModal) els.sigEditorModal.classList.add('hidden');
+            if (sigEditorState.sourceObjectUrl) {
+              try {
+                URL.revokeObjectURL(sigEditorState.sourceObjectUrl);
+              } catch (_) {}
+              sigEditorState.sourceObjectUrl = '';
+            }
+            sigEditorState.img = null;
+          }
+
+          function renderSignatureEditorCanvas() {
+            const canvas = els.sigEditorCanvas;
+            const img = sigEditorState.img;
+            if (!canvas || !img) return;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            const origW = img.naturalWidth || img.width || 1;
+            const origH = img.naturalHeight || img.height || 1;
+            const rot = ((sigEditorState.rotation % 360) + 360) % 360;
+            const rotatedSwap = rot === 90 || rot === 270;
+            const baseW = rotatedSwap ? origH : origW;
+            const baseH = rotatedSwap ? origW : origH;
+            const scale = Math.min(1, 1200 / Math.max(baseW, baseH));
+            const workW = Math.max(1, Math.round(baseW * scale));
+            const workH = Math.max(1, Math.round(baseH * scale));
+
+            const workCanvas = document.createElement('canvas');
+            workCanvas.width = workW;
+            workCanvas.height = workH;
+            const wctx = workCanvas.getContext('2d');
+            if (!wctx) return;
+            wctx.imageSmoothingEnabled = true;
+            wctx.imageSmoothingQuality = 'high';
+            wctx.save();
+            wctx.translate(workW / 2, workH / 2);
+            wctx.rotate((rot * Math.PI) / 180);
+            const drawW = Math.max(1, Math.round(origW * scale));
+            const drawH = Math.max(1, Math.round(origH * scale));
+            wctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+            wctx.restore();
+
+            const imgData = wctx.getImageData(0, 0, workW, workH);
+            const data = imgData.data;
+            const contrastFactor = Math.max(1, Number(sigEditorState.contrast || 100) / 100);
+            const threshold = Number(sigEditorState.threshold || 215);
+            const stripBg = Boolean(sigEditorState.removeWhiteBg);
+
+            let minX = workW;
+            let minY = workH;
+            let maxX = -1;
+            let maxY = -1;
+
+            for (let y = 0; y < workH; y += 1) {
+              for (let x = 0; x < workW; x += 1) {
+                const idx = (y * workW + x) * 4;
+                let r = data[idx];
+                let g = data[idx + 1];
+                let b = data[idx + 2];
+                let a = data[idx + 3];
+
+                if (contrastFactor > 1.01 && a > 0) {
+                  r = Math.max(0, Math.min(255, Math.round(128 + (r - 128) * contrastFactor)));
+                  g = Math.max(0, Math.min(255, Math.round(128 + (g - 128) * contrastFactor)));
+                  b = Math.max(0, Math.min(255, Math.round(128 + (b - 128) * contrastFactor)));
+                  data[idx] = r;
+                  data[idx + 1] = g;
+                  data[idx + 2] = b;
+                }
+
+                const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                const sat = Math.max(r, g, b) - Math.min(r, g, b);
+                if (stripBg && a > 0 && lum >= threshold - 18 && sat < 45) {
+                  if (lum >= threshold) {
+                    a = 0;
+                  } else {
+                    const fade = Math.max(0, Math.min(1, (threshold - lum) / 18));
+                    a = Math.round(a * fade);
+                  }
+                  data[idx + 3] = a;
+                }
+
+                const isVisibleInk = a > 16 && (stripBg || lum < 246);
+                if (isVisibleInk) {
+                  if (x < minX) minX = x;
+                  if (x > maxX) maxX = x;
+                  if (y < minY) minY = y;
+                  if (y > maxY) maxY = y;
+                }
+              }
+            }
+            wctx.putImageData(imgData, 0, 0);
+
+            let cropX = 0;
+            let cropY = 0;
+            let cropW = workW;
+            let cropH = workH;
+            if (sigEditorState.autoTrim && maxX >= minX && maxY >= minY) {
+              const pad = Math.max(8, Math.round(Math.min(workW, workH) * 0.03));
+              cropX = Math.max(0, minX - pad);
+              cropY = Math.max(0, minY - pad);
+              cropW = Math.min(workW - cropX, maxX - minX + 1 + pad * 2);
+              cropH = Math.min(workH - cropY, maxY - minY + 1 + pad * 2);
+            }
+
+            canvas.width = cropW;
+            canvas.height = cropH;
+            ctx.clearRect(0, 0, cropW, cropH);
+            ctx.drawImage(workCanvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+          }
+
+          async function openSignatureEditorModal() {
+            const sigUrl = String((state.sellerTaxProfile && state.sellerTaxProfile.signatureImageUrl) || '').trim();
+            if (!sigUrl) {
+              showToast('Upload a signature or store stamp image first.');
+              return;
+            }
+            try {
+              let loadSrc = '';
+              if (state.lastSignatureLocalBlob && state.lastSignatureLocalUrl === sigUrl) {
+                loadSrc = URL.createObjectURL(state.lastSignatureLocalBlob);
+                sigEditorState.sourceObjectUrl = loadSrc;
+              } else if (sigUrl.startsWith('data:image/')) {
+                loadSrc = sigUrl;
+              } else if (state.isServerSupabase) {
+                const bearerToken = readConsoleBearerToken();
+                const resp = await fetch('/api/admin/seller-signature/image', {
+                  credentials: 'include',
+                  cache: 'no-store',
+                  headers: bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {},
+                });
+                if (!resp.ok) {
+                  throw new Error('Could not load signature image into editor.');
+                }
+                const blob = await resp.blob();
+                loadSrc = URL.createObjectURL(blob);
+                sigEditorState.sourceObjectUrl = loadSrc;
+              } else {
+                loadSrc = sigUrl;
+              }
+
+              const img = await new Promise((resolve, reject) => {
+                const el = new Image();
+                el.onload = () => resolve(el);
+                el.onerror = () => reject(new Error('Could not decode signature image.'));
+                el.src = loadSrc;
+              });
+
+              sigEditorState.img = img;
+              sigEditorState.rotation = 0;
+              sigEditorState.autoTrim = true;
+              sigEditorState.removeWhiteBg = false;
+              sigEditorState.threshold = 215;
+              sigEditorState.contrast = 125;
+              if (els.sigEditorAutoTrim) els.sigEditorAutoTrim.checked = true;
+              if (els.sigEditorRemoveBg) els.sigEditorRemoveBg.checked = false;
+              if (els.sigEditorThreshold) els.sigEditorThreshold.value = '215';
+              if (els.sigEditorThresholdVal) els.sigEditorThresholdVal.textContent = '215';
+              if (els.sigEditorContrast) els.sigEditorContrast.value = '125';
+              if (els.sigEditorContrastVal) els.sigEditorContrastVal.textContent = '125%';
+
+              if (els.sigEditorModal) els.sigEditorModal.classList.remove('hidden');
+              renderSignatureEditorCanvas();
+            } catch (err) {
+              showToast((err && err.message) || 'Could not open signature editor.');
+            }
+          }
+
+          if (els.sellerTaxSignatureUploadBtn && els.sellerTaxSignatureFile) {
+            els.sellerTaxSignatureUploadBtn.addEventListener('click', () => {
+              if (!hasPerm('settings_delivery', 'write')) {
+                showToast('Your account does not have edit permission for Tax & Delivery settings.');
+                return;
+              }
+              els.sellerTaxSignatureFile.value = '';
+              els.sellerTaxSignatureFile.click();
+            });
+          }
+
+          if (els.sellerTaxSignatureFile) {
+            els.sellerTaxSignatureFile.addEventListener('change', async (e) => {
+              const file = e.target.files && e.target.files[0];
+              if (!file) return;
+              if (!file.type || !file.type.startsWith('image/')) {
+                showToast('Please select a valid image file (PNG, JPEG, WebP, etc.).');
+                return;
+              }
+              if (els.sigEditorModal && !els.sigEditorModal.classList.contains('hidden')) {
+                closeSignatureEditorModal();
+              }
+              await uploadAndSaveSignatureBlob(file, false);
+            });
+          }
+
+          if (els.sellerTaxSignatureEditBtn) {
+            els.sellerTaxSignatureEditBtn.addEventListener('click', openSignatureEditorModal);
+          }
+
+          if (els.sellerTaxSignatureDeleteBtn) {
+            els.sellerTaxSignatureDeleteBtn.addEventListener('click', async () => {
+              if (!hasPerm('settings_delivery', 'write')) {
+                showToast('Your account does not have edit permission for Tax & Delivery settings.');
+                return;
+              }
+              const currentUrl = (state.sellerTaxProfile && state.sellerTaxProfile.signatureImageUrl) || '';
+              if (!currentUrl) return;
+              els.sellerTaxSignatureDeleteBtn.disabled = true;
+              try {
+                state.lastSignatureLocalBlob = null;
+                state.lastSignatureLocalUrl = '';
+                await persistSellerSignatureImageUrl('', 'Signature / store stamp deleted');
+              } catch (err) {
+                showToast((err && err.message) || 'Could not delete signature image.');
+                renderSellerSignaturePreviewUI(state.sellerTaxProfile);
+              }
+            });
+          }
+
+          if (els.sigEditorBackdrop) els.sigEditorBackdrop.addEventListener('click', closeSignatureEditorModal);
+          if (els.sigEditorCloseBtn) els.sigEditorCloseBtn.addEventListener('click', closeSignatureEditorModal);
+          if (els.sigEditorCancelBtn) els.sigEditorCancelBtn.addEventListener('click', closeSignatureEditorModal);
+
+          if (els.sigEditorRotLeftBtn) {
+            els.sigEditorRotLeftBtn.addEventListener('click', () => {
+              sigEditorState.rotation = (sigEditorState.rotation + 270) % 360;
+              renderSignatureEditorCanvas();
+            });
+          }
+          if (els.sigEditorRotRightBtn) {
+            els.sigEditorRotRightBtn.addEventListener('click', () => {
+              sigEditorState.rotation = (sigEditorState.rotation + 90) % 360;
+              renderSignatureEditorCanvas();
+            });
+          }
+          if (els.sigEditorAutoTrim) {
+            els.sigEditorAutoTrim.addEventListener('change', () => {
+              sigEditorState.autoTrim = els.sigEditorAutoTrim.checked;
+              renderSignatureEditorCanvas();
+            });
+          }
+          if (els.sigEditorRemoveBg) {
+            els.sigEditorRemoveBg.addEventListener('change', () => {
+              sigEditorState.removeWhiteBg = els.sigEditorRemoveBg.checked;
+              renderSignatureEditorCanvas();
+            });
+          }
+          if (els.sigEditorThreshold) {
+            els.sigEditorThreshold.addEventListener('input', () => {
+              sigEditorState.threshold = Number(els.sigEditorThreshold.value) || 215;
+              if (els.sigEditorThresholdVal) els.sigEditorThresholdVal.textContent = String(sigEditorState.threshold);
+              renderSignatureEditorCanvas();
+            });
+          }
+          if (els.sigEditorContrast) {
+            els.sigEditorContrast.addEventListener('input', () => {
+              sigEditorState.contrast = Number(els.sigEditorContrast.value) || 100;
+              if (els.sigEditorContrastVal) els.sigEditorContrastVal.textContent = `${sigEditorState.contrast}%`;
+              renderSignatureEditorCanvas();
+            });
+          }
+          if (els.sigEditorResetBtn) {
+            els.sigEditorResetBtn.addEventListener('click', () => {
+              sigEditorState.rotation = 0;
+              sigEditorState.autoTrim = true;
+              sigEditorState.removeWhiteBg = false;
+              sigEditorState.threshold = 215;
+              sigEditorState.contrast = 100;
+              if (els.sigEditorAutoTrim) els.sigEditorAutoTrim.checked = true;
+              if (els.sigEditorRemoveBg) els.sigEditorRemoveBg.checked = false;
+              if (els.sigEditorThreshold) els.sigEditorThreshold.value = '215';
+              if (els.sigEditorThresholdVal) els.sigEditorThresholdVal.textContent = '215';
+              if (els.sigEditorContrast) els.sigEditorContrast.value = '100';
+              if (els.sigEditorContrastVal) els.sigEditorContrastVal.textContent = '100%';
+              renderSignatureEditorCanvas();
+            });
+          }
+          if (els.sigEditorReplaceFileBtn && els.sellerTaxSignatureFile) {
+            els.sigEditorReplaceFileBtn.addEventListener('click', () => {
+              els.sellerTaxSignatureFile.value = '';
+              els.sellerTaxSignatureFile.click();
+            });
+          }
+          if (els.sigEditorSaveBtn) {
+            els.sigEditorSaveBtn.addEventListener('click', async () => {
+              if (!els.sigEditorCanvas) return;
+              els.sigEditorSaveBtn.disabled = true;
+              if (els.sigEditorSaveLabel) els.sigEditorSaveLabel.textContent = 'Saving to R2…';
+              try {
+                const editedBlob = await canvasToBlobAsync(els.sigEditorCanvas, 'image/png', 1);
+                if (!editedBlob) throw new Error('Could not export edited signature PNG.');
+                closeSignatureEditorModal();
+                await uploadAndSaveSignatureBlob(editedBlob, true);
+              } catch (err) {
+                showToast((err && err.message) || 'Could not save edited signature.');
+              } finally {
+                els.sigEditorSaveBtn.disabled = false;
+                if (els.sigEditorSaveLabel) els.sigEditorSaveLabel.textContent = 'Apply & Save to R2';
+              }
             });
           }
 
@@ -26414,6 +28005,67 @@
               setTimeout(() => els.gstCatName?.focus(), 120);
             });
           });
+
+          if (els.shippingGstModeHighest) {
+            els.shippingGstModeHighest.addEventListener('change', updateShippingGstRulePreviewUI);
+          }
+          if (els.shippingGstModeCustom) {
+            els.shippingGstModeCustom.addEventListener('change', () => {
+              updateShippingGstRulePreviewUI();
+              if (els.shippingGstModeCustom.checked) {
+                setTimeout(() => els.shippingGstCustomRate?.focus(), 40);
+              }
+            });
+          }
+          if (els.shippingGstCustomRate) {
+            els.shippingGstCustomRate.addEventListener('input', updateShippingGstRulePreviewUI);
+          }
+          document.querySelectorAll('.shipping-gst-preset-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const rate = btn.getAttribute('data-rate');
+              if (rate == null) return;
+              if (els.shippingGstModeCustom) els.shippingGstModeCustom.checked = true;
+              if (els.shippingGstCustomRate) els.shippingGstCustomRate.value = rate;
+              updateShippingGstRulePreviewUI();
+            });
+          });
+          if (els.shippingGstRuleForm) {
+            els.shippingGstRuleForm.addEventListener('submit', async (e) => {
+              e.preventDefault();
+              const isCustom = Boolean(els.shippingGstModeCustom && els.shippingGstModeCustom.checked);
+              const mode = isCustom ? 'custom' : 'highest_item_rate';
+              const rawRate = els.shippingGstCustomRate ? els.shippingGstCustomRate.value.trim() : '';
+              const parsedRate = rawRate === '' ? NaN : Number(rawRate);
+              if (isCustom && (!Number.isFinite(parsedRate) || parsedRate < 0 || parsedRate > 100)) {
+                showToast('Custom Shipping GST rate must be between 0% and 100%');
+                els.shippingGstCustomRate?.focus();
+                return;
+              }
+              const nextRule = {
+                mode,
+                customRate: isCustom
+                  ? Number(parsedRate.toFixed(2))
+                  : normalizeShippingGstRuleClient(state.shippingGstRule).customRate,
+              };
+              const btn = els.saveShippingGstRuleBtn;
+              if (btn) btn.disabled = true;
+              try {
+                const saved = saveLocalShippingGstRule(nextRule);
+                const syncRes = await syncAdminSettingsToServer({ shippingGstRule: saved });
+                if (syncRes && syncRes.ok === false) return;
+                renderShippingGstRuleUI();
+                renderGstReportUI();
+                notifyCustomerStorefront();
+                showToast(
+                  saved.mode === 'custom'
+                    ? `Shipping GST updated to Custom ${saved.customRate}% (SAC 9968)`
+                    : 'Shipping GST set to Highest Cart Item Rate'
+                );
+              } finally {
+                if (btn) btn.disabled = false;
+              }
+            });
+          }
 
           if (els.gstCatHsn) {
             els.gstCatHsn.addEventListener('input', () => {
@@ -27024,6 +28676,22 @@
               syncRefundModalSpeedAndAmounts();
             });
           }
+          if (els.refundReasonPreset) {
+            els.refundReasonPreset.addEventListener('change', () => {
+              if (els.refundDamagedCheckbox && els.refundReasonPreset.value === 'Damaged Product Return') {
+                els.refundDamagedCheckbox.checked = true;
+              } else if (els.refundDamagedCheckbox && els.refundReasonPreset.value === 'Order Cancelled Before Dispatch') {
+                els.refundDamagedCheckbox.checked = false;
+              }
+            });
+          }
+          if (els.refundDamagedCheckbox) {
+            els.refundDamagedCheckbox.addEventListener('change', () => {
+              if (els.refundDamagedCheckbox.checked && els.refundReasonPreset && els.refundReasonPreset.value === 'Order Cancelled Before Dispatch') {
+                els.refundReasonPreset.value = 'Damaged Product Return';
+              }
+            });
+          }
           if (els.refundRefInput) {
             els.refundRefInput.addEventListener('input', () => {
               const cleaned = els.refundRefInput.value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 48);
@@ -27039,7 +28707,7 @@
 
               const breakdown = getOrderPriceBreakdown(order);
               const rawAmt = els.refundAmountInput ? els.refundAmountInput.value.trim() : '';
-              const refundAmount = Number(rawAmt);
+              const refundAmount = Math.round((Number(rawAmt) || 0) * 100) / 100;
               const includeDelivery = els.refundIncludeDeliveryCheckbox
                 ? els.refundIncludeDeliveryCheckbox.checked
                 : true;
@@ -27053,7 +28721,7 @@
                 els.refundAmountInput?.focus();
                 return;
               }
-              if (refundAmount > breakdown.totalAmount && breakdown.totalAmount > 0) {
+              if (refundAmount > breakdown.totalAmount + 0.01 && breakdown.totalAmount > 0) {
                 if (els.refundModalError) {
                   els.refundModalError.textContent = `Refund amount cannot exceed total paid (₹${formatInr(breakdown.totalAmount)}).`;
                   els.refundModalError.classList.remove('hidden');
@@ -27067,10 +28735,12 @@
                     breakdown.deliveryCharge,
                     refundAmount >= breakdown.totalAmount
                       ? breakdown.deliveryCharge
-                      : Math.max(0, refundAmount - breakdown.itemsAmount)
+                      : Math.max(0, Math.round((refundAmount - breakdown.itemsAmount) * 100) / 100)
                   )
                 : 0;
-              const itemsRefunded = Math.max(0, refundAmount - deliveryRefunded);
+              const itemsRefunded = Math.max(0, Math.round((refundAmount - deliveryRefunded) * 100) / 100);
+              const cnPreview = computeClientCreditNotePreview(order, refundAmount);
+              const cnReasonStr = getSelectedRefundReasonString();
 
               if (isRazorpay) {
                 if (order.refundDetails && order.refundDetails.razorpayRefundId) {
@@ -27114,7 +28784,7 @@
                 if (els.refundConfirmSpeed) {
                   els.refundConfirmSpeed.textContent =
                     speedChoice === 'instant'
-                      ? 'Instant (Optimum UPI / IMPS)'
+                      ? 'Instant (Optimum UPI/IMPS)'
                       : 'Normal (5–7 working days)';
                 }
                 if (els.refundConfirmRef) els.refundConfirmRef.textContent = `${rzpPayRef} (auto-generates rfnd_...)`;
@@ -27148,7 +28818,7 @@
 
                 if (els.refundModalError) els.refundModalError.classList.add('hidden');
                 if (els.refundConfirmHeading) {
-                  els.refundConfirmHeading.textContent = 'Please confirm manual refund details:';
+                  els.refundConfirmHeading.textContent = 'Please confirm manual refund & GST Credit Note details:';
                 }
                 if (els.refundConfirmItemsAmt) els.refundConfirmItemsAmt.textContent = `₹${formatInr(itemsRefunded)}`;
                 if (els.refundConfirmDeliveryAmt) {
@@ -27163,8 +28833,14 @@
                 if (els.refundConfirmSpeedRow) els.refundConfirmSpeedRow.classList.add('hidden');
                 if (els.refundConfirmRef) els.refundConfirmRef.textContent = cleanedRef || 'Not provided';
                 if (els.refundConfirmSubmitLabel) {
-                  els.refundConfirmSubmitLabel.textContent = 'Confirm & Mark Refunded';
+                  els.refundConfirmSubmitLabel.textContent = 'Confirm, Mark Refunded & Issue Credit Note';
                 }
+              }
+
+              if (els.refundConfirmCnNumber) els.refundConfirmCnNumber.textContent = cnPreview.creditNoteNumber;
+              if (els.refundConfirmReason) els.refundConfirmReason.textContent = cnReasonStr;
+              if (els.refundConfirmGstReversed) {
+                els.refundConfirmGstReversed.textContent = `${formatInrTwoDec(cnPreview.gstReversed)} (Taxable ${formatInrTwoDec(cnPreview.taxableReversed)})`;
               }
 
               if (els.refundModalFormStep) els.refundModalFormStep.classList.add('hidden');
@@ -27191,7 +28867,7 @@
               if (!order) return closeRefundModal();
 
               const breakdown = getOrderPriceBreakdown(order);
-              const amount = Math.max(0, Math.round(Number(els.refundAmountInput ? els.refundAmountInput.value : 0) || 0));
+              const amount = Math.max(0, Math.round((Number(els.refundAmountInput ? els.refundAmountInput.value : 0) || 0) * 100) / 100);
               const includeDeliveryCharge = els.refundIncludeDeliveryCheckbox
                 ? els.refundIncludeDeliveryCheckbox.checked
                 : true;
@@ -27200,10 +28876,12 @@
                     breakdown.deliveryCharge,
                     amount >= breakdown.totalAmount
                       ? breakdown.deliveryCharge
-                      : Math.max(0, amount - breakdown.itemsAmount)
+                      : Math.max(0, Math.round((amount - breakdown.itemsAmount) * 100) / 100)
                   )
                 : 0;
-              const itemsRefunded = Math.max(0, amount - deliveryChargeRefunded);
+              const itemsRefunded = Math.max(0, Math.round((amount - deliveryChargeRefunded) * 100) / 100);
+              const creditNoteReason = getSelectedRefundReasonString();
+              const isDamagedReturn = els.refundDamagedCheckbox ? els.refundDamagedCheckbox.checked : true;
 
               if (state.refundGatewayMode === 'razorpay') {
                 const speedChoice = state.refundSpeedChoice === 'instant' ? 'instant' : 'normal';
@@ -27224,6 +28902,8 @@
                         speed: speedChoice,
                         includeDeliveryCharge,
                         refundAmount: amount,
+                        creditNoteReason,
+                        isDamagedReturn,
                       },
                     }
                   );
@@ -27241,8 +28921,9 @@
                   const rzpInfo = data && data.razorpayRefund ? data.razorpayRefund : {};
                   const rzpIdText = rzpInfo.id ? ` (${rzpInfo.id})` : '';
                   const speedText = rzpInfo.speedProcessed || speedChoice;
+                  const cnLabel = (data && data.order && data.order.creditNoteNumber) || buildCreditNoteNumberClient(order);
                   showToast(
-                    `${order.orderNumber} Razorpay ${speedText} refund initiated for ₹${formatInr(amount)}${rzpIdText}`
+                    `${order.orderNumber} Razorpay ${speedText} refund ₹${formatInr(amount)} initiated${rzpIdText} · Credit Note ${cnLabel} issued`
                   );
                   state.refundSubmitInFlight = false;
                   closeRefundModal();
@@ -27275,6 +28956,8 @@
                 (order.refundDetails && order.refundDetails.refundedAt) ||
                 order.refundedAt ||
                 new Date().toISOString();
+              const cnPreview = computeClientCreditNotePreview(order, amount);
+              const cnNumber = cnPreview.creditNoteNumber;
 
               updateOrderRecord(
                 order.id,
@@ -27287,6 +28970,10 @@
                   packedReady: false,
                   packedReadyAt: null,
                   refundedAt: refundedAtIso,
+                  creditNoteNumber: cnNumber,
+                  creditNoteDate: refundedAtIso,
+                  creditNoteReason,
+                  creditNoteBreakdown: cnPreview,
                   refundDetails: {
                     amount,
                     itemsAmount: itemsRefunded,
@@ -27295,12 +28982,17 @@
                     mode,
                     refNumber,
                     refundedAt: refundedAtIso,
+                    creditNoteNumber: cnNumber,
+                    creditNoteAt: refundedAtIso,
+                    creditNoteReason,
+                    isDamagedReturn,
+                    creditNoteBreakdown: cnPreview,
                   },
                 },
-                `${order.orderNumber} marked as Refunded (₹${formatInr(amount)} via ${mode})`,
+                `${order.orderNumber} marked Refunded (₹${formatInr(amount)}) · Credit Note ${cnNumber} issued`,
                 {
-                  action: isEdit ? 'Refund Details Edited' : 'Order Refunded',
-                  details: `Amount: ₹${formatInr(amount)} (Items ₹${formatInr(itemsRefunded)} + Delivery ₹${formatInr(deliveryChargeRefunded)}) · Mode: ${mode} · Ref No: ${refNumber || 'Not provided'}`,
+                  action: isEdit ? 'Refund Details & Credit Note Edited' : 'Order Refunded & GST Credit Note Issued',
+                  details: `CN: ${cnNumber} (${creditNoteReason}) · Amount: ₹${formatInr(amount)} · GST Reversed: ₹${cnPreview.gstReversed.toFixed(2)} · Mode: ${mode} · Ref No: ${refNumber || 'Not provided'}`,
                 }
               );
               closeRefundModal();
@@ -28833,6 +30525,8 @@
               loadCouriersFromStorage();
             } else if (e.key === STORAGE_KEYS.DELIVERY_CHARGES) {
               loadDeliveryChargesFromStorage();
+            } else if (e.key === STORAGE_KEYS.SHIPPING_GST_RULE) {
+              loadShippingGstRuleFromStorage();
             } else if (e.key === STORAGE_KEYS.ORDER_DELETE_LOCK) {
               loadOrderDeleteLockFromStorage();
               renderOrdersUI();
@@ -30119,6 +31813,7 @@
           loadCouriersFromStorage();
           loadDeliveryChargesFromStorage();
           loadSellerTaxProfileFromStorage();
+          loadShippingGstRuleFromStorage();
           loadGstCategoriesFromStorage();
           loadOrderDeleteLockFromStorage();
           applySettingsSectionFilter('ALL', false);

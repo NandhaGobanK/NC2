@@ -163,7 +163,7 @@
   <body class="min-h-screen flex flex-col selection:bg-[#431067] selection:text-white">
     <!-- Top Bar Navigation -->
     <header class="sticky top-0 z-40 bg-[#431067]/95 backdrop-blur-md border-b border-[#5D1B8C] text-white">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6 lg:gap-8">
+      <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6 lg:gap-8">
         <!-- Zone 1: Logo + Brand Wordmark -->
         <a
           href="index.html"
@@ -279,7 +279,7 @@
         aria-label="Store Notice Board"
         class="border-b border-[#5D1B8C] bg-[#431067] text-white"
       >
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex items-center gap-2 sm:gap-3">
+        <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex items-center gap-2 sm:gap-3">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#561883] border border-gold-soft/40 text-[11px] font-bold uppercase tracking-[0.14em] text-gold-soft whitespace-nowrap shrink-0">
             <i class="fa-solid fa-bullhorn text-[10px]" aria-hidden="true"></i>
             <span>Notice</span>
@@ -338,7 +338,7 @@
 
       <!-- Breadcrumb Strip -->
       <section class="border-b border-stonewarm bg-sand/50">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="w-full lg:max-w-[94%] 2xl:max-w-[90%] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-stone-600 flex-wrap">
             <a href="index.html" class="hover:text-[#431067] font-medium transition-colors">Home</a>
             <i class="fa-solid fa-chevron-right text-[9px] text-gold" aria-hidden="true"></i>
@@ -359,7 +359,7 @@
       </section>
 
       <!-- Checkout Content -->
-      <section class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <section class="w-full lg:max-w-[94%] 2xl:max-w-[90%] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         <div class="mb-6">
           <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#431067] mb-1">Neydhal Clothing · Checkout Desk</p>
           <h1 class="font-display text-3xl sm:text-4xl font-semibold text-stone-900">Buy Now</h1>
@@ -452,9 +452,9 @@
 
         <!-- Step 1: Delivery Details FIRST -> Step 2: Order Summary LAST -->
         <div id="order-form-view" class="hidden">
-          <form id="place-order-form" class="space-y-8">
+          <form id="place-order-form" class="grid grid-cols-1 xl:grid-cols-12 gap-6 xl:gap-8 items-start">
             <!-- SECTION 1: DELIVERY DETAILS -->
-            <div class="bg-white border border-stonewarm rounded-2xl p-5 sm:p-7 shadow-sm space-y-5">
+            <div class="xl:col-span-7 bg-white border border-stonewarm rounded-2xl p-5 sm:p-7 shadow-sm space-y-5">
               <div class="border-b border-stonewarm/70 pb-3.5">
                 <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-[#431067]">Step 1</p>
                 <h2 class="font-display text-xl sm:text-2xl font-semibold text-stone-900 mt-0.5">
@@ -626,10 +626,18 @@
 
               <p id="order-state-charge-hint" class="hidden text-xs font-medium text-[#431067] bg-sand/70 border border-stonewarm rounded-lg px-3.5 py-2.5"></p>
 
-              <div class="pt-1 border-t border-stonewarm/60">
-                <label for="order-customer-gstin" class="block text-xs font-semibold text-stone-700 mb-1.5">
-                  Business GSTIN <span class="font-normal text-stone-500">(Optional — for B2B Tax Invoice)</span>
-                </label>
+              <div class="pt-1 border-t border-stonewarm/60 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <label for="order-customer-gstin" class="block text-xs font-semibold text-stone-700">
+                    Business GSTIN <span class="font-normal text-stone-500">(Optional — B2B Tax Invoice)</span>
+                  </label>
+                  <span
+                    id="order-invoice-type-badge"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-700 border border-stone-200"
+                  >
+                    B2C Tax Invoice (Default · Retail)
+                  </span>
+                </div>
                 <input
                   id="order-customer-gstin"
                   type="text"
@@ -638,9 +646,37 @@
                   placeholder="15-character GSTIN (e.g. 33AABCU9603R1ZM)"
                   class="w-full px-3.5 py-2.5 text-sm uppercase font-mono tracking-wider bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
                 />
-                <p id="order-customer-gstin-error" class="hidden mt-1 text-xs font-medium text-rose-700"></p>
-                <p class="mt-1 text-[11px] text-stone-500">
-                  Leave blank for standard retail orders. Your 15-digit GSTIN will appear on your downloadable A4 Tax Invoice.
+                <p id="order-customer-gstin-error" class="hidden text-xs font-medium text-rose-700"></p>
+                <div id="order-b2b-fields-wrap" class="hidden grid grid-cols-1 gap-2.5 p-3 bg-purple-50/50 border border-[#431067]/20 rounded-xl">
+                  <div>
+                    <label for="order-customer-business-name" class="block text-xs font-semibold text-[#431067] mb-1">
+                      Registered Business / Boutique Name <span class="font-normal text-stone-500">(Optional)</span>
+                    </label>
+                    <input
+                      id="order-customer-business-name"
+                      type="text"
+                      maxlength="120"
+                      autocomplete="organization"
+                      placeholder="e.g. Sri Lakshmi Silk Boutique"
+                      class="w-full px-3.5 py-2 text-sm bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    />
+                  </div>
+                  <div>
+                    <label for="order-customer-billing-address" class="block text-xs font-semibold text-[#431067] mb-1">
+                      Registered Business Billing Address <span class="font-normal text-stone-500">(Optional — defaults to delivery address)</span>
+                    </label>
+                    <input
+                      id="order-customer-billing-address"
+                      type="text"
+                      maxlength="300"
+                      autocomplete="street-address"
+                      placeholder="Leave blank if same as delivery address"
+                      class="w-full px-3.5 py-2 text-sm bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    />
+                  </div>
+                </div>
+                <p class="text-[11px] text-stone-500">
+                  Leave blank for a standard B2C retail Tax Invoice. Enter a valid 15-digit GSTIN to issue a B2B Tax Invoice eligible for Input Tax Credit (ITC).
                 </p>
               </div>
 
@@ -661,7 +697,7 @@
             </div>
 
             <!-- SECTION 2 (AT THE LAST): ORDER SUMMARY -->
-            <div class="bg-white border border-stonewarm rounded-2xl p-5 sm:p-7 shadow-sm space-y-5">
+            <div class="xl:col-span-5 xl:sticky xl:top-24 bg-white border border-stonewarm rounded-2xl p-5 sm:p-7 shadow-sm space-y-5">
               <div class="border-b border-stonewarm/70 pb-3.5 flex items-center justify-between gap-4">
                 <div>
                   <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-[#431067]">Step 2</p>
@@ -769,6 +805,14 @@
               <span>Download Tax Invoice (PDF)</span>
             </a>
             <a
+              id="order-confirmed-invoice-view-link"
+              href="tax-invoice.html"
+              class="hidden inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors"
+            >
+              <i class="fa-solid fa-file-invoice text-xs" aria-hidden="true"></i>
+              <span>View A4 Tax Invoice</span>
+            </a>
+            <a
               href="my-orders.html"
               class="inline-flex items-center justify-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors"
             >
@@ -794,7 +838,7 @@
 
     <!-- Quiet Editorial Footer -->
     <footer class="border-t border-[#5D1B8C] bg-[#431067] text-ivory">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div class="flex flex-col items-center sm:items-start gap-3 text-center sm:text-left">
           <div class="inline-flex items-center gap-2">
             <img
@@ -1239,6 +1283,10 @@
             address: 'Tamil Nadu, India',
             state: 'Tamil Nadu',
           },
+          shippingGstRule: {
+            mode: 'highest_item_rate',
+            customRate: 18,
+          },
           gstBreakdown: null,
           gstCalcSeq: 0,
         };
@@ -1288,6 +1336,10 @@
           orderCustomerPincode: document.getElementById('order-customer-pincode'),
           orderCustomerGstin: document.getElementById('order-customer-gstin'),
           orderCustomerGstinError: document.getElementById('order-customer-gstin-error'),
+          orderInvoiceTypeBadge: document.getElementById('order-invoice-type-badge'),
+          orderB2bFieldsWrap: document.getElementById('order-b2b-fields-wrap'),
+          orderCustomerBusinessName: document.getElementById('order-customer-business-name'),
+          orderCustomerBillingAddress: document.getElementById('order-customer-billing-address'),
           orderStateChargeHint: document.getElementById('order-state-charge-hint'),
           orderCustomerNotes: document.getElementById('order-customer-notes'),
           orderConfirmedNumber: document.getElementById('order-confirmed-number'),
@@ -1295,6 +1347,7 @@
           orderConfirmedPhone: document.getElementById('order-confirmed-phone'),
           orderConfirmedSummary: document.getElementById('order-confirmed-summary'),
           orderConfirmedInvoiceLink: document.getElementById('order-confirmed-invoice-link'),
+          orderConfirmedInvoiceViewLink: document.getElementById('order-confirmed-invoice-view-link'),
           footerSocialLinks: document.getElementById('footer-social-links'),
           runningNoticeBoard: document.getElementById('running-notice-board'),
           noticeMarqueeTrack: document.getElementById('notice-marquee-track'),
@@ -1882,6 +1935,7 @@
             els.orderCustomerGstin.value = clean;
           }
           const valid = !clean || CHECKOUT_GSTIN_REGEX.test(clean);
+          const isB2BVerified = Boolean(clean && valid);
           if (els.orderCustomerGstinError) {
             if (!valid) {
               els.orderCustomerGstinError.textContent = 'Invalid GSTIN format. Expected 15 characters (e.g. 33AABCU9603R1ZM).';
@@ -1891,7 +1945,31 @@
               els.orderCustomerGstinError.classList.add('hidden');
             }
           }
-          return { value: clean, valid };
+          if (els.orderInvoiceTypeBadge) {
+            if (isB2BVerified) {
+              els.orderInvoiceTypeBadge.textContent = `B2B Tax Invoice · State Code ${clean.slice(0, 2)} · ITC Eligible`;
+              els.orderInvoiceTypeBadge.className =
+                'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+            } else if (clean) {
+              els.orderInvoiceTypeBadge.textContent = 'Checking 15-digit GSTIN…';
+              els.orderInvoiceTypeBadge.className =
+                'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+            } else {
+              els.orderInvoiceTypeBadge.textContent = 'B2C Tax Invoice (Default · Retail)';
+              els.orderInvoiceTypeBadge.className =
+                'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-700 border border-stone-200';
+            }
+          }
+          if (els.orderB2bFieldsWrap) {
+            els.orderB2bFieldsWrap.classList.toggle('hidden', !isB2BVerified);
+          }
+          const businessName = isB2BVerified && els.orderCustomerBusinessName
+            ? els.orderCustomerBusinessName.value.trim().slice(0, 120)
+            : '';
+          const billingAddress = isB2BVerified && els.orderCustomerBillingAddress
+            ? els.orderCustomerBillingAddress.value.trim().slice(0, 300)
+            : '';
+          return { value: clean, valid, isB2B: isB2BVerified, businessName, billingAddress };
         }
 
         async function requestServerGstBreakdown() {
@@ -1912,6 +1990,8 @@
               body: JSON.stringify({
                 deliveryState: selectedState,
                 customerGstin: gstinInfo.valid ? gstinInfo.value : '',
+                customerBusinessName: gstinInfo.businessName || '',
+                customerBillingAddress: gstinInfo.billingAddress || '',
                 deliveryCharge: localDeliveryCharge,
                 items: state.pendingCheckout.items.map((it) => ({
                   id: it.productId,
@@ -1932,6 +2012,9 @@
             state.gstBreakdown = data;
             if (data.sellerTaxProfile) {
               state.sellerTaxProfile = data.sellerTaxProfile;
+            }
+            if (data.shippingGstRule) {
+              state.shippingGstRule = data.shippingGstRule;
             }
             if (els.orderSummaryItemsSubtotal) {
               els.orderSummaryItemsSubtotal.textContent = `₹${formatInr(data.totals.itemsInclusive)}`;
@@ -2387,7 +2470,9 @@
             const payId = (orderRecord && (orderRecord.razorpayPaymentId || orderRecord.paymentUtr)) || '';
             const resolvedEmail = (orderRecord && orderRecord.customerEmail) || customerEmail || '';
             const ordGstin = (orderRecord && orderRecord.customerGstin) || '';
+            const ordBizName = (orderRecord && orderRecord.customerBusinessName) || '';
             const ordBreakdown = (orderRecord && orderRecord.gstBreakdown) || state.gstBreakdown;
+            const invoiceTypeStr = ordGstin ? 'B2B Tax Invoice (ITC Eligible)' : 'B2C Tax Invoice (Retail Supply)';
             const gstLineHtml =
               ordBreakdown && ordBreakdown.totals
                 ? `<p><span class="font-semibold text-stone-900">Taxable &amp; GST:</span> Taxable ₹${formatInrTwo(ordBreakdown.totals.taxableTotal)} + ${
@@ -2399,6 +2484,7 @@
             els.orderConfirmedSummary.innerHTML = `
               <p><span class="font-semibold text-stone-900">Deliver To:</span> ${escapeHtml(name)} (${escapeHtml(rawPhone)})${resolvedEmail ? ` · ${escapeHtml(resolvedEmail)}` : ''}</p>
               <p><span class="font-semibold text-stone-900">Address:</span> ${escapeHtml(formattedAddress)}</p>
+              <p><span class="font-semibold text-stone-900">Invoice Type:</span> <span class="font-semibold text-[#431067]">${escapeHtml(invoiceTypeStr)}</span>${ordBizName ? ` · ${escapeHtml(ordBizName)}` : ''}</p>
               ${ordGstin ? `<p><span class="font-semibold text-stone-900">Buyer GSTIN:</span> <code class="font-mono text-[#431067]">${escapeHtml(ordGstin)}</code></p>` : ''}
               ${notes ? `<p><span class="font-semibold text-stone-900">Notes:</span> ${escapeHtml(notes)}</p>` : ''}
               <p><span class="font-semibold text-stone-900">Breakdown:</span> Items ₹${formatInr(finalItemsSubtotal)} + Delivery (${escapeHtml(deliveryState)}) ${finalDeliveryCharge > 0 ? `₹${formatInr(finalDeliveryCharge)}` : 'Free (₹0)'}</p>
@@ -2415,6 +2501,11 @@
             const pdfFileName = `${String(invNo).replace(/[^A-Za-z0-9_-]/g, '_') || 'Tax_Invoice'}.pdf`;
             if (ordId) {
               const pdfHref = `/api/store/orders/${encodeURIComponent(ordId)}/invoice?format=pdf${invTok ? `&token=${encodeURIComponent(invTok)}` : ''}`;
+              const viewHref = `/tax-invoice.html?orderId=${encodeURIComponent(ordId)}${invTok ? `&token=${encodeURIComponent(invTok)}` : ''}`;
+              if (els.orderConfirmedInvoiceViewLink) {
+                els.orderConfirmedInvoiceViewLink.href = viewHref;
+                els.orderConfirmedInvoiceViewLink.classList.remove('hidden');
+              }
               els.orderConfirmedInvoiceLink.href = pdfHref;
               els.orderConfirmedInvoiceLink.download = pdfFileName;
               els.orderConfirmedInvoiceLink.onclick = async (e) => {
@@ -2592,6 +2683,8 @@
                 deliveryState,
                 pincode,
                 customerGstin: gstinInfo.value,
+                customerBusinessName: gstinInfo.businessName || '',
+                customerBillingAddress: gstinInfo.billingAddress || '',
                 deliveryNotes: notes,
                 items: state.pendingCheckout.items,
               }),
@@ -2929,6 +3022,9 @@
                       : state.serverDeliveryCharges;
                   if (boot.settings && boot.settings.sellerTaxProfile) {
                     state.sellerTaxProfile = boot.settings.sellerTaxProfile;
+                  }
+                  if (boot.settings && boot.settings.shippingGstRule) {
+                    state.shippingGstRule = boot.settings.shippingGstRule;
                   }
 
                   writeStoreCacheTimestamp(Date.now());
