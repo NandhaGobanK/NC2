@@ -244,7 +244,7 @@
               alt="Neydhal Clothing logo"
               class="w-8 h-8 sm:w-9 sm:h-9 lg:w-10 lg:h-10 rounded-full bg-white p-1 object-contain shrink-0 ring-1 ring-gold-soft/80 shadow-sm"
             />
-            <span class="whitespace-nowrap">Neydhal Clothing</span>
+            <span class="whitespace-nowrap leading-tight text-[length:clamp(13px,11.2vw_-_23.5px,25px)] sm:text-[24px] md:text-[length:clamp(27px,3.6vw,32px)] lg:text-2xl">Neydhal Clothing</span>
           </a>
         </div>
 
@@ -633,7 +633,7 @@
 
         <div class="relative">
           <div id="categories-carousel-viewport" class="carousel-viewport pb-1">
-            <div id="categories-carousel-track" class="flex items-start gap-3 md:gap-4 w-full"></div>
+            <div id="categories-carousel-track" class="flex items-stretch gap-3 md:gap-4 w-full"></div>
           </div>
           <button
             id="categories-prev-btn"
@@ -2530,14 +2530,14 @@
             card.appendChild(imgLink);
 
             const body = document.createElement('div');
-            body.className = 'p-2.5 sm:p-3.5 flex flex-col';
+            body.className = 'p-2.5 sm:p-3.5 flex-1 flex flex-col justify-start';
             body.innerHTML = `
               <div>
                 <div>
                   <p class="text-[9px] sm:text-[11px] font-semibold uppercase tracking-[0.08em] sm:tracking-[0.12em] text-[#431067] truncate">
                     ${cat.type === 'saree' ? 'Saree' : 'Blouse'} Collection
                   </p>
-                  <h3 class="mt-0.5 sm:mt-1 font-display text-sm sm:text-base font-semibold text-stone-900 leading-snug line-clamp-2">
+                  <h3 class="mt-0.5 sm:mt-1 font-display text-sm sm:text-base font-semibold text-stone-900 leading-snug line-clamp-2 min-h-[2.75em]">
                     <a href="${escapeHtml(href)}" class="hover:text-[#431067] transition-colors">${escapeHtml(cat.catName)}</a>
                   </h3>
                 </div>

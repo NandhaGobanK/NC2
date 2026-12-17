@@ -9,13 +9,12 @@
       heading: 'Explore Storefront',
       items: [
         { label: 'Home', href: 'index.html', icon: 'fa-solid fa-house' },
-        { label: 'All Products', href: 'products.html', icon: 'fa-solid fa-store' },
         { label: 'Categories', href: 'category.html', icon: 'fa-solid fa-layer-group' },
         { label: 'New Arrivals', href: 'new-arrivals.html', icon: 'fa-solid fa-wand-magic-sparkles' },
         { label: 'Best Sellers', href: 'best-sellers.html', icon: 'fa-solid fa-fire' },
         { label: 'Offer Zone', href: 'offer-zone.html', icon: 'fa-solid fa-tags' },
         { label: 'Neydhal Shorts', href: 'short.html', icon: 'fa-solid fa-clapperboard' },
-        { label: 'Search & SKU', href: 'search.html', icon: 'fa-solid fa-magnifying-glass' },
+        { label: 'Search', href: 'search.html', icon: 'fa-solid fa-magnifying-glass' },
       ],
     },
     {
