@@ -1219,7 +1219,8 @@
           const isStCourier = Boolean(hasStAwb && dispatch && isStCourierPartner);
           const hasDispatchInfo = Boolean(
             st === 'Dispatched' ||
-              (dispatch && (dispatch.courierName || dispatch.awbNumber || dispatch.trackingLink))
+              order.dispatchedAt ||
+              (dispatch && (dispatch.dispatchedAt || dispatch.courierName || dispatch.awbNumber || dispatch.trackingLink))
           );
           const resolvedPortalUrl = (() => {
             const raw = dispatchRawTrackingLink || (isStCourier ? 'https://stcourier.com/track/shipment' : '');
@@ -1290,6 +1291,7 @@
                       ${dispatch && dispatch.courierName ? `<span><strong>Partner:</strong> ${escapeHtml(dispatch.courierName)}</span>` : ''}
                       ${dispatch && dispatch.awbNumber ? `<span class="inline-flex items-center gap-1.5"><strong>AWB:</strong> <code class="font-mono font-semibold text-[#431067]">${escapeHtml(dispatch.awbNumber)}</code> <button type="button" data-copy-text="${escapeHtml(dispatch.awbNumber)}" data-copy-label="AWB" class="text-[11px] text-[#431067] hover:underline font-medium cursor-pointer">Copy</button></span>` : ''}
                       ${dispatch && dispatch.customerCarePhone ? `<span><strong>Care:</strong> ${escapeHtml(dispatch.customerCarePhone)}</span>` : ''}
+                      ${dispatch && dispatch.supportEmail ? `<span><strong>Support Email:</strong> <a href="mailto:${escapeHtml(dispatch.supportEmail)}" class="text-[#431067] underline underline-offset-2">${escapeHtml(dispatch.supportEmail)}</a></span>` : ''}
                     </div>
                   </div>
                   <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -1551,40 +1553,44 @@
 
               <div class="pt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div class="flex flex-wrap items-center gap-2">
-                  <a
-                    href="/api/store/orders/${encodeURIComponent(order.id || order.orderNumber || '')}/invoice?format=pdf${order.invoiceToken ? `&token=${encodeURIComponent(order.invoiceToken)}` : ''}"
-                    download="${escapeHtml(((order.invoiceNumber || (order.orderNumber ? `INV-${order.orderNumber}` : `INV-${order.id || 'ORDER'}`)).replace(/[^A-Za-z0-9_-]/g, '_')) || 'Tax_Invoice')}.pdf"
-                    data-download-invoice-pdf="tax_invoice"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-[#431067] bg-sand/70 hover:bg-sand border border-[#431067]/25 rounded-lg transition-colors"
-                  >
-                    <i class="fa-solid fa-file-pdf text-[11px]" aria-hidden="true"></i>
-                    <span>Download Tax Invoice (PDF)</span>
-                  </a>
-                  <a
-                    href="/tax-invoice.html?orderId=${encodeURIComponent(order.id || order.orderNumber || '')}${order.invoiceToken ? `&token=${encodeURIComponent(order.invoiceToken)}` : ''}"
-                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 bg-white hover:bg-sand/40 border border-stonewarm rounded-lg transition-colors"
-                  >
-                    <i class="fa-solid fa-file-invoice text-[11px]" aria-hidden="true"></i>
-                    <span>View Tax Invoice</span>
-                  </a>
                   ${
-                    isOrderRefunded
+                    hasDispatchInfo
                       ? `<a
-                           href="/api/store/orders/${encodeURIComponent(order.id || order.orderNumber || '')}/invoice?format=pdf&doc=credit_note${order.invoiceToken ? `&token=${encodeURIComponent(order.invoiceToken)}` : ''}"
-                           download="${escapeHtml((cnNumber || `CN-${order.orderNumber || order.id || 'ORDER'}`).replace(/[^A-Za-z0-9_-]/g, '_'))}.pdf"
-                           data-download-invoice-pdf="credit_note"
-                           class="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors"
+                           href="/api/store/orders/${encodeURIComponent(order.id || order.orderNumber || '')}/invoice?format=pdf${order.invoiceToken ? `&token=${encodeURIComponent(order.invoiceToken)}` : ''}"
+                           download="${escapeHtml(((order.invoiceNumber || (order.orderNumber ? `INV-${order.orderNumber}` : `INV-${order.id || 'ORDER'}`)).replace(/[^A-Za-z0-9_-]/g, '_')) || 'Tax_Invoice')}.pdf"
+                           data-download-invoice-pdf="tax_invoice"
+                           class="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-[#431067] bg-sand/70 hover:bg-sand border border-[#431067]/25 rounded-lg transition-colors"
                          >
-                           <i class="fa-solid fa-file-circle-minus text-[11px]" aria-hidden="true"></i>
-                           <span>Download Credit Note (PDF)</span>
+                           <i class="fa-solid fa-file-pdf text-[11px]" aria-hidden="true"></i>
+                           <span>Download Tax Invoice (PDF)</span>
                          </a>
                          <a
-                           href="/tax-invoice.html?orderId=${encodeURIComponent(order.id || order.orderNumber || '')}&doc=credit_note${order.invoiceToken ? `&token=${encodeURIComponent(order.invoiceToken)}` : ''}"
-                           class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-rose-800 bg-white hover:bg-rose-50 border border-rose-200 rounded-lg transition-colors"
+                           href="/tax-invoice.html?orderId=${encodeURIComponent(order.id || order.orderNumber || '')}${order.invoiceToken ? `&token=${encodeURIComponent(order.invoiceToken)}` : ''}"
+                           class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 bg-white hover:bg-sand/40 border border-stonewarm rounded-lg transition-colors"
                          >
-                           <i class="fa-solid fa-receipt text-[11px]" aria-hidden="true"></i>
-                           <span>View Credit Note</span>
-                         </a>`
+                           <i class="fa-solid fa-file-invoice text-[11px]" aria-hidden="true"></i>
+                           <span>View Tax Invoice</span>
+                         </a>
+                         ${
+                           isOrderRefunded
+                             ? `<a
+                                  href="/api/store/orders/${encodeURIComponent(order.id || order.orderNumber || '')}/invoice?format=pdf&doc=credit_note${order.invoiceToken ? `&token=${encodeURIComponent(order.invoiceToken)}` : ''}"
+                                  download="${escapeHtml((cnNumber || `CN-${order.orderNumber || order.id || 'ORDER'}`).replace(/[^A-Za-z0-9_-]/g, '_'))}.pdf"
+                                  data-download-invoice-pdf="credit_note"
+                                  class="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors"
+                                >
+                                  <i class="fa-solid fa-file-circle-minus text-[11px]" aria-hidden="true"></i>
+                                  <span>Download Credit Note (PDF)</span>
+                                </a>
+                                <a
+                                  href="/tax-invoice.html?orderId=${encodeURIComponent(order.id || order.orderNumber || '')}&doc=credit_note${order.invoiceToken ? `&token=${encodeURIComponent(order.invoiceToken)}` : ''}"
+                                  class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-rose-800 bg-white hover:bg-rose-50 border border-rose-200 rounded-lg transition-colors"
+                                >
+                                  <i class="fa-solid fa-receipt text-[11px]" aria-hidden="true"></i>
+                                  <span>View Credit Note</span>
+                                </a>`
+                             : ''
+                         }`
                       : ''
                   }
                 </div>

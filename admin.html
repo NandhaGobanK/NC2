@@ -2955,53 +2955,134 @@
       <!-- SECTION 2B: ANALYTICS TAB PANEL (ORDER ANALYTICS + CUSTOMER ANALYTICS) -->
       <div id="analytics-tab-panel" class="hidden space-y-6">
         <!-- Analytics Mode Switcher -->
-        <section class="bg-white border border-stonewarm rounded-xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#431067]">Analytics Suite</p>
-            <h1 class="font-display text-xl sm:text-2xl font-semibold text-stone-900">Store, Customer &amp; GST Filing Insights</h1>
-            <p class="mt-0.5 text-xs text-stone-600">
-              Switch between product sales purchase analytics, customer wish mapping, and timeline-wise cumulative GST sales reports for monthly filing.
-            </p>
+        <section class="bg-white border border-stonewarm rounded-xl p-4 sm:p-5 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#431067]">Analytics Suite</p>
+              <h1 class="font-display text-xl sm:text-2xl font-semibold text-stone-900">Store, Customer &amp; GST Filing Insights</h1>
+              <p class="mt-0.5 text-xs text-stone-600">
+                Switch between product sales purchase analytics, customer wish mapping, and timeline-wise cumulative GST sales reports for monthly filing.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+              <button
+                id="analytics-load-all-orders-btn"
+                type="button"
+                class="hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#431067] bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap"
+              >
+                <i class="fa-solid fa-arrows-rotate text-[11px]" aria-hidden="true"></i>
+                <span id="analytics-load-all-orders-label">Load All Orders</span>
+              </button>
+              <div class="inline-flex flex-wrap p-1 bg-sand border border-stonewarm rounded-xl gap-1" role="tablist" aria-label="Analytics Options">
+                <button
+                  id="analytics-subtab-orders"
+                  type="button"
+                  role="tab"
+                  aria-selected="true"
+                  class="px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-[#431067] text-white shadow-sm transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <i class="fa-solid fa-chart-column text-xs mr-1.5" aria-hidden="true"></i>
+                  <span>Order Analytics</span>
+                </button>
+                <button
+                  id="analytics-subtab-customers"
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  class="px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-stone-700 hover:text-[#431067] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <i class="fa-solid fa-users text-xs mr-1.5" aria-hidden="true"></i>
+                  <span>Customer Analytics</span>
+                </button>
+                <button
+                  id="analytics-subtab-gst"
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  class="px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-stone-700 hover:text-[#431067] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <i class="fa-solid fa-file-invoice-dollar text-xs mr-1.5" aria-hidden="true"></i>
+                  <span>GST Sales &amp; Filing</span>
+                </button>
+              </div>
+            </div>
           </div>
-          <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
-            <button
-              id="analytics-load-all-orders-btn"
-              type="button"
-              class="hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#431067] bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap"
-            >
-              <i class="fa-solid fa-arrows-rotate text-[11px]" aria-hidden="true"></i>
-              <span id="analytics-load-all-orders-label">Load All Orders</span>
-            </button>
-            <div class="inline-flex flex-wrap p-1 bg-sand border border-stonewarm rounded-xl gap-1" role="tablist" aria-label="Analytics Options">
-              <button
-                id="analytics-subtab-orders"
-                type="button"
-                role="tab"
-                aria-selected="true"
-                class="px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-[#431067] text-white shadow-sm transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <i class="fa-solid fa-chart-column text-xs mr-1.5" aria-hidden="true"></i>
-                <span>Order Analytics</span>
+
+          <!-- Sub-Heading Filter Tabs for the Selected Analytics Mode -->
+          <div id="analytics-subheading-filter-bar" class="pt-3.5 border-t border-stonewarm/70 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#431067] inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-filter text-[10px]" aria-hidden="true"></i>
+                <span id="analytics-subheading-filter-title">Order Analytics Sub-Headings</span>
+              </span>
+              <span id="analytics-subheading-filter-hint" class="text-[11px] text-stone-500">Showing all sub-sections</span>
+            </div>
+
+            <!-- Group 1: Order Analytics Subheadings -->
+            <div id="analytics-filter-group-orders" class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter Order Analytics Sub-Headings">
+              <button type="button" data-analytics-subtab="orders" data-analytics-section="ALL" class="analytics-subheading-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#431067] text-white shadow-sm transition-colors cursor-pointer">
+                <i class="fa-solid fa-border-all text-[11px]" aria-hidden="true"></i>
+                <span>All Sections</span>
               </button>
-              <button
-                id="analytics-subtab-customers"
-                type="button"
-                role="tab"
-                aria-selected="false"
-                class="px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-stone-700 hover:text-[#431067] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <i class="fa-solid fa-users text-xs mr-1.5" aria-hidden="true"></i>
-                <span>Customer Analytics</span>
+              <button type="button" data-analytics-subtab="orders" data-analytics-section="overview" class="analytics-subheading-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors cursor-pointer">
+                <i class="fa-solid fa-gauge-high text-[11px]" aria-hidden="true"></i>
+                <span>KPI Overview &amp; Filters</span>
               </button>
-              <button
-                id="analytics-subtab-gst"
-                type="button"
-                role="tab"
-                aria-selected="false"
-                class="px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-stone-700 hover:text-[#431067] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <i class="fa-solid fa-file-invoice-dollar text-xs mr-1.5" aria-hidden="true"></i>
-                <span>GST Sales &amp; Filing</span>
+              <button type="button" data-analytics-subtab="orders" data-analytics-section="visual" class="analytics-subheading-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors cursor-pointer">
+                <i class="fa-solid fa-chart-bar text-[11px]" aria-hidden="true"></i>
+                <span>Top 10 &amp; Category Demand</span>
+              </button>
+              <button type="button" data-analytics-subtab="orders" data-analytics-section="table" class="analytics-subheading-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors cursor-pointer">
+                <i class="fa-solid fa-table-list text-[11px]" aria-hidden="true"></i>
+                <span>Product Sales Ranking</span>
+              </button>
+            </div>
+
+            <!-- Group 2: Customer Analytics Subheadings -->
+            <div id="analytics-filter-group-customers" class="hidden flex flex-wrap items-center gap-2" role="group" aria-label="Filter Customer Analytics Sub-Headings">
+              <button type="button" data-analytics-subtab="customers" data-analytics-section="ALL" class="analytics-subheading-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#431067] text-white shadow-sm transition-colors cursor-pointer">
+                <i class="fa-solid fa-border-all text-[11px]" aria-hidden="true"></i>
+                <span>All Sections</span>
+              </button>
+              <button type="button" data-analytics-subtab="customers" data-analytics-section="overview" class="analytics-subheading-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors cursor-pointer">
+                <i class="fa-solid fa-address-card text-[11px]" aria-hidden="true"></i>
+                <span>Buyer KPIs &amp; Filters</span>
+              </button>
+              <button type="button" data-analytics-subtab="customers" data-analytics-section="visual" class="analytics-subheading-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors cursor-pointer">
+                <i class="fa-solid fa-heart text-[11px]" aria-hidden="true"></i>
+                <span>Wish &amp; Repeat Customer Map</span>
+              </button>
+              <button type="button" data-analytics-subtab="customers" data-analytics-section="table" class="analytics-subheading-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors cursor-pointer">
+                <i class="fa-solid fa-address-book text-[11px]" aria-hidden="true"></i>
+                <span>Customer Directory</span>
+              </button>
+            </div>
+
+            <!-- Group 3: GST Sales & Filing Subheadings -->
+            <div id="analytics-filter-group-gst" class="hidden flex flex-wrap items-center gap-2" role="group" aria-label="Filter GST Sales & Filing Sub-Headings">
+              <button type="button" data-analytics-subtab="gst" data-analytics-section="ALL" class="analytics-subheading-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#431067] text-white shadow-sm transition-colors cursor-pointer">
+                <i class="fa-solid fa-border-all text-[11px]" aria-hidden="true"></i>
+                <span>All Sections</span>
+              </button>
+              <button type="button" data-analytics-subtab="gst" data-analytics-section="overview" class="analytics-subheading-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors cursor-pointer">
+                <i class="fa-solid fa-sliders text-[11px]" aria-hidden="true"></i>
+                <span>Timeline Controls &amp; KPIs</span>
+              </button>
+              <button type="button" data-analytics-subtab="gst" data-analytics-section="monthly" class="analytics-subheading-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors cursor-pointer">
+                <i class="fa-solid fa-calendar-days text-[11px]" aria-hidden="true"></i>
+                <span>Month-by-Month Summary</span>
+              </button>
+              <button type="button" data-analytics-subtab="gst" data-analytics-section="breakdowns" class="analytics-subheading-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors cursor-pointer">
+                <i class="fa-solid fa-layer-group text-[11px]" aria-hidden="true"></i>
+                <span>Place of Supply &amp; HSN</span>
+              </button>
+              <button type="button" data-analytics-subtab="gst" data-analytics-section="invoices" class="analytics-subheading-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors cursor-pointer">
+                <i class="fa-solid fa-file-invoice text-[11px]" aria-hidden="true"></i>
+                <span>Tax Invoice Sales Register</span>
+              </button>
+              <button type="button" data-analytics-subtab="gst" data-analytics-section="vault" class="analytics-subheading-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors cursor-pointer">
+                <i class="fa-solid fa-vault text-[11px]" aria-hidden="true"></i>
+                <span>Private R2 Invoice Vault</span>
               </button>
             </div>
           </div>
@@ -3058,7 +3139,7 @@
         </section>
 
         <!-- Filter & Sorting Controls -->
-        <section class="bg-white border border-stonewarm rounded-xl p-4 shadow-sm space-y-3">
+        <section id="analytics-orders-filters" class="bg-white border border-stonewarm rounded-xl p-4 shadow-sm space-y-3">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2 min-w-0">
               <div class="inline-flex flex-wrap sm:flex-nowrap items-center p-1 bg-sand border border-stonewarm rounded-lg gap-1 w-full sm:w-auto max-w-full" role="group" aria-label="Timeframe filter">
@@ -3218,7 +3299,7 @@
 
         <!-- OPTION 2: CUSTOMER ANALYTICS PANEL -->
         <div id="analytics-panel-customers" class="hidden space-y-6">
-          <section class="space-y-5">
+          <section id="cust-analytics-overview" class="space-y-5">
             <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
                 <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#431067] mb-1">Customer Analytics · Product Wish &amp; Repeat Mapping</p>
@@ -3267,7 +3348,7 @@
           </section>
 
           <!-- Customer Analytics Filter & Sorting Controls -->
-          <section class="bg-white border border-stonewarm rounded-xl p-4 shadow-sm space-y-3">
+          <section id="cust-analytics-filters" class="bg-white border border-stonewarm rounded-xl p-4 shadow-sm space-y-3">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div class="flex flex-wrap items-center gap-2 min-w-0">
                 <div class="inline-flex flex-wrap sm:flex-nowrap items-center p-1 bg-sand border border-stonewarm rounded-lg gap-1 w-full sm:w-auto max-w-full" role="group" aria-label="Customer analytics timeframe filter">
@@ -3450,7 +3531,7 @@
 
         <!-- OPTION 3: GST SALES & MONTHLY CUMULATIVE FILING PANEL -->
         <div id="analytics-panel-gst" class="hidden space-y-6">
-          <section class="space-y-5">
+          <section id="gst-report-overview" class="space-y-5">
             <div class="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
               <div>
                 <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#431067] mb-1">GST Sales Return · Monthly &amp; Cumulative</p>
@@ -3470,21 +3551,52 @@
                   <i class="fa-solid fa-arrows-rotate text-[11px]" aria-hidden="true"></i>
                   <span>Refresh</span>
                 </button>
+                <div class="inline-flex items-center rounded-lg shadow-sm overflow-hidden border border-[#431067]">
+                  <button
+                    id="gst-export-summary-csv-btn"
+                    type="button"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <i class="fa-solid fa-file-csv text-[12px] text-gold-soft" aria-hidden="true"></i>
+                    <span>Cumulative GST Summary CSV</span>
+                  </button>
+                  <button
+                    id="gst-export-summary-pdf-btn"
+                    type="button"
+                    title="Download Cumulative GST Summary as PDF"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#431067] bg-ivory hover:bg-sand border-l border-[#431067]/25 transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <i class="fa-solid fa-file-pdf text-[12px] text-rose-700" aria-hidden="true"></i>
+                    <span>PDF</span>
+                  </button>
+                </div>
+                <div class="inline-flex items-center rounded-lg shadow-sm overflow-hidden border border-[#C6933E]">
+                  <button
+                    id="gst-export-register-csv-btn"
+                    type="button"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#2F094B] bg-gold-soft hover:bg-[#EDD090] transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <i class="fa-solid fa-file-invoice text-[11px]" aria-hidden="true"></i>
+                    <span>Invoice Sales Register CSV</span>
+                  </button>
+                  <button
+                    id="gst-export-register-pdf-btn"
+                    type="button"
+                    title="Download Invoice Sales Register as PDF"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#2F094B] bg-[#FAF4E8] hover:bg-[#F3E4C6] border-l border-[#C6933E] transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <i class="fa-solid fa-file-pdf text-[12px] text-rose-700" aria-hidden="true"></i>
+                    <span>PDF</span>
+                  </button>
+                </div>
                 <button
-                  id="gst-export-summary-csv-btn"
+                  id="gst-export-bulk-zip-btn"
                   type="button"
-                  class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap cursor-pointer"
+                  title="Download Monthly/Timeline Bulk ZIP containing Summary, Register & all PDF Tax Invoices / Credit Notes"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-sm transition-colors whitespace-nowrap cursor-pointer"
                 >
-                  <i class="fa-solid fa-file-csv text-[12px] text-gold-soft" aria-hidden="true"></i>
-                  <span>Download Cumulative GST Summary CSV</span>
-                </button>
-                <button
-                  id="gst-export-register-csv-btn"
-                  type="button"
-                  class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#2F094B] bg-gold-soft hover:bg-[#EDD090] border border-[#C6933E] rounded-lg shadow-sm transition-colors whitespace-nowrap cursor-pointer"
-                >
-                  <i class="fa-solid fa-file-invoice text-[11px]" aria-hidden="true"></i>
-                  <span>Download Invoice Sales Register CSV</span>
+                  <i class="fa-solid fa-file-zipper text-[12px]" aria-hidden="true"></i>
+                  <span>Download Bulk Pack (.zip)</span>
                 </button>
               </div>
             </div>
@@ -3765,6 +3877,116 @@
                 </thead>
                 <tbody id="gst-invoices-table-body" class="divide-y divide-stonewarm/60 text-xs tabular-nums"></tbody>
                 <tfoot id="gst-invoices-table-foot" class="bg-[#FAF4E8] border-t-2 border-[#431067]/30 text-xs font-bold text-stone-900 tabular-nums"></tfoot>
+              </table>
+            </div>
+          </section>
+
+          <!-- Private Cloudflare R2 Invoice Vault & Monthly/FY Bulk Archive -->
+          <section id="gst-invoice-vault-section" class="bg-white border border-stonewarm rounded-xl shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-stonewarm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="font-display text-lg font-semibold text-stone-900">Private R2 Invoice Vault &amp; Monthly Archive</h3>
+                  <span id="gst-vault-status-badge" class="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-md bg-sand text-stone-700 border border-stonewarm">
+                    Checking Vault…
+                  </span>
+                </div>
+                <p id="gst-vault-summary-text" class="text-xs text-stone-600 mt-1 tabular-nums">
+                  Dispatched Tax Invoices (with locked courier SAC codes), Refund Credit Notes, and Cumulative GST Packs archive privately to Cloudflare R2 organized by Financial Year &amp; Month.
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  id="gst-vault-save-cumulative-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#431067] bg-ivory hover:bg-sand border border-[#431067]/30 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <i class="fa-solid fa-cloud-arrow-up text-[11px]" aria-hidden="true"></i>
+                  <span>Save Cumulative Snapshot to R2</span>
+                </button>
+                <button
+                  id="gst-vault-sync-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#2F094B] bg-gold-soft hover:bg-[#EDD090] border border-[#C6933E] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <i class="fa-solid fa-rotate text-[11px]" aria-hidden="true"></i>
+                  <span>Sync Dispatched Invoices to R2</span>
+                </button>
+                <button
+                  id="gst-vault-bulk-zip-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-sm transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <i class="fa-solid fa-file-zipper text-[11px]" aria-hidden="true"></i>
+                  <span>Download Timeline Bulk ZIP</span>
+                </button>
+                <button
+                  id="gst-vault-refresh-btn"
+                  type="button"
+                  title="Refresh Invoice Vault List"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-stone-700 bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <i class="fa-solid fa-arrows-rotate text-[11px]" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+
+            <div id="gst-vault-schema-notice" class="hidden px-5 py-3 bg-amber-50 border-b border-amber-200 text-xs text-amber-900 flex items-start gap-2">
+              <i class="fa-solid fa-circle-info mt-0.5 text-amber-700 shrink-0" aria-hidden="true"></i>
+              <span>
+                The searchable <code class="font-mono font-semibold">invoice_archives</code> index table is not yet created in Supabase. Direct R2 PDF archiving and Bulk ZIP downloads still work normally—run the latest <code class="font-mono font-semibold">supabase/schema.sql</code> in Supabase SQL Editor to enable searchable vault history.
+              </span>
+            </div>
+
+            <div class="px-5 py-3 bg-ivory/70 border-b border-stonewarm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <select
+                  id="gst-vault-fy-select"
+                  aria-label="Filter Vault by Financial Year"
+                  class="px-3 py-1.5 text-xs font-medium bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                >
+                  <option value="ALL">All Financial Years</option>
+                </select>
+                <select
+                  id="gst-vault-doctype-select"
+                  aria-label="Filter Vault by Document Type"
+                  class="px-3 py-1.5 text-xs font-medium bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                >
+                  <option value="ALL">All Document Types</option>
+                  <option value="tax_invoice">Tax Invoices (PDF)</option>
+                  <option value="credit_note">Credit Notes (PDF)</option>
+                  <option value="cumulative">Cumulative GST Packs (PDF + CSV)</option>
+                </select>
+              </div>
+              <div class="relative w-full sm:w-64">
+                <i class="fa-solid fa-magnifying-glass text-[11px] text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+                <input
+                  id="gst-vault-search-input"
+                  type="search"
+                  placeholder="Search invoice, order, SAC..."
+                  class="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                />
+              </div>
+            </div>
+
+            <div id="gst-vault-empty-state" class="px-5 py-8 text-center text-xs text-stone-500">
+              No archived GST documents match the current filters yet. Mark orders as Dispatched or click <span class="font-semibold text-[#431067]">Sync Dispatched Invoices to R2</span> to populate your private vault.
+            </div>
+
+            <div id="gst-vault-table-wrap" class="hidden overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-ivory border-b border-stonewarm text-[11px] font-semibold uppercase tracking-wider text-stone-600">
+                    <th class="py-2.5 px-4">Archived Date &amp; Order</th>
+                    <th class="py-2.5 px-3">Document / Invoice No.</th>
+                    <th class="py-2.5 px-3">Type</th>
+                    <th class="py-2.5 px-3">FY / Month</th>
+                    <th class="py-2.5 px-3">SAC / GST Value</th>
+                    <th class="py-2.5 px-3 text-right">Size</th>
+                    <th class="py-2.5 px-4 text-right">Download</th>
+                  </tr>
+                </thead>
+                <tbody id="gst-vault-table-body" class="divide-y divide-stonewarm/60 text-xs tabular-nums"></tbody>
               </table>
             </div>
           </section>
@@ -4469,6 +4691,38 @@
                   />
                 </div>
 
+                <div>
+                  <label for="courier-email-input" class="block text-xs font-semibold text-stone-800 mb-1">
+                    Courier Support Email ID
+                  </label>
+                  <input
+                    id="courier-email-input"
+                    type="email"
+                    placeholder="e.g. support@stcourier.com"
+                    class="w-full px-3.5 py-2 text-sm bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                </div>
+
+                <div>
+                  <label for="courier-sac-select" class="block text-xs font-semibold text-stone-800 mb-1">
+                    GST Service Accounting Code (SAC) *
+                  </label>
+                  <select
+                    id="courier-sac-select"
+                    required
+                    class="w-full px-3.5 py-2 text-sm bg-white border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  >
+                    <option value="996812" selected>996812 — Courier services (18% GST)</option>
+                    <option value="996811">996811 — Postal services (18% GST)</option>
+                    <option value="996813">996813 — Local delivery services (18% GST)</option>
+                    <option value="996819">996819 — Other delivery services, not elsewhere classified (18% GST)</option>
+                    <option value="9968">9968 — Postal and courier services — Parent heading (18% GST)</option>
+                  </select>
+                  <p id="courier-sac-hint" class="mt-1 text-[11px] text-stone-500">
+                    SAC 996812 · Courier services (18% GST) — Recommended specific classification for courier partners.
+                  </p>
+                </div>
+
                 <div class="sm:col-span-2">
                   <label for="courier-tracking-url-input" class="block text-xs font-semibold text-stone-800 mb-1">
                     Courier Portal Tracking Link *
@@ -4506,6 +4760,114 @@
                 >
                   <i class="fa-solid fa-plus text-xs text-gold-soft" aria-hidden="true"></i>
                   <span id="courier-form-submit-label">Add Courier</span>
+                </button>
+              </div>
+            </form>
+
+            <!-- Shipping & Handling Charges (SAC 9968) GST Rule -->
+            <form id="shipping-gst-rule-form" class="border border-stonewarm rounded-xl p-4 sm:p-5 bg-ivory/60 space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-stonewarm/70">
+                <div>
+                  <h3 class="text-sm font-semibold text-stone-900 flex items-center gap-2">
+                    <i class="fa-solid fa-receipt text-[#431067] text-xs" aria-hidden="true"></i>
+                    <span>Shipping &amp; Handling Charges (SAC 9968) GST Rule</span>
+                  </h3>
+                  <p class="text-xs text-stone-500 mt-0.5">
+                    Choose whether delivery charges inherit the highest cart item GST % or apply a customized fixed GST %.
+                  </p>
+                </div>
+                <span
+                  id="shipping-gst-current-status"
+                  class="text-xs font-semibold text-[#431067] tabular-nums whitespace-nowrap shrink-0"
+                >
+                  Active: Highest Cart Item Rate
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <label
+                  id="shipping-gst-option-highest-card"
+                  for="shipping-gst-mode-highest"
+                  class="flex items-start gap-3 p-3.5 min-h-[44px] rounded-xl border border-stonewarm bg-white cursor-pointer transition-colors hover:border-[#431067]/50"
+                >
+                  <input
+                    id="shipping-gst-mode-highest"
+                    name="shipping-gst-mode"
+                    type="radio"
+                    value="highest_item_rate"
+                    checked
+                    class="mt-0.5 w-4 h-4 text-[#431067] border-stone-300 focus:ring-[#431067] shrink-0"
+                  />
+                  <div class="min-w-0">
+                    <span class="block text-sm font-semibold text-stone-900">Highest Cart Item Rate (%)</span>
+                    <span class="block text-xs text-stone-500 mt-0.5 leading-relaxed">
+                      Automatically matches the highest GST % among products in the customer&apos;s order (e.g. 5% or 18%).
+                    </span>
+                  </div>
+                </label>
+
+                <label
+                  id="shipping-gst-option-custom-card"
+                  for="shipping-gst-mode-custom"
+                  class="flex items-start gap-3 p-3.5 min-h-[44px] rounded-xl border border-stonewarm bg-white cursor-pointer transition-colors hover:border-[#431067]/50"
+                >
+                  <input
+                    id="shipping-gst-mode-custom"
+                    name="shipping-gst-mode"
+                    type="radio"
+                    value="custom"
+                    class="mt-0.5 w-4 h-4 text-[#431067] border-stone-300 focus:ring-[#431067] shrink-0"
+                  />
+                  <div class="min-w-0">
+                    <span class="block text-sm font-semibold text-stone-900">Customized GST (%)</span>
+                    <span class="block text-xs text-stone-500 mt-0.5 leading-relaxed">
+                      Define a fixed custom GST percentage applied to Shipping &amp; Handling Charges on all future invoices.
+                    </span>
+                  </div>
+                </label>
+              </div>
+
+              <div id="shipping-gst-custom-wrap" class="hidden pt-1 grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
+                <div class="sm:col-span-4">
+                  <label for="shipping-gst-custom-rate" class="block text-xs font-semibold text-stone-800 mb-1">
+                    Custom Shipping GST Rate (%) *
+                  </label>
+                  <div class="relative">
+                    <input
+                      id="shipping-gst-custom-rate"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.01"
+                      value="18"
+                      class="w-full pl-3 pr-7 py-2 text-sm tabular-nums bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    />
+                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-stone-500 pointer-events-none">%</span>
+                  </div>
+                </div>
+                <div class="sm:col-span-8 space-y-1">
+                  <span class="block text-[11px] font-medium text-stone-600">Standard Indian GST Slabs</span>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" data-rate="0" class="shipping-gst-preset-btn px-3 py-1.5 text-xs font-semibold tabular-nums rounded-lg border border-stonewarm bg-white text-stone-700 hover:bg-sand transition-colors whitespace-nowrap shrink-0 cursor-pointer">0%</button>
+                    <button type="button" data-rate="5" class="shipping-gst-preset-btn px-3 py-1.5 text-xs font-semibold tabular-nums rounded-lg border border-stonewarm bg-white text-stone-700 hover:bg-sand transition-colors whitespace-nowrap shrink-0 cursor-pointer">5%</button>
+                    <button type="button" data-rate="12" class="shipping-gst-preset-btn px-3 py-1.5 text-xs font-semibold tabular-nums rounded-lg border border-stonewarm bg-white text-stone-700 hover:bg-sand transition-colors whitespace-nowrap shrink-0 cursor-pointer">12%</button>
+                    <button type="button" data-rate="18" class="shipping-gst-preset-btn px-3 py-1.5 text-xs font-semibold tabular-nums rounded-lg border border-stonewarm bg-white text-stone-700 hover:bg-sand transition-colors whitespace-nowrap shrink-0 cursor-pointer">18%</button>
+                    <button type="button" data-rate="28" class="shipping-gst-preset-btn px-3 py-1.5 text-xs font-semibold tabular-nums rounded-lg border border-stonewarm bg-white text-stone-700 hover:bg-sand transition-colors whitespace-nowrap shrink-0 cursor-pointer">28%</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <p id="shipping-gst-preview" class="text-[11px] font-medium text-stone-600 tabular-nums">
+                  Preview: Shipping &amp; Handling (SAC 9968) inherits the highest product GST % in each cart.
+                </p>
+                <button
+                  id="save-shipping-gst-rule-btn"
+                  type="submit"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <i class="fa-solid fa-floppy-disk text-xs text-gold-soft" aria-hidden="true"></i>
+                  <span>Save Shipping GST Rule</span>
                 </button>
               </div>
             </form>
@@ -5004,114 +5366,6 @@
                 3 HSN Rules
               </span>
             </div>
-
-            <!-- Shipping & Handling Charges (SAC 9968) GST Rule -->
-            <form id="shipping-gst-rule-form" class="border border-stonewarm rounded-xl p-4 sm:p-5 bg-ivory/60 space-y-4">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-stonewarm/70">
-                <div>
-                  <h3 class="text-sm font-semibold text-stone-900 flex items-center gap-2">
-                    <i class="fa-solid fa-truck-fast text-[#431067] text-xs" aria-hidden="true"></i>
-                    <span>Shipping &amp; Handling Charges (SAC 9968) GST Rule</span>
-                  </h3>
-                  <p class="text-xs text-stone-500 mt-0.5">
-                    Choose whether delivery charges inherit the highest cart item GST % or apply a customized fixed GST %.
-                  </p>
-                </div>
-                <span
-                  id="shipping-gst-current-status"
-                  class="text-xs font-semibold text-[#431067] tabular-nums whitespace-nowrap shrink-0"
-                >
-                  Active: Highest Cart Item Rate
-                </span>
-              </div>
-
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                <label
-                  id="shipping-gst-option-highest-card"
-                  for="shipping-gst-mode-highest"
-                  class="flex items-start gap-3 p-3.5 min-h-[44px] rounded-xl border border-stonewarm bg-white cursor-pointer transition-colors hover:border-[#431067]/50"
-                >
-                  <input
-                    id="shipping-gst-mode-highest"
-                    name="shipping-gst-mode"
-                    type="radio"
-                    value="highest_item_rate"
-                    checked
-                    class="mt-0.5 w-4 h-4 text-[#431067] border-stone-300 focus:ring-[#431067] shrink-0"
-                  />
-                  <div class="min-w-0">
-                    <span class="block text-sm font-semibold text-stone-900">Highest Cart Item Rate (%)</span>
-                    <span class="block text-xs text-stone-500 mt-0.5 leading-relaxed">
-                      Automatically matches the highest GST % among products in the customer&apos;s order (e.g. 5% or 18%).
-                    </span>
-                  </div>
-                </label>
-
-                <label
-                  id="shipping-gst-option-custom-card"
-                  for="shipping-gst-mode-custom"
-                  class="flex items-start gap-3 p-3.5 min-h-[44px] rounded-xl border border-stonewarm bg-white cursor-pointer transition-colors hover:border-[#431067]/50"
-                >
-                  <input
-                    id="shipping-gst-mode-custom"
-                    name="shipping-gst-mode"
-                    type="radio"
-                    value="custom"
-                    class="mt-0.5 w-4 h-4 text-[#431067] border-stone-300 focus:ring-[#431067] shrink-0"
-                  />
-                  <div class="min-w-0">
-                    <span class="block text-sm font-semibold text-stone-900">Customized GST (%)</span>
-                    <span class="block text-xs text-stone-500 mt-0.5 leading-relaxed">
-                      Define a fixed custom GST percentage applied to Shipping &amp; Handling Charges on all future invoices.
-                    </span>
-                  </div>
-                </label>
-              </div>
-
-              <div id="shipping-gst-custom-wrap" class="hidden pt-1 grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
-                <div class="sm:col-span-4">
-                  <label for="shipping-gst-custom-rate" class="block text-xs font-semibold text-stone-800 mb-1">
-                    Custom Shipping GST Rate (%) *
-                  </label>
-                  <div class="relative">
-                    <input
-                      id="shipping-gst-custom-rate"
-                      type="number"
-                      min="0"
-                      max="100"
-                      step="0.01"
-                      value="18"
-                      class="w-full pl-3 pr-7 py-2 text-sm tabular-nums bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                    />
-                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-stone-500 pointer-events-none">%</span>
-                  </div>
-                </div>
-                <div class="sm:col-span-8 space-y-1">
-                  <span class="block text-[11px] font-medium text-stone-600">Standard Indian GST Slabs</span>
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <button type="button" data-rate="0" class="shipping-gst-preset-btn px-3 py-1.5 text-xs font-semibold tabular-nums rounded-lg border border-stonewarm bg-white text-stone-700 hover:bg-sand transition-colors whitespace-nowrap shrink-0 cursor-pointer">0%</button>
-                    <button type="button" data-rate="5" class="shipping-gst-preset-btn px-3 py-1.5 text-xs font-semibold tabular-nums rounded-lg border border-stonewarm bg-white text-stone-700 hover:bg-sand transition-colors whitespace-nowrap shrink-0 cursor-pointer">5%</button>
-                    <button type="button" data-rate="12" class="shipping-gst-preset-btn px-3 py-1.5 text-xs font-semibold tabular-nums rounded-lg border border-stonewarm bg-white text-stone-700 hover:bg-sand transition-colors whitespace-nowrap shrink-0 cursor-pointer">12%</button>
-                    <button type="button" data-rate="18" class="shipping-gst-preset-btn px-3 py-1.5 text-xs font-semibold tabular-nums rounded-lg border border-stonewarm bg-white text-stone-700 hover:bg-sand transition-colors whitespace-nowrap shrink-0 cursor-pointer">18%</button>
-                    <button type="button" data-rate="28" class="shipping-gst-preset-btn px-3 py-1.5 text-xs font-semibold tabular-nums rounded-lg border border-stonewarm bg-white text-stone-700 hover:bg-sand transition-colors whitespace-nowrap shrink-0 cursor-pointer">28%</button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <p id="shipping-gst-preview" class="text-[11px] font-medium text-stone-600 tabular-nums">
-                  Preview: Shipping &amp; Handling (SAC 9968) inherits the highest product GST % in each cart.
-                </p>
-                <button
-                  id="save-shipping-gst-rule-btn"
-                  type="submit"
-                  class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <i class="fa-solid fa-floppy-disk text-xs text-gold-soft" aria-hidden="true"></i>
-                  <span>Save Shipping GST Rule</span>
-                </button>
-              </div>
-            </form>
 
             <form id="gst-category-form" class="bg-ivory/70 border border-stonewarm rounded-xl p-4 sm:p-5 space-y-4">
               <input id="gst-cat-edit-id" type="hidden" value="" />
@@ -6225,26 +6479,26 @@
       </div>
     </footer>
 
-    <!-- Android-style Golden Bottom Navigation Bar (Mobile & Tablet Only) -->
+    <!-- Android-style Bottom Navigation Bar (Mobile & Tablet Only, matches Customer Storefront) -->
     <nav
       id="admin-bottom-nav"
       aria-label="Mobile Admin Navigation"
-      class="hidden lg:hidden fixed bottom-0 inset-x-0 z-40 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E] backdrop-blur-md border-t border-[#9E6F24]/50 shadow-[0_-4px_20px_rgba(184,134,59,0.28)] pb-[env(safe-area-inset-bottom)]"
+      class="hidden lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FDFBF7]/95 backdrop-blur-md border-t border-gold/35 shadow-[0_-4px_20px_rgba(47,9,75,0.06)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div id="admin-bottom-nav-grid" class="grid grid-cols-6 items-stretch max-w-xl mx-auto px-0.5 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]" role="tablist" aria-label="Mobile Admin Sections">
+      <div id="admin-bottom-nav-grid" class="grid grid-cols-6 items-stretch max-w-xl mx-auto px-1 h-16" role="tablist" aria-label="Mobile Admin Sections">
         <button
           id="mobile-tab-btn-staff-buckets"
           type="button"
           role="tab"
           aria-selected="true"
           data-admin-tab="staff-buckets"
-          class="admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[9.5px] sm:text-[10px] font-bold text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="admin-bottom-tab-btn group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-bold text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
         >
-          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-8 h-6 sm:w-9 sm:h-7 rounded-full bg-[#431067] text-[#F5E0A1] shadow-sm transition-colors">
-            <i class="fa-solid fa-layer-group text-xs sm:text-sm" aria-hidden="true"></i>
+          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-rosewood text-white ring-1 ring-gold-soft/75 shadow-sm transition-colors">
+            <i class="fa-solid fa-layer-group text-sm" aria-hidden="true"></i>
             <span
               id="mobile-orders-tab-badge"
-              class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#2F094B] border border-[#F5E0A1]/70 text-[#F5E0A1] text-[9px] font-bold leading-4 text-center tabular-nums shadow-sm"
+              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-rosewood text-white ring-1 ring-gold-soft/80 text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
             >0</span>
           </span>
           <span class="whitespace-nowrap leading-tight">Buckets</span>
@@ -6256,10 +6510,10 @@
           role="tab"
           aria-selected="false"
           data-admin-tab="inventory"
-          class="admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[9.5px] sm:text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="admin-bottom-tab-btn group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
         >
-          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-8 h-6 sm:w-9 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
-            <i class="fa-solid fa-boxes-stacked text-xs sm:text-sm" aria-hidden="true"></i>
+          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
+            <i class="fa-solid fa-boxes-stacked text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Inventory</span>
         </button>
@@ -6270,13 +6524,13 @@
           role="tab"
           aria-selected="false"
           data-admin-tab="offers"
-          class="admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[9.5px] sm:text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="admin-bottom-tab-btn group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
         >
-          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-8 h-6 sm:w-9 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
-            <i class="fa-solid fa-tags text-xs sm:text-sm" aria-hidden="true"></i>
+          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
+            <i class="fa-solid fa-tags text-sm" aria-hidden="true"></i>
             <span
               id="mobile-offers-tab-badge"
-              class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#2F094B] border border-[#F5E0A1]/70 text-[#F5E0A1] text-[9px] font-bold leading-4 text-center tabular-nums shadow-sm"
+              class="hidden absolute -top-1 -right-1 min-w-[15px] h-3.5 px-1 rounded-full bg-rosewood text-white ring-1 ring-gold-soft/80 text-[8px] font-bold leading-[14px] text-center tabular-nums shadow-sm"
             >0</span>
           </span>
           <span class="whitespace-nowrap leading-tight">Offers</span>
@@ -6288,10 +6542,10 @@
           role="tab"
           aria-selected="false"
           data-admin-tab="analytics"
-          class="admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[9.5px] sm:text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="admin-bottom-tab-btn group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
         >
-          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-8 h-6 sm:w-9 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
-            <i class="fa-solid fa-chart-column text-xs sm:text-sm" aria-hidden="true"></i>
+          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
+            <i class="fa-solid fa-chart-column text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Analytics</span>
         </button>
@@ -6302,10 +6556,10 @@
           role="tab"
           aria-selected="false"
           data-admin-tab="settings"
-          class="admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[9.5px] sm:text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="admin-bottom-tab-btn group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
         >
-          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-8 h-6 sm:w-9 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
-            <i class="fa-solid fa-sliders text-xs sm:text-sm" aria-hidden="true"></i>
+          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
+            <i class="fa-solid fa-sliders text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Settings</span>
         </button>
@@ -6316,10 +6570,10 @@
           role="tab"
           aria-selected="false"
           data-admin-tab="ledger"
-          class="admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[9.5px] sm:text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]"
+          class="admin-bottom-tab-btn group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
         >
-          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-8 h-6 sm:w-9 sm:h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors">
-            <i class="fa-solid fa-book text-xs sm:text-sm" aria-hidden="true"></i>
+          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
+            <i class="fa-solid fa-book text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Ledger</span>
         </button>
@@ -6591,6 +6845,32 @@
                     class="w-full px-3 py-1.5 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
                   />
                 </div>
+                <div>
+                  <label for="dispatch-courier-email" class="block text-[11px] font-medium text-stone-600 mb-1">
+                    Support Email ID
+                  </label>
+                  <input
+                    id="dispatch-courier-email"
+                    type="email"
+                    placeholder="Auto-filled from Settings"
+                    class="w-full px-3 py-1.5 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                  />
+                </div>
+                <div>
+                  <label for="dispatch-courier-sac" class="block text-[11px] font-medium text-stone-600 mb-1">
+                    GST SAC Code (18% GST)
+                  </label>
+                  <select
+                    id="dispatch-courier-sac"
+                    class="w-full px-3 py-1.5 text-xs bg-white border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                  >
+                    <option value="996812" selected>996812 — Courier services (18% GST)</option>
+                    <option value="996811">996811 — Postal services (18% GST)</option>
+                    <option value="996813">996813 — Local delivery services (18% GST)</option>
+                    <option value="996819">996819 — Other delivery services, n.e.c. (18% GST)</option>
+                    <option value="9968">9968 — Postal and courier services — Parent heading (18% GST)</option>
+                  </select>
+                </div>
                 <div class="sm:col-span-2">
                   <label for="dispatch-courier-address" class="block text-[11px] font-medium text-stone-600 mb-1">
                     Courier Address
@@ -6662,8 +6942,16 @@
                   <span id="dispatch-confirm-phone" class="font-mono text-stone-800 text-right"></span>
                 </div>
                 <div class="flex items-start justify-between gap-2">
+                  <span class="text-stone-500 shrink-0">Support Email</span>
+                  <span id="dispatch-confirm-email" class="text-stone-800 text-right break-all"></span>
+                </div>
+                <div class="flex items-start justify-between gap-2">
                   <span class="text-stone-500 shrink-0">Tracking Link</span>
                   <span id="dispatch-confirm-tracking" class="text-[#431067] text-right break-all"></span>
+                </div>
+                <div class="flex items-start justify-between gap-2">
+                  <span class="text-stone-500 shrink-0">SAC Code</span>
+                  <span id="dispatch-confirm-sac" class="font-mono font-semibold text-stone-800 text-right"></span>
                 </div>
                 <div class="flex items-start justify-between gap-2">
                   <span class="text-stone-500 shrink-0">Courier Address</span>
@@ -8396,6 +8684,10 @@
           orderStatusFilter: 'ALL',
           orderSearch: '',
           activeAnalyticsSubtab: 'orders',
+          analyticsSubheadingFilters: { orders: 'ALL', customers: 'ALL', gst: 'ALL' },
+          analyticsHasData: false,
+          custAnalyticsHasData: false,
+          gstReportHasData: false,
           customerAccounts: [],
           customerAccountsLoaded: false,
           analyticsTimeframe: 'all',
@@ -8421,6 +8713,12 @@
           gstReportSupplyType: 'ALL',
           gstReportData: null,
           gstReportLoading: false,
+          gstVaultData: null,
+          gstVaultLoading: false,
+          gstVaultFyFilter: 'ALL',
+          gstVaultDocTypeFilter: 'ALL',
+          gstVaultSearch: '',
+          gstVaultActionInFlight: false,
           categories: { saree: [...DEFAULT_CATEGORIES.saree], blouse: [...DEFAULT_CATEGORIES.blouse] },
           categoryImages: {},
           hiddenCategories: [],
@@ -8549,6 +8847,8 @@
           lastAdminProbeClientAt: 0,
           r2Configured: false,
           r2PublicBaseUrl: '',
+          r2InvoiceVaultConfigured: false,
+          r2InvoiceVaultBucketName: 'neydhal-invoices',
           r2Stats: null,
           r2MigrateInFlight: false,
           editModalImageTouched: false,
@@ -8781,6 +9081,18 @@
           analyticsSubtabOrders: document.getElementById('analytics-subtab-orders'),
           analyticsSubtabCustomers: document.getElementById('analytics-subtab-customers'),
           analyticsSubtabGst: document.getElementById('analytics-subtab-gst'),
+          analyticsSubheadingFilterBar: document.getElementById('analytics-subheading-filter-bar'),
+          analyticsSubheadingFilterTitle: document.getElementById('analytics-subheading-filter-title'),
+          analyticsSubheadingFilterHint: document.getElementById('analytics-subheading-filter-hint'),
+          analyticsFilterGroupOrders: document.getElementById('analytics-filter-group-orders'),
+          analyticsFilterGroupCustomers: document.getElementById('analytics-filter-group-customers'),
+          analyticsFilterGroupGst: document.getElementById('analytics-filter-group-gst'),
+          analyticsSubheadingFilterBtns: document.querySelectorAll('.analytics-subheading-filter-btn'),
+          analyticsOverviewSection: document.getElementById('analytics-overview'),
+          analyticsOrdersFiltersSection: document.getElementById('analytics-orders-filters'),
+          custAnalyticsOverviewSection: document.getElementById('cust-analytics-overview'),
+          custAnalyticsFiltersSection: document.getElementById('cust-analytics-filters'),
+          gstReportOverviewSection: document.getElementById('gst-report-overview'),
           analyticsPanelOrders: document.getElementById('analytics-panel-orders'),
           analyticsPanelCustomers: document.getElementById('analytics-panel-customers'),
           analyticsPanelGst: document.getElementById('analytics-panel-gst'),
@@ -8788,7 +9100,24 @@
           analyticsLoadAllOrdersLabel: document.getElementById('analytics-load-all-orders-label'),
           gstReportRefreshBtn: document.getElementById('gst-report-refresh-btn'),
           gstExportSummaryCsvBtn: document.getElementById('gst-export-summary-csv-btn'),
+          gstExportSummaryPdfBtn: document.getElementById('gst-export-summary-pdf-btn'),
           gstExportRegisterCsvBtn: document.getElementById('gst-export-register-csv-btn'),
+          gstExportRegisterPdfBtn: document.getElementById('gst-export-register-pdf-btn'),
+          gstExportBulkZipBtn: document.getElementById('gst-export-bulk-zip-btn'),
+          gstVaultSection: document.getElementById('gst-invoice-vault-section'),
+          gstVaultStatusBadge: document.getElementById('gst-vault-status-badge'),
+          gstVaultSummaryText: document.getElementById('gst-vault-summary-text'),
+          gstVaultSchemaNotice: document.getElementById('gst-vault-schema-notice'),
+          gstVaultSaveCumulativeBtn: document.getElementById('gst-vault-save-cumulative-btn'),
+          gstVaultSyncBtn: document.getElementById('gst-vault-sync-btn'),
+          gstVaultBulkZipBtn: document.getElementById('gst-vault-bulk-zip-btn'),
+          gstVaultRefreshBtn: document.getElementById('gst-vault-refresh-btn'),
+          gstVaultFySelect: document.getElementById('gst-vault-fy-select'),
+          gstVaultDocTypeSelect: document.getElementById('gst-vault-doctype-select'),
+          gstVaultSearchInput: document.getElementById('gst-vault-search-input'),
+          gstVaultEmptyState: document.getElementById('gst-vault-empty-state'),
+          gstVaultTableWrap: document.getElementById('gst-vault-table-wrap'),
+          gstVaultTableBody: document.getElementById('gst-vault-table-body'),
           gstReportSellerName: document.getElementById('gst-report-seller-name'),
           gstReportSellerGstin: document.getElementById('gst-report-seller-gstin'),
           gstReportSellerState: document.getElementById('gst-report-seller-state'),
@@ -8946,7 +9275,10 @@
           courierFormCancelBtn: document.getElementById('courier-form-cancel-btn'),
           courierNameInput: document.getElementById('courier-name-input'),
           courierPhoneInput: document.getElementById('courier-phone-input'),
+          courierEmailInput: document.getElementById('courier-email-input'),
           courierTrackingUrlInput: document.getElementById('courier-tracking-url-input'),
+          courierSacSelect: document.getElementById('courier-sac-select'),
+          courierSacHint: document.getElementById('courier-sac-hint'),
           courierAddressInput: document.getElementById('courier-address-input'),
           courierFormSubmitBtn: document.getElementById('courier-form-submit-btn'),
           courierFormSubmitLabel: document.getElementById('courier-form-submit-label'),
@@ -9079,6 +9411,8 @@
           dispatchCourierName: document.getElementById('dispatch-courier-name'),
           dispatchCourierPhone: document.getElementById('dispatch-courier-phone'),
           dispatchCourierTracking: document.getElementById('dispatch-courier-tracking'),
+          dispatchCourierEmail: document.getElementById('dispatch-courier-email'),
+          dispatchCourierSac: document.getElementById('dispatch-courier-sac'),
           dispatchCourierAddress: document.getElementById('dispatch-courier-address'),
           dispatchTrackingModeBadge: document.getElementById('dispatch-tracking-mode-badge'),
           dispatchTrackingModeNote: document.getElementById('dispatch-tracking-mode-note'),
@@ -9091,7 +9425,9 @@
           dispatchConfirmMode: document.getElementById('dispatch-confirm-mode'),
           dispatchConfirmAwb: document.getElementById('dispatch-confirm-awb'),
           dispatchConfirmPhone: document.getElementById('dispatch-confirm-phone'),
+          dispatchConfirmEmail: document.getElementById('dispatch-confirm-email'),
           dispatchConfirmTracking: document.getElementById('dispatch-confirm-tracking'),
+          dispatchConfirmSac: document.getElementById('dispatch-confirm-sac'),
           dispatchConfirmAddress: document.getElementById('dispatch-confirm-address'),
           dispatchConfirmEditBtn: document.getElementById('dispatch-confirm-edit-btn'),
           dispatchConfirmSubmitBtn: document.getElementById('dispatch-confirm-submit-btn'),
@@ -10965,10 +11301,15 @@
               } else if (s) {
                 els.r2StatusText.textContent = 'All catalog images & snapshots are hosted on Cloudflare R2 with zero database image egress.';
               } else {
-                els.r2StatusText.textContent = state.r2PublicBaseUrl
+                const vaultHint = state.r2InvoiceVaultConfigured
+                  ? ` Invoice vault "${state.r2InvoiceVaultBucketName || 'neydhal-invoices'}" (Private) ready.`
+                  : '';
+                els.r2StatusText.textContent = (state.r2PublicBaseUrl
                   ? `Connected (${state.r2PublicBaseUrl}). New uploads offload automatically.`
-                  : 'Connected. New uploads offload automatically to Cloudflare R2.';
+                  : 'Connected. New uploads offload automatically to Cloudflare R2.') + vaultHint;
               }
+            } else if (state.r2InvoiceVaultConfigured) {
+              els.r2StatusText.textContent = `Private Invoice Vault "${state.r2InvoiceVaultBucketName || 'neydhal-invoices'}" connected. Add R2_BUCKET_NAME & R2_PUBLIC_BASE_URL to also host catalog images on R2.`;
             } else {
               els.r2StatusText.textContent = 'Add R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME, and R2_PUBLIC_BASE_URL in Vercel to serve images from Cloudflare R2.';
             }
@@ -10988,6 +11329,10 @@
             const res = await adminApiRequest(url);
             state.r2Configured = Boolean(res && res.configured);
             state.r2PublicBaseUrl = String((res && res.publicBaseUrl) || '').trim();
+            state.r2InvoiceVaultConfigured = Boolean(res && res.invoiceVaultConfigured);
+            if (res && res.invoiceVaultBucketName) {
+              state.r2InvoiceVaultBucketName = String(res.invoiceVaultBucketName).trim();
+            }
             if (res && res.stats) {
               state.r2Stats = res.stats;
             }
@@ -12351,7 +12696,7 @@
           }
           if (els.adminBottomNavGrid) {
             const cols = Math.max(1, Math.min(6, visibleMobileCols || 1));
-            els.adminBottomNavGrid.className = `grid grid-cols-${cols} items-stretch max-w-xl mx-auto px-0.5 h-16 bg-gradient-to-b from-[#F5E0A1] via-[#E3C17D] to-[#C6933E]`;
+            els.adminBottomNavGrid.className = `grid grid-cols-${cols} items-stretch max-w-xl mx-auto px-1 h-16`;
           }
           if (els.headerNotifBtn) {
             els.headerNotifBtn.classList.toggle('hidden', !isAdminTabAllowed('notifications'));
@@ -12882,16 +13227,16 @@
               const isTab = btnTab === target;
               btn.setAttribute('aria-selected', isTab ? 'true' : 'false');
               btn.className = isTab
-                ? 'admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-bold text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]'
-                : 'admin-bottom-tab-btn group min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-semibold text-[#3B1757] hover:text-[#2F094B] rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F094B]';
+                ? 'admin-bottom-tab-btn group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-bold text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood'
+                : 'admin-bottom-tab-btn group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood';
               if (!isAdminTabAllowed(btnTab)) {
                 btn.classList.add('hidden');
               }
               const pill = btn.querySelector('.admin-bottom-pill');
               if (pill) {
                 pill.className = isTab
-                  ? 'admin-bottom-pill relative inline-flex items-center justify-center w-9 h-7 rounded-full bg-[#431067] text-[#F5E0A1] shadow-sm transition-colors'
-                  : 'admin-bottom-pill relative inline-flex items-center justify-center w-9 h-7 rounded-full bg-transparent text-[#3B1757] group-hover:bg-[#431067]/10 group-hover:text-[#2F094B] transition-colors';
+                  ? 'admin-bottom-pill relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-rosewood text-white ring-1 ring-gold-soft/75 shadow-sm transition-colors'
+                  : 'admin-bottom-pill relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors';
               }
             });
           }
@@ -14599,6 +14944,7 @@
             lines.push(`Track Your Order: ${myOrdersTrackUrl}`);
             if (d.courierAddress) lines.push(`Courier Address: ${d.courierAddress}`);
             if (d.customerCarePhone) lines.push(`Courier Customer Care: ${d.customerCarePhone}`);
+            if (d.supportEmail) lines.push(`Courier Support Email: ${d.supportEmail}`);
           } else if (status !== 'Cancelled' && status !== 'Refunded') {
             lines.push('');
             lines.push('*Order Tracking:*');
@@ -15096,6 +15442,58 @@
 
         const ST_COURIER_DEFAULT_PORTAL_URL = 'https://stcourier.com/track/shipment';
 
+        const COURIER_SAC_CATALOG = {
+          '996812': {
+            code: '996812',
+            service: 'Courier services',
+            gstRate: '18%',
+            notes: 'Recommended specific classification for courier partners.',
+          },
+          '996811': {
+            code: '996811',
+            service: 'Postal services',
+            gstRate: '18%',
+            notes: 'Postal services (18% GST).',
+          },
+          '996813': {
+            code: '996813',
+            service: 'Local delivery services',
+            gstRate: '18%',
+            notes: 'Local delivery services (18% GST).',
+          },
+          '996819': {
+            code: '996819',
+            service: 'Other delivery services, not elsewhere classified',
+            gstRate: '18%',
+            notes: 'Other delivery services, not elsewhere classified (18% GST).',
+          },
+          '9968': {
+            code: '9968',
+            service: 'Postal and courier services',
+            gstRate: '18%',
+            notes: 'Parent heading (18% GST); specific service classification (such as 996812) should be used where applicable.',
+          },
+        };
+
+        function normalizeCourierSacCodeClient(raw, fallback = '996812') {
+          const cleaned = String(raw || '').trim().replace(/[^\d]/g, '');
+          if (cleaned && Object.prototype.hasOwnProperty.call(COURIER_SAC_CATALOG, cleaned)) {
+            return cleaned;
+          }
+          return fallback;
+        }
+
+        function getCourierSacMetaClient(raw) {
+          const code = normalizeCourierSacCodeClient(raw, '996812');
+          return COURIER_SAC_CATALOG[code] || COURIER_SAC_CATALOG['996812'];
+        }
+
+        function updateCourierSacHint() {
+          if (!els.courierSacHint || !els.courierSacSelect) return;
+          const meta = getCourierSacMetaClient(els.courierSacSelect.value);
+          els.courierSacHint.textContent = `SAC ${meta.code} · ${meta.service} (${meta.gstRate} GST) — ${meta.notes}`;
+        }
+
         function isStCourierPartner(courierOrName, trackingLink, courierCode, trackingMode) {
           if (courierOrName && typeof courierOrName === 'object') {
             const obj = courierOrName;
@@ -15146,10 +15544,12 @@
         function resetCourierForm() {
           if (els.courierEditId) els.courierEditId.value = '';
           if (els.courierForm) els.courierForm.reset();
+          if (els.courierSacSelect) els.courierSacSelect.value = '996812';
           if (els.courierFormTitle) els.courierFormTitle.textContent = 'Add New Delivery Partner';
           if (els.courierFormSubmitLabel) els.courierFormSubmitLabel.textContent = 'Add Courier';
           if (els.courierFormCancelBtn) els.courierFormCancelBtn.classList.add('hidden');
           updateCourierFormModeHint();
+          updateCourierSacHint();
         }
 
         function startEditCourier(courier) {
@@ -15157,12 +15557,17 @@
           if (els.courierEditId) els.courierEditId.value = courier.id || '';
           if (els.courierNameInput) els.courierNameInput.value = courier.name || '';
           if (els.courierPhoneInput) els.courierPhoneInput.value = courier.customerCarePhone || '';
+          if (els.courierEmailInput) els.courierEmailInput.value = courier.supportEmail || '';
           if (els.courierTrackingUrlInput) els.courierTrackingUrlInput.value = courier.trackingLink || '';
+          if (els.courierSacSelect) {
+            els.courierSacSelect.value = normalizeCourierSacCodeClient(courier.sacCode, '996812');
+          }
           if (els.courierAddressInput) els.courierAddressInput.value = courier.address || '';
           if (els.courierFormTitle) els.courierFormTitle.textContent = `Edit Delivery Partner: ${courier.name || ''}`;
           if (els.courierFormSubmitLabel) els.courierFormSubmitLabel.textContent = 'Update Courier';
           if (els.courierFormCancelBtn) els.courierFormCancelBtn.classList.remove('hidden');
           updateCourierFormModeHint();
+          updateCourierSacHint();
           els.courierForm?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
           els.courierNameInput?.focus();
         }
@@ -15183,7 +15588,9 @@
 
           couriers.forEach((courier) => {
             const isSt = isStCourierPartner(courier);
+            const sacMeta = getCourierSacMetaClient(courier.sacCode);
             const displayLink = courier.trackingLink || (isSt ? ST_COURIER_DEFAULT_PORTAL_URL : '');
+            const supportEmail = String(courier.supportEmail || '').trim();
             const modeBadge = isSt
               ? '<span class="px-2 py-0.5 text-[10px] font-bold bg-emerald-50 border border-emerald-200 rounded text-emerald-800 shrink-0">ST_COURIER · Auto Live Timeline</span>'
               : '<span class="px-2 py-0.5 text-[10px] font-semibold bg-amber-50 border border-amber-200 rounded text-amber-900 shrink-0">Courier Portal Link</span>';
@@ -15195,8 +15602,13 @@
                   <h4 class="font-semibold text-sm text-[#431067]">${escapeHtml(courier.name)}</h4>
                   ${modeBadge}
                 </div>
+                <p class="text-stone-700"><span class="font-medium text-stone-500">SAC Code:</span> <span class="font-mono font-semibold text-[#431067]">${escapeHtml(sacMeta.code)}</span> · ${escapeHtml(sacMeta.service)} (${escapeHtml(sacMeta.gstRate)} GST)</p>
                 <p class="text-stone-700"><span class="font-medium text-stone-500">Address:</span> ${escapeHtml(courier.address)}</p>
                 <p class="text-stone-700"><span class="font-medium text-stone-500">Customer Care:</span> <span class="font-mono">${escapeHtml(courier.customerCarePhone)}</span></p>
+                <p class="text-stone-700 break-all">
+                  <span class="font-medium text-stone-500">Support Email:</span>
+                  ${supportEmail ? `<a href="mailto:${escapeHtml(supportEmail)}" class="text-[#431067] underline underline-offset-2">${escapeHtml(supportEmail)}</a>` : '<span class="text-stone-400">Not set</span>'}
+                </p>
                 <p class="text-stone-700 break-all">
                   <span class="font-medium text-stone-500">${isSt ? 'Portal Link:' : 'Tracking Portal Link:'}</span>
                   ${displayLink ? `<a href="${escapeHtml(displayLink)}" target="_blank" rel="noopener noreferrer" class="text-[#431067] underline underline-offset-2">${escapeHtml(displayLink)}</a>` : '<span class="text-stone-400">Not set</span>'}
@@ -17702,7 +18114,9 @@
           if (courierId === '__custom__') {
             if (els.dispatchCourierName) els.dispatchCourierName.value = '';
             if (els.dispatchCourierPhone) els.dispatchCourierPhone.value = '';
+            if (els.dispatchCourierEmail) els.dispatchCourierEmail.value = '';
             if (els.dispatchCourierTracking) els.dispatchCourierTracking.value = '';
+            if (els.dispatchCourierSac) els.dispatchCourierSac.value = '996812';
             if (els.dispatchCourierAddress) els.dispatchCourierAddress.value = '';
             updateDispatchTrackingModeUI();
             els.dispatchCourierName?.focus();
@@ -17712,16 +18126,22 @@
           if (!courier) {
             if (els.dispatchCourierName) els.dispatchCourierName.value = '';
             if (els.dispatchCourierPhone) els.dispatchCourierPhone.value = '';
+            if (els.dispatchCourierEmail) els.dispatchCourierEmail.value = '';
             if (els.dispatchCourierTracking) els.dispatchCourierTracking.value = '';
+            if (els.dispatchCourierSac) els.dispatchCourierSac.value = '996812';
             if (els.dispatchCourierAddress) els.dispatchCourierAddress.value = '';
             updateDispatchTrackingModeUI();
             return;
           }
           if (els.dispatchCourierName) els.dispatchCourierName.value = courier.name || '';
           if (els.dispatchCourierPhone) els.dispatchCourierPhone.value = courier.customerCarePhone || '';
+          if (els.dispatchCourierEmail) els.dispatchCourierEmail.value = courier.supportEmail || '';
           if (els.dispatchCourierTracking) {
             els.dispatchCourierTracking.value =
               courier.trackingLink || (isStCourierPartner(courier) ? ST_COURIER_DEFAULT_PORTAL_URL : '');
+          }
+          if (els.dispatchCourierSac) {
+            els.dispatchCourierSac.value = normalizeCourierSacCodeClient(courier.sacCode, '996812');
           }
           if (els.dispatchCourierAddress) els.dispatchCourierAddress.value = courier.address || '';
           updateDispatchTrackingModeUI();
@@ -17741,7 +18161,10 @@
           couriers.forEach((c) => {
             const opt = document.createElement('option');
             opt.value = c.id;
-            opt.textContent = isStCourierPartner(c) ? `${c.name} (Auto Live Timeline)` : `${c.name} (Portal Link)`;
+            const sacTag = normalizeCourierSacCodeClient(c.sacCode, '996812');
+            opt.textContent = isStCourierPartner(c)
+              ? `${c.name} (Auto Live Timeline · SAC ${sacTag})`
+              : `${c.name} (Portal Link · SAC ${sacTag})`;
             if (
               (preferredId && c.id === preferredId && (!preferredName || c.name === preferredName)) ||
               (!preferredId && preferredName && c.name === preferredName)
@@ -17782,12 +18205,23 @@
             syncDispatchCourierDetails(existing.courierId);
             if (existing.courierName && els.dispatchCourierName) els.dispatchCourierName.value = existing.courierName;
             if (existing.customerCarePhone && els.dispatchCourierPhone) els.dispatchCourierPhone.value = existing.customerCarePhone;
+            if (els.dispatchCourierEmail) els.dispatchCourierEmail.value = existing.supportEmail || selectedSaved.supportEmail || '';
             if (existing.trackingLink && els.dispatchCourierTracking) els.dispatchCourierTracking.value = existing.trackingLink;
+            if (els.dispatchCourierSac) {
+              els.dispatchCourierSac.value = normalizeCourierSacCodeClient(
+                existing.courierSacCode || selectedSaved.sacCode,
+                '996812'
+              );
+            }
             if (existing.courierAddress && els.dispatchCourierAddress) els.dispatchCourierAddress.value = existing.courierAddress;
           } else {
             if (els.dispatchCourierName) els.dispatchCourierName.value = existing.courierName || '';
             if (els.dispatchCourierPhone) els.dispatchCourierPhone.value = existing.customerCarePhone || '';
+            if (els.dispatchCourierEmail) els.dispatchCourierEmail.value = existing.supportEmail || '';
             if (els.dispatchCourierTracking) els.dispatchCourierTracking.value = existing.trackingLink || '';
+            if (els.dispatchCourierSac) {
+              els.dispatchCourierSac.value = normalizeCourierSacCodeClient(existing.courierSacCode, '996812');
+            }
             if (els.dispatchCourierAddress) els.dispatchCourierAddress.value = existing.courierAddress || '';
           }
           if (els.dispatchAwbInput) els.dispatchAwbInput.value = existing.awbNumber || '';
@@ -19449,7 +19883,18 @@
             headerRow.innerHTML = `
               <div class="flex flex-wrap items-center gap-2.5 min-w-0">
                 ${headerThumbsHtml}
-                <span class="px-2.5 py-1 rounded bg-[#431067] text-white text-xs font-mono font-bold tracking-wide">${escapeHtml(order.orderNumber || 'NC-ORD')}</span>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#431067] text-white text-xs font-mono font-bold tracking-wide">
+                  <span>${escapeHtml(order.orderNumber || 'NC-ORD')}</span>
+                  <button
+                    type="button"
+                    data-allow-readonly="true"
+                    aria-label="Copy order number ${escapeHtml(order.orderNumber || 'NC-ORD')}"
+                    title="Copy order number"
+                    class="order-copy-number-btn inline-flex items-center justify-center w-5 h-5 rounded hover:bg-white/20 text-white/85 hover:text-white transition-colors"
+                  >
+                    <i class="fa-regular fa-copy text-[11px]" aria-hidden="true"></i>
+                  </button>
+                </span>
                 ${bucketBadgeHtml}
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getOrderStatusBadgeClass(effectiveStatus)}">${escapeHtml(displayStatus)}</span>
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getPaymentStatusBadgeClass(effectivePayStatus)}">Payment: ${escapeHtml(effectivePayStatus)}</span>
@@ -19533,6 +19978,46 @@
                 }
               });
             });
+
+            const copyOrderNumberBtn = headerRow.querySelector('.order-copy-number-btn');
+            if (copyOrderNumberBtn) {
+              copyOrderNumberBtn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const textToCopy = String(order.orderNumber || 'NC-ORD').trim();
+                let copied = false;
+                try {
+                  if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(textToCopy);
+                    copied = true;
+                  }
+                } catch (_) {
+                  copied = false;
+                }
+                if (!copied) {
+                  try {
+                    const tmpInput = document.createElement('textarea');
+                    tmpInput.value = textToCopy;
+                    tmpInput.setAttribute('readonly', '');
+                    tmpInput.className = 'fixed opacity-0 pointer-events-none';
+                    document.body.appendChild(tmpInput);
+                    tmpInput.select();
+                    copied = document.execCommand('copy');
+                    document.body.removeChild(tmpInput);
+                  } catch (_) {
+                    copied = false;
+                  }
+                }
+                if (copied) {
+                  copyOrderNumberBtn.innerHTML = '<i class="fa-solid fa-check text-[11px] text-emerald-300" aria-hidden="true"></i>';
+                  showToast(`Copied order number ${textToCopy}`);
+                  setTimeout(() => {
+                    copyOrderNumberBtn.innerHTML = '<i class="fa-regular fa-copy text-[11px]" aria-hidden="true"></i>';
+                  }, 1500);
+                } else {
+                  showToast(`Order number: ${textToCopy}`);
+                }
+              });
+            }
 
             const headerPackBtn = headerRow.querySelector('.order-header-pack-btn');
             if (headerPackBtn) {
@@ -19775,6 +20260,7 @@
                     ${trackingBadge}
                     <span>AWB: <strong class="font-mono text-[#431067]">${escapeHtml(d.awbNumber || '-')}</strong></span>
                     ${d.customerCarePhone ? `<span>Care: <strong class="font-mono">${escapeHtml(d.customerCarePhone)}</strong></span>` : ''}
+                    ${d.supportEmail ? `<span>Email: <a href="mailto:${escapeHtml(d.supportEmail)}" class="font-medium text-[#431067] underline underline-offset-2">${escapeHtml(d.supportEmail)}</a></span>` : ''}
                   </div>
                   ${resolvedTrackLink ? `<p class="break-all">Portal Link: <a href="${escapeHtml(resolvedTrackLink)}" target="_blank" rel="noopener noreferrer" class="text-[#431067] underline">${escapeHtml(resolvedTrackLink)}</a></p>` : ''}
                   ${d.courierAddress ? `<p class="text-stone-600">Courier Address: ${escapeHtml(d.courierAddress)}</p>` : ''}
@@ -20648,9 +21134,8 @@
           if (els.analyticsKpiRestock) els.analyticsKpiRestock.textContent = String(data.restockCount);
 
           const isEmpty = items.length === 0;
-          if (els.analyticsEmptyState) els.analyticsEmptyState.classList.toggle('hidden', !isEmpty);
-          if (els.analyticsVisualGrid) els.analyticsVisualGrid.classList.toggle('hidden', isEmpty);
-          if (els.analyticsTableSection) els.analyticsTableSection.classList.toggle('hidden', isEmpty);
+          state.analyticsHasData = !isEmpty;
+          applyAnalyticsSectionFilter('orders');
           if (isEmpty) return;
 
           // 1. Top 10 Horizontal Bar Ranking
@@ -21098,8 +21583,32 @@
           return num < -0.004 ? `-₹${absFormatted}` : `₹${absFormatted}`;
         }
 
+        function resolveOrderShippingSacClient(order, fallback = '9968') {
+          if (!order || typeof order !== 'object') return fallback;
+          const d = order.dispatchDetails && typeof order.dispatchDetails === 'object' ? order.dispatchDetails : null;
+          const isDispatched = Boolean(
+            order.orderStatus === 'Dispatched' ||
+              order.dispatchedAt ||
+              (d && (d.dispatchedAt || d.awbNumber || d.courierName))
+          );
+          if (!isDispatched || !d) return fallback;
+          const rawSac = d.courierSacCode || d.sacCode;
+          if (!String(rawSac || '').trim()) return fallback;
+          return normalizeCourierSacCodeClient(rawSac, fallback);
+        }
+
         function computeClientFallbackGstBreakdown(order) {
           if (order && order.gstBreakdown && typeof order.gstBreakdown === 'object' && order.gstBreakdown.totals) {
+            const dispatchedSac = resolveOrderShippingSacClient(order, '');
+            if (dispatchedSac && order.gstBreakdown.shipping && order.gstBreakdown.shipping.hsnCode !== dispatchedSac) {
+              return {
+                ...order.gstBreakdown,
+                shipping: {
+                  ...order.gstBreakdown.shipping,
+                  hsnCode: dispatchedSac,
+                },
+              };
+            }
             return order.gstBreakdown;
           }
           const profile = normalizeSellerTaxProfile(state.sellerTaxProfile);
@@ -21169,7 +21678,7 @@
           const shipping = {
             lineType: 'shipping',
             title: 'Shipping & Handling Charges',
-            hsnCode: '9968',
+            hsnCode: resolveOrderShippingSacClient(order, '9968'),
             gstCategoryId: 'shipping',
             gstCategoryName: isCustomShip ? `Custom Shipping GST (${shipRate}%)` : `Highest Cart GST Rate (${shipRate}%)`,
             ruleApplied: delCharge > 0
@@ -21376,7 +21885,7 @@
                 hsnCode: hsn || 'OTHER',
                 description:
                   line.lineType === 'shipping'
-                    ? 'Shipping & Handling Charges (SAC 9968)'
+                    ? `Shipping & Handling Charges (SAC ${hsn || '9968'})`
                     : String(line.gstCategoryName || 'Apparel & Handloom Goods'),
                 uqc: line.lineType === 'shipping' ? 'OTH' : 'PCS',
                 gstRate: Number.isFinite(rNum) ? rNum : 0,
@@ -21761,10 +22270,8 @@
           }
 
           const hasData = invoices.length > 0;
-          if (els.gstReportEmptyState) els.gstReportEmptyState.classList.toggle('hidden', hasData);
-          if (els.gstReportMonthlySection) els.gstReportMonthlySection.classList.toggle('hidden', !hasData);
-          if (els.gstReportBreakdownsGrid) els.gstReportBreakdownsGrid.classList.toggle('hidden', !hasData);
-          if (els.gstReportInvoicesSection) els.gstReportInvoicesSection.classList.toggle('hidden', !hasData);
+          state.gstReportHasData = hasData;
+          applyAnalyticsSectionFilter('gst');
 
           if (!hasData) return;
 
@@ -22349,6 +22856,468 @@
           showToast(`Exported ${invoices.length} GST tax invoices`);
         }
 
+        async function exportGstReportPdf(reportType, btnEl) {
+          if (btnEl && btnEl.dataset.downloading === '1') return;
+          if (!state.gstReportData) {
+            await loadGstSalesReport();
+          }
+          const report = state.gstReportData || computeGstReportFromLocalOrders();
+          const invoices = Array.isArray(report && report.invoices) ? report.invoices : [];
+          if (invoices.length === 0) {
+            showToast(
+              reportType === 'register'
+                ? 'No sales invoices in this timeline to export register PDF'
+                : 'No sales invoices in this timeline to export GST summary PDF'
+            );
+            return;
+          }
+
+          const scopeLabel =
+            els.gstReportScopeSelect && els.gstReportScopeSelect.selectedOptions[0]
+              ? els.gstReportScopeSelect.selectedOptions[0].textContent
+              : state.gstReportScope;
+          const supplyLabel =
+            els.gstReportSupplySelect && els.gstReportSupplySelect.selectedOptions[0]
+              ? els.gstReportSupplySelect.selectedOptions[0].textContent
+              : state.gstReportSupplyType;
+
+          const slug = getGstDownloadFileSlug();
+          const fileName =
+            reportType === 'register'
+              ? `neydhal-gst-sales-register-${slug}.pdf`
+              : `neydhal-gst-cumulative-summary-${slug}.pdf`;
+
+          const prevHtml = btnEl ? btnEl.innerHTML : '';
+          if (btnEl) {
+            btnEl.dataset.downloading = '1';
+            btnEl.classList.add('opacity-60', 'pointer-events-none');
+            btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[11px]" aria-hidden="true"></i><span>PDF…</span>';
+          }
+
+          try {
+            const headers = {
+              'Content-Type': 'application/json',
+              'X-Requested-With': 'XMLHttpRequest',
+            };
+            const bearerToken = readConsoleBearerToken();
+            if (bearerToken) {
+              headers.Authorization = `Bearer ${bearerToken}`;
+            }
+
+            const res = await fetch('/api/admin/gst-report/pdf', {
+              method: 'POST',
+              credentials: 'include',
+              cache: 'no-store',
+              headers,
+              body: JSON.stringify({
+                reportType: reportType === 'register' ? 'register' : 'summary',
+                fromDate: state.gstReportFromDate || '',
+                toDate: state.gstReportToDate || '',
+                scope: state.gstReportScope || 'paid_active',
+                supplyType: state.gstReportSupplyType || 'ALL',
+                scopeLabel,
+                supplyLabel,
+                report: state.isServerSupabase ? undefined : report,
+              }),
+            });
+
+            if (!res.ok) {
+              const errBody = await res.json().catch(() => ({}));
+              throw new Error((errBody && errBody.error) || 'Could not generate GST report PDF.');
+            }
+            const contentType = String(res.headers.get('content-type') || '').toLowerCase();
+            if (!contentType.includes('application/pdf')) {
+              throw new Error('Server did not return a PDF document.');
+            }
+
+            const blob = await res.blob();
+            const blobUrl = URL.createObjectURL(blob);
+            const tmp = document.createElement('a');
+            tmp.href = blobUrl;
+            tmp.download = fileName;
+            document.body.appendChild(tmp);
+            tmp.click();
+            document.body.removeChild(tmp);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+            showToast(`Downloaded ${fileName}`);
+          } catch (err) {
+            showToast((err && err.message) || 'Could not download GST report PDF.');
+          } finally {
+            if (btnEl) {
+              delete btnEl.dataset.downloading;
+              btnEl.classList.remove('opacity-60', 'pointer-events-none');
+              btnEl.innerHTML = prevHtml;
+            }
+          }
+        }
+
+        function formatVaultBytes(bytes) {
+          const n = Number(bytes) || 0;
+          if (n <= 0) return '0 KB';
+          if (n < 1024) return `${n} B`;
+          if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+          return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+        }
+
+        function formatVaultDocTypeLabel(docType) {
+          switch (docType) {
+            case 'tax_invoice':
+              return 'Tax Invoice (PDF)';
+            case 'credit_note':
+              return 'Credit Note (PDF)';
+            case 'cumulative_summary_pdf':
+              return 'Cumulative Summary (PDF)';
+            case 'cumulative_summary_csv':
+              return 'Cumulative Summary (CSV)';
+            case 'cumulative_register_pdf':
+              return 'Invoice Register (PDF)';
+            case 'cumulative_register_csv':
+              return 'Invoice Register (CSV)';
+            default:
+              return String(docType || 'Document');
+          }
+        }
+
+        function getVaultDocTypeBadgeClass(docType) {
+          if (docType === 'tax_invoice') {
+            return 'bg-[#431067]/10 text-[#431067] border-[#431067]/25';
+          }
+          if (docType === 'credit_note') {
+            return 'bg-rose-50 text-rose-700 border-rose-200';
+          }
+          return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        }
+
+        async function loadInvoiceVault() {
+          if (!state.isAuthenticated) return;
+          state.gstVaultLoading = true;
+          if (els.gstVaultRefreshBtn) els.gstVaultRefreshBtn.disabled = true;
+
+          try {
+            const params = new URLSearchParams();
+            if (state.gstVaultFyFilter && state.gstVaultFyFilter !== 'ALL') {
+              params.set('fy', state.gstVaultFyFilter);
+            }
+            if (state.gstVaultDocTypeFilter && state.gstVaultDocTypeFilter !== 'ALL') {
+              params.set('docType', state.gstVaultDocTypeFilter);
+            }
+            if (state.gstVaultSearch) {
+              params.set('q', state.gstVaultSearch);
+            }
+            const res = await adminApiRequest(`/api/admin/invoice-vault?${params.toString()}`);
+            state.gstVaultData = res;
+            if (res && typeof res.vaultConfigured === 'boolean') {
+              state.r2InvoiceVaultConfigured = res.vaultConfigured;
+            }
+            if (res && res.bucketName) {
+              state.r2InvoiceVaultBucketName = String(res.bucketName);
+            }
+            renderInvoiceVaultUI();
+          } catch (err) {
+            renderInvoiceVaultUI();
+          } finally {
+            state.gstVaultLoading = false;
+            if (els.gstVaultRefreshBtn) els.gstVaultRefreshBtn.disabled = false;
+          }
+        }
+
+        function renderInvoiceVaultUI() {
+          const data = state.gstVaultData;
+          const vaultConfigured = data ? Boolean(data.vaultConfigured) : Boolean(state.r2InvoiceVaultConfigured);
+          const bucketName = (data && data.bucketName) || state.r2InvoiceVaultBucketName || 'neydhal-invoices';
+          const schemaReady = data ? data.schemaReady !== false : true;
+          const summary = (data && data.summary) || { totalFiles: 0, totalBytes: 0, missingEligibleCount: 0, financialYears: [] };
+          const records = Array.isArray(data && data.records) ? data.records : [];
+
+          if (els.gstVaultStatusBadge) {
+            if (vaultConfigured) {
+              els.gstVaultStatusBadge.textContent = `Private R2 · ${bucketName}`;
+              els.gstVaultStatusBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200';
+            } else {
+              els.gstVaultStatusBadge.textContent = 'R2 Keys Missing';
+              els.gstVaultStatusBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-md bg-amber-50 text-amber-800 border border-amber-200';
+            }
+          }
+
+          if (els.gstVaultSummaryText) {
+            const parts = [
+              `${summary.totalFiles || 0} archived file${summary.totalFiles === 1 ? '' : 's'}`,
+              formatVaultBytes(summary.totalBytes || 0),
+            ];
+            if (summary.missingEligibleCount > 0) {
+              parts.push(`${summary.missingEligibleCount} dispatched order${summary.missingEligibleCount === 1 ? '' : 's'} ready to sync`);
+            } else if (vaultConfigured && summary.totalFiles > 0) {
+              parts.push('All dispatched orders synced');
+            }
+            els.gstVaultSummaryText.textContent = parts.join(' · ') + ' · Stored privately with Public Access OFF.';
+          }
+
+          if (els.gstVaultSchemaNotice) {
+            els.gstVaultSchemaNotice.classList.toggle('hidden', schemaReady || !state.isServerSupabase);
+          }
+
+          if (els.gstVaultSaveCumulativeBtn) {
+            els.gstVaultSaveCumulativeBtn.disabled = Boolean(state.gstVaultActionInFlight || !vaultConfigured);
+          }
+          if (els.gstVaultSyncBtn) {
+            els.gstVaultSyncBtn.disabled = Boolean(state.gstVaultActionInFlight || !vaultConfigured || !state.isServerSupabase);
+          }
+
+          if (els.gstVaultFySelect && Array.isArray(summary.financialYears)) {
+            const prevVal = state.gstVaultFyFilter || 'ALL';
+            const existingFys = new Set(summary.financialYears);
+            if (prevVal !== 'ALL') existingFys.add(prevVal);
+            const sortedFys = Array.from(existingFys).sort().reverse();
+            els.gstVaultFySelect.innerHTML =
+              '<option value="ALL">All Financial Years</option>' +
+              sortedFys.map((fy) => `<option value="${escapeHtml(fy)}">${escapeHtml(fy)}</option>`).join('');
+            els.gstVaultFySelect.value = prevVal;
+          }
+
+          const hasRecords = records.length > 0;
+          if (els.gstVaultEmptyState) els.gstVaultEmptyState.classList.toggle('hidden', hasRecords);
+          if (els.gstVaultTableWrap) els.gstVaultTableWrap.classList.toggle('hidden', !hasRecords);
+
+          if (!hasRecords || !els.gstVaultTableBody) return;
+
+          els.gstVaultTableBody.innerHTML = '';
+          records.forEach((rec) => {
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-ivory/70';
+            const archivedLabel = rec.archivedAt
+              ? new Date(rec.archivedAt).toLocaleDateString('en-IN', {
+                  timeZone: 'Asia/Kolkata',
+                  day: '2-digit',
+                  month: 'short',
+                  year: 'numeric',
+                })
+              : '—';
+            const docLabel = formatVaultDocTypeLabel(rec.docType);
+            const docBadgeCls = getVaultDocTypeBadgeClass(rec.docType);
+            const gstValueText =
+              rec.totalAmount > 0
+                ? `${formatInrTwoDec(rec.totalAmount)} (GST ${formatInrTwoDec(rec.totalGst || 0)})`
+                : '—';
+
+            tr.innerHTML = `
+              <td class="py-2.5 px-4">
+                <p class="font-medium text-stone-900">${escapeHtml(archivedLabel)}</p>
+                <p class="text-[11px] font-mono text-stone-500">${escapeHtml(rec.orderNumber || '—')}</p>
+              </td>
+              <td class="py-2.5 px-3">
+                <p class="font-mono font-bold text-[#431067]">${escapeHtml(rec.invoiceNumber || rec.fileName)}</p>
+                <p class="text-[10px] text-stone-500 truncate max-w-[210px]" title="${escapeHtml(rec.r2Key || rec.fileName)}">${escapeHtml(rec.fileName)}</p>
+              </td>
+              <td class="py-2.5 px-3 whitespace-nowrap">
+                <span class="inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-md border ${docBadgeCls}">
+                  ${escapeHtml(docLabel)}
+                </span>
+              </td>
+              <td class="py-2.5 px-3 whitespace-nowrap">
+                <p class="font-semibold text-stone-800">${escapeHtml(rec.financialYear || '—')}</p>
+                <p class="text-[10px] font-mono text-stone-500">${escapeHtml(rec.monthKey || '—')}</p>
+              </td>
+              <td class="py-2.5 px-3">
+                <p class="font-mono text-[11px] font-semibold text-stone-800">${escapeHtml(rec.sacCode || '—')}</p>
+                <p class="text-[10px] text-stone-600">${escapeHtml(gstValueText)}</p>
+              </td>
+              <td class="py-2.5 px-3 text-right text-stone-700 whitespace-nowrap">${escapeHtml(formatVaultBytes(rec.fileSizeBytes))}</td>
+              <td class="py-2.5 px-4 text-right whitespace-nowrap">
+                <button type="button" class="vault-dl-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[#431067] bg-ivory hover:bg-sand border border-[#431067]/30 rounded-md transition-colors cursor-pointer">
+                  <i class="fa-solid fa-download text-[10px]" aria-hidden="true"></i>
+                  <span>Download</span>
+                </button>
+              </td>
+            `;
+            const dlBtn = tr.querySelector('.vault-dl-btn');
+            if (dlBtn) {
+              dlBtn.addEventListener('click', () => downloadInvoiceVaultFile(rec.id, rec.fileName, dlBtn));
+            }
+            els.gstVaultTableBody.appendChild(tr);
+          });
+        }
+
+        async function downloadInvoiceVaultFile(archiveId, fileName, btnEl) {
+          if (!archiveId || (btnEl && btnEl.dataset.downloading === '1')) return;
+          const prevHtml = btnEl ? btnEl.innerHTML : '';
+          if (btnEl) {
+            btnEl.dataset.downloading = '1';
+            btnEl.classList.add('opacity-60', 'pointer-events-none');
+            btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[10px]" aria-hidden="true"></i><span>Wait…</span>';
+          }
+          try {
+            const headers = { 'X-Requested-With': 'XMLHttpRequest' };
+            const bearerToken = readConsoleBearerToken();
+            if (bearerToken) headers.Authorization = `Bearer ${bearerToken}`;
+            const res = await fetch(`/api/admin/invoice-vault/download/${encodeURIComponent(archiveId)}`, {
+              method: 'GET',
+              credentials: 'include',
+              cache: 'no-store',
+              headers,
+            });
+            if (!res.ok) {
+              const errBody = await res.json().catch(() => ({}));
+              throw new Error((errBody && errBody.error) || 'Could not download file from private R2 vault.');
+            }
+            const blob = await res.blob();
+            const blobUrl = URL.createObjectURL(blob);
+            const tmp = document.createElement('a');
+            tmp.href = blobUrl;
+            tmp.download = fileName || 'neydhal-archive.pdf';
+            document.body.appendChild(tmp);
+            tmp.click();
+            document.body.removeChild(tmp);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+            showToast(`Downloaded ${fileName || 'archived file'}`);
+          } catch (err) {
+            showToast((err && err.message) || 'Could not download archived file.');
+          } finally {
+            if (btnEl) {
+              delete btnEl.dataset.downloading;
+              btnEl.classList.remove('opacity-60', 'pointer-events-none');
+              btnEl.innerHTML = prevHtml;
+            }
+          }
+        }
+
+        async function downloadBulkGstZipPack(btnEl) {
+          if (btnEl && btnEl.dataset.downloading === '1') return;
+          if (!state.gstReportData) {
+            await loadGstSalesReport();
+          }
+          const report = state.gstReportData || computeGstReportFromLocalOrders();
+          const invoices = Array.isArray(report && report.invoices) ? report.invoices : [];
+          if (invoices.length === 0) {
+            showToast('No sales invoices in this timeline to package into ZIP');
+            return;
+          }
+          const slug = getGstDownloadFileSlug();
+          const fileName = `neydhal-gst-pack-${slug}.zip`;
+          const prevHtml = btnEl ? btnEl.innerHTML : '';
+          if (btnEl) {
+            btnEl.dataset.downloading = '1';
+            btnEl.classList.add('opacity-60', 'pointer-events-none');
+            btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[11px]" aria-hidden="true"></i><span>Packaging ZIP…</span>';
+          }
+          try {
+            const headers = {
+              'Content-Type': 'application/json',
+              'X-Requested-With': 'XMLHttpRequest',
+            };
+            const bearerToken = readConsoleBearerToken();
+            if (bearerToken) headers.Authorization = `Bearer ${bearerToken}`;
+
+            const res = await fetch('/api/admin/invoice-vault/bulk-zip', {
+              method: 'POST',
+              credentials: 'include',
+              cache: 'no-store',
+              headers,
+              body: JSON.stringify({
+                fromDate: state.gstReportFromDate || '',
+                toDate: state.gstReportToDate || '',
+                scope: state.gstReportScope || 'paid_active',
+                supplyType: state.gstReportSupplyType || 'ALL',
+                includeCumulative: true,
+                includeInvoices: true,
+                includeCreditNotes: true,
+                ...(state.isServerSupabase ? {} : { report, orders: state.orders || [] }),
+              }),
+            });
+            if (!res.ok) {
+              const errBody = await res.json().catch(() => ({}));
+              throw new Error((errBody && errBody.error) || 'Could not generate bulk GST ZIP archive.');
+            }
+            const blob = await res.blob();
+            const blobUrl = URL.createObjectURL(blob);
+            const tmp = document.createElement('a');
+            tmp.href = blobUrl;
+            tmp.download = fileName;
+            document.body.appendChild(tmp);
+            tmp.click();
+            document.body.removeChild(tmp);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+            showToast(`Downloaded ${fileName}`);
+          } catch (err) {
+            showToast((err && err.message) || 'Could not download bulk GST ZIP pack.');
+          } finally {
+            if (btnEl) {
+              delete btnEl.dataset.downloading;
+              btnEl.classList.remove('opacity-60', 'pointer-events-none');
+              btnEl.innerHTML = prevHtml;
+            }
+          }
+        }
+
+        async function saveCumulativeToR2Vault(btnEl) {
+          if (state.gstVaultActionInFlight) return;
+          if (!state.gstReportData) {
+            await loadGstSalesReport();
+          }
+          const report = state.gstReportData || computeGstReportFromLocalOrders();
+          if (!report || !Array.isArray(report.invoices) || report.invoices.length === 0) {
+            showToast('No sales invoices in this timeline to save snapshot');
+            return;
+          }
+          state.gstVaultActionInFlight = true;
+          const prevHtml = btnEl ? btnEl.innerHTML : '';
+          if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[11px]" aria-hidden="true"></i><span>Saving to R2…</span>';
+          }
+          try {
+            const res = await adminApiRequest('/api/admin/invoice-vault/save-cumulative', {
+              method: 'POST',
+              body: {
+                fromDate: state.gstReportFromDate || '',
+                toDate: state.gstReportToDate || '',
+                scope: state.gstReportScope || 'paid_active',
+                supplyType: state.gstReportSupplyType || 'ALL',
+                ...(state.isServerSupabase ? {} : { report }),
+              },
+            });
+            showToast(`Saved ${res.savedCount || 4} GST summary & register files to private R2 vault`);
+            await loadInvoiceVault();
+          } catch (err) {
+            showToast((err && err.message) || 'Could not save cumulative GST snapshot to R2.');
+          } finally {
+            state.gstVaultActionInFlight = false;
+            if (btnEl) {
+              btnEl.disabled = false;
+              btnEl.innerHTML = prevHtml;
+            }
+            renderInvoiceVaultUI();
+          }
+        }
+
+        async function syncDispatchedInvoicesToR2(btnEl) {
+          if (state.gstVaultActionInFlight) return;
+          state.gstVaultActionInFlight = true;
+          const prevHtml = btnEl ? btnEl.innerHTML : '';
+          if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[11px]" aria-hidden="true"></i><span>Syncing R2…</span>';
+          }
+          try {
+            const res = await adminApiRequest('/api/admin/invoice-vault/sync', {
+              method: 'POST',
+              body: { limit: 50, forceOverwrite: false },
+            });
+            const archived = Number(res && res.archivedCount) || 0;
+            const cached = Number(res && res.cachedCount) || 0;
+            showToast(`R2 Sync complete: ${archived} newly archived, ${cached} already in vault`);
+            await loadInvoiceVault();
+          } catch (err) {
+            showToast((err && err.message) || 'Could not sync dispatched invoices to R2.');
+          } finally {
+            state.gstVaultActionInFlight = false;
+            if (btnEl) {
+              btnEl.disabled = false;
+              btnEl.innerHTML = prevHtml;
+            }
+            renderInvoiceVaultUI();
+          }
+        }
+
         function renderActiveAnalyticsUI() {
           syncAnalyticsLoadAllOrdersBtn();
           if (els.analyticsLoadAllOrdersBtn && state.activeAnalyticsSubtab === 'gst') {
@@ -22364,6 +23333,123 @@
             }
           } else {
             renderOrderAnalyticsUI();
+          }
+        }
+
+        function syncAnalyticsSubheadingFilterBar(subtab) {
+          const target = subtab === 'customers' ? 'customers' : subtab === 'gst' ? 'gst' : 'orders';
+          const activeFilter = (state.analyticsSubheadingFilters && state.analyticsSubheadingFilters[target]) || 'ALL';
+
+          if (els.analyticsFilterGroupOrders) {
+            els.analyticsFilterGroupOrders.classList.toggle('hidden', target !== 'orders');
+          }
+          if (els.analyticsFilterGroupCustomers) {
+            els.analyticsFilterGroupCustomers.classList.toggle('hidden', target !== 'customers');
+          }
+          if (els.analyticsFilterGroupGst) {
+            els.analyticsFilterGroupGst.classList.toggle('hidden', target !== 'gst');
+          }
+          if (els.analyticsSubheadingFilterTitle) {
+            els.analyticsSubheadingFilterTitle.textContent =
+              target === 'customers'
+                ? 'Customer Analytics Sub-Headings'
+                : target === 'gst'
+                  ? 'GST Sales & Filing Sub-Headings'
+                  : 'Order Analytics Sub-Headings';
+          }
+
+          let activeLabel = 'all sub-sections';
+          if (els.analyticsSubheadingFilterBtns) {
+            els.analyticsSubheadingFilterBtns.forEach((btn) => {
+              const btnSubtab = btn.getAttribute('data-analytics-subtab');
+              const btnSection = btn.getAttribute('data-analytics-section');
+              if (btnSubtab !== target) return;
+              const isActive = btnSection === activeFilter;
+              btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+              btn.className = isActive
+                ? 'analytics-subheading-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#431067] text-white shadow-sm transition-colors cursor-pointer'
+                : 'analytics-subheading-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors cursor-pointer';
+              if (isActive && btnSection !== 'ALL') {
+                activeLabel = btn.textContent.trim();
+              }
+            });
+          }
+          if (els.analyticsSubheadingFilterHint) {
+            els.analyticsSubheadingFilterHint.textContent =
+              activeFilter === 'ALL' ? 'Showing all sub-sections' : `Filtered to: ${activeLabel}`;
+          }
+        }
+
+        function applyAnalyticsSectionFilter(subtab, sectionId, shouldScroll) {
+          const target = subtab === 'customers' ? 'customers' : subtab === 'gst' ? 'gst' : 'orders';
+          if (!state.analyticsSubheadingFilters) {
+            state.analyticsSubheadingFilters = { orders: 'ALL', customers: 'ALL', gst: 'ALL' };
+          }
+          if (sectionId !== undefined) {
+            state.analyticsSubheadingFilters[target] = sectionId || 'ALL';
+          }
+          const activeFilter = state.analyticsSubheadingFilters[target] || 'ALL';
+          syncAnalyticsSubheadingFilterBar(target);
+
+          let scrollTargetEl = null;
+          if (target === 'orders') {
+            const hasData = Boolean(state.analyticsHasData);
+            const showOverview = activeFilter === 'ALL' || activeFilter === 'overview';
+            const showVisual = hasData && (activeFilter === 'ALL' || activeFilter === 'visual');
+            const showTable = hasData && (activeFilter === 'ALL' || activeFilter === 'table');
+            const showEmpty = !hasData && (activeFilter === 'ALL' || activeFilter === 'visual' || activeFilter === 'table');
+            if (els.analyticsOverviewSection) els.analyticsOverviewSection.classList.toggle('hidden', !showOverview);
+            if (els.analyticsOrdersFiltersSection) els.analyticsOrdersFiltersSection.classList.toggle('hidden', !showOverview);
+            if (els.analyticsVisualGrid) els.analyticsVisualGrid.classList.toggle('hidden', !showVisual);
+            if (els.analyticsTableSection) els.analyticsTableSection.classList.toggle('hidden', !showTable);
+            if (els.analyticsEmptyState) els.analyticsEmptyState.classList.toggle('hidden', !showEmpty);
+            if (activeFilter === 'visual') scrollTargetEl = els.analyticsVisualGrid;
+            else if (activeFilter === 'table') scrollTargetEl = els.analyticsTableSection;
+            else if (activeFilter === 'overview') scrollTargetEl = els.analyticsOverviewSection;
+          } else if (target === 'customers') {
+            const hasData = Boolean(state.custAnalyticsHasData);
+            const showOverview = activeFilter === 'ALL' || activeFilter === 'overview';
+            const showVisual = hasData && (activeFilter === 'ALL' || activeFilter === 'visual');
+            const showTable = hasData && (activeFilter === 'ALL' || activeFilter === 'table');
+            const showEmpty = !hasData && (activeFilter === 'ALL' || activeFilter === 'visual' || activeFilter === 'table');
+            if (els.custAnalyticsOverviewSection) els.custAnalyticsOverviewSection.classList.toggle('hidden', !showOverview);
+            if (els.custAnalyticsFiltersSection) els.custAnalyticsFiltersSection.classList.toggle('hidden', !showOverview);
+            if (els.custAnalyticsVisualGrid) els.custAnalyticsVisualGrid.classList.toggle('hidden', !showVisual);
+            if (els.custAnalyticsTableSection) els.custAnalyticsTableSection.classList.toggle('hidden', !showTable);
+            if (els.custAnalyticsEmptyState) els.custAnalyticsEmptyState.classList.toggle('hidden', !showEmpty);
+            if (activeFilter === 'visual') scrollTargetEl = els.custAnalyticsVisualGrid;
+            else if (activeFilter === 'table') scrollTargetEl = els.custAnalyticsTableSection;
+            else if (activeFilter === 'overview') scrollTargetEl = els.custAnalyticsOverviewSection;
+          } else if (target === 'gst') {
+            const hasData = Boolean(state.gstReportHasData);
+            const showOverview = activeFilter === 'ALL' || activeFilter === 'overview';
+            const showMonthly = hasData && (activeFilter === 'ALL' || activeFilter === 'monthly');
+            const showBreakdowns = hasData && (activeFilter === 'ALL' || activeFilter === 'breakdowns');
+            const showInvoices = hasData && (activeFilter === 'ALL' || activeFilter === 'invoices');
+            const showVault = activeFilter === 'ALL' || activeFilter === 'vault';
+            const showEmpty =
+              !hasData &&
+              (activeFilter === 'ALL' ||
+                activeFilter === 'monthly' ||
+                activeFilter === 'breakdowns' ||
+                activeFilter === 'invoices');
+            if (els.gstReportOverviewSection) els.gstReportOverviewSection.classList.toggle('hidden', !showOverview);
+            if (els.gstReportMonthlySection) els.gstReportMonthlySection.classList.toggle('hidden', !showMonthly);
+            if (els.gstReportBreakdownsGrid) els.gstReportBreakdownsGrid.classList.toggle('hidden', !showBreakdowns);
+            if (els.gstReportInvoicesSection) els.gstReportInvoicesSection.classList.toggle('hidden', !showInvoices);
+            if (els.gstVaultSection) els.gstVaultSection.classList.toggle('hidden', !showVault);
+            if (els.gstReportEmptyState) els.gstReportEmptyState.classList.toggle('hidden', !showEmpty);
+            if (activeFilter === 'monthly') scrollTargetEl = els.gstReportMonthlySection;
+            else if (activeFilter === 'breakdowns') scrollTargetEl = els.gstReportBreakdownsGrid;
+            else if (activeFilter === 'invoices') scrollTargetEl = els.gstReportInvoicesSection;
+            else if (activeFilter === 'vault') scrollTargetEl = els.gstVaultSection;
+            else if (activeFilter === 'overview') scrollTargetEl = els.gstReportOverviewSection;
+          }
+
+          if (shouldScroll && scrollTargetEl && !scrollTargetEl.classList.contains('hidden')) {
+            setTimeout(() => {
+              scrollTargetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 40);
           }
         }
 
@@ -22394,11 +23480,14 @@
             els.analyticsSubtabGst.className = isGst ? activeCls : inactiveCls;
           }
 
+          applyAnalyticsSectionFilter(target);
+
           if (isCustomers) {
             loadCustomerAccountsForAnalytics(false);
           }
           if (isGst) {
             loadGstSalesReport();
+            loadInvoiceVault();
             return;
           }
           renderActiveAnalyticsUI();
@@ -22974,9 +24063,8 @@
           }
 
           const isEmpty = data.customers.length === 0;
-          if (els.custAnalyticsEmptyState) els.custAnalyticsEmptyState.classList.toggle('hidden', !isEmpty);
-          if (els.custAnalyticsVisualGrid) els.custAnalyticsVisualGrid.classList.toggle('hidden', isEmpty);
-          if (els.custAnalyticsTableSection) els.custAnalyticsTableSection.classList.toggle('hidden', isEmpty);
+          state.custAnalyticsHasData = !isEmpty;
+          applyAnalyticsSectionFilter('customers');
           if (isEmpty) return;
 
           // 1. Product Wish Map (Most Bought Products Across Customers)
@@ -27296,12 +28384,15 @@
               if (els.courierTrackingUrlInput && !els.courierTrackingUrlInput.value.trim()) {
                 els.courierTrackingUrlInput.value = ST_COURIER_DEFAULT_PORTAL_URL;
               }
+              if (els.courierSacSelect) els.courierSacSelect.value = '996812';
               updateCourierFormModeHint();
+              updateCourierSacHint();
               els.courierPhoneInput?.focus();
             });
           }
           els.courierNameInput?.addEventListener('input', updateCourierFormModeHint);
           els.courierTrackingUrlInput?.addEventListener('input', updateCourierFormModeHint);
+          els.courierSacSelect?.addEventListener('change', updateCourierSacHint);
           if (els.courierFormCancelBtn) {
             els.courierFormCancelBtn.addEventListener('click', resetCourierForm);
           }
@@ -27311,13 +28402,20 @@
               const editId = els.courierEditId ? els.courierEditId.value.trim() : '';
               const name = els.courierNameInput ? els.courierNameInput.value.trim() : '';
               const customerCarePhone = els.courierPhoneInput ? els.courierPhoneInput.value.trim() : '';
+              const supportEmail = els.courierEmailInput ? els.courierEmailInput.value.trim() : '';
               const rawTrackingLink = els.courierTrackingUrlInput ? els.courierTrackingUrlInput.value.trim() : '';
+              const sacCode = normalizeCourierSacCodeClient(els.courierSacSelect ? els.courierSacSelect.value : '', '996812');
               const address = els.courierAddressInput ? els.courierAddressInput.value.trim() : '';
               const isSt = isStCourierPartner(name, rawTrackingLink);
               const trackingLink = rawTrackingLink || (isSt ? ST_COURIER_DEFAULT_PORTAL_URL : '');
 
               if (!name || !customerCarePhone || !address) {
                 showToast('Please fill in courier name, customer care phone, and address');
+                return;
+              }
+              if (supportEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportEmail)) {
+                showToast('Please enter a valid courier support email ID');
+                els.courierEmailInput?.focus();
                 return;
               }
               if (!isSt && !trackingLink) {
@@ -27332,7 +28430,9 @@
                 courierCode: isSt ? 'ST_COURIER' : 'PORTAL_LINK',
                 trackingMode: isSt ? 'ST_COURIER' : 'PORTAL_LINK',
                 customerCarePhone,
+                supportEmail,
                 trackingLink,
+                sacCode,
                 address,
               };
 
@@ -27353,13 +28453,13 @@
                 saveLocalCouriers(state.couriers);
                 renderCourierSettingsUI();
                 resetCourierForm();
-                showToast(`Updated delivery partner "${name}"`);
+                showToast(`Updated delivery partner "${name}" (SAC ${sacCode})`);
               } else {
                 state.couriers = [...(state.couriers || []), entry];
                 saveLocalCouriers(state.couriers);
                 renderCourierSettingsUI();
                 resetCourierForm();
-                showToast(`Added delivery partner "${name}"`);
+                showToast(`Added delivery partner "${name}" (SAC ${sacCode})`);
               }
             });
           }
@@ -28054,7 +29154,12 @@
                 const syncRes = await syncAdminSettingsToServer({ shippingGstRule: saved });
                 if (syncRes && syncRes.ok === false) return;
                 renderShippingGstRuleUI();
-                renderGstReportUI();
+                state.gstReportData = null;
+                if (state.activeAnalyticsSubtab === 'gst') {
+                  loadGstSalesReport();
+                } else {
+                  renderGstSalesReportUI();
+                }
                 notifyCustomerStorefront();
                 showToast(
                   saved.mode === 'custom'
@@ -28346,8 +29451,14 @@
               const typedName = els.dispatchCourierName ? els.dispatchCourierName.value.trim() : '';
               const courierName = typedName || (selectedCourier ? selectedCourier.name : '');
               const customerCarePhone = els.dispatchCourierPhone ? els.dispatchCourierPhone.value.trim() : '';
+              const supportEmail = els.dispatchCourierEmail ? els.dispatchCourierEmail.value.trim() : '';
               const rawTrackingLink = els.dispatchCourierTracking ? els.dispatchCourierTracking.value.trim() : '';
               const courierAddress = els.dispatchCourierAddress ? els.dispatchCourierAddress.value.trim() : '';
+              const courierSacCode = normalizeCourierSacCodeClient(
+                (els.dispatchCourierSac ? els.dispatchCourierSac.value : '') || (selectedCourier ? selectedCourier.sacCode : ''),
+                '996812'
+              );
+              const sacMeta = getCourierSacMetaClient(courierSacCode);
               const awbNumber = els.dispatchAwbInput ? els.dispatchAwbInput.value.trim() : '';
               const isSt = isStCourierPartner(courierName, rawTrackingLink);
               const trackingLink = rawTrackingLink || (isSt ? ST_COURIER_DEFAULT_PORTAL_URL : '');
@@ -28369,6 +29480,14 @@
                 els.dispatchCourierTracking?.focus();
                 return;
               }
+              if (supportEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportEmail)) {
+                if (els.dispatchModalError) {
+                  els.dispatchModalError.textContent = 'Please enter a valid Courier Support Email ID.';
+                  els.dispatchModalError.classList.remove('hidden');
+                }
+                els.dispatchCourierEmail?.focus();
+                return;
+              }
               if (!awbNumber) {
                 if (els.dispatchModalError) {
                   els.dispatchModalError.textContent = 'Please enter the AWB / Tracking Number.';
@@ -28386,9 +29505,13 @@
               }
               if (els.dispatchConfirmAwb) els.dispatchConfirmAwb.textContent = awbNumber;
               if (els.dispatchConfirmPhone) els.dispatchConfirmPhone.textContent = customerCarePhone || '-';
+              if (els.dispatchConfirmEmail) els.dispatchConfirmEmail.textContent = supportEmail || '-';
               if (els.dispatchConfirmTracking) {
                 els.dispatchConfirmTracking.textContent =
                   resolveCourierPortalTrackingUrl(trackingLink, awbNumber) || '-';
+              }
+              if (els.dispatchConfirmSac) {
+                els.dispatchConfirmSac.textContent = `${sacMeta.code} · ${sacMeta.service} (${sacMeta.gstRate} GST)`;
               }
               if (els.dispatchConfirmAddress) els.dispatchConfirmAddress.textContent = courierAddress || '-';
 
@@ -28417,8 +29540,13 @@
               const effectiveCourierId =
                 selectedCourier && selectedCourier.name === courierName ? selectedCourier.id : '';
               const customerCarePhone = els.dispatchCourierPhone ? els.dispatchCourierPhone.value.trim() : '';
+              const supportEmail = els.dispatchCourierEmail ? els.dispatchCourierEmail.value.trim() : '';
               const rawTrackingLink = els.dispatchCourierTracking ? els.dispatchCourierTracking.value.trim() : '';
               const courierAddress = els.dispatchCourierAddress ? els.dispatchCourierAddress.value.trim() : '';
+              const courierSacCode = normalizeCourierSacCodeClient(
+                (els.dispatchCourierSac ? els.dispatchCourierSac.value : '') || (selectedCourier ? selectedCourier.sacCode : ''),
+                '996812'
+              );
               const awbNumber = els.dispatchAwbInput ? els.dispatchAwbInput.value.trim() : '';
               const isSt = isStCourierPartner(courierName, rawTrackingLink);
               const trackingLink = rawTrackingLink || (isSt ? ST_COURIER_DEFAULT_PORTAL_URL : '');
@@ -28437,7 +29565,9 @@
                     courierName,
                     courierCode: isSt ? 'ST_COURIER' : 'PORTAL_LINK',
                     trackingMode: isSt ? 'ST_COURIER' : 'PORTAL_LINK',
+                    courierSacCode,
                     customerCarePhone,
+                    supportEmail,
                     trackingLink,
                     courierAddress,
                     awbNumber,
@@ -28448,7 +29578,7 @@
                 `${order.orderNumber} dispatched via ${courierName} (AWB: ${awbNumber})`,
                 {
                   action: isEdit ? 'Dispatch Details Edited' : 'Order Marked as Dispatched',
-                  details: `Courier: ${courierName} (${isSt ? 'ST_COURIER Live Tracking' : 'Courier Portal Link'}) · AWB: ${awbNumber}${customerCarePhone ? ` · Care: ${customerCarePhone}` : ''}`,
+                  details: `Courier: ${courierName} (${isSt ? 'ST_COURIER Live Tracking' : 'Courier Portal Link'}) · SAC: ${courierSacCode} · AWB: ${awbNumber}${customerCarePhone ? ` · Care: ${customerCarePhone}` : ''}${supportEmail ? ` · Email: ${supportEmail}` : ''}`,
                 }
               );
               closeDispatchModal();
@@ -29102,6 +30232,15 @@
           if (els.analyticsSubtabGst) {
             els.analyticsSubtabGst.addEventListener('click', () => switchAnalyticsSubtab('gst'));
           }
+          if (els.analyticsSubheadingFilterBtns) {
+            els.analyticsSubheadingFilterBtns.forEach((btn) => {
+              btn.addEventListener('click', () => {
+                const subtab = btn.getAttribute('data-analytics-subtab') || 'orders';
+                const sectionId = btn.getAttribute('data-analytics-section') || 'ALL';
+                applyAnalyticsSectionFilter(subtab, sectionId, false);
+              });
+            });
+          }
           if (els.ordersGotoGstBtn) {
             els.ordersGotoGstBtn.addEventListener('click', () => {
               state.activeAnalyticsSubtab = 'gst';
@@ -29176,7 +30315,10 @@
             });
           }
           if (els.gstReportRefreshBtn) {
-            els.gstReportRefreshBtn.addEventListener('click', () => loadGstSalesReport());
+            els.gstReportRefreshBtn.addEventListener('click', () => {
+              loadGstSalesReport();
+              loadInvoiceVault();
+            });
           }
           if (els.gstReportShowAllBtn) {
             els.gstReportShowAllBtn.addEventListener('click', () => applyGstTimelinePreset('all', true));
@@ -29184,8 +30326,63 @@
           if (els.gstExportSummaryCsvBtn) {
             els.gstExportSummaryCsvBtn.addEventListener('click', exportGstCumulativeSummaryCsv);
           }
+          if (els.gstExportSummaryPdfBtn) {
+            els.gstExportSummaryPdfBtn.addEventListener('click', () =>
+              exportGstReportPdf('summary', els.gstExportSummaryPdfBtn)
+            );
+          }
           if (els.gstExportRegisterCsvBtn) {
             els.gstExportRegisterCsvBtn.addEventListener('click', exportGstInvoiceRegisterCsv);
+          }
+          if (els.gstExportRegisterPdfBtn) {
+            els.gstExportRegisterPdfBtn.addEventListener('click', () =>
+              exportGstReportPdf('register', els.gstExportRegisterPdfBtn)
+            );
+          }
+          if (els.gstExportBulkZipBtn) {
+            els.gstExportBulkZipBtn.addEventListener('click', () =>
+              downloadBulkGstZipPack(els.gstExportBulkZipBtn)
+            );
+          }
+          if (els.gstVaultBulkZipBtn) {
+            els.gstVaultBulkZipBtn.addEventListener('click', () =>
+              downloadBulkGstZipPack(els.gstVaultBulkZipBtn)
+            );
+          }
+          if (els.gstVaultSaveCumulativeBtn) {
+            els.gstVaultSaveCumulativeBtn.addEventListener('click', () =>
+              saveCumulativeToR2Vault(els.gstVaultSaveCumulativeBtn)
+            );
+          }
+          if (els.gstVaultSyncBtn) {
+            els.gstVaultSyncBtn.addEventListener('click', () =>
+              syncDispatchedInvoicesToR2(els.gstVaultSyncBtn)
+            );
+          }
+          if (els.gstVaultRefreshBtn) {
+            els.gstVaultRefreshBtn.addEventListener('click', () => loadInvoiceVault());
+          }
+          if (els.gstVaultFySelect) {
+            els.gstVaultFySelect.addEventListener('change', (e) => {
+              state.gstVaultFyFilter = e.target.value || 'ALL';
+              loadInvoiceVault();
+            });
+          }
+          if (els.gstVaultDocTypeSelect) {
+            els.gstVaultDocTypeSelect.addEventListener('change', (e) => {
+              state.gstVaultDocTypeFilter = e.target.value || 'ALL';
+              loadInvoiceVault();
+            });
+          }
+          if (els.gstVaultSearchInput) {
+            let vaultSearchTimer = null;
+            els.gstVaultSearchInput.addEventListener('input', (e) => {
+              state.gstVaultSearch = String(e.target.value || '').trim();
+              if (vaultSearchTimer) clearTimeout(vaultSearchTimer);
+              vaultSearchTimer = setTimeout(() => {
+                loadInvoiceVault();
+              }, 240);
+            });
           }
           if (els.analyticsLoadAllOrdersBtn) {
             els.analyticsLoadAllOrdersBtn.addEventListener('click', loadAllOrdersForAnalytics);

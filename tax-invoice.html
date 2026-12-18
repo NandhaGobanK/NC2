@@ -602,12 +602,45 @@
           return paise > 0 ? base + ' and ' + twoDigitsWords(paise) + ' Paise Only' : base + ' Only';
         }
 
+        const VALID_COURIER_SAC_CODES = ['996812', '996811', '996813', '996819', '9968'];
+
+        function resolveDispatchedCourierSac(order) {
+          if (!order || typeof order !== 'object') return '';
+          const d = order.dispatchDetails && typeof order.dispatchDetails === 'object' ? order.dispatchDetails : null;
+          const isDispatched = Boolean(
+            order.orderStatus === 'Dispatched' ||
+              order.dispatchedAt ||
+              (d && (d.dispatchedAt || d.awbNumber || d.courierName))
+          );
+          if (!isDispatched || !d) return '';
+          const cleaned = String(d.courierSacCode || d.sacCode || '').trim().replace(/[^\d]/g, '');
+          return VALID_COURIER_SAC_CODES.indexOf(cleaned) !== -1 ? cleaned : '';
+        }
+
+        function applyDispatchedCourierSacToGst(order, gstBreakdown) {
+          const dispatchedSac = resolveDispatchedCourierSac(order);
+          if (!dispatchedSac || !gstBreakdown || typeof gstBreakdown !== 'object' || !gstBreakdown.shipping) {
+            return gstBreakdown;
+          }
+          if (gstBreakdown.shipping.hsnCode === dispatchedSac) return gstBreakdown;
+          return Object.assign({}, gstBreakdown, {
+            shipping: Object.assign({}, gstBreakdown.shipping, {
+              hsnCode: dispatchedSac,
+            }),
+          });
+        }
+
         function buildLocalCreditNote(order, origGst) {
-          if (order.creditNote && order.creditNote.breakdown) return order.creditNote;
+          if (order.creditNote && order.creditNote.breakdown) {
+            return Object.assign({}, order.creditNote, {
+              breakdown: applyDispatchedCourierSacToGst(order, order.creditNote.breakdown),
+            });
+          }
           if (order.orderStatus !== 'Refunded' && !order.refundDetails && !order.refundedAt) return null;
           const rd = order.refundDetails && typeof order.refundDetails === 'object' ? order.refundDetails : {};
           if (rd.creditNoteBreakdown && rd.creditNoteBreakdown.totals) {
             const cnInvNo = order.invoiceNumber || (order.orderNumber ? 'INV-' + order.orderNumber : 'INV-' + order.id);
+            const normalizedBreakdown = applyDispatchedCourierSacToGst(order, rd.creditNoteBreakdown);
             return {
               creditNoteNumber: rd.creditNoteNumber || ('CN-' + (order.orderNumber || order.id)),
               creditNoteDate: rd.creditNoteAt || order.refundedAt || rd.refundedAt || new Date().toISOString(),
@@ -615,10 +648,10 @@
               isDamagedReturn: Boolean(rd.isDamagedReturn || /damag/i.test(String(rd.creditNoteReason || rd.notes || ''))),
               originalInvoiceNumber: cnInvNo,
               originalInvoiceDate: order.paidAt || order.createdAt || new Date().toISOString(),
-              refundAmount: rd.creditNoteBreakdown.totals.grandTotal,
-              itemsRefunded: rd.creditNoteBreakdown.totals.itemsInclusive,
-              deliveryChargeRefunded: rd.creditNoteBreakdown.totals.deliveryInclusive,
-              breakdown: rd.creditNoteBreakdown,
+              refundAmount: normalizedBreakdown.totals.grandTotal,
+              itemsRefunded: normalizedBreakdown.totals.itemsInclusive,
+              deliveryChargeRefunded: normalizedBreakdown.totals.deliveryInclusive,
+              breakdown: normalizedBreakdown,
             };
           }
           const origTotals = origGst.totals || {};
@@ -664,7 +697,8 @@
 
           const cItems = allocLines(origGst.items || [], itemsRefundP);
           const cShipList = delivRefundP > 0 && origGst.shipping ? allocLines([origGst.shipping], delivRefundP) : [];
-          const cShip = cShipList[0] || Object.assign({}, origGst.shipping || { lineType: 'shipping', title: 'Shipping', hsnCode: '9968', gstRate: 5, quantity: 1 }, {
+          const fallbackShipSac = resolveDispatchedCourierSac(order) || '9968';
+          const cShip = cShipList[0] || Object.assign({}, origGst.shipping || { lineType: 'shipping', title: 'Shipping', hsnCode: fallbackShipSac, gstRate: 5, quantity: 1 }, {
             totalInclusive: 0,
             inclusiveUnitPrice: 0,
             taxableValue: 0,
@@ -746,7 +780,8 @@
           }
         }
 
-        function renderInvoiceSheet(order, sellerProfile, origGst, docMode) {
+        function renderInvoiceSheet(order, sellerProfile, rawOrigGst, docMode) {
+          const origGst = applyDispatchedCourierSacToGst(order, rawOrigGst);
           const cn = buildLocalCreditNote(order, origGst);
           const isCreditNote = docMode === 'credit_note' && Boolean(cn);
           const gst = isCreditNote ? cn.breakdown : origGst;
@@ -1340,6 +1375,21 @@
           if (!matched) {
             renderError('Order invoice could not be found in your saved orders.');
             return;
+          }
+
+          const pageParams = new URLSearchParams(window.location.search);
+          if (pageParams.get('from') !== 'admin') {
+            const dObj =
+              matched.dispatchDetails && typeof matched.dispatchDetails === 'object' ? matched.dispatchDetails : null;
+            const isDispatched = Boolean(
+              matched.orderStatus === 'Dispatched' ||
+                matched.dispatchedAt ||
+                (dObj && (dObj.dispatchedAt || dObj.awbNumber || dObj.courierName || dObj.trackingLink))
+            );
+            if (!isDispatched) {
+              renderError('Tax invoice will be available to view and download once your order is dispatched.');
+              return;
+            }
           }
 
           let gstBreakdown = matched.gstBreakdown || null;

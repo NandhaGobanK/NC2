@@ -2528,7 +2528,17 @@
               (orderRecord && orderRecord.invoiceNumber) ||
               (finalOrderNumber ? `INV-${finalOrderNumber}` : `INV-${ordId}`);
             const pdfFileName = `${String(invNo).replace(/[^A-Za-z0-9_-]/g, '_') || 'Tax_Invoice'}.pdf`;
-            if (ordId) {
+            const isDispatchedOrder = Boolean(
+              orderRecord &&
+                (orderRecord.orderStatus === 'Dispatched' ||
+                  orderRecord.dispatchedAt ||
+                  (orderRecord.dispatchDetails &&
+                    (orderRecord.dispatchDetails.dispatchedAt ||
+                      orderRecord.dispatchDetails.awbNumber ||
+                      orderRecord.dispatchDetails.courierName ||
+                      orderRecord.dispatchDetails.trackingLink)))
+            );
+            if (ordId && isDispatchedOrder) {
               const pdfHref = `/api/store/orders/${encodeURIComponent(ordId)}/invoice?format=pdf${invTok ? `&token=${encodeURIComponent(invTok)}` : ''}`;
               const viewHref = `/tax-invoice.html?orderId=${encodeURIComponent(ordId)}${invTok ? `&token=${encodeURIComponent(invTok)}` : ''}`;
               if (els.orderConfirmedInvoiceViewLink) {
@@ -2586,6 +2596,11 @@
                 }
               };
               els.orderConfirmedInvoiceLink.classList.remove('hidden');
+            } else {
+              els.orderConfirmedInvoiceLink.classList.add('hidden');
+              if (els.orderConfirmedInvoiceViewLink) {
+                els.orderConfirmedInvoiceViewLink.classList.add('hidden');
+              }
             }
           }
           if (els.orderFormView) els.orderFormView.classList.add('hidden');

@@ -7,6 +7,7 @@ import dotenv from 'dotenv';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import * as webpush from 'web-push';
 import PDFDocument from 'pdfkit';
+import JSZip from 'jszip';
 import { trackStCourierAwb, type StCourierTrackingResult } from './lib/tracking/stcourier.ts';
 
 dotenv.config();
@@ -207,6 +208,8 @@ const R2_ACCOUNT_ID = stripWrappingQuotes(process.env.R2_ACCOUNT_ID || '');
 const R2_ACCESS_KEY_ID = stripWrappingQuotes(process.env.R2_ACCESS_KEY_ID || '');
 const R2_SECRET_ACCESS_KEY = stripWrappingQuotes(process.env.R2_SECRET_ACCESS_KEY || '');
 const R2_BUCKET_NAME = stripWrappingQuotes(process.env.R2_BUCKET_NAME || '');
+const R2_INVOICES_BUCKET_NAME =
+  stripWrappingQuotes(process.env.R2_INVOICES_BUCKET_NAME || '') || 'neydhal-invoices';
 const R2_PUBLIC_BASE_URL = stripWrappingQuotes(process.env.R2_PUBLIC_BASE_URL || '').replace(/\/+$/, '');
 const R2_CATALOG_KEY = 'catalog/bootstrap.json';
 
@@ -547,6 +550,17 @@ function isR2Configured(): boolean {
   );
 }
 
+function isInvoiceVaultR2Configured(): boolean {
+  return Boolean(
+    R2_ACCOUNT_ID &&
+      /^[a-z0-9-]{8,64}$/i.test(R2_ACCOUNT_ID) &&
+      R2_ACCESS_KEY_ID &&
+      R2_SECRET_ACCESS_KEY &&
+      R2_INVOICES_BUCKET_NAME &&
+      /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(R2_INVOICES_BUCKET_NAME)
+  );
+}
+
 function encodeR2ObjectKey(key: string): string {
   return key
     .split('/')
@@ -563,13 +577,20 @@ function sha256Hex(data: string | Buffer): string {
   return crypto.createHash('sha256').update(data).digest('hex');
 }
 
-async function r2PutObject(
+async function r2PutObjectToBucket(
+  bucketName: string,
   objectKey: string,
   body: Buffer,
   contentType: string,
   cacheControl: string
 ): Promise<string> {
-  if (!isR2Configured()) {
+  if (
+    !R2_ACCOUNT_ID ||
+    !R2_ACCESS_KEY_ID ||
+    !R2_SECRET_ACCESS_KEY ||
+    !bucketName ||
+    !/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(bucketName)
+  ) {
     throw new Error('Cloudflare R2 environment variables are not configured.');
   }
   const cleanKey = objectKey.replace(/^\/+/, '');
@@ -579,7 +600,7 @@ async function r2PutObject(
   }
 
   const host = `${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
-  const canonicalUri = `/${encodeURIComponent(R2_BUCKET_NAME)}/${encodedKey}`;
+  const canonicalUri = `/${encodeURIComponent(bucketName)}/${encodedKey}`;
   const now = new Date();
   const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
   const dateStamp = amzDate.slice(0, 8);
@@ -644,17 +665,44 @@ async function r2PutObject(
     throw new Error(`R2 upload failed (${resp.status}): ${errText.slice(0, 200) || resp.statusText}`);
   }
 
+  return encodedKey;
+}
+
+async function r2PutObject(
+  objectKey: string,
+  body: Buffer,
+  contentType: string,
+  cacheControl: string
+): Promise<string> {
+  if (!isR2Configured()) {
+    throw new Error('Cloudflare R2 environment variables are not configured.');
+  }
+  const encodedKey = await r2PutObjectToBucket(
+    R2_BUCKET_NAME,
+    objectKey,
+    body,
+    contentType,
+    cacheControl
+  );
   return `${R2_PUBLIC_BASE_URL}/${encodedKey}`;
 }
 
-async function r2GetObject(objectKey: string): Promise<Buffer | null> {
-  if (!isR2Configured()) return null;
+async function r2GetObjectFromBucket(bucketName: string, objectKey: string): Promise<Buffer | null> {
+  if (
+    !R2_ACCOUNT_ID ||
+    !R2_ACCESS_KEY_ID ||
+    !R2_SECRET_ACCESS_KEY ||
+    !bucketName ||
+    !/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(bucketName)
+  ) {
+    return null;
+  }
   const cleanKey = objectKey.replace(/^\/+/, '');
   const encodedKey = encodeR2ObjectKey(cleanKey);
   if (!encodedKey) return null;
 
   const host = `${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
-  const canonicalUri = `/${encodeURIComponent(R2_BUCKET_NAME)}/${encodedKey}`;
+  const canonicalUri = `/${encodeURIComponent(bucketName)}/${encodedKey}`;
   const now = new Date();
   const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
   const dateStamp = amzDate.slice(0, 8);
@@ -716,6 +764,11 @@ async function r2GetObject(objectKey: string): Promise<Buffer | null> {
   }
   const ab = await resp.arrayBuffer();
   return Buffer.from(ab);
+}
+
+async function r2GetObject(objectKey: string): Promise<Buffer | null> {
+  if (!isR2Configured()) return null;
+  return r2GetObjectFromBucket(R2_BUCKET_NAME, objectKey);
 }
 
 const MAX_R2_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -3838,6 +3891,32 @@ function buildRateGroupsFromActiveLines(lines: GstBreakdownLine[]): GstRateGroup
     }));
 }
 
+function resolveOrderShippingSacCode(
+  orderStatus: unknown,
+  dispatchDetails: unknown,
+  dispatchedAt?: unknown,
+  fallbackSac = '9968'
+): string {
+  const statusClean = String(orderStatus || '').trim();
+  const d =
+    dispatchDetails && typeof dispatchDetails === 'object'
+      ? (dispatchDetails as Record<string, unknown>)
+      : null;
+  if (!d) return fallbackSac;
+  const isDispatchedOrPostDispatch =
+    statusClean === 'Dispatched' ||
+    Boolean(dispatchedAt) ||
+    Boolean(d.dispatchedAt) ||
+    Boolean(String(d.awbNumber || '').trim()) ||
+    Boolean(String(d.courierName || '').trim());
+  if (!isDispatchedOrPostDispatch) return fallbackSac;
+  const rawSac = d.courierSacCode ?? d.sacCode;
+  if (rawSac === undefined || rawSac === null || String(rawSac).trim() === '') {
+    return fallbackSac;
+  }
+  return normalizeCourierSacCode(rawSac, fallbackSac);
+}
+
 function calculateGstOrderBreakdown(params: {
   items: Array<{
     productId?: string;
@@ -3860,6 +3939,7 @@ function calculateGstOrderBreakdown(params: {
   customerBillingAddress?: string;
   gstCategories: GstCategoryRule[];
   shippingGstRule?: ShippingGstRule;
+  shippingSacCode?: string;
 }): GstOrderBreakdownResult {
   const sellerState = canonicalizeIndianStateName(params.sellerState) || SELLER_DEFAULT_STATE;
   const sellerStateCode = getIndianStateGstCode(sellerState);
@@ -3914,12 +3994,15 @@ function calculateGstOrderBreakdown(params: {
     ? `Custom Shipping GST (${shippingRate}%)`
     : `Highest Cart GST Rate (${shippingRate}%)`;
   const cleanDeliveryCharge = Math.max(0, Number(Number(params.deliveryCharge || 0).toFixed(2)));
+  const shippingHsnCode = params.shippingSacCode
+    ? normalizeCourierSacCode(params.shippingSacCode, '9968')
+    : '9968';
   const shippingLine: GstBreakdownLine =
     cleanDeliveryCharge > 0
       ? computeExactGstLine({
           lineType: 'shipping',
           title: 'Shipping & Handling Charges',
-          hsnCode: '9968',
+          hsnCode: shippingHsnCode,
           gstCategoryId: 'shipping',
           gstCategoryName: shippingRuleCategoryName,
           ruleApplied: isCustomShippingRate
@@ -3933,7 +4016,7 @@ function calculateGstOrderBreakdown(params: {
       : {
           lineType: 'shipping',
           title: 'Shipping & Handling Charges',
-          hsnCode: '9968',
+          hsnCode: shippingHsnCode,
           gstCategoryId: 'shipping',
           gstCategoryName: shippingRuleCategoryName,
           ruleApplied: isCustomShippingRate
@@ -4091,7 +4174,7 @@ function computeGstCreditNoteBreakdown(params: {
     creditShippingList[0] || {
       lineType: 'shipping',
       title: 'Shipping & Handling Charges (Not Refunded)',
-      hsnCode: '9968',
+      hsnCode: orig.shipping?.hsnCode || '9968',
       gstCategoryId: 'shipping',
       gstCategoryName: orig.shipping?.gstCategoryName || 'Shipping',
       ruleApplied: '₹0.00 Refunded',
@@ -4716,7 +4799,13 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
   const fallbackDeliveryState = String(row.delivery_state || '').trim() || SELLER_DEFAULT_STATE;
   const fallbackSellerState = String(row.seller_state || '').trim() || SELLER_DEFAULT_STATE;
   const rawItemsArr = Array.isArray(row.items) ? row.items : [];
-  const computedFallbackBreakdown =
+  const resolvedDispatchShippingSac = resolveOrderShippingSacCode(
+    orderStatus,
+    row.dispatch_details,
+    row.dispatched_at,
+    ''
+  );
+  const rawOrComputedBreakdown =
     rawGstBreakdown ||
     calculateGstOrderBreakdown({
       items: rawItemsArr.map((it) => {
@@ -4744,7 +4833,18 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
       customerGstin: String(row.customer_gstin || ''),
       gstCategories: DEFAULT_GST_CATEGORIES,
       shippingGstRule: latestKnownShippingGstRule,
+      shippingSacCode: resolvedDispatchShippingSac || undefined,
     });
+  const computedFallbackBreakdown: GstOrderBreakdownResult =
+    resolvedDispatchShippingSac && rawOrComputedBreakdown.shipping
+      ? {
+          ...rawOrComputedBreakdown,
+          shipping: {
+            ...rawOrComputedBreakdown.shipping,
+            hsnCode: resolvedDispatchShippingSac,
+          },
+        }
+      : rawOrComputedBreakdown;
 
   const taxableSubtotal =
     row.taxable_subtotal !== undefined && row.taxable_subtotal !== null && Number(row.taxable_subtotal) > 0
@@ -4832,7 +4932,7 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
         .slice(0, 240) || 'Order Return / Refund';
     const isDamagedReturn =
       Boolean(refundRec.isDamagedReturn) || /damag|defect/i.test(cnReason);
-    const cnBreakdown =
+    const rawCnBreakdown =
       rawCnFromCol ||
       rawCnFromRefund ||
       computeGstCreditNoteBreakdown({
@@ -4840,6 +4940,16 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
         refundAmount: refundAmt,
         deliveryChargeRefunded: deliveryRefunded,
       });
+    const cnBreakdown: GstOrderBreakdownResult =
+      resolvedDispatchShippingSac && rawCnBreakdown.shipping
+        ? {
+            ...rawCnBreakdown,
+            shipping: {
+              ...rawCnBreakdown.shipping,
+              hsnCode: resolvedDispatchShippingSac,
+            },
+          }
+        : rawCnBreakdown;
 
     creditNote = {
       creditNoteNumber: cnNumber,
@@ -5524,6 +5634,12 @@ function buildGstSalesReport(params: {
     // Recompute breakdown if no persisted gst_breakdown so live gstCategories & sellerState apply
     let gst: GstOrderBreakdownResult = mapped.gstBreakdown;
     const hasStoredBreakdown = Boolean(row.gst_breakdown && typeof row.gst_breakdown === 'object');
+    const dispatchShippingSac = resolveOrderShippingSacCode(
+      mapped.orderStatus,
+      mapped.dispatchDetails,
+      mapped.dispatchedAt,
+      ''
+    );
     if (!hasStoredBreakdown) {
       const rawItemsArr = Array.isArray(row.items) ? row.items : [];
       gst = calculateGstOrderBreakdown({
@@ -5552,7 +5668,16 @@ function buildGstSalesReport(params: {
         customerGstin: mapped.customerGstin || '',
         gstCategories: activeGstRules,
         shippingGstRule: params.shippingGstRule || latestKnownShippingGstRule,
+        shippingSacCode: dispatchShippingSac || undefined,
       });
+    } else if (dispatchShippingSac && gst.shipping) {
+      gst = {
+        ...gst,
+        shipping: {
+          ...gst.shipping,
+          hsnCode: dispatchShippingSac,
+        },
+      };
     }
 
     const taxTimestamp = mapped.paidAt || mapped.createdAt;
@@ -5641,7 +5766,7 @@ function buildGstSalesReport(params: {
         hsnCode: hsn || 'OTHER',
         description:
           line.lineType === 'shipping'
-            ? 'Shipping & Handling Charges (SAC 9968)'
+            ? `Shipping & Handling Charges (SAC ${hsn || '9968'})`
             : String(line.gstCategoryName || 'Apparel & Handloom Goods'),
         uqc: line.lineType === 'shipping' ? 'OTH' : 'PCS',
         gstRate: Number.isFinite(rateNum) ? rateNum : 0,
@@ -6647,6 +6772,1438 @@ async function renderTaxInvoicePdfBuffer(
   });
 }
 
+type GstReportPayload = ReturnType<typeof buildGstSalesReport>;
+
+async function renderGstReportPdfBuffer(params: {
+  reportType: 'summary' | 'register';
+  report: GstReportPayload;
+  scopeLabel?: string;
+  supplyLabel?: string;
+}): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    try {
+      const { reportType, report } = params;
+      const isSummary = reportType === 'summary';
+      const seller = (report && report.sellerTaxProfile) || ({} as SellerTaxProfile);
+      const totals = (report && report.totals) || ({} as GstReportPayload['totals']);
+      const filters = (report && report.filters) || { fromDate: null, toDate: null, scope: 'paid_active', supplyType: 'ALL' };
+      const months = Array.isArray(report && report.monthlySummary) ? report.monthlySummary : [];
+      const rateStates = Array.isArray(report && report.rateStateSummary) ? report.rateStateSummary : [];
+      const hsnRows = Array.isArray(report && report.hsnSummary) ? report.hsnSummary : [];
+      const invoices = Array.isArray(report && report.invoices) ? report.invoices : [];
+
+      const timelineLabel =
+        filters.fromDate && filters.toDate
+          ? `${filters.fromDate} to ${filters.toDate} (IST)`
+          : filters.fromDate
+            ? `From ${filters.fromDate} (IST)`
+            : filters.toDate
+              ? `Up to ${filters.toDate} (IST)`
+              : 'All Time';
+
+      const docTitle = isSummary
+        ? 'Cumulative GST Sales Summary (GSTR-1 / GSTR-3B)'
+        : 'GST Invoice-Wise Sales Register';
+
+      const doc = new PDFDocument({
+        size: 'A4',
+        layout: 'landscape',
+        margin: 28,
+        bufferPages: true,
+        info: {
+          Title: `${docTitle} — ${seller.tradeName || seller.legalName || 'Neydhal Clothing'}`,
+          Author: seller.legalName || 'Neydhal Clothing',
+          Subject: `${docTitle} (${timelineLabel})`,
+        },
+      });
+
+      const chunks: Buffer[] = [];
+      doc.on('data', (chunk: Buffer) => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
+      doc.on('end', () => resolve(Buffer.concat(chunks)));
+      doc.on('error', (err: Error) => reject(err));
+
+      const regPath = resolveFirstExistingPath(PDF_REGULAR_FONT_CANDIDATES);
+      const boldPath = resolveFirstExistingPath(PDF_BOLD_FONT_CANDIDATES);
+      const monoPath = resolveFirstExistingPath(PDF_MONO_FONT_CANDIDATES);
+
+      let fontRegular = 'Helvetica';
+      let fontBold = 'Helvetica-Bold';
+      let fontMono = 'Courier';
+      let hasUnicodeRupee = false;
+
+      if (regPath && boldPath) {
+        doc.registerFont('GstPdfRegular', regPath);
+        doc.registerFont('GstPdfBold', boldPath);
+        fontRegular = 'GstPdfRegular';
+        fontBold = 'GstPdfBold';
+        hasUnicodeRupee = true;
+        if (monoPath) {
+          doc.registerFont('GstPdfMono', monoPath);
+          fontMono = 'GstPdfMono';
+        } else {
+          fontMono = 'GstPdfRegular';
+        }
+      }
+
+      const money = (amount: number): string => {
+        const formatted = formatInrTwoDecimals(Number(amount) || 0);
+        return hasUnicodeRupee ? `₹${formatted}` : `Rs. ${formatted}`;
+      };
+
+      const PLUM = '#431067';
+      const PLUM_DARK = '#2F094B';
+      const PLUM_LIGHT = '#F3EAF9';
+      const GOLD_BG = '#FAF4E8';
+      const GOLD_BORDER = '#D4AF6A';
+      const INK = '#1C1917';
+      const MUTED = '#57534E';
+      const SUBTLE = '#78716C';
+      const BORDER = '#D6D3D1';
+      const ROW_ALT = '#FAFAF9';
+      const EMERALD = '#047857';
+      const ROSE = '#9F1239';
+
+      const pageLeft = 28;
+      const pageWidth = doc.page.width - 56; // ~785.89pt on A4 Landscape
+      const pageBottom = doc.page.height - 34;
+
+      let y = 26;
+
+      // Top Branded Report Header
+      const legalName = seller.legalName || 'Neydhal Clothing';
+      const sellerState = seller.state || SELLER_DEFAULT_STATE;
+      const sellerStateCode = seller.stateCode || getIndianStateGstCode(sellerState, seller.gstin);
+      const sellerPan =
+        seller.pan ||
+        (seller.gstin && seller.gstin.length >= 12 ? seller.gstin.slice(2, 12) : '');
+
+      doc.save();
+      doc.roundedRect(pageLeft, y, pageWidth, 62, 6).fillColor(PLUM).fill();
+      doc.restore();
+
+      doc
+        .font(fontBold)
+        .fontSize(7.2)
+        .fillColor('#E3C17D')
+        .text(
+          isSummary ? 'GST SALES FILING · CUMULATIVE SUMMARY (GSTR-1 / GSTR-3B)' : 'GST SALES FILING · INVOICE-WISE SALES REGISTER',
+          pageLeft + 14,
+          y + 9,
+          { width: pageWidth * 0.56 }
+        );
+      doc
+        .font(fontBold)
+        .fontSize(14.5)
+        .fillColor('#FFFFFF')
+        .text(legalName, pageLeft + 14, y + 20, { width: pageWidth * 0.56 });
+      doc
+        .font(fontRegular)
+        .fontSize(7.6)
+        .fillColor('#F3EAF9')
+        .text(
+          `GSTIN: ${seller.gstin || 'Not Configured'}${sellerPan ? `  |  PAN: ${sellerPan}` : ''}  |  Origin: ${sellerState} (${sellerStateCode})`,
+          pageLeft + 14,
+          y + 40,
+          { width: pageWidth * 0.58 }
+        );
+
+      const metaColX = pageLeft + pageWidth * 0.58;
+      const metaColW = pageWidth * 0.42 - 14;
+      const scopeDisplay =
+        params.scopeLabel ||
+        (filters.scope === 'all' ? 'All Sales + Credit Notes' : 'Paid & Active Orders');
+      const supplyDisplay =
+        params.supplyLabel ||
+        (filters.supplyType === 'B2B'
+          ? 'B2B Only'
+          : filters.supplyType === 'B2C'
+            ? 'B2C Only'
+            : filters.supplyType === 'INTRA'
+              ? 'Intra-State'
+              : filters.supplyType === 'INTER'
+                ? 'Inter-State'
+                : 'All Supplies');
+      const generatedDisplay = new Date(
+        (report.meta && report.meta.generatedAt) || Date.now()
+      ).toLocaleString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+
+      doc
+        .font(fontBold)
+        .fontSize(7.5)
+        .fillColor('#E3C17D')
+        .text(`Timeline: ${timelineLabel}`, metaColX, y + 11, { width: metaColW, align: 'right' });
+      doc
+        .font(fontRegular)
+        .fontSize(7.4)
+        .fillColor('#FFFFFF')
+        .text(`Scope: ${scopeDisplay}  |  Supply: ${supplyDisplay}`, metaColX, y + 24, {
+          width: metaColW,
+          align: 'right',
+        });
+      doc
+        .font(fontRegular)
+        .fontSize(7.0)
+        .fillColor('#E7DFF0')
+        .text(`Generated (IST): ${generatedDisplay}  |  Invoices: ${totals.invoiceCount || 0}`, metaColX, y + 38, {
+          width: metaColW,
+          align: 'right',
+        });
+
+      y += 72;
+
+      const ensureSpace = (neededHeight: number, onNewPage?: () => void) => {
+        if (y + neededHeight > pageBottom) {
+          doc.addPage({ size: 'A4', layout: 'landscape', margin: 28 });
+          y = 28;
+          if (onNewPage) onNewPage();
+        }
+      };
+
+      const drawSectionTitle = (title: string, badge?: string) => {
+        ensureSpace(34);
+        doc
+          .font(fontBold)
+          .fontSize(9.5)
+          .fillColor(PLUM)
+          .text(title, pageLeft, y, { width: pageWidth - 130 });
+        if (badge) {
+          doc
+            .font(fontRegular)
+            .fontSize(7.5)
+            .fillColor(SUBTLE)
+            .text(badge, pageLeft + pageWidth - 130, y + 1.5, { width: 130, align: 'right' });
+        }
+        y += 15;
+      };
+
+      interface PdfTableCol {
+        label: string;
+        width: number;
+        align?: 'left' | 'right' | 'center';
+        mono?: boolean;
+      }
+
+      const drawTableHeader = (cols: PdfTableCol[], headerBg = PLUM_LIGHT, textColor = PLUM_DARK) => {
+        let maxHeaderH = 10;
+        cols.forEach((col) => {
+          doc.font(fontBold).fontSize(6.9);
+          const h = doc.heightOfString(col.label, { width: Math.max(10, col.width - 8) });
+          if (h > maxHeaderH) maxHeaderH = h;
+        });
+        const headerH = Math.max(20, Math.ceil(maxHeaderH) + 10);
+        doc.save();
+        doc.rect(pageLeft, y, pageWidth, headerH).fillColor(headerBg).fill();
+        doc.rect(pageLeft, y, pageWidth, headerH).strokeColor(BORDER).lineWidth(0.5).stroke();
+        doc.restore();
+        let cx = pageLeft;
+        cols.forEach((col) => {
+          doc
+            .font(fontBold)
+            .fontSize(6.9)
+            .fillColor(textColor)
+            .text(col.label, cx + 4, y + 6, {
+              width: Math.max(10, col.width - 8),
+              align: col.align || 'left',
+            });
+          cx += col.width;
+        });
+        y += headerH;
+      };
+
+      const drawTableRow = (
+        cols: PdfTableCol[],
+        cells: Array<string | { text: string; color?: string; bold?: boolean; mono?: boolean }>,
+        options?: {
+          bg?: string;
+          height?: number;
+          boldAll?: boolean;
+          borderColor?: string;
+          onNewPage?: () => void;
+        }
+      ) => {
+        let maxTextH = 9;
+        cols.forEach((col, idx) => {
+          const raw = cells[idx];
+          const cellObj = typeof raw === 'string' ? { text: raw } : raw || { text: '' };
+          const useBold = options?.boldAll || cellObj.bold;
+          const useMono = cellObj.mono || col.mono;
+          const txt = String(cellObj.text ?? '');
+          if (!txt) return;
+          doc.font(useBold ? fontBold : useMono ? fontMono : fontRegular).fontSize(7.1);
+          const h = doc.heightOfString(txt, { width: Math.max(10, col.width - 8) });
+          if (h > maxTextH) maxTextH = h;
+        });
+        const rowH = Math.max(options?.height || 18, Math.ceil(maxTextH) + 10);
+        if (options?.onNewPage) {
+          ensureSpace(rowH + 2, options.onNewPage);
+        } else {
+          ensureSpace(rowH + 2);
+        }
+
+        if (options?.bg) {
+          doc.save();
+          doc.rect(pageLeft, y, pageWidth, rowH).fillColor(options.bg).fill();
+          doc.restore();
+        }
+        doc.save();
+        doc
+          .moveTo(pageLeft, y + rowH)
+          .lineTo(pageLeft + pageWidth, y + rowH)
+          .strokeColor(options?.borderColor || BORDER)
+          .lineWidth(0.4)
+          .stroke();
+        doc.restore();
+
+        let cx = pageLeft;
+        cols.forEach((col, idx) => {
+          const raw = cells[idx];
+          const cellObj = typeof raw === 'string' ? { text: raw } : raw || { text: '' };
+          const useBold = options?.boldAll || cellObj.bold;
+          const useMono = cellObj.mono || col.mono;
+          doc
+            .font(useBold ? fontBold : useMono ? fontMono : fontRegular)
+            .fontSize(7.1)
+            .fillColor(cellObj.color || INK)
+            .text(String(cellObj.text ?? ''), cx + 4, y + 5, {
+              width: Math.max(10, col.width - 8),
+              align: col.align || 'left',
+            });
+          cx += col.width;
+        });
+        y += rowH;
+      };
+
+      // KPI Strip (shown on both Summary and Register PDFs)
+      const kpiGap = 8;
+      const kpiW = (pageWidth - kpiGap * 4) / 5;
+      const kpiCards = [
+        {
+          label: 'TAX INVOICES / UNITS',
+          value: `${totals.invoiceCount || 0} Inv · ${totals.unitsSold || 0} u`,
+          sub: `${totals.b2cCount || 0} B2C · ${totals.b2bCount || 0} B2B`,
+          color: PLUM,
+        },
+        {
+          label: 'TOTAL TAXABLE VALUE',
+          value: money(totals.taxableTotal || 0),
+          sub: `Net: ${money(totals.netTaxableTotal != null ? totals.netTaxableTotal : totals.taxableTotal || 0)}`,
+          color: INK,
+        },
+        {
+          label: 'CGST + SGST (INTRA)',
+          value: `${money(totals.cgstTotal || 0)} + ${money(totals.sgstTotal || 0)}`,
+          sub: `Combined: ${money((totals.cgstTotal || 0) + (totals.sgstTotal || 0))}`,
+          color: INK,
+        },
+        {
+          label: 'IGST (INTER-STATE)',
+          value: money(totals.igstTotal || 0),
+          sub: `Total Output GST: ${money(totals.totalGst || 0)}`,
+          color: EMERALD,
+        },
+        {
+          label: 'GROSS SALES INCL. GST',
+          value: money(totals.grandTotal || 0),
+          sub:
+            (totals.creditNoteCount || 0) > 0
+              ? `${totals.creditNoteCount} CN (-${money(totals.creditNoteGstTotal || 0)} GST)`
+              : `Net GST Payable: ${money(totals.netGstTotal != null ? totals.netGstTotal : totals.totalGst || 0)}`,
+          color: PLUM,
+        },
+      ];
+
+      kpiCards.forEach((card, idx) => {
+        const kx = pageLeft + idx * (kpiW + kpiGap);
+        doc.save();
+        doc.roundedRect(kx, y, kpiW, 44, 4).fillColor(GOLD_BG).fill();
+        doc.roundedRect(kx, y, kpiW, 44, 4).strokeColor(GOLD_BORDER).lineWidth(0.6).stroke();
+        doc.restore();
+        doc
+          .font(fontBold)
+          .fontSize(6.2)
+          .fillColor(SUBTLE)
+          .text(card.label, kx + 7, y + 6, { width: kpiW - 14, lineBreak: false });
+        doc
+          .font(fontBold)
+          .fontSize(9.2)
+          .fillColor(card.color)
+          .text(card.value, kx + 7, y + 17, { width: kpiW - 14, ellipsis: true, lineBreak: false });
+        doc
+          .font(fontRegular)
+          .fontSize(6.6)
+          .fillColor(MUTED)
+          .text(card.sub, kx + 7, y + 31, { width: kpiW - 14, ellipsis: true, lineBreak: false });
+      });
+      y += 54;
+
+      if (isSummary) {
+        // SECTION 1: Timeline Totals & Net Payable Summary
+        drawSectionTitle('SECTION 1: TIMELINE CUMULATIVE TOTALS & CREDIT NOTE NET PAYABLE');
+        const sec1Cols: PdfTableCol[] = [
+          { label: 'Invoices (B2B/B2C)', width: 88 },
+          { label: 'Units', width: 40, align: 'right' },
+          { label: 'Items Incl. GST', width: 76, align: 'right' },
+          { label: 'Ship Incl. GST', width: 68, align: 'right' },
+          { label: 'Taxable Value', width: 76, align: 'right' },
+          { label: 'CGST', width: 62, align: 'right' },
+          { label: 'SGST', width: 62, align: 'right' },
+          { label: 'IGST', width: 62, align: 'right' },
+          { label: 'Output GST', width: 70, align: 'right' },
+          { label: 'CN Reversed GST', width: 84, align: 'right' },
+          { label: 'Net GST Payable', width: pageWidth - 688, align: 'right' },
+        ];
+        drawTableHeader(sec1Cols);
+        drawTableRow(
+          sec1Cols,
+          [
+            `${totals.invoiceCount || 0} (${totals.b2bCount || 0} / ${totals.b2cCount || 0})`,
+            String(totals.unitsSold || 0),
+            money(totals.itemsInclusive || 0),
+            money(totals.deliveryInclusive || 0),
+            money(totals.taxableTotal || 0),
+            money(totals.cgstTotal || 0),
+            money(totals.sgstTotal || 0),
+            money(totals.igstTotal || 0),
+            { text: money(totals.totalGst || 0), bold: true, color: EMERALD },
+            {
+              text: `${totals.creditNoteCount || 0} CN (-${money(totals.creditNoteGstTotal || 0)})`,
+              color: (totals.creditNoteCount || 0) > 0 ? ROSE : MUTED,
+            },
+            {
+              text: money(totals.netGstTotal != null ? totals.netGstTotal : totals.totalGst || 0),
+              bold: true,
+              color: PLUM,
+            },
+          ],
+          { bg: '#FFFFFF', height: 21, onNewPage: () => drawTableHeader(sec1Cols) }
+        );
+        y += 12;
+
+        // SECTION 2: Month-by-Month Cumulative Sales Summary
+        drawSectionTitle(
+          'SECTION 2: MONTH-BY-MONTH CUMULATIVE SALES SUMMARY (IST CALENDAR MONTHS)',
+          `${months.length} ${months.length === 1 ? 'month' : 'months'}`
+        );
+        const sec2Cols: PdfTableCol[] = [
+          { label: 'Filing Month', width: 92 },
+          { label: 'Inv (B2B/B2C)', width: 74 },
+          { label: 'Units', width: 38, align: 'right' },
+          { label: 'Taxable', width: 72, align: 'right' },
+          { label: 'CGST', width: 58, align: 'right' },
+          { label: 'SGST', width: 58, align: 'right' },
+          { label: 'IGST', width: 58, align: 'right' },
+          { label: 'Month GST', width: 66, align: 'right' },
+          { label: 'Gross Sales', width: 74, align: 'right' },
+          { label: 'Cum. Taxable', width: 76, align: 'right' },
+          { label: 'Cum. GST', width: pageWidth - 666, align: 'right' },
+        ];
+        drawTableHeader(sec2Cols);
+        months.forEach((m, idx) => {
+          drawTableRow(
+            sec2Cols,
+            [
+              { text: m.monthLabel || m.monthKey, bold: true },
+              `${m.invoiceCount} (${m.b2bCount}/${m.b2cCount})`,
+              String(m.unitsSold || 0),
+              money(m.taxableTotal || 0),
+              money(m.cgstTotal || 0),
+              money(m.sgstTotal || 0),
+              money(m.igstTotal || 0),
+              { text: money(m.totalGst || 0), bold: true, color: EMERALD },
+              money(m.grandTotal || 0),
+              money(m.cumulativeTaxable || 0),
+              { text: money(m.cumulativeGst || 0), bold: true, color: PLUM },
+            ],
+            { bg: idx % 2 === 1 ? ROW_ALT : '#FFFFFF', onNewPage: () => drawTableHeader(sec2Cols) }
+          );
+        });
+        drawTableRow(
+          sec2Cols,
+          [
+            'CUMULATIVE TOTAL',
+            `${totals.invoiceCount || 0} (${totals.b2bCount || 0}/${totals.b2cCount || 0})`,
+            String(totals.unitsSold || 0),
+            money(totals.taxableTotal || 0),
+            money(totals.cgstTotal || 0),
+            money(totals.sgstTotal || 0),
+            money(totals.igstTotal || 0),
+            { text: money(totals.totalGst || 0), color: EMERALD },
+            money(totals.grandTotal || 0),
+            money(totals.taxableTotal || 0),
+            { text: money(totals.totalGst || 0), color: PLUM },
+          ],
+          { bg: PLUM_LIGHT, height: 20, boldAll: true, onNewPage: () => drawTableHeader(sec2Cols) }
+        );
+        y += 12;
+
+        // SECTION 3: Place of Supply & GST Rate Summary
+        drawSectionTitle(
+          'SECTION 3: PLACE OF SUPPLY & GST RATE SUMMARY (GSTR-1 TABLE 7 / TABLE 4)',
+          `${rateStates.length} rows`
+        );
+        const sec3Cols: PdfTableCol[] = [
+          { label: 'Supply Type', width: 92 },
+          { label: 'Place of Supply (State)', width: 144 },
+          { label: 'Rate %', width: 46, align: 'right' },
+          { label: 'Invoices', width: 52, align: 'right' },
+          { label: 'Taxable Value', width: 80, align: 'right' },
+          { label: 'CGST', width: 66, align: 'right' },
+          { label: 'SGST', width: 66, align: 'right' },
+          { label: 'IGST', width: 66, align: 'right' },
+          { label: 'Total Tax', width: 76, align: 'right' },
+          { label: 'Invoice Value', width: pageWidth - 688, align: 'right' },
+        ];
+        drawTableHeader(sec3Cols);
+        rateStates.forEach((rs, idx) => {
+          drawTableRow(
+            sec3Cols,
+            [
+              rs.supplyTypeLabel || rs.supplyType,
+              { text: rs.state || '', bold: true },
+              `${rs.gstRate}%`,
+              String(rs.invoiceCount || 0),
+              money(rs.taxableValue || 0),
+              money(rs.cgst || 0),
+              money(rs.sgst || 0),
+              money(rs.igst || 0),
+              { text: money(rs.totalTax || 0), bold: true, color: EMERALD },
+              { text: money(rs.totalInclusive || 0), bold: true },
+            ],
+            { bg: idx % 2 === 1 ? ROW_ALT : '#FFFFFF', onNewPage: () => drawTableHeader(sec3Cols) }
+          );
+        });
+        drawTableRow(
+          sec3Cols,
+          [
+            'TOTAL',
+            '',
+            '',
+            String(totals.invoiceCount || 0),
+            money(totals.taxableTotal || 0),
+            money(totals.cgstTotal || 0),
+            money(totals.sgstTotal || 0),
+            money(totals.igstTotal || 0),
+            { text: money(totals.totalGst || 0), color: EMERALD },
+            { text: money(totals.grandTotal || 0), color: PLUM },
+          ],
+          { bg: PLUM_LIGHT, height: 20, boldAll: true, onNewPage: () => drawTableHeader(sec3Cols) }
+        );
+        y += 12;
+
+        // SECTION 4: HSN / SAC-Wise Summary
+        drawSectionTitle(
+          'SECTION 4: HSN / SAC-WISE SUMMARY (GSTR-1 TABLE 12)',
+          `${hsnRows.length} HSN rows`
+        );
+        const sec4Cols: PdfTableCol[] = [
+          { label: 'HSN / SAC', width: 58, mono: true },
+          { label: 'Description', width: 184 },
+          { label: 'UQC', width: 36 },
+          { label: 'Rate %', width: 42, align: 'right' },
+          { label: 'Qty', width: 36, align: 'right' },
+          { label: 'Taxable Value', width: 74, align: 'right' },
+          { label: 'CGST', width: 60, align: 'right' },
+          { label: 'SGST', width: 60, align: 'right' },
+          { label: 'IGST', width: 60, align: 'right' },
+          { label: 'Total Tax', width: 68, align: 'right' },
+          { label: 'Total Value', width: pageWidth - 678, align: 'right' },
+        ];
+        drawTableHeader(sec4Cols);
+        hsnRows.forEach((h, idx) => {
+          drawTableRow(
+            sec4Cols,
+            [
+              { text: h.hsnCode || '', bold: true, color: PLUM, mono: true },
+              h.description || '',
+              h.uqc || 'PCS',
+              `${h.gstRate}%`,
+              String(h.quantity || 0),
+              money(h.taxableValue || 0),
+              money(h.cgst || 0),
+              money(h.sgst || 0),
+              money(h.igst || 0),
+              { text: money(h.totalTax || 0), bold: true, color: EMERALD },
+              { text: money(h.totalInclusive || 0), bold: true },
+            ],
+            { bg: idx % 2 === 1 ? ROW_ALT : '#FFFFFF', onNewPage: () => drawTableHeader(sec4Cols) }
+          );
+        });
+        drawTableRow(
+          sec4Cols,
+          [
+            'TOTAL',
+            '',
+            '',
+            '',
+            String(hsnRows.reduce((s, h) => s + (Number(h.quantity) || 0), 0)),
+            money(totals.taxableTotal || 0),
+            money(totals.cgstTotal || 0),
+            money(totals.sgstTotal || 0),
+            money(totals.igstTotal || 0),
+            { text: money(totals.totalGst || 0), color: EMERALD },
+            { text: money(totals.grandTotal || 0), color: PLUM },
+          ],
+          { bg: PLUM_LIGHT, height: 20, boldAll: true, onNewPage: () => drawTableHeader(sec4Cols) }
+        );
+      } else {
+        // INVOICE-WISE SALES REGISTER PDF
+        drawSectionTitle(
+          'INVOICE-WISE SALES REGISTER (CHRONOLOGICAL IST ORDER)',
+          `${invoices.length} ${invoices.length === 1 ? 'invoice' : 'invoices'}`
+        );
+        const regCols: PdfTableCol[] = [
+          { label: 'Date / Month', width: 68 },
+          { label: 'Invoice / Order No.', width: 96, mono: true },
+          { label: 'Customer / GSTIN', width: 124 },
+          { label: 'Place of Supply', width: 84 },
+          { label: 'HSN / Rates', width: 70 },
+          { label: 'Taxable', width: 62, align: 'right' },
+          { label: 'CGST', width: 50, align: 'right' },
+          { label: 'SGST', width: 50, align: 'right' },
+          { label: 'IGST', width: 50, align: 'right' },
+          { label: 'Total GST', width: 60, align: 'right' },
+          { label: 'Grand Total', width: pageWidth - 714, align: 'right' },
+        ];
+        drawTableHeader(regCols);
+
+        invoices.forEach((inv, idx) => {
+          const hasCn = Boolean(inv.creditNoteNumber);
+          const custLine1 = inv.customerBusinessName
+            ? `${inv.customerName || 'Guest'} (${inv.customerBusinessName})`
+            : inv.customerName || 'Guest Customer';
+          const custLine2 = inv.customerGstin
+            ? `B2B · ${inv.customerGstin}`
+            : `B2C · ${inv.paymentMode || inv.paymentStatus || ''}`;
+
+          const lineCellSpecs: Array<{
+            colW: number;
+            line1: string;
+            line2: string;
+            line3?: string;
+            l1Bold?: boolean;
+            l1Mono?: boolean;
+          }> = [
+            { colW: regCols[0].width, line1: inv.taxDateDisplay || '', line2: inv.taxMonthKey || '' },
+            {
+              colW: regCols[1].width,
+              line1: inv.invoiceNumber || '',
+              line2: inv.orderNumber || '',
+              line3: hasCn ? `CN: ${inv.creditNoteNumber}` : undefined,
+              l1Bold: true,
+              l1Mono: true,
+            },
+            { colW: regCols[2].width, line1: custLine1, line2: custLine2, l1Bold: true },
+            { colW: regCols[3].width, line1: inv.placeOfSupplyState || '', line2: inv.supplyTypeLabel || '' },
+            { colW: regCols[4].width, line1: inv.hsnCodes || '—', line2: `${inv.gstRates || ''} · ${inv.units || 0} u` },
+          ];
+
+          let maxLinesBlockH = hasCn ? 32 : 25;
+          lineCellSpecs.forEach((spec) => {
+            const w = Math.max(10, spec.colW - 8);
+            doc.font(spec.l1Bold ? fontBold : spec.l1Mono ? fontMono : fontRegular).fontSize(7.0);
+            const h1 = spec.line1 ? doc.heightOfString(spec.line1, { width: w }) : 8;
+            doc.font(fontRegular).fontSize(6.2);
+            const h2 = spec.line2 ? doc.heightOfString(spec.line2, { width: w }) : 0;
+            doc.font(fontBold).fontSize(6.0);
+            const h3 = spec.line3 ? doc.heightOfString(spec.line3, { width: w }) : 0;
+            const totalH = 4 + h1 + (h2 ? 2 + h2 : 0) + (h3 ? 1.5 + h3 : 0) + 4;
+            if (totalH > maxLinesBlockH) maxLinesBlockH = Math.ceil(totalH);
+          });
+          const rowH = maxLinesBlockH;
+          ensureSpace(rowH + 4, () => drawTableHeader(regCols));
+
+          const rowBg = idx % 2 === 1 ? ROW_ALT : '#FFFFFF';
+          doc.save();
+          doc.rect(pageLeft, y, pageWidth, rowH).fillColor(rowBg).fill();
+          doc
+            .moveTo(pageLeft, y + rowH)
+            .lineTo(pageLeft + pageWidth, y + rowH)
+            .strokeColor(BORDER)
+            .lineWidth(0.4)
+            .stroke();
+          doc.restore();
+
+          let cx = pageLeft;
+          const putLines = (
+            colW: number,
+            line1: string,
+            line2: string,
+            opts?: {
+              align?: 'left' | 'right';
+              l1Bold?: boolean;
+              l1Mono?: boolean;
+              l1Color?: string;
+              l2Color?: string;
+              line3?: string;
+              l3Color?: string;
+            }
+          ) => {
+            const w = Math.max(10, colW - 8);
+            const align = opts?.align || 'left';
+            let ly = y + 4;
+            doc
+              .font(opts?.l1Bold ? fontBold : opts?.l1Mono ? fontMono : fontRegular)
+              .fontSize(7.0)
+              .fillColor(opts?.l1Color || INK)
+              .text(line1, cx + 4, ly, { width: w, align });
+            ly = doc.y + 1.5;
+            if (line2) {
+              doc
+                .font(fontRegular)
+                .fontSize(6.2)
+                .fillColor(opts?.l2Color || SUBTLE)
+                .text(line2, cx + 4, ly, { width: w, align });
+              ly = doc.y + 1.5;
+            }
+            if (opts?.line3) {
+              doc
+                .font(fontBold)
+                .fontSize(6.0)
+                .fillColor(opts?.l3Color || ROSE)
+                .text(opts.line3, cx + 4, ly, { width: w, align });
+            }
+            cx += colW;
+          };
+
+          putLines(regCols[0].width, inv.taxDateDisplay || '', inv.taxMonthKey || '');
+          putLines(regCols[1].width, inv.invoiceNumber || '', inv.orderNumber || '', {
+            l1Bold: true,
+            l1Mono: true,
+            l1Color: PLUM,
+            line3: hasCn ? `CN: ${inv.creditNoteNumber}` : undefined,
+            l3Color: ROSE,
+          });
+          putLines(regCols[2].width, custLine1, custLine2, { l1Bold: true });
+          putLines(
+            regCols[3].width,
+            inv.placeOfSupplyState || '',
+            inv.supplyTypeLabel || ''
+          );
+          putLines(
+            regCols[4].width,
+            inv.hsnCodes || '—',
+            `${inv.gstRates || ''} · ${inv.units || 0} u`
+          );
+
+          const putNum = (colW: number, val: string, opts?: { bold?: boolean; color?: string; sub?: string; subColor?: string }) => {
+            const w = Math.max(10, colW - 8);
+            doc
+              .font(opts?.bold ? fontBold : fontRegular)
+              .fontSize(7.1)
+              .fillColor(opts?.color || INK)
+              .text(val, cx + 4, y + 5, { width: w, align: 'right' });
+            if (opts?.sub) {
+              doc
+                .font(fontRegular)
+                .fontSize(6.0)
+                .fillColor(opts?.subColor || ROSE)
+                .text(opts.sub, cx + 4, y + 16, { width: w, align: 'right' });
+            }
+            cx += colW;
+          };
+
+          putNum(regCols[5].width, money(inv.taxableValue || 0));
+          putNum(regCols[6].width, money(inv.cgst || 0), { color: MUTED });
+          putNum(regCols[7].width, money(inv.sgst || 0), { color: MUTED });
+          putNum(regCols[8].width, money(inv.igst || 0), { color: MUTED });
+          putNum(regCols[9].width, money(inv.totalGst || 0), {
+            bold: true,
+            color: EMERALD,
+            sub: hasCn ? `-${money(inv.creditNoteGst || 0)}` : undefined,
+          });
+          putNum(regCols[10].width, money(inv.grandTotal || 0), {
+            bold: true,
+            color: PLUM,
+            sub: hasCn ? `CN -${money(inv.creditNoteGrandTotal || 0)}` : undefined,
+          });
+
+          y += rowH;
+        });
+
+        drawTableRow(
+          regCols,
+          [
+            'CUMULATIVE',
+            `${invoices.length} Invoices`,
+            `${totals.b2cCount || 0} B2C / ${totals.b2bCount || 0} B2B`,
+            (totals.creditNoteCount || 0) > 0 ? `${totals.creditNoteCount} CN (-${money(totals.creditNoteGstTotal || 0)})` : '0 Credit Notes',
+            `${totals.unitsSold || 0} Units`,
+            money(totals.taxableTotal || 0),
+            money(totals.cgstTotal || 0),
+            money(totals.sgstTotal || 0),
+            money(totals.igstTotal || 0),
+            { text: money(totals.totalGst || 0), color: EMERALD },
+            { text: money(totals.grandTotal || 0), color: PLUM },
+          ],
+          { bg: PLUM_LIGHT, height: 22, boldAll: true, onNewPage: () => drawTableHeader(regCols) }
+        );
+      }
+
+      // Stamp footer & page numbers across all buffered pages
+      const pageRange = doc.bufferedPageRange();
+      const totalPages = Math.max(1, pageRange.count);
+      for (let i = 0; i < totalPages; i += 1) {
+        doc.switchToPage(pageRange.start + i);
+        const fy = doc.page.height - 24;
+        doc.save();
+        doc
+          .moveTo(pageLeft, fy - 4)
+          .lineTo(pageLeft + pageWidth, fy - 4)
+          .strokeColor(BORDER)
+          .lineWidth(0.5)
+          .stroke();
+        doc.restore();
+        doc
+          .font(fontRegular)
+          .fontSize(6.8)
+          .fillColor(SUBTLE)
+          .text(
+            `${legalName} · ${docTitle} · Figures in INR (IST)`,
+            pageLeft,
+            fy,
+            { width: pageWidth * 0.7, align: 'left', lineBreak: false }
+          );
+        doc
+          .font(fontBold)
+          .fontSize(6.8)
+          .fillColor(MUTED)
+          .text(`Page ${i + 1} of ${totalPages}`, pageLeft + pageWidth * 0.7, fy, {
+            width: pageWidth * 0.3,
+            align: 'right',
+            lineBreak: false,
+          });
+      }
+
+      doc.end();
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+
+// =========================================================================
+// PRIVATE R2 INVOICE ARCHIVE VAULT (neydhal-invoices) & BULK ZIP HELPERS
+// =========================================================================
+
+type InvoiceArchiveDocType =
+  | 'tax_invoice'
+  | 'credit_note'
+  | 'cumulative_summary_pdf'
+  | 'cumulative_summary_csv'
+  | 'cumulative_register_pdf'
+  | 'cumulative_register_csv';
+
+interface InvoiceArchiveRecord {
+  id: string;
+  orderId: string;
+  orderNumber: string;
+  invoiceNumber: string;
+  docType: InvoiceArchiveDocType;
+  financialYear: string;
+  monthKey: string;
+  r2Bucket: string;
+  r2Key: string;
+  fileName: string;
+  contentType: string;
+  fileSizeBytes: number;
+  sacCode: string;
+  totalAmount: number;
+  totalGst: number;
+  metadata: Record<string, unknown>;
+  archivedAt: string;
+  updatedAt: string;
+}
+
+let invoiceArchivesTableSupported = true;
+
+function isMissingInvoiceArchivesTableError(err: unknown): boolean {
+  const rec = (err && typeof err === 'object' ? err : {}) as Record<string, unknown>;
+  const code = String(rec.code || '').trim().toUpperCase();
+  const msg = String(rec.message || '').toLowerCase();
+  return (
+    code === '42P01' ||
+    code === 'PGRST205' ||
+    (msg.includes('invoice_archives') && (msg.includes('does not exist') || msg.includes('could not find')))
+  );
+}
+
+function getIstFinancialYearParts(rawTimestamp: unknown): {
+  financialYear: string;
+  monthKey: string;
+  monthLabel: string;
+} {
+  const ist = toIstDateParts(rawTimestamp || new Date().toISOString());
+  const monthKey = ist.valid ? ist.monthKey : toIstDateParts(new Date().toISOString()).monthKey;
+  const match = /^(\d{4})-(\d{2})$/.exec(monthKey);
+  const yearNum = match ? Number(match[1]) : new Date().getUTCFullYear();
+  const monthNum = match ? Number(match[2]) : new Date().getUTCMonth() + 1;
+  const fyStart = monthNum >= 4 ? yearNum : yearNum - 1;
+  const financialYear = `FY${fyStart}-${String(fyStart + 1).slice(-2)}`;
+  return {
+    financialYear,
+    monthKey,
+    monthLabel: formatIstMonthLabel(monthKey),
+  };
+}
+
+function isOrderEligibleForInvoiceVault(order: {
+  orderStatus?: unknown;
+  dispatchedAt?: unknown;
+  dispatchDetails?: unknown;
+}): boolean {
+  if (!order || typeof order !== 'object') return false;
+  const d =
+    order.dispatchDetails && typeof order.dispatchDetails === 'object'
+      ? (order.dispatchDetails as Record<string, unknown>)
+      : null;
+  return Boolean(
+    String(order.orderStatus || '').trim() === 'Dispatched' ||
+      String(order.dispatchedAt || '').trim() ||
+      (d &&
+        (String(d.dispatchedAt || '').trim() ||
+          String(d.awbNumber || '').trim() ||
+          String(d.courierName || '').trim() ||
+          String(d.trackingLink || '').trim()))
+  );
+}
+
+function buildOrderInvoiceArchiveDescriptor(
+  order: ReturnType<typeof mapOrderRowToClient>,
+  docType: 'tax_invoice' | 'credit_note'
+): {
+  archiveId: string;
+  financialYear: string;
+  monthKey: string;
+  r2Key: string;
+  fileName: string;
+  docNumber: string;
+  sacCode: string;
+} {
+  const refDate =
+    docType === 'credit_note'
+      ? order.creditNote?.creditNoteDate || order.refundedAt || order.dispatchedAt || order.createdAt
+      : order.dispatchedAt || order.paidAt || order.createdAt;
+  const { financialYear, monthKey } = getIstFinancialYearParts(refDate);
+  const invoiceNo =
+    String(order.invoiceNumber || '').trim() ||
+    (order.orderNumber ? `INV-${order.orderNumber}` : `INV-${order.id}`);
+  const docNumber =
+    docType === 'credit_note' && order.creditNote
+      ? String(order.creditNote.creditNoteNumber || `CN-${order.orderNumber || order.id}`).trim()
+      : invoiceNo;
+  const safeBase =
+    docNumber.replace(/[^A-Za-z0-9_-]/g, '_') ||
+    (docType === 'credit_note' ? 'GST_Credit_Note' : 'Tax_Invoice');
+  const fileName = `${safeBase}.pdf`;
+  const folder = docType === 'credit_note' ? 'credit-notes' : 'tax-invoices';
+  const r2Key = `${financialYear}/${monthKey}/${folder}/${fileName}`;
+  const archiveId = `${docType === 'credit_note' ? 'cn' : 'inv'}:${order.id}`;
+  const sacCode = resolveOrderShippingSacCode(
+    order.orderStatus,
+    order.dispatchDetails,
+    order.dispatchedAt,
+    order.gstBreakdown?.shipping?.hsnCode || '9968'
+  );
+  return {
+    archiveId,
+    financialYear,
+    monthKey,
+    r2Key,
+    fileName,
+    docNumber,
+    sacCode,
+  };
+}
+
+function mapInvoiceArchiveRow(row: Record<string, unknown>): InvoiceArchiveRecord {
+  return {
+    id: String(row.id || ''),
+    orderId: String(row.order_id || ''),
+    orderNumber: String(row.order_number || ''),
+    invoiceNumber: String(row.invoice_number || ''),
+    docType: String(row.doc_type || 'tax_invoice') as InvoiceArchiveDocType,
+    financialYear: String(row.financial_year || ''),
+    monthKey: String(row.month_key || ''),
+    r2Bucket: String(row.r2_bucket || R2_INVOICES_BUCKET_NAME),
+    r2Key: String(row.r2_key || ''),
+    fileName: String(row.file_name || 'Document.pdf'),
+    contentType: String(row.content_type || 'application/pdf'),
+    fileSizeBytes: Math.max(0, Number(row.file_size_bytes) || 0),
+    sacCode: String(row.sac_code || ''),
+    totalAmount: Number(row.total_amount) || 0,
+    totalGst: Number(row.total_gst) || 0,
+    metadata:
+      row.metadata && typeof row.metadata === 'object'
+        ? (row.metadata as Record<string, unknown>)
+        : {},
+    archivedAt: String(row.archived_at || ''),
+    updatedAt: String(row.updated_at || ''),
+  };
+}
+
+async function upsertInvoiceArchiveMetadata(record: InvoiceArchiveRecord): Promise<void> {
+  if (!supabaseAdmin || !invoiceArchivesTableSupported) return;
+  try {
+    const { error } = await supabaseAdmin.from('invoice_archives').upsert(
+      {
+        id: record.id,
+        order_id: record.orderId,
+        order_number: record.orderNumber,
+        invoice_number: record.invoiceNumber,
+        doc_type: record.docType,
+        financial_year: record.financialYear,
+        month_key: record.monthKey,
+        r2_bucket: record.r2Bucket,
+        r2_key: record.r2Key,
+        file_name: record.fileName,
+        content_type: record.contentType,
+        file_size_bytes: record.fileSizeBytes,
+        sac_code: record.sacCode,
+        total_amount: record.totalAmount,
+        total_gst: record.totalGst,
+        metadata: record.metadata,
+        archived_at: record.archivedAt,
+        updated_at: record.updatedAt,
+      },
+      { onConflict: 'id' }
+    );
+    if (error) {
+      if (isMissingInvoiceArchivesTableError(error)) {
+        invoiceArchivesTableSupported = false;
+      } else {
+        console.warn('[Invoice Vault] Supabase metadata upsert skipped:', error.message);
+      }
+    }
+  } catch (err) {
+    if (isMissingInvoiceArchivesTableError(err)) {
+      invoiceArchivesTableSupported = false;
+    } else {
+      console.warn('[Invoice Vault] Supabase metadata upsert error:', err instanceof Error ? err.message : err);
+    }
+  }
+}
+
+async function fetchOrArchiveOrderPdfFromVault(
+  order: ReturnType<typeof mapOrderRowToClient>,
+  sellerProfile: SellerTaxProfile,
+  docType: 'tax_invoice' | 'credit_note',
+  options?: { forceOverwrite?: boolean }
+): Promise<{
+  pdfBuffer: Buffer;
+  fromR2Cache: boolean;
+  archivedNow: boolean;
+  archiveRecord: InvoiceArchiveRecord | null;
+}> {
+  if (docType === 'credit_note' && (!order.creditNote || order.orderStatus !== 'Refunded')) {
+    throw new Error('GST Credit Note is only available after the order has been refunded.');
+  }
+  const eligible = isOrderEligibleForInvoiceVault(order);
+  if (!eligible || !isInvoiceVaultR2Configured()) {
+    const pdfBuffer = await renderTaxInvoicePdfBuffer(order, sellerProfile, docType);
+    return { pdfBuffer, fromR2Cache: false, archivedNow: false, archiveRecord: null };
+  }
+
+  const desc = buildOrderInvoiceArchiveDescriptor(order, docType);
+  if (!options?.forceOverwrite) {
+    try {
+      const existingBuf = await r2GetObjectFromBucket(R2_INVOICES_BUCKET_NAME, desc.r2Key);
+      if (existingBuf && existingBuf.length > 0) {
+        const nowIso = new Date().toISOString();
+        const existingRec: InvoiceArchiveRecord = {
+          id: desc.archiveId,
+          orderId: order.id,
+          orderNumber: order.orderNumber || '',
+          invoiceNumber: desc.docNumber,
+          docType,
+          financialYear: desc.financialYear,
+          monthKey: desc.monthKey,
+          r2Bucket: R2_INVOICES_BUCKET_NAME,
+          r2Key: desc.r2Key,
+          fileName: desc.fileName,
+          contentType: 'application/pdf',
+          fileSizeBytes: existingBuf.length,
+          sacCode: desc.sacCode,
+          totalAmount:
+            docType === 'credit_note' && order.creditNote
+              ? Number(order.creditNote.refundAmount) || 0
+              : Number(order.gstBreakdown?.totals?.grandTotal ?? order.subtotal) || 0,
+          totalGst:
+            docType === 'credit_note' && order.creditNote
+              ? Number(order.creditNote.breakdown?.totals?.totalGst) || 0
+              : Number(order.gstBreakdown?.totals?.totalGst ?? order.totalGst) || 0,
+          metadata: {
+            customerName: order.customerName || '',
+            customerGstin: order.customerGstin || '',
+            courierName: String((order.dispatchDetails as Record<string, unknown> | undefined)?.courierName || ''),
+            awbNumber: String((order.dispatchDetails as Record<string, unknown> | undefined)?.awbNumber || ''),
+          },
+          archivedAt: nowIso,
+          updatedAt: nowIso,
+        };
+        return { pdfBuffer: existingBuf, fromR2Cache: true, archivedNow: false, archiveRecord: existingRec };
+      }
+    } catch {
+      // Fall through to render + upload
+    }
+  }
+
+  const pdfBuffer = await renderTaxInvoicePdfBuffer(order, sellerProfile, docType);
+  const nowIso = new Date().toISOString();
+  const archiveRecord: InvoiceArchiveRecord = {
+    id: desc.archiveId,
+    orderId: order.id,
+    orderNumber: order.orderNumber || '',
+    invoiceNumber: desc.docNumber,
+    docType,
+    financialYear: desc.financialYear,
+    monthKey: desc.monthKey,
+    r2Bucket: R2_INVOICES_BUCKET_NAME,
+    r2Key: desc.r2Key,
+    fileName: desc.fileName,
+    contentType: 'application/pdf',
+    fileSizeBytes: pdfBuffer.length,
+    sacCode: desc.sacCode,
+    totalAmount:
+      docType === 'credit_note' && order.creditNote
+        ? Number(order.creditNote.refundAmount) || 0
+        : Number(order.gstBreakdown?.totals?.grandTotal ?? order.subtotal) || 0,
+    totalGst:
+      docType === 'credit_note' && order.creditNote
+        ? Number(order.creditNote.breakdown?.totals?.totalGst) || 0
+        : Number(order.gstBreakdown?.totals?.totalGst ?? order.totalGst) || 0,
+    metadata: {
+      customerName: order.customerName || '',
+      customerGstin: order.customerGstin || '',
+      courierName: String((order.dispatchDetails as Record<string, unknown> | undefined)?.courierName || ''),
+      awbNumber: String((order.dispatchDetails as Record<string, unknown> | undefined)?.awbNumber || ''),
+    },
+    archivedAt: nowIso,
+    updatedAt: nowIso,
+  };
+
+  try {
+    await r2PutObjectToBucket(
+      R2_INVOICES_BUCKET_NAME,
+      desc.r2Key,
+      pdfBuffer,
+      'application/pdf',
+      'private, max-age=31536000'
+    );
+    await upsertInvoiceArchiveMetadata(archiveRecord);
+    return { pdfBuffer, fromR2Cache: false, archivedNow: true, archiveRecord };
+  } catch (err) {
+    console.warn('[Invoice Vault] R2 archival skipped:', err instanceof Error ? err.message : err);
+    return { pdfBuffer, fromR2Cache: false, archivedNow: false, archiveRecord: null };
+  }
+}
+
+function escapeCsvCell(val: unknown): string {
+  const s = val == null ? '' : String(val);
+  if (/[",\r\n]/.test(s)) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
+function csvRowsToBuffer(rows: Array<Array<unknown>>): Buffer {
+  const lines = rows.map((row) => row.map(escapeCsvCell).join(','));
+  return Buffer.from(`\uFEFF${lines.join('\r\n')}`, 'utf8');
+}
+
+function buildGstCumulativeSummaryCsvBuffer(report: GstReportPayload): Buffer {
+  const fixed2 = (n: unknown): string => (Number(n) || 0).toFixed(2);
+  const seller = report.sellerTaxProfile || DEFAULT_SELLER_TAX_PROFILE;
+  const totals = report.totals;
+  const rows: Array<Array<unknown>> = [
+    ['Neydhal Clothing - Cumulative GST Sales Report (IST)'],
+    ['Seller Legal Name', seller.legalName || 'Neydhal Clothing'],
+    ['Trade Name', seller.tradeName || 'Neydhal Clothing'],
+    ['Seller GSTIN', seller.gstin || 'Unregistered / Not Configured'],
+    ['Seller Origin State', `${seller.state || SELLER_DEFAULT_STATE} (${seller.stateCode || '33'})`],
+    [
+      'Timeline (IST)',
+      `${report.filters?.fromDate || 'Beginning'} to ${report.filters?.toDate || 'Latest'}`,
+    ],
+    ['Sales Scope', report.filters?.scope || 'paid_active'],
+    ['Supply Filter', report.filters?.supplyType || 'ALL'],
+    [],
+    ['SECTION 1: EXECUTIVE CUMULATIVE TOTALS'],
+    [
+      'Invoices Included',
+      'B2B Count',
+      'B2C Count',
+      'Units Sold',
+      'Items Incl GST (INR)',
+      'Shipping Incl GST (INR)',
+      'Gross Taxable Value (INR)',
+      'CGST (INR)',
+      'SGST (INR)',
+      'IGST (INR)',
+      'Gross Output GST (INR)',
+      'Gross Sales Incl GST (INR)',
+      'Credit Notes Issued',
+      'CN Reversed Taxable (INR)',
+      'CN Reversed GST (INR)',
+      'Net Taxable Value (INR)',
+      'Net Output GST Payable (INR)',
+    ],
+    [
+      totals.invoiceCount || 0,
+      totals.b2bCount || 0,
+      totals.b2cCount || 0,
+      totals.unitsSold || 0,
+      fixed2(totals.itemsInclusive),
+      fixed2(totals.deliveryInclusive),
+      fixed2(totals.taxableTotal),
+      fixed2(totals.cgstTotal),
+      fixed2(totals.sgstTotal),
+      fixed2(totals.igstTotal),
+      fixed2(totals.totalGst),
+      fixed2(totals.grandTotal),
+      totals.creditNoteCount || 0,
+      fixed2(totals.creditNoteTaxableTotal || 0),
+      fixed2(totals.creditNoteGstTotal || 0),
+      fixed2(totals.netTaxableTotal != null ? totals.netTaxableTotal : totals.taxableTotal),
+      fixed2(totals.netGstTotal != null ? totals.netGstTotal : totals.totalGst),
+    ],
+    [],
+    ['SECTION 2: MONTH-BY-MONTH CUMULATIVE SALES SUMMARY (IST CALENDAR MONTHS)'],
+    [
+      'Month Code',
+      'Filing Month',
+      'Invoices',
+      'B2B',
+      'B2C',
+      'Units Sold',
+      'Monthly Taxable (INR)',
+      'Monthly CGST (INR)',
+      'Monthly SGST (INR)',
+      'Monthly IGST (INR)',
+      'Monthly Total GST (INR)',
+      'Monthly Gross Sales (INR)',
+      'Running Cumulative Taxable (INR)',
+      'Running Cumulative GST (INR)',
+      'Running Cumulative Gross Sales (INR)',
+    ],
+    ...report.monthlySummary.map((m) => [
+      m.monthKey,
+      m.monthLabel,
+      m.invoiceCount,
+      m.b2bCount,
+      m.b2cCount,
+      m.unitsSold,
+      fixed2(m.taxableTotal),
+      fixed2(m.cgstTotal),
+      fixed2(m.sgstTotal),
+      fixed2(m.igstTotal),
+      fixed2(m.totalGst),
+      fixed2(m.grandTotal),
+      fixed2(m.cumulativeTaxable),
+      fixed2(m.cumulativeGst),
+      fixed2(m.cumulativeGrandTotal),
+    ]),
+    [],
+    ['SECTION 3: PLACE OF SUPPLY & GST RATE SUMMARY'],
+    [
+      'Supply Type',
+      'Place of Supply (State)',
+      'GST Rate (%)',
+      'Invoice Count',
+      'Taxable Value (INR)',
+      'CGST (INR)',
+      'SGST (INR)',
+      'IGST (INR)',
+      'Total Tax (INR)',
+      'Total Invoice Value (INR)',
+    ],
+    ...report.rateStateSummary.map((rs) => [
+      rs.supplyTypeLabel,
+      rs.state,
+      rs.gstRate,
+      rs.invoiceCount,
+      fixed2(rs.taxableValue),
+      fixed2(rs.cgst),
+      fixed2(rs.sgst),
+      fixed2(rs.igst),
+      fixed2(rs.totalTax),
+      fixed2(rs.totalInclusive),
+    ]),
+    [],
+    ['SECTION 4: HSN / SAC-WISE SUMMARY (GSTR-1 TABLE 12)'],
+    [
+      'HSN / SAC Code',
+      'Description',
+      'UQC',
+      'GST Rate (%)',
+      'Total Quantity',
+      'Taxable Value (INR)',
+      'CGST (INR)',
+      'SGST (INR)',
+      'IGST (INR)',
+      'Total Tax (INR)',
+      'Total Value Incl GST (INR)',
+    ],
+    ...report.hsnSummary.map((h) => [
+      h.hsnCode,
+      h.description,
+      h.uqc,
+      h.gstRate,
+      h.quantity,
+      fixed2(h.taxableValue),
+      fixed2(h.cgst),
+      fixed2(h.sgst),
+      fixed2(h.igst),
+      fixed2(h.totalTax),
+      fixed2(h.totalInclusive),
+    ]),
+  ];
+  return csvRowsToBuffer(rows);
+}
+
+function buildGstInvoiceRegisterCsvBuffer(report: GstReportPayload): Buffer {
+  const fixed2 = (n: unknown): string => (Number(n) || 0).toFixed(2);
+  const rows: Array<Array<unknown>> = [
+    [
+      'Invoice Date (IST)',
+      'Filing Month',
+      'Invoice Number',
+      'Order Number',
+      'Order Status',
+      'Payment Status',
+      'B2B / B2C',
+      'Customer Name',
+      'Customer Business Name',
+      'Customer Phone',
+      'Customer GSTIN',
+      'Place of Supply State',
+      'Seller Origin State',
+      'Supply Type',
+      'HSN / SAC Codes',
+      'GST Rates',
+      'Units',
+      'Items Incl GST (INR)',
+      'Shipping Incl GST (INR)',
+      'Taxable Value (INR)',
+      'CGST (INR)',
+      'SGST (INR)',
+      'IGST (INR)',
+      'Total Output GST (INR)',
+      'Invoice Grand Total (INR)',
+      'Credit Note No.',
+      'Credit Note Date',
+      'Credit Note Reason',
+      'CN Taxable Reversed (INR)',
+      'CN GST Reversed (INR)',
+      'CN Grand Total (INR)',
+      'Payment Mode',
+      'Payment Ref / UTR',
+    ],
+    ...report.invoices.map((inv) => [
+      inv.taxDateDisplay,
+      inv.taxMonthKey,
+      inv.invoiceNumber,
+      inv.orderNumber,
+      inv.orderStatus,
+      inv.paymentStatus,
+      inv.supplyClass,
+      inv.customerName,
+      inv.customerBusinessName || '',
+      inv.customerPhone,
+      inv.customerGstin,
+      inv.placeOfSupplyState,
+      inv.sellerState,
+      inv.supplyTypeLabel,
+      inv.hsnCodes,
+      inv.gstRates,
+      inv.units,
+      fixed2(inv.itemsInclusive),
+      fixed2(inv.deliveryInclusive),
+      fixed2(inv.taxableValue),
+      fixed2(inv.cgst),
+      fixed2(inv.sgst),
+      fixed2(inv.igst),
+      fixed2(inv.totalGst),
+      fixed2(inv.grandTotal),
+      inv.creditNoteNumber || '',
+      inv.creditNoteDate || '',
+      inv.creditNoteReason || '',
+      inv.creditNoteNumber ? fixed2(inv.creditNoteTaxable || 0) : '0.00',
+      inv.creditNoteNumber ? fixed2(inv.creditNoteGst || 0) : '0.00',
+      inv.creditNoteNumber ? fixed2(inv.creditNoteGrandTotal || 0) : '0.00',
+      inv.paymentMode,
+      inv.paymentRef,
+    ]),
+  ];
+  return csvRowsToBuffer(rows);
+}
+
+async function fetchOrdersForGstRange(toDate: string): Promise<{
+  rows: Array<Record<string, unknown>>;
+  sellerTaxProfile: SellerTaxProfile;
+  shippingGstRule: ShippingGstRule;
+  gstCategories: GstCategoryRule[];
+}> {
+  if (!supabaseAdmin) {
+    throw new Error('Supabase not configured on server.');
+  }
+  const [settingsRow, gstCategories] = await Promise.all([
+    fetchStoreSettingsRow(supabaseAdmin, 'public').catch(() => ({} as Record<string, unknown>)),
+    fetchGstCategories(supabaseAdmin).catch(() => [...DEFAULT_GST_CATEGORIES]),
+  ]);
+  const sellerTaxProfile = extractSellerTaxProfileFromSettingsRow(settingsRow);
+  const shippingGstRule = extractShippingGstRuleFromSettingsRow(settingsRow);
+
+  const allRows: Array<Record<string, unknown>> = [];
+  const batchSize = 1000;
+  const maxBatches = 25;
+  let upperCreatedAtIso = '';
+  if (toDate) {
+    const upperDt = new Date(`${toDate}T23:59:59.999Z`);
+    if (!Number.isNaN(upperDt.getTime())) {
+      upperCreatedAtIso = new Date(upperDt.getTime() + 48 * 60 * 60 * 1000).toISOString();
+    }
+  }
+
+  for (let batchIdx = 0; batchIdx < maxBatches; batchIdx += 1) {
+    const rangeFrom = batchIdx * batchSize;
+    const rangeTo = rangeFrom + batchSize - 1;
+    const runBatchQuery = () => {
+      let q = supabaseAdmin!
+        .from('orders')
+        .select(getOrderAdminColumns() as '*')
+        .order('created_at', { ascending: false });
+      if (upperCreatedAtIso) {
+        q = q.lte('created_at', upperCreatedAtIso);
+      }
+      return q.range(rangeFrom, rangeTo);
+    };
+    let batchRes = await runBatchQuery();
+    if (batchRes.error && detectAndDisableUnsupportedOrderColumn(batchRes.error)) {
+      batchRes = await runBatchQuery();
+    }
+    if (batchRes.error) throw batchRes.error;
+    const rows = Array.isArray(batchRes.data)
+      ? (batchRes.data as Array<Record<string, unknown>>)
+      : [];
+    allRows.push(...rows);
+    if (rows.length < batchSize) break;
+  }
+
+  return {
+    rows: allRows,
+    sellerTaxProfile,
+    shippingGstRule,
+    gstCategories,
+  };
+}
+
 interface OrderItemProductImageInfo {
   id: string;
   image_url: string;
@@ -6731,12 +8288,48 @@ function isStCourierPartnerInfo(
   );
 }
 
-function mapCourierRowToClient(row: Record<string, unknown>) {
+const COURIER_SAC_CODES: Record<string, { label: string; gstRate: number; notes: string }> = {
+  '996812': { label: 'Courier services', gstRate: 18, notes: 'Courier services' },
+  '996811': { label: 'Postal services', gstRate: 18, notes: 'Postal services' },
+  '996813': { label: 'Local delivery services', gstRate: 18, notes: 'Local delivery services' },
+  '996819': { label: 'Other delivery services, not elsewhere classified', gstRate: 18, notes: 'Other delivery services' },
+  '9968': {
+    label: 'Postal and courier services',
+    gstRate: 18,
+    notes: 'Parent heading; specific service classification should be used',
+  },
+};
+
+function normalizeCourierSacCode(raw: unknown, fallback = '996812'): string {
+  const cleaned = String(raw || '').trim().replace(/[^\d]/g, '');
+  if (cleaned && Object.prototype.hasOwnProperty.call(COURIER_SAC_CODES, cleaned)) {
+    return cleaned;
+  }
+  return fallback;
+}
+
+function normalizeCourierSupportEmail(raw: unknown): string {
+  return String(raw || '').trim().slice(0, 160);
+}
+
+function isValidOptionalSupportEmail(email: string): boolean {
+  if (!email) return true;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function mapCourierRowToClient(
+  row: Record<string, unknown>,
+  sacMap?: Record<string, string>,
+  supportEmailMap?: Record<string, string>
+) {
+  const idStr = String(row.id);
   const link = String(row.tracking_url_template || '');
   const name = String(row.name || '');
   const isStCourier = isStCourierPartnerInfo(name, link);
+  const sacCode = normalizeCourierSacCode(row.sac_code ?? sacMap?.[idStr], '996812');
+  const supportEmail = normalizeCourierSupportEmail(row.support_email ?? supportEmailMap?.[idStr]);
   return {
-    id: String(row.id),
+    id: idStr,
     name,
     courierCode: isStCourier ? 'ST_COURIER' : 'PORTAL_LINK',
     trackingMode: isStCourier ? 'ST_COURIER' : 'PORTAL_LINK',
@@ -6744,6 +8337,8 @@ function mapCourierRowToClient(row: Record<string, unknown>) {
     trackingUrlTemplate: link || (isStCourier ? ST_COURIER_FALLBACK_URL : ''),
     address: String(row.address || ''),
     customerCarePhone: String(row.customer_care_phone || ''),
+    supportEmail,
+    sacCode,
     createdAt: String(row.created_at || ''),
     updatedAt: String(row.updated_at || ''),
   };
@@ -7427,6 +9022,104 @@ function extractShippingGstRuleFromSettingsRow(
   const normalized = normalizeShippingGstRule(stateMap.__shippingGstRule);
   latestKnownShippingGstRule = normalized;
   return normalized;
+}
+
+function extractCourierSacMapFromSettingsRow(
+  row: Record<string, unknown> | null | undefined
+): Record<string, string> {
+  const stateMap =
+    row && row.delivery_state_prices && typeof row.delivery_state_prices === 'object'
+      ? (row.delivery_state_prices as Record<string, unknown>)
+      : {};
+  const rawSacMap =
+    stateMap.__courierSacMap && typeof stateMap.__courierSacMap === 'object'
+      ? (stateMap.__courierSacMap as Record<string, unknown>)
+      : {};
+  const out: Record<string, string> = {};
+  Object.entries(rawSacMap).forEach(([courierId, sacVal]) => {
+    const cleanId = String(courierId || '').trim();
+    if (!cleanId) return;
+    out[cleanId] = normalizeCourierSacCode(sacVal, '996812');
+  });
+  return out;
+}
+
+function extractCourierSupportEmailMapFromSettingsRow(
+  row: Record<string, unknown> | null | undefined
+): Record<string, string> {
+  const stateMap =
+    row && row.delivery_state_prices && typeof row.delivery_state_prices === 'object'
+      ? (row.delivery_state_prices as Record<string, unknown>)
+      : {};
+  const rawEmailMap =
+    stateMap.__courierSupportEmailMap && typeof stateMap.__courierSupportEmailMap === 'object'
+      ? (stateMap.__courierSupportEmailMap as Record<string, unknown>)
+      : {};
+  const out: Record<string, string> = {};
+  Object.entries(rawEmailMap).forEach(([courierId, emailVal]) => {
+    const cleanId = String(courierId || '').trim();
+    if (!cleanId) return;
+    const cleanedEmail = normalizeCourierSupportEmail(emailVal);
+    if (cleanedEmail) out[cleanId] = cleanedEmail;
+  });
+  return out;
+}
+
+async function persistCourierMetaMapsToSettings(params: {
+  sacUpdates?: Record<string, string | null>;
+  supportEmailUpdates?: Record<string, string | null>;
+}): Promise<{ sacMap: Record<string, string>; supportEmailMap: Record<string, string> }> {
+  if (!supabaseAdmin) return { sacMap: {}, supportEmailMap: {} };
+  try {
+    const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
+    const existingMap =
+      currentSettings.delivery_state_prices && typeof currentSettings.delivery_state_prices === 'object'
+        ? (currentSettings.delivery_state_prices as Record<string, unknown>)
+        : {};
+    const cleanExisting = extractCleanStatePrices(existingMap);
+    const preservedMeta = extractInternalStatePriceMeta(existingMap);
+    const nextSacMap = extractCourierSacMapFromSettingsRow(currentSettings);
+    const nextSupportEmailMap = extractCourierSupportEmailMapFromSettingsRow(currentSettings);
+
+    if (params.sacUpdates) {
+      Object.entries(params.sacUpdates).forEach(([id, val]) => {
+        const cleanId = String(id || '').trim();
+        if (!cleanId) return;
+        if (val === null) {
+          delete nextSacMap[cleanId];
+        } else {
+          nextSacMap[cleanId] = normalizeCourierSacCode(val, '996812');
+        }
+      });
+    }
+
+    if (params.supportEmailUpdates) {
+      Object.entries(params.supportEmailUpdates).forEach(([id, val]) => {
+        const cleanId = String(id || '').trim();
+        if (!cleanId) return;
+        if (val === null || !normalizeCourierSupportEmail(val)) {
+          delete nextSupportEmailMap[cleanId];
+        } else {
+          nextSupportEmailMap[cleanId] = normalizeCourierSupportEmail(val);
+        }
+      });
+    }
+
+    const nextStateMap: Record<string, unknown> = {
+      ...preservedMeta,
+      ...cleanExisting,
+      __courierSacMap: nextSacMap,
+      __courierSupportEmailMap: nextSupportEmailMap,
+    };
+    await supabaseAdmin
+      .from('store_settings')
+      .update({ delivery_state_prices: nextStateMap })
+      .eq('id', 'default');
+    return { sacMap: nextSacMap, supportEmailMap: nextSupportEmailMap };
+  } catch (err) {
+    console.warn('Could not persist courier meta fallback in store_settings:', err);
+    return { sacMap: {}, supportEmailMap: {} };
+  }
 }
 
 const STAFF_FEATURE_KEYS = [
@@ -10603,8 +12296,28 @@ function detectAndDisableUnsupportedOrderColumn(err: unknown): boolean {
   }
   return changed;
 }
+let couriersSacCodeColumnSupported = true;
+let couriersSupportEmailColumnSupported = true;
+
+function detectAndDisableUnsupportedCourierColumn(err: unknown): boolean {
+  let changed = false;
+  if (couriersSacCodeColumnSupported && isMissingColumnNamedError(err, 'sac_code')) {
+    couriersSacCodeColumnSupported = false;
+    changed = true;
+  }
+  if (couriersSupportEmailColumnSupported && isMissingColumnNamedError(err, 'support_email')) {
+    couriersSupportEmailColumnSupported = false;
+    changed = true;
+  }
+  return changed;
+}
+
 function getCourierColumns(): string {
-  return 'id, name, tracking_url_template, address, customer_care_phone, created_at, updated_at';
+  const cols = ['id', 'name', 'tracking_url_template', 'address', 'customer_care_phone'];
+  if (couriersSupportEmailColumnSupported) cols.push('support_email');
+  if (couriersSacCodeColumnSupported) cols.push('sac_code');
+  cols.push('created_at', 'updated_at');
+  return cols.join(', ');
 }
 const ADMIN_NOTIFICATION_COLUMNS =
   'id, order_id, category, severity, badge, title, message, is_read, created_at';
@@ -12789,7 +14502,20 @@ export function createApiApp(): express.Express {
       if (productsRes.error) throw productsRes.error;
       if (noticesRes.error) throw noticesRes.error;
       if (ordersRes.error) throw ordersRes.error;
-      if (couriersRes.error) throw couriersRes.error;
+      let resolvedCouriersData = couriersRes.data;
+      if (couriersRes.error) {
+        let courierFetchError: unknown = couriersRes.error;
+        for (let attempt = 0; attempt < 2 && courierFetchError && detectAndDisableUnsupportedCourierColumn(courierFetchError); attempt += 1) {
+          const retryCouriersRes = await supabaseAdmin
+            .from('couriers')
+            .select(getCourierColumns())
+            .order('name', { ascending: true })
+            .limit(50);
+          courierFetchError = retryCouriersRes.error;
+          resolvedCouriersData = retryCouriersRes.data;
+        }
+        if (courierFetchError) throw courierFetchError;
+      }
       if (notifsRes.error) throw notifsRes.error;
 
       rawSettingsCache = { row: settingsRow as Record<string, unknown>, cachedAt: Date.now() };
@@ -12868,9 +14594,14 @@ export function createApiApp(): express.Express {
           .map((n) => String(n.message || '').trim())
           .filter(Boolean),
         orders: enrichedAdminOrders,
-        couriers: ((couriersRes.data || []) as unknown as Array<Record<string, unknown>>).map((c) =>
-          mapCourierRowToClient(c)
-        ),
+        couriers: ((resolvedCouriersData || []) as unknown as Array<Record<string, unknown>>).map((c) => {
+          const settingsRec = settingsRow as Record<string, unknown>;
+          return mapCourierRowToClient(
+            c,
+            extractCourierSacMapFromSettingsRow(settingsRec),
+            extractCourierSupportEmailMapFromSettingsRow(settingsRec)
+          );
+        }),
         notifications: (notifsRes.data || []).map((n) => {
           const orderIdVal = n.order_id ? String(n.order_id) : null;
           const catVal = String(n.category || 'order');
@@ -14624,9 +16355,31 @@ export function createApiApp(): express.Express {
           (Boolean(custPhone10) && custPhone10.length >= 10 && (custPhone10 === ordPhoneA || custPhone10 === ordPhoneB));
       }
 
+      const dispatchDetailsObj =
+        mapped.dispatchDetails && typeof mapped.dispatchDetails === 'object'
+          ? (mapped.dispatchDetails as unknown as Record<string, unknown>)
+          : null;
+      const isDispatchedForCustomer = Boolean(
+        mapped.orderStatus === 'Dispatched' ||
+          mapped.dispatchedAt ||
+          (dispatchDetailsObj &&
+            (String(dispatchDetailsObj.dispatchedAt || '').trim() ||
+              String(dispatchDetailsObj.awbNumber || '').trim() ||
+              String(dispatchDetailsObj.courierName || '').trim() ||
+              String(dispatchDetailsObj.trackingLink || '').trim()))
+      );
+
       if (!isConsoleActor && !hasValidToken && !isOwningCustomer) {
         res.status(actor || authCustomer ? 403 : 401).json({
           error: 'You are not authorized to view this tax invoice.',
+        });
+        return;
+      }
+
+      if (!isConsoleActor && !isDispatchedForCustomer) {
+        res.status(403).json({
+          error: 'Tax invoice will be available to view and download once your order is dispatched.',
+          requiresDispatch: true,
         });
         return;
       }
@@ -14648,8 +16401,16 @@ export function createApiApp(): express.Express {
       const safePdfFileName = `${docNumber.replace(/[^A-Za-z0-9_-]/g, '_') || (wantCreditNote ? 'GST_Credit_Note' : 'Tax_Invoice')}.pdf`;
 
       if (format === 'pdf') {
-        const pdfBuffer = await renderTaxInvoicePdfBuffer(mapped, sellerProfile, docType);
         const inlinePreview = String(req.query.inline || '').trim() === '1';
+        let pdfBuffer: Buffer;
+        if (isDispatchedForCustomer && isInvoiceVaultR2Configured()) {
+          const vaulted = await fetchOrArchiveOrderPdfFromVault(mapped, sellerProfile, docType, {
+            forceOverwrite: false,
+          });
+          pdfBuffer = vaulted.pdfBuffer;
+        } else {
+          pdfBuffer = await renderTaxInvoicePdfBuffer(mapped, sellerProfile, docType);
+        }
         res.setHeader('Content-Type', 'application/pdf');
         res.setHeader(
           'Content-Disposition',
@@ -14710,6 +16471,58 @@ export function createApiApp(): express.Express {
       const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
       const rawOrder =
         body.order && typeof body.order === 'object' ? (body.order as Record<string, unknown>) : body;
+      if (!actor) {
+        let authoritativeRow: Record<string, unknown> | null = null;
+        const lookupKey = String(rawOrder.id || rawOrder.orderNumber || '').trim();
+        if (supabaseAdmin && lookupKey) {
+          const byIdRes = await supabaseAdmin
+            .from('orders')
+            .select('id, order_number, order_status, dispatched_at, dispatch_details')
+            .eq('id', lookupKey)
+            .maybeSingle();
+          if (byIdRes.data) {
+            authoritativeRow = byIdRes.data as unknown as Record<string, unknown>;
+          } else {
+            const byNumRes = await supabaseAdmin
+              .from('orders')
+              .select('id, order_number, order_status, dispatched_at, dispatch_details')
+              .ilike('order_number', lookupKey)
+              .maybeSingle();
+            if (byNumRes.data) {
+              authoritativeRow = byNumRes.data as unknown as Record<string, unknown>;
+            }
+          }
+        }
+        const statusSource = authoritativeRow
+          ? String(authoritativeRow.order_status || '').trim()
+          : String(rawOrder.orderStatus || '').trim();
+        const dispatchedAtSource = authoritativeRow
+          ? String(authoritativeRow.dispatched_at || '').trim()
+          : String(rawOrder.dispatchedAt || '').trim();
+        const rawDispatchSource = authoritativeRow
+          ? authoritativeRow.dispatch_details
+          : rawOrder.dispatchDetails;
+        const dispatchObj =
+          rawDispatchSource && typeof rawDispatchSource === 'object'
+            ? (rawDispatchSource as Record<string, unknown>)
+            : null;
+        const isDispatched = Boolean(
+          statusSource === 'Dispatched' ||
+            dispatchedAtSource ||
+            (dispatchObj &&
+              (String(dispatchObj.dispatchedAt || '').trim() ||
+                String(dispatchObj.awbNumber || '').trim() ||
+                String(dispatchObj.courierName || '').trim() ||
+                String(dispatchObj.trackingLink || '').trim()))
+        );
+        if (!isDispatched) {
+          res.status(403).json({
+            error: 'Tax invoice will be available to view and download once your order is dispatched.',
+            requiresDispatch: true,
+          });
+          return;
+        }
+      }
       const settingsRow = supabaseAdmin
         ? await fetchStoreSettingsRow(supabaseAdmin, 'public').catch(() => ({}))
         : {};
@@ -14774,6 +16587,13 @@ export function createApiApp(): express.Express {
           ? (rawOrder.gstBreakdown as GstOrderBreakdownResult)
           : null);
 
+      const dispatchSacCode = resolveOrderShippingSacCode(
+        rawOrder.orderStatus,
+        rawOrder.dispatchDetails,
+        rawOrder.dispatchedAt,
+        ''
+      );
+
       if (!gstBreakdown || !gstBreakdown.totals || !Array.isArray(gstBreakdown.items)) {
         const categories = await fetchGstCategories(supabaseAdmin, settingsRow as Record<string, unknown>);
         gstBreakdown = calculateGstOrderBreakdown({
@@ -14806,7 +16626,16 @@ export function createApiApp(): express.Express {
           customerBillingAddress,
           gstCategories: categories,
           shippingGstRule,
+          shippingSacCode: dispatchSacCode || undefined,
         });
+      } else if (dispatchSacCode && gstBreakdown.shipping) {
+        gstBreakdown = {
+          ...gstBreakdown,
+          shipping: {
+            ...gstBreakdown.shipping,
+            hsnCode: dispatchSacCode,
+          },
+        };
       }
 
       const orderNumberStr = String(rawOrder.orderNumber || '').trim();
@@ -20926,6 +22755,713 @@ export function createApiApp(): express.Express {
     }
   );
 
+  app.post(
+    '/api/admin/gst-report/pdf',
+    requireConsoleAccess('analytics', 'view'),
+    async (req, res) => {
+      if (!isSameOriginStateChange(req)) {
+        res.status(403).json({ error: 'Cross-origin GST report PDF requests are not allowed.' });
+        return;
+      }
+      try {
+        const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+        const reportType: 'summary' | 'register' =
+          String(body.reportType || '').trim().toLowerCase() === 'register' ? 'register' : 'summary';
+        const fromDate = normalizeIstDateBound(body.fromDate ?? body.from ?? req.query.from);
+        const toDate = normalizeIstDateBound(body.toDate ?? body.to ?? req.query.to);
+        const scope = String(body.scope || req.query.scope || 'paid_active').trim();
+        const supplyType = String(body.supplyType || req.query.supplyType || 'ALL').trim();
+
+        let report: GstReportPayload | null = null;
+
+        if (supabaseAdmin) {
+          const [settingsRow, gstCategories] = await Promise.all([
+            fetchStoreSettingsRow(supabaseAdmin, 'public').catch(() => ({} as Record<string, unknown>)),
+            fetchGstCategories(supabaseAdmin).catch(() => [...DEFAULT_GST_CATEGORIES]),
+          ]);
+          const sellerTaxProfile = extractSellerTaxProfileFromSettingsRow(settingsRow);
+          const shippingGstRule = extractShippingGstRuleFromSettingsRow(settingsRow);
+
+          const allRows: Array<Record<string, unknown>> = [];
+          const batchSize = 1000;
+          const maxBatches = 25;
+
+          let upperCreatedAtIso = '';
+          if (toDate) {
+            const upperDt = new Date(`${toDate}T23:59:59.999Z`);
+            if (!Number.isNaN(upperDt.getTime())) {
+              upperCreatedAtIso = new Date(upperDt.getTime() + 48 * 60 * 60 * 1000).toISOString();
+            }
+          }
+
+          for (let batchIdx = 0; batchIdx < maxBatches; batchIdx += 1) {
+            const rangeFrom = batchIdx * batchSize;
+            const rangeTo = rangeFrom + batchSize - 1;
+            const runBatchQuery = () => {
+              let q = supabaseAdmin!
+                .from('orders')
+                .select(getOrderAdminColumns() as '*')
+                .order('created_at', { ascending: false });
+              if (upperCreatedAtIso) {
+                q = q.lte('created_at', upperCreatedAtIso);
+              }
+              return q.range(rangeFrom, rangeTo);
+            };
+
+            let batchRes = await runBatchQuery();
+            if (batchRes.error && detectAndDisableUnsupportedOrderColumn(batchRes.error)) {
+              batchRes = await runBatchQuery();
+            }
+            if (batchRes.error) throw batchRes.error;
+
+            const rows = Array.isArray(batchRes.data)
+              ? (batchRes.data as Array<Record<string, unknown>>)
+              : [];
+            allRows.push(...rows);
+
+            if (rows.length < batchSize) break;
+          }
+
+          report = buildGstSalesReport({
+            rows: allRows,
+            gstCategories,
+            sellerTaxProfile,
+            shippingGstRule,
+            fromDate,
+            toDate,
+            scope,
+            supplyType,
+          });
+        } else if (body.report && typeof body.report === 'object') {
+          report = body.report as GstReportPayload;
+        }
+
+        if (!report || !Array.isArray(report.invoices) || report.invoices.length === 0) {
+          res.status(400).json({ error: 'No sales invoices in this timeline to export PDF.' });
+          return;
+        }
+
+        const pdfBuffer = await renderGstReportPdfBuffer({
+          reportType,
+          report,
+          scopeLabel: typeof body.scopeLabel === 'string' ? body.scopeLabel.slice(0, 80) : undefined,
+          supplyLabel: typeof body.supplyLabel === 'string' ? body.supplyLabel.slice(0, 80) : undefined,
+        });
+
+        const slug =
+          fromDate && toDate
+            ? `${fromDate}_to_${toDate}`
+            : fromDate
+              ? `from_${fromDate}`
+              : toDate
+                ? `upto_${toDate}`
+                : `all-time-${new Date().toISOString().slice(0, 10)}`;
+        const rawFileName =
+          reportType === 'summary'
+            ? `neydhal-gst-cumulative-summary-${slug}.pdf`
+            : `neydhal-gst-sales-register-${slug}.pdf`;
+        const safeFileName = rawFileName.replace(/[^A-Za-z0-9_.-]/g, '_');
+
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${safeFileName}"`);
+        res.setHeader('Content-Length', String(pdfBuffer.length));
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        res.send(pdfBuffer);
+      } catch (err) {
+        const diag = getSupabaseDiagnostic(err);
+        console.error('Admin GST report PDF generation failed:', diag.rawMessage || err);
+        res.status(500).json({ error: 'Could not generate GST report PDF.' });
+      }
+    }
+  );
+
+  // Private R2 Invoice Vault & Monthly/FY Bulk ZIP Endpoints
+  app.get(
+    '/api/admin/invoice-vault',
+    requireConsoleAccess('analytics', 'view'),
+    async (req, res) => {
+      try {
+        const fyFilter = String(req.query.fy || '').trim();
+        const monthFilter = String(req.query.month || '').trim();
+        const docTypeFilter = String(req.query.docType || '').trim();
+        const qFilter = String(req.query.q || '').trim().toLowerCase();
+
+        const vaultConfigured = isInvoiceVaultR2Configured();
+        let records: InvoiceArchiveRecord[] = [];
+        let missingEligibleCount = 0;
+
+        if (supabaseAdmin && invoiceArchivesTableSupported) {
+          let query = supabaseAdmin
+            .from('invoice_archives')
+            .select('*')
+            .order('archived_at', { ascending: false })
+            .limit(400);
+          if (fyFilter && fyFilter !== 'ALL') {
+            query = query.eq('financial_year', fyFilter);
+          }
+          if (monthFilter && monthFilter !== 'ALL') {
+            query = query.eq('month_key', monthFilter);
+          }
+          if (docTypeFilter && docTypeFilter !== 'ALL') {
+            if (docTypeFilter === 'cumulative') {
+              query = query.in('doc_type', [
+                'cumulative_summary_pdf',
+                'cumulative_summary_csv',
+                'cumulative_register_pdf',
+                'cumulative_register_csv',
+              ]);
+            } else {
+              query = query.eq('doc_type', docTypeFilter);
+            }
+          }
+          const { data, error } = await query;
+          if (error) {
+            if (isMissingInvoiceArchivesTableError(error)) {
+              invoiceArchivesTableSupported = false;
+            } else {
+              throw error;
+            }
+          } else {
+            records = (data || []).map((r) => mapInvoiceArchiveRow(r as Record<string, unknown>));
+          }
+        }
+
+        if (qFilter) {
+          records = records.filter(
+            (r) =>
+              r.invoiceNumber.toLowerCase().includes(qFilter) ||
+              r.orderNumber.toLowerCase().includes(qFilter) ||
+              r.fileName.toLowerCase().includes(qFilter) ||
+              r.sacCode.toLowerCase().includes(qFilter)
+          );
+        }
+
+        if (supabaseAdmin) {
+          try {
+            const { data: ordRows } = await supabaseAdmin
+              .from('orders')
+              .select('id, order_status, dispatched_at, dispatch_details')
+              .order('created_at', { ascending: false })
+              .limit(600);
+            const archivedKeys = new Set(records.map((r) => r.id));
+            for (const row of ordRows || []) {
+              const rec = row as Record<string, unknown>;
+              const eligible = isOrderEligibleForInvoiceVault({
+                orderStatus: rec.order_status,
+                dispatchedAt: rec.dispatched_at,
+                dispatchDetails: rec.dispatch_details,
+              });
+              if (!eligible) continue;
+              const oid = String(rec.id || '');
+              if (invoiceArchivesTableSupported && oid && !archivedKeys.has(`inv:${oid}`)) {
+                missingEligibleCount += 1;
+              } else if (!invoiceArchivesTableSupported) {
+                missingEligibleCount += 1;
+              }
+            }
+          } catch {
+            // Non-fatal count estimation
+          }
+        }
+
+        const totalBytes = records.reduce((s, r) => s + (Number(r.fileSizeBytes) || 0), 0);
+        const financialYears = Array.from(new Set(records.map((r) => r.financialYear).filter(Boolean))).sort().reverse();
+        const months = Array.from(new Set(records.map((r) => r.monthKey).filter(Boolean))).sort().reverse();
+
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        res.json({
+          ok: true,
+          vaultConfigured,
+          bucketName: vaultConfigured ? R2_INVOICES_BUCKET_NAME : '',
+          schemaReady: invoiceArchivesTableSupported,
+          summary: {
+            totalFiles: records.length,
+            totalBytes,
+            missingEligibleCount,
+            financialYears,
+            months,
+          },
+          records,
+        });
+      } catch (err) {
+        const diag = getSupabaseDiagnostic(err);
+        console.error('Invoice vault list failed:', diag.rawMessage || err);
+        res.status(500).json({ error: 'Could not load private invoice archive vault.' });
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/invoice-vault/sync',
+    requireConsoleAccess('analytics', 'write'),
+    async (req, res) => {
+      if (!isSameOriginStateChange(req)) {
+        res.status(403).json({ error: 'Cross-origin invoice sync requests are not allowed.' });
+        return;
+      }
+      if (!supabaseAdmin) {
+        res.status(503).json({ error: 'Supabase not configured on server.' });
+        return;
+      }
+      if (!isInvoiceVaultR2Configured()) {
+        res.status(503).json({ error: 'Cloudflare R2 credentials are not configured on server.' });
+        return;
+      }
+      try {
+        const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+        const forceOverwrite = Boolean(body.forceOverwrite);
+        const maxSync = Math.max(1, Math.min(80, Number(body.limit) || 40));
+
+        const [settingsRow, ordRes] = await Promise.all([
+          fetchStoreSettingsRow(supabaseAdmin, 'public').catch(() => ({} as Record<string, unknown>)),
+          supabaseAdmin
+            .from('orders')
+            .select(getOrderAdminColumns() as '*')
+            .order('created_at', { ascending: false })
+            .limit(400),
+        ]);
+        if (ordRes.error) throw ordRes.error;
+
+        const sellerProfile = extractSellerTaxProfileFromSettingsRow(settingsRow);
+        const mappedOrders = (ordRes.data || [])
+          .map((r) => mapOrderRowToClient(r as Record<string, unknown>))
+          .filter((o) => isOrderEligibleForInvoiceVault(o));
+
+        let archivedCount = 0;
+        let cachedCount = 0;
+        let failedCount = 0;
+
+        for (const order of mappedOrders.slice(0, maxSync)) {
+          try {
+            const resInv = await fetchOrArchiveOrderPdfFromVault(order, sellerProfile, 'tax_invoice', {
+              forceOverwrite,
+            });
+            if (resInv.archivedNow) archivedCount += 1;
+            else if (resInv.fromR2Cache) cachedCount += 1;
+            else failedCount += 1;
+
+            if (order.orderStatus === 'Refunded' && order.creditNote) {
+              const resCn = await fetchOrArchiveOrderPdfFromVault(order, sellerProfile, 'credit_note', {
+                forceOverwrite,
+              });
+              if (resCn.archivedNow) archivedCount += 1;
+              else if (resCn.fromR2Cache) cachedCount += 1;
+              else failedCount += 1;
+            }
+          } catch {
+            failedCount += 1;
+          }
+        }
+
+        res.json({
+          ok: true,
+          bucketName: R2_INVOICES_BUCKET_NAME,
+          eligibleOrders: mappedOrders.length,
+          archivedCount,
+          cachedCount,
+          failedCount,
+        });
+      } catch (err) {
+        console.error('Invoice vault sync failed:', err);
+        res.status(500).json({ error: 'Could not sync dispatched invoices to R2 vault.' });
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/invoice-vault/save-cumulative',
+    requireConsoleAccess('analytics', 'write'),
+    async (req, res) => {
+      if (!isSameOriginStateChange(req)) {
+        res.status(403).json({ error: 'Cross-origin invoice archive requests are not allowed.' });
+        return;
+      }
+      if (!isInvoiceVaultR2Configured()) {
+        res.status(503).json({ error: 'Cloudflare R2 credentials are not configured on server.' });
+        return;
+      }
+      try {
+        const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+        const fromDate = normalizeIstDateBound(body.fromDate ?? body.from);
+        const toDate = normalizeIstDateBound(body.toDate ?? body.to);
+        const scope = String(body.scope || 'paid_active').trim();
+        const supplyType = String(body.supplyType || 'ALL').trim();
+
+        let report: GstReportPayload | null = null;
+        if (supabaseAdmin) {
+          const loaded = await fetchOrdersForGstRange(toDate);
+          report = buildGstSalesReport({
+            rows: loaded.rows,
+            gstCategories: loaded.gstCategories,
+            sellerTaxProfile: loaded.sellerTaxProfile,
+            shippingGstRule: loaded.shippingGstRule,
+            fromDate,
+            toDate,
+            scope,
+            supplyType,
+          });
+        } else if (body.report && typeof body.report === 'object') {
+          report = body.report as GstReportPayload;
+        }
+
+        if (!report || !Array.isArray(report.invoices) || report.invoices.length === 0) {
+          res.status(400).json({ error: 'No sales invoices in this timeline to archive.' });
+          return;
+        }
+
+        const slug =
+          fromDate && toDate
+            ? `${fromDate}_to_${toDate}`
+            : fromDate
+              ? `from_${fromDate}`
+              : toDate
+                ? `upto_${toDate}`
+                : `all-time-${new Date().toISOString().slice(0, 10)}`;
+        const refMonth =
+          (toDate && toDate.slice(0, 7)) ||
+          (report.monthlySummary.length > 0
+            ? report.monthlySummary[report.monthlySummary.length - 1].monthKey
+            : '') ||
+          getIstFinancialYearParts(new Date().toISOString()).monthKey;
+        const { financialYear } = getIstFinancialYearParts(`${refMonth}-15T06:00:00Z`);
+        const scopeTag = `${scope}_${supplyType}`.replace(/[^A-Za-z0-9_-]/g, '_');
+
+        const [summaryPdfBuf, registerPdfBuf] = await Promise.all([
+          renderGstReportPdfBuffer({ reportType: 'summary', report }),
+          renderGstReportPdfBuffer({ reportType: 'register', report }),
+        ]);
+        const summaryCsvBuf = buildGstCumulativeSummaryCsvBuffer(report);
+        const registerCsvBuf = buildGstInvoiceRegisterCsvBuffer(report);
+
+        const nowIso = new Date().toISOString();
+        const itemsToStore: Array<{
+          id: string;
+          docType: InvoiceArchiveDocType;
+          fileName: string;
+          contentType: string;
+          buf: Buffer;
+        }> = [
+          {
+            id: `cum_sum_pdf:${slug}:${scopeTag}`,
+            docType: 'cumulative_summary_pdf',
+            fileName: `GST-Cumulative-Summary-${slug}.pdf`,
+            contentType: 'application/pdf',
+            buf: summaryPdfBuf,
+          },
+          {
+            id: `cum_sum_csv:${slug}:${scopeTag}`,
+            docType: 'cumulative_summary_csv',
+            fileName: `GST-Cumulative-Summary-${slug}.csv`,
+            contentType: 'text/csv; charset=utf-8',
+            buf: summaryCsvBuf,
+          },
+          {
+            id: `cum_reg_pdf:${slug}:${scopeTag}`,
+            docType: 'cumulative_register_pdf',
+            fileName: `GST-Invoice-Register-${slug}.pdf`,
+            contentType: 'application/pdf',
+            buf: registerPdfBuf,
+          },
+          {
+            id: `cum_reg_csv:${slug}:${scopeTag}`,
+            docType: 'cumulative_register_csv',
+            fileName: `GST-Invoice-Register-${slug}.csv`,
+            contentType: 'text/csv; charset=utf-8',
+            buf: registerCsvBuf,
+          },
+        ];
+
+        const savedRecords: InvoiceArchiveRecord[] = [];
+        for (const item of itemsToStore) {
+          const r2Key = `${financialYear}/${refMonth}/cumulative/${item.fileName}`;
+          await r2PutObjectToBucket(
+            R2_INVOICES_BUCKET_NAME,
+            r2Key,
+            item.buf,
+            item.contentType,
+            'private, max-age=31536000'
+          );
+          const rec: InvoiceArchiveRecord = {
+            id: item.id,
+            orderId: '',
+            orderNumber: `${report.totals.invoiceCount || 0} invoices`,
+            invoiceNumber: `GST-${slug}`,
+            docType: item.docType,
+            financialYear,
+            monthKey: refMonth,
+            r2Bucket: R2_INVOICES_BUCKET_NAME,
+            r2Key,
+            fileName: item.fileName,
+            contentType: item.contentType,
+            fileSizeBytes: item.buf.length,
+            sacCode: 'CUMULATIVE',
+            totalAmount: Number(report.totals.grandTotal) || 0,
+            totalGst: Number(report.totals.totalGst) || 0,
+            metadata: {
+              fromDate: fromDate || null,
+              toDate: toDate || null,
+              scope,
+              supplyType,
+              invoiceCount: report.totals.invoiceCount || 0,
+              creditNoteCount: report.totals.creditNoteCount || 0,
+            },
+            archivedAt: nowIso,
+            updatedAt: nowIso,
+          };
+          await upsertInvoiceArchiveMetadata(rec);
+          savedRecords.push(rec);
+        }
+
+        res.json({
+          ok: true,
+          bucketName: R2_INVOICES_BUCKET_NAME,
+          savedCount: savedRecords.length,
+          records: savedRecords,
+        });
+      } catch (err) {
+        console.error('Cumulative GST pack R2 save failed:', err);
+        res.status(500).json({ error: 'Could not archive cumulative GST report pack to R2.' });
+      }
+    }
+  );
+
+  app.get(
+    '/api/admin/invoice-vault/download/:archiveId',
+    requireConsoleAccess('analytics', 'view'),
+    async (req, res) => {
+      try {
+        const rawArchiveId = decodeURIComponent(String(req.params.archiveId || '').trim());
+        if (!rawArchiveId) {
+          res.status(400).json({ error: 'Archive ID is required.' });
+          return;
+        }
+        if (!isInvoiceVaultR2Configured()) {
+          res.status(503).json({ error: 'Cloudflare R2 credentials are not configured on server.' });
+          return;
+        }
+
+        let targetRecord: InvoiceArchiveRecord | null = null;
+        if (supabaseAdmin && invoiceArchivesTableSupported) {
+          const { data, error } = await supabaseAdmin
+            .from('invoice_archives')
+            .select('*')
+            .eq('id', rawArchiveId)
+            .maybeSingle();
+          if (error && isMissingInvoiceArchivesTableError(error)) {
+            invoiceArchivesTableSupported = false;
+          } else if (data) {
+            targetRecord = mapInvoiceArchiveRow(data as Record<string, unknown>);
+          }
+        }
+
+        if (targetRecord && targetRecord.r2Key) {
+          const buf = await r2GetObjectFromBucket(
+            targetRecord.r2Bucket || R2_INVOICES_BUCKET_NAME,
+            targetRecord.r2Key
+          );
+          if (buf && buf.length > 0) {
+            const safeName = targetRecord.fileName.replace(/[^A-Za-z0-9_.-]/g, '_');
+            res.setHeader('Content-Type', targetRecord.contentType || 'application/pdf');
+            res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
+            res.setHeader('Content-Length', String(buf.length));
+            res.setHeader('Cache-Control', 'no-store');
+            res.send(buf);
+            return;
+          }
+        }
+
+        // Deterministic fallback if inv:<orderId> / cn:<orderId> exists in Supabase orders
+        const orderMatch = /^(inv|cn):(.+)$/.exec(rawArchiveId);
+        if (orderMatch && supabaseAdmin) {
+          const docType = orderMatch[1] === 'cn' ? 'credit_note' : 'tax_invoice';
+          const orderId = orderMatch[2];
+          const [settingsRow, ordRes] = await Promise.all([
+            fetchStoreSettingsRow(supabaseAdmin, 'public').catch(() => ({} as Record<string, unknown>)),
+            supabaseAdmin
+              .from('orders')
+              .select(getOrderAdminColumns() as '*')
+              .eq('id', orderId)
+              .maybeSingle(),
+          ]);
+          if (ordRes.data) {
+            const mapped = mapOrderRowToClient(ordRes.data as Record<string, unknown>);
+            const sellerProfile = extractSellerTaxProfileFromSettingsRow(settingsRow);
+            const vaulted = await fetchOrArchiveOrderPdfFromVault(mapped, sellerProfile, docType, {
+              forceOverwrite: false,
+            });
+            const desc = buildOrderInvoiceArchiveDescriptor(mapped, docType);
+            const safeName = desc.fileName.replace(/[^A-Za-z0-9_.-]/g, '_');
+            res.setHeader('Content-Type', 'application/pdf');
+            res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
+            res.setHeader('Content-Length', String(vaulted.pdfBuffer.length));
+            res.setHeader('Cache-Control', 'no-store');
+            res.send(vaulted.pdfBuffer);
+            return;
+          }
+        }
+
+        res.status(404).json({ error: 'Archived file not found in private R2 vault.' });
+      } catch (err) {
+        console.error('Invoice vault download failed:', err);
+        res.status(500).json({ error: 'Could not download file from private R2 vault.' });
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/invoice-vault/bulk-zip',
+    requireConsoleAccess('analytics', 'view'),
+    async (req, res) => {
+      if (!isSameOriginStateChange(req)) {
+        res.status(403).json({ error: 'Cross-origin bulk ZIP requests are not allowed.' });
+        return;
+      }
+      try {
+        const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+        const fromDate = normalizeIstDateBound(body.fromDate ?? body.from);
+        const toDate = normalizeIstDateBound(body.toDate ?? body.to);
+        const scope = String(body.scope || 'paid_active').trim();
+        const supplyType = String(body.supplyType || 'ALL').trim();
+        const includeCumulative = body.includeCumulative !== false;
+        const includeInvoices = body.includeInvoices !== false;
+        const includeCreditNotes = body.includeCreditNotes !== false;
+
+        let report: GstReportPayload | null = null;
+        let sellerTaxProfile: SellerTaxProfile = { ...DEFAULT_SELLER_TAX_PROFILE };
+        const ordersById = new Map<string, ReturnType<typeof mapOrderRowToClient>>();
+
+        if (supabaseAdmin) {
+          const loaded = await fetchOrdersForGstRange(toDate);
+          sellerTaxProfile = loaded.sellerTaxProfile;
+          for (const rawRow of loaded.rows) {
+            const mapped = mapOrderRowToClient(rawRow);
+            if (mapped.id) ordersById.set(mapped.id, mapped);
+          }
+          report = buildGstSalesReport({
+            rows: loaded.rows,
+            gstCategories: loaded.gstCategories,
+            sellerTaxProfile: loaded.sellerTaxProfile,
+            shippingGstRule: loaded.shippingGstRule,
+            fromDate,
+            toDate,
+            scope,
+            supplyType,
+          });
+        } else if (body.report && typeof body.report === 'object') {
+          report = body.report as GstReportPayload;
+          sellerTaxProfile = report.sellerTaxProfile || DEFAULT_SELLER_TAX_PROFILE;
+          const clientOrders = Array.isArray(body.orders) ? body.orders : [];
+          for (const rawOrd of clientOrders) {
+            if (rawOrd && typeof rawOrd === 'object' && (rawOrd as Record<string, unknown>).id) {
+              const ord = rawOrd as ReturnType<typeof mapOrderRowToClient>;
+              ordersById.set(String(ord.id), ord);
+            }
+          }
+        }
+
+        if (!report || !Array.isArray(report.invoices) || report.invoices.length === 0) {
+          res.status(400).json({ error: 'No invoices found in this timeline to package into ZIP.' });
+          return;
+        }
+
+        const slug =
+          fromDate && toDate
+            ? `${fromDate}_to_${toDate}`
+            : fromDate
+              ? `from_${fromDate}`
+              : toDate
+                ? `upto_${toDate}`
+                : `all-time-${new Date().toISOString().slice(0, 10)}`;
+
+        const zip = new JSZip();
+
+        if (includeCumulative) {
+          const [summaryPdfBuf, registerPdfBuf] = await Promise.all([
+            renderGstReportPdfBuffer({ reportType: 'summary', report }),
+            renderGstReportPdfBuffer({ reportType: 'register', report }),
+          ]);
+          const summaryCsvBuf = buildGstCumulativeSummaryCsvBuffer(report);
+          const registerCsvBuf = buildGstInvoiceRegisterCsvBuffer(report);
+          zip.file(`01-Cumulative-GST-Summary-${slug}.pdf`, summaryPdfBuf);
+          zip.file(`01-Cumulative-GST-Summary-${slug}.csv`, summaryCsvBuf);
+          zip.file(`02-GST-Invoice-Sales-Register-${slug}.pdf`, registerPdfBuf);
+          zip.file(`02-GST-Invoice-Sales-Register-${slug}.csv`, registerCsvBuf);
+        }
+
+        const matchedOrders = report.invoices
+          .map((inv) => ordersById.get(inv.orderId))
+          .filter((o): o is ReturnType<typeof mapOrderRowToClient> => Boolean(o));
+
+        let includedPdfCount = 0;
+        let includedCnCount = 0;
+        const batchConcurrency = 4;
+
+        for (let i = 0; i < matchedOrders.length; i += batchConcurrency) {
+          const chunk = matchedOrders.slice(i, i + batchConcurrency);
+          await Promise.all(
+            chunk.map(async (ord) => {
+              if (includeInvoices) {
+                try {
+                  const resInv = await fetchOrArchiveOrderPdfFromVault(ord, sellerTaxProfile, 'tax_invoice', {
+                    forceOverwrite: false,
+                  });
+                  const desc = buildOrderInvoiceArchiveDescriptor(ord, 'tax_invoice');
+                  zip.file(`Tax-Invoices/${desc.fileName}`, resInv.pdfBuffer);
+                  includedPdfCount += 1;
+                } catch {
+                  // Skip broken item gracefully
+                }
+              }
+              if (includeCreditNotes && ord.orderStatus === 'Refunded' && ord.creditNote) {
+                try {
+                  const resCn = await fetchOrArchiveOrderPdfFromVault(ord, sellerTaxProfile, 'credit_note', {
+                    forceOverwrite: false,
+                  });
+                  const descCn = buildOrderInvoiceArchiveDescriptor(ord, 'credit_note');
+                  zip.file(`Credit-Notes/${descCn.fileName}`, resCn.pdfBuffer);
+                  includedCnCount += 1;
+                } catch {
+                  // Skip broken item gracefully
+                }
+              }
+            })
+          );
+        }
+
+        const readmeText = [
+          `Neydhal Clothing - GST Invoice & Cumulative Sales Archive Pack`,
+          `Generated At: ${new Date().toISOString()}`,
+          `Timeline (IST): ${fromDate || 'Beginning'} to ${toDate || 'Latest'}`,
+          `Sales Scope: ${scope} | Supply Filter: ${supplyType}`,
+          `Seller Legal Name: ${sellerTaxProfile.legalName || 'Neydhal Clothing'}`,
+          `Seller GSTIN: ${sellerTaxProfile.gstin || 'Not Configured'}`,
+          `Tax Invoice PDFs Included: ${includedPdfCount}`,
+          `Credit Note PDFs Included: ${includedCnCount}`,
+          `Private R2 Archive Bucket: ${isInvoiceVaultR2Configured() ? R2_INVOICES_BUCKET_NAME : 'Not Connected'}`,
+          ``,
+        ].join('\r\n');
+        zip.file('00-README.txt', readmeText);
+
+        const zipBuffer = await zip.generateAsync({
+          type: 'nodebuffer',
+          compression: 'DEFLATE',
+          compressionOptions: { level: 6 },
+        });
+        const safeZipName = `neydhal-gst-pack-${slug}.zip`.replace(/[^A-Za-z0-9_.-]/g, '_');
+
+        res.setHeader('Content-Type', 'application/zip');
+        res.setHeader('Content-Disposition', `attachment; filename="${safeZipName}"`);
+        res.setHeader('Content-Length', String(zipBuffer.length));
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        res.send(zipBuffer);
+      } catch (err) {
+        const diag = getSupabaseDiagnostic(err);
+        console.error('Bulk GST ZIP export failed:', diag.rawMessage || err);
+        res.status(500).json({ error: 'Could not generate bulk GST ZIP archive.' });
+      }
+    }
+  );
+
   // Products CRUD
   app.post('/api/admin/products', requireConsoleAccess('inventory', 'write'), async (req, res) => {
     if (!supabaseAdmin) {
@@ -22687,6 +25223,15 @@ export function createApiApp(): express.Express {
           const isSt = isStCourierOrderDispatch(rawDispatch);
           rawDispatch.courierCode = isSt ? 'ST_COURIER' : 'PORTAL_LINK';
           rawDispatch.trackingMode = isSt ? 'ST_COURIER' : 'PORTAL_LINK';
+          if (rawDispatch.courierSacCode !== undefined || rawDispatch.sacCode !== undefined) {
+            rawDispatch.courierSacCode = normalizeCourierSacCode(
+              rawDispatch.courierSacCode ?? rawDispatch.sacCode,
+              '996812'
+            );
+          }
+          if (rawDispatch.supportEmail !== undefined) {
+            rawDispatch.supportEmail = normalizeCourierSupportEmail(rawDispatch.supportEmail);
+          }
           if (isSt && !String(rawDispatch.trackingLink || '').trim()) {
             rawDispatch.trackingLink = ST_COURIER_FALLBACK_URL;
           }
@@ -22694,6 +25239,21 @@ export function createApiApp(): express.Express {
             delete rawDispatch.stTracking;
           }
           dbUpdate.dispatch_details = rawDispatch;
+          const nextDispatchSac = resolveOrderShippingSacCode(
+            patch.orderStatus ?? existingMappedOrder?.orderStatus ?? 'Dispatched',
+            rawDispatch,
+            patch.dispatchedAt ?? existingMappedOrder?.dispatchedAt,
+            ''
+          );
+          if (nextDispatchSac && existingMappedOrder?.gstBreakdown?.shipping) {
+            dbUpdate.gst_breakdown = {
+              ...existingMappedOrder.gstBreakdown,
+              shipping: {
+                ...existingMappedOrder.gstBreakdown.shipping,
+                hsnCode: nextDispatchSac,
+              },
+            };
+          }
         } else {
           dbUpdate.dispatch_details = null;
         }
@@ -22852,6 +25412,31 @@ export function createApiApp(): express.Express {
         adminVersion,
         order: clientOrder,
       });
+
+      if (supabaseAdmin && isInvoiceVaultR2Configured() && isOrderEligibleForInvoiceVault(clientOrder)) {
+        const forceInvOverwrite = Boolean(patch.dispatchDetails || patch.orderStatus === 'Dispatched');
+        const shouldArchiveCn = Boolean(clientOrder.orderStatus === 'Refunded' && clientOrder.creditNote);
+        void (async () => {
+          try {
+            const sRow = await fetchStoreSettingsRow(supabaseAdmin!, 'public').catch(() => ({} as Record<string, unknown>));
+            const sProf = extractSellerTaxProfileFromSettingsRow(sRow);
+            await fetchOrArchiveOrderPdfFromVault(clientOrder, sProf, 'tax_invoice', {
+              forceOverwrite: forceInvOverwrite,
+            });
+            if (shouldArchiveCn) {
+              await fetchOrArchiveOrderPdfFromVault(clientOrder, sProf, 'credit_note', {
+                forceOverwrite: true,
+              });
+            }
+          } catch (archiveErr) {
+            console.warn(
+              '[Invoice Vault] Background order archival skipped:',
+              archiveErr instanceof Error ? archiveErr.message : archiveErr
+            );
+          }
+        })();
+      }
+
       res.json({ ok: true, order: clientOrder, adminVersion });
     } catch (err) {
       console.error('Update order failed:', err);
@@ -23188,6 +25773,28 @@ export function createApiApp(): express.Express {
           order: clientOrder,
         });
 
+        if (supabaseAdmin && isInvoiceVaultR2Configured() && isOrderEligibleForInvoiceVault(clientOrder)) {
+          void (async () => {
+            try {
+              const sRow = await fetchStoreSettingsRow(supabaseAdmin!, 'public').catch(() => ({} as Record<string, unknown>));
+              const sProf = extractSellerTaxProfileFromSettingsRow(sRow);
+              await fetchOrArchiveOrderPdfFromVault(clientOrder, sProf, 'tax_invoice', {
+                forceOverwrite: false,
+              });
+              if (clientOrder.creditNote) {
+                await fetchOrArchiveOrderPdfFromVault(clientOrder, sProf, 'credit_note', {
+                  forceOverwrite: true,
+                });
+              }
+            } catch (archiveErr) {
+              console.warn(
+                '[Invoice Vault] Background credit note archival skipped:',
+                archiveErr instanceof Error ? archiveErr.message : archiveErr
+              );
+            }
+          })();
+        }
+
         res.json({
           ok: true,
           order: clientOrder,
@@ -23458,21 +26065,47 @@ export function createApiApp(): express.Express {
       const rawTrackingLink = String(req.body?.trackingLink || req.body?.trackingUrlTemplate || '').trim();
       const isSt = isStCourierPartnerInfo(name, rawTrackingLink, req.body?.courierCode, req.body?.trackingMode);
       const trackingUrlTemplate = rawTrackingLink || (isSt ? ST_COURIER_FALLBACK_URL : '');
+      const sacCode = normalizeCourierSacCode(req.body?.sacCode ?? req.body?.sac_code, '996812');
+      const supportEmail = normalizeCourierSupportEmail(req.body?.supportEmail ?? req.body?.support_email);
+      if (!isValidOptionalSupportEmail(supportEmail)) {
+        res.status(400).json({ error: 'Please enter a valid courier support email ID.' });
+        return;
+      }
       const baseRow: Record<string, unknown> = {
         id,
         name,
         tracking_url_template: trackingUrlTemplate,
         address: String(req.body?.address || '').trim(),
         customer_care_phone: String(req.body?.customerCarePhone || '').trim(),
+        ...(couriersSupportEmailColumnSupported ? { support_email: supportEmail } : {}),
+        ...(couriersSacCodeColumnSupported ? { sac_code: sacCode } : {}),
       };
-      const saveRes = await supabaseAdmin
+      let saveRes = await supabaseAdmin
         .from('couriers')
         .upsert(baseRow, { onConflict: 'id' })
         .select(getCourierColumns())
         .single();
+      for (let attempt = 0; attempt < 2 && saveRes.error && detectAndDisableUnsupportedCourierColumn(saveRes.error); attempt += 1) {
+        const fallbackRow = { ...baseRow };
+        if (!couriersSupportEmailColumnSupported) delete fallbackRow.support_email;
+        if (!couriersSacCodeColumnSupported) delete fallbackRow.sac_code;
+        saveRes = await supabaseAdmin
+          .from('couriers')
+          .upsert(fallbackRow, { onConflict: 'id' })
+          .select(getCourierColumns())
+          .single();
+      }
       if (saveRes.error) throw saveRes.error;
+      const persistedMeta = await persistCourierMetaMapsToSettings({
+        sacUpdates: { [id]: sacCode },
+        supportEmailUpdates: { [id]: supportEmail || null },
+      });
       notifyAdminDataChanged('orders-updated');
-      const mapped = mapCourierRowToClient((saveRes.data || baseRow) as unknown as Record<string, unknown>);
+      const mapped = mapCourierRowToClient(
+        (saveRes.data || baseRow) as unknown as Record<string, unknown>,
+        { ...persistedMeta.sacMap, [id]: sacCode },
+        { ...persistedMeta.supportEmailMap, ...(supportEmail ? { [id]: supportEmail } : {}) }
+      );
       res.status(201).json({
         ok: true,
         courier: mapped,
@@ -23493,6 +26126,10 @@ export function createApiApp(): express.Express {
       const id = String(req.params.id || '').trim();
       const { error } = await supabaseAdmin.from('couriers').delete().eq('id', id);
       if (error) throw error;
+      await persistCourierMetaMapsToSettings({
+        sacUpdates: { [id]: null },
+        supportEmailUpdates: { [id]: null },
+      });
       notifyAdminDataChanged('orders-updated');
       res.json({ ok: true, adminVersion });
     } catch (err) {
@@ -24592,16 +27229,43 @@ export function createApiApp(): express.Express {
       }
 
       // 5. Couriers
+      const migratedCourierSacMap: Record<string, string> = {};
+      const migratedCourierEmailMap: Record<string, string> = {};
       if (Array.isArray(body.couriers) && body.couriers.length > 0) {
-        const courierRows = body.couriers.map((c: Record<string, unknown>) => ({
-          id: String(c.id || `cour-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`),
-          name: String(c.name || 'Courier'),
-          tracking_url_template: String(c.trackingLink || c.trackingUrlTemplate || ''),
-          address: String(c.address || ''),
-          customer_care_phone: String(c.customerCarePhone || ''),
-        }));
-        const { error } = await supabaseAdmin.from('couriers').upsert(courierRows, { onConflict: 'id' });
+        const courierRows: Array<Record<string, unknown>> = (
+          body.couriers as Array<Record<string, unknown>>
+        ).map((c: Record<string, unknown>) => {
+          const idStr = String(c.id || `cour-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`);
+          const sacCode = normalizeCourierSacCode(c.sacCode ?? c.sac_code, '996812');
+          const supportEmail = normalizeCourierSupportEmail(c.supportEmail ?? c.support_email);
+          migratedCourierSacMap[idStr] = sacCode;
+          if (supportEmail) migratedCourierEmailMap[idStr] = supportEmail;
+          return {
+            id: idStr,
+            name: String(c.name || 'Courier'),
+            tracking_url_template: String(c.trackingLink || c.trackingUrlTemplate || ''),
+            address: String(c.address || ''),
+            customer_care_phone: String(c.customerCarePhone || ''),
+            ...(couriersSupportEmailColumnSupported ? { support_email: supportEmail } : {}),
+            ...(couriersSacCodeColumnSupported ? { sac_code: sacCode } : {}),
+          };
+        });
+        let { error } = await supabaseAdmin.from('couriers').upsert(courierRows, { onConflict: 'id' });
+        for (let attempt = 0; attempt < 2 && error && detectAndDisableUnsupportedCourierColumn(error); attempt += 1) {
+          const fallbackRows = courierRows.map((row) => {
+            const copy = { ...row };
+            if (!couriersSupportEmailColumnSupported) delete copy.support_email;
+            if (!couriersSacCodeColumnSupported) delete copy.sac_code;
+            return copy;
+          });
+          const retry = await supabaseAdmin.from('couriers').upsert(fallbackRows, { onConflict: 'id' });
+          error = retry.error;
+        }
         if (error) throw error;
+        await persistCourierMetaMapsToSettings({
+          sacUpdates: migratedCourierSacMap,
+          supportEmailUpdates: migratedCourierEmailMap,
+        });
         importedCouriers = courierRows.length;
       }
 
@@ -24748,11 +27412,14 @@ export function createApiApp(): express.Express {
         // ignore scan failures
       }
     }
+    const invoiceVaultConfigured = isInvoiceVaultR2Configured();
     res.json({
       ok: true,
       configured,
       bucketName: configured ? R2_BUCKET_NAME : '',
       publicBaseUrl: configured ? R2_PUBLIC_BASE_URL : '',
+      invoiceVaultConfigured,
+      invoiceVaultBucketName: invoiceVaultConfigured ? R2_INVOICES_BUCKET_NAME : '',
       ...(stats ? { stats } : {}),
     });
   });

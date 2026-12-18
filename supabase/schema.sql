@@ -223,9 +223,16 @@ create table if not exists public.couriers (
   tracking_url_template text not null default '',
   address text not null default '',
   customer_care_phone text not null default '',
+  support_email text not null default '',
+  sac_code text not null default '996812',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.couriers
+  add column if not exists support_email text not null default '';
+alter table public.couriers
+  add column if not exists sac_code text not null default '996812';
 
 -- 6. STORE SETTINGS (Singleton Configuration Row)
 create table if not exists public.store_settings (
@@ -974,3 +981,37 @@ insert into public.store_settings (
   true
 )
 on conflict (id) do nothing;
+
+-- 11. PRIVATE R2 INVOICE ARCHIVE VAULT (Tax Invoices, Credit Notes & Cumulative GST Packs)
+create table if not exists public.invoice_archives (
+  id text primary key,
+  order_id text not null default '',
+  order_number text not null default '',
+  invoice_number text not null default '',
+  doc_type text not null,
+  financial_year text not null default '',
+  month_key text not null default '',
+  r2_bucket text not null default 'neydhal-invoices',
+  r2_key text not null,
+  file_name text not null,
+  content_type text not null default 'application/pdf',
+  file_size_bytes integer not null default 0,
+  sac_code text not null default '',
+  total_amount numeric(12,2) not null default 0,
+  total_gst numeric(12,2) not null default 0,
+  metadata jsonb not null default '{}'::jsonb,
+  archived_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_invoice_archives_fy_month
+  on public.invoice_archives (financial_year, month_key, archived_at desc);
+create index if not exists idx_invoice_archives_order_id
+  on public.invoice_archives (order_id) where order_id <> '';
+create index if not exists idx_invoice_archives_doc_type
+  on public.invoice_archives (doc_type, archived_at desc);
+
+alter table public.invoice_archives drop constraint if exists invoice_archives_doc_type_check;
+alter table public.invoice_archives add constraint invoice_archives_doc_type_check
+  check (doc_type in ('tax_invoice', 'credit_note', 'cumulative_summary_pdf', 'cumulative_summary_csv', 'cumulative_register_pdf', 'cumulative_register_csv'));
+
