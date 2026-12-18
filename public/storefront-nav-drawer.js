@@ -102,9 +102,9 @@
     topBar.className = 'px-4 py-3.5 bg-[#431067] text-white flex items-center justify-between gap-3 border-b border-[#5D1B8C] shrink-0';
     topBar.innerHTML =
       '<a href="index.html" class="inline-flex items-center gap-2.5 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded">' +
-      '<img src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" alt="Neydhal Clothing" class="w-9 h-9 rounded-full bg-white p-1 object-contain shrink-0 ring-1 ring-gold-soft/80" />' +
+      '<img src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" alt="Neydhal Clothing" class="w-12 h-12 rounded-full bg-white p-1 object-contain shrink-0 ring-2 ring-gold-soft/85 shadow-sm" />' +
       '<div class="min-w-0">' +
-      '<h2 id="nc-nav-drawer-title" class="font-display text-lg font-semibold leading-tight truncate">Neydhal Clothing</h2>' +
+      '<h2 id="nc-nav-drawer-title" class="font-display text-xl font-semibold leading-tight truncate">Neydhal Clothing</h2>' +
       '<p class="text-[11px] text-gold-soft/95 truncate">Store Navigation</p>' +
       '</div>' +
       '</a>' +
