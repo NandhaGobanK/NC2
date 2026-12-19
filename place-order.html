@@ -195,15 +195,17 @@
         <nav aria-label="Primary Navigation" class="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-medium text-white/85">
           <a
             href="index.html"
-            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+            class="inline-flex items-center gap-1.5 hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
           >
-            Home
+            <i class="fa-solid fa-house text-gold-soft text-xs" aria-hidden="true"></i>
+            <span>Home</span>
           </a>
           <a
             href="category.html"
-            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+            class="inline-flex items-center gap-1.5 hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
           >
-            Category
+            <i class="fa-solid fa-table-cells-large text-gold-soft text-xs" aria-hidden="true"></i>
+            <span>Category</span>
           </a>
           <a
             href="search.html"
@@ -229,9 +231,10 @@
           </a>
           <a
             href="my-orders.html"
-            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+            class="inline-flex items-center gap-1.5 hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
           >
-            My Orders
+            <i class="fa-solid fa-box-open text-gold-soft text-xs" aria-hidden="true"></i>
+            <span>My Orders</span>
           </a>
         </nav>
 
@@ -608,36 +611,30 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label for="order-customer-town" class="block text-xs font-semibold text-stone-700 mb-1.5">Town / Village Name *</label>
+                    <label for="order-customer-street2" class="block text-xs font-semibold text-stone-700 mb-1.5">
+                      Street Name 2 <span class="font-normal text-stone-500">(Optional)</span>
+                    </label>
                     <input
-                      id="order-customer-town"
+                      id="order-customer-street2"
                       type="text"
-                      required
-                      placeholder="Enter town or village name"
+                      placeholder="e.g. Apartment, Block, Cross Street"
                       class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
                     />
                   </div>
                   <div>
-                    <label for="order-customer-city" class="block text-xs font-semibold text-stone-700 mb-1.5">City Name *</label>
+                    <label for="order-customer-landmark" class="block text-xs font-semibold text-stone-700 mb-1.5">
+                      Landmark <span class="font-normal text-stone-500">(Optional)</span>
+                    </label>
                     <input
-                      id="order-customer-city"
+                      id="order-customer-landmark"
                       type="text"
-                      required
-                      placeholder="Enter city / district name"
+                      placeholder="e.g. Near Bus Stand / Temple"
                       class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
                     />
                   </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div class="sm:col-span-2">
-                    <label for="order-customer-state" class="block text-xs font-semibold text-stone-700 mb-1.5">State / Union Territory (India) *</label>
-                    <select
-                      id="order-customer-state"
-                      required
-                      class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                    ></select>
-                  </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label for="order-customer-pincode" class="block text-xs font-semibold text-stone-700 mb-1.5">Pincode *</label>
                     <input
@@ -646,9 +643,49 @@
                       inputmode="numeric"
                       maxlength="6"
                       required
-                      placeholder="6-digit PIN"
+                      placeholder="6-digit PIN (auto-fills location)"
                       class="w-full px-3.5 py-2.5 text-sm tabular-nums font-mono bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
                     />
+                  </div>
+                  <div class="relative">
+                    <label for="order-customer-town" class="block text-xs font-semibold text-stone-700 mb-1.5">Town / Village Name *</label>
+                    <input
+                      id="order-customer-town"
+                      type="text"
+                      required
+                      autocomplete="off"
+                      placeholder="Enter or select town / village"
+                      class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    />
+                    <div
+                      id="order-town-dropdown"
+                      role="listbox"
+                      aria-label="Matching towns and villages"
+                      class="hidden absolute left-0 right-0 top-full mt-1 z-30 max-h-56 overflow-y-auto bg-white border border-stonewarm rounded-lg shadow-lg divide-y divide-stonewarm/50"
+                    ></div>
+                  </div>
+                </div>
+
+                <div id="order-pincode-status" class="hidden text-xs rounded-lg px-3 py-2 border"></div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="order-customer-city" class="block text-xs font-semibold text-stone-700 mb-1.5">District *</label>
+                    <input
+                      id="order-customer-city"
+                      type="text"
+                      required
+                      placeholder="Enter district name"
+                      class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    />
+                  </div>
+                  <div>
+                    <label for="order-customer-state" class="block text-xs font-semibold text-stone-700 mb-1.5">State / Union Territory (India) *</label>
+                    <select
+                      id="order-customer-state"
+                      required
+                      class="w-full px-3.5 py-2.5 text-sm bg-ivory/40 border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    ></select>
                   </div>
                 </div>
               </div>
@@ -752,11 +789,6 @@
                   <span id="order-summary-delivery-label">Delivery Charge</span>
                   <span id="order-summary-delivery" class="font-semibold text-stone-900">Select state</span>
                 </div>
-                <div id="order-summary-packaging-row" class="hidden items-center justify-between text-sm text-stone-700 tabular-nums">
-                  <span id="order-summary-packaging-label">Packaging Charge <span class="text-[11px] text-stone-500 font-normal">(Incl. GST)</span></span>
-                  <span id="order-summary-packaging" class="font-semibold text-stone-900">₹0</span>
-                </div>
-                <p id="order-summary-shipping-packaging-note" class="hidden text-[11px] text-stone-500 tabular-nums"></p>
                 <div class="flex items-center justify-between pt-3 border-t border-stonewarm text-base font-bold text-stone-900 tabular-nums">
                   <div>
                     <span>Final Payable Amount</span>
@@ -879,8 +911,8 @@
 
     <!-- Quiet Editorial Footer -->
     <footer class="border-t border-[#5D1B8C] bg-[#431067] text-ivory">
-      <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div class="flex flex-col items-center sm:items-start md:grid md:grid-cols-[auto_auto] md:grid-rows-[auto_1fr] md:items-start md:gap-x-7 lg:gap-x-9 md:gap-y-0 gap-3 text-center sm:text-left">
+      <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row items-center justify-between gap-6 lg:gap-4">
+        <div class="flex flex-col items-center sm:items-start md:grid md:grid-cols-[auto_auto_auto] md:grid-rows-[auto_auto] md:content-start md:items-start md:gap-x-6 lg:gap-x-8 md:gap-y-0 gap-3 text-center sm:text-left">
           <div class="inline-flex items-center gap-3 md:col-start-1 md:row-start-1">
             <img
               src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
@@ -889,7 +921,13 @@
             />
             <span class="font-display text-xl sm:text-2xl font-semibold text-white whitespace-nowrap">Neydhal Clothing</span>
           </div>
-          <div id="footer-social-links" class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 sm:pl-[68px] sm:-mt-2 md:col-start-1 md:row-start-2" aria-label="Social Media &amp; Contact Handles"></div>
+          <div id="footer-social-links" class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 md:col-start-1 md:row-start-2 md:self-start md:mt-2" aria-label="Social Media &amp; Contact Handles"></div>
+          <nav aria-label="Store Policies" class="order-4 md:order-none mt-2 pt-3 border-t border-white/20 sm:ml-[68px] md:ml-0 md:mt-0 md:pt-0.5 md:pb-0.5 md:border-t-0 md:border-l md:border-white/25 md:pl-6 lg:pl-8 md:col-start-3 md:row-start-1 md:row-span-2 md:self-stretch flex flex-col items-center sm:items-start gap-1.5 text-xs text-ivory/85">
+            <a href="/policies.html?tab=terms" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors whitespace-nowrap">Terms &amp; Conditions</a>
+            <a href="/policies.html?tab=returns" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors whitespace-nowrap">Return &amp; Refund Policy</a>
+            <a href="/policies.html?tab=shipping" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors whitespace-nowrap">Shipping Policy</a>
+            <a href="/policies.html?tab=privacy" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors whitespace-nowrap">Privacy Policy</a>
+          </nav>
         </div>
         <div class="flex flex-col items-center sm:items-end gap-3 text-xs text-ivory/85">
           <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2.5">
@@ -902,33 +940,13 @@
               <i class="fa-solid fa-mobile-screen-button text-[11px]" aria-hidden="true"></i>
               <span>Install App</span>
             </button>
-            <button
-              type="button"
-              aria-label="Scroll back to top"
-              class="back-to-top-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
-            >
-              <i class="fa-solid fa-arrow-up text-[11px]" aria-hidden="true"></i>
-              <span>Back to Top</span>
-            </button>
           </div>
         </div>
       </div>
       <div class="border-t border-white/15 bg-[#370B56]/60">
         <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-8 pt-3.5 pb-24 lg:pb-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-ivory/80">
-          <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-0.5 text-center sm:text-left">
-            <span>&copy; 2026 Neydhal Clothing. All rights reserved.</span>
-            <span class="hidden sm:inline text-white/30" aria-hidden="true">&middot;</span>
-            <span class="text-ivory/80">Developed by <strong class="font-bold text-white text-sm sm:text-[15px] tracking-wide">Neydhal Clothing IT Team</strong></span>
-          </div>
-          <nav aria-label="Store Policies" class="flex flex-wrap items-center justify-center sm:justify-end gap-x-2.5 gap-y-1">
-            <a href="/policies.html?tab=terms" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors">Terms &amp; Conditions</a>
-            <span class="text-white/30" aria-hidden="true">&middot;</span>
-            <a href="/policies.html?tab=returns" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors">Return &amp; Refund Policy</a>
-            <span class="text-white/30" aria-hidden="true">&middot;</span>
-            <a href="/policies.html?tab=shipping" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors">Shipping Policy</a>
-            <span class="text-white/30" aria-hidden="true">&middot;</span>
-            <a href="/policies.html?tab=privacy" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors">Privacy Policy</a>
-          </nav>
+          <span class="text-center sm:text-left">&copy; 2026 Neydhal Clothing. All rights reserved.</span>
+          <span class="text-ivory/80 text-center sm:text-right">Developed by <strong class="font-bold text-white text-sm sm:text-[15px] tracking-wide">Neydhal Clothing IT Team</strong></span>
         </div>
       </div>
     </footer>
@@ -1331,11 +1349,21 @@
           manualAddressDraft: {
             doorNumber: '',
             streetName: '',
+            streetName2: '',
+            landmark: '',
             townVillage: '',
             cityName: '',
             deliveryState: '',
             pincode: '',
           },
+          postalPincodeCache: new Map(),
+          postalSearchCache: new Map(),
+          postalLookupSeq: 0,
+          postalSearchSeq: 0,
+          lastPostalOffices: [],
+          lastPostalFallbackStates: [],
+          lastPostalPincode: '',
+          townSearchTimer: null,
           sellerTaxProfile: {
             legalName: 'Neydhal Clothing',
             tradeName: 'Neydhal Clothing',
@@ -1382,10 +1410,6 @@
           orderSummaryItemsSubtotal: document.getElementById('order-summary-items-subtotal'),
           orderSummaryDeliveryLabel: document.getElementById('order-summary-delivery-label'),
           orderSummaryDelivery: document.getElementById('order-summary-delivery'),
-          orderSummaryPackagingRow: document.getElementById('order-summary-packaging-row'),
-          orderSummaryPackagingLabel: document.getElementById('order-summary-packaging-label'),
-          orderSummaryPackaging: document.getElementById('order-summary-packaging'),
-          orderSummaryShippingPackagingNote: document.getElementById('order-summary-shipping-packaging-note'),
           orderSummaryTotal: document.getElementById('order-summary-total'),
           orderCustomerName: document.getElementById('order-customer-name'),
           orderCustomerPhone: document.getElementById('order-customer-phone'),
@@ -1399,10 +1423,15 @@
           checkoutManualAddressFields: document.getElementById('checkout-manual-address-fields'),
           orderCustomerDoor: document.getElementById('order-customer-door'),
           orderCustomerStreet: document.getElementById('order-customer-street'),
+          orderCustomerStreet2: document.getElementById('order-customer-street2'),
+          orderCustomerLandmark: document.getElementById('order-customer-landmark'),
           orderCustomerTown: document.getElementById('order-customer-town'),
           orderCustomerCity: document.getElementById('order-customer-city'),
           orderCustomerState: document.getElementById('order-customer-state'),
           orderCustomerPincode: document.getElementById('order-customer-pincode'),
+          orderPincodeStatus: document.getElementById('order-pincode-status'),
+          orderTownDropdown: document.getElementById('order-town-dropdown'),
+          orderTownSuggestions: document.getElementById('order-town-suggestions'),
           orderCustomerGstin: document.getElementById('order-customer-gstin'),
           orderCustomerGstinError: document.getElementById('order-customer-gstin-error'),
           orderInvoiceTypeBadge: document.getElementById('order-invoice-type-badge'),
@@ -2002,7 +2031,6 @@
         function populateCheckoutStateSelect() {
           if (!els.orderCustomerState) return;
           const prev = els.orderCustomerState.value;
-          const cfg = loadDeliveryChargesConfig();
           els.orderCustomerState.innerHTML = '';
 
           const placeholder = document.createElement('option');
@@ -2018,10 +2046,7 @@
           INDIA_STATES_AND_UTS.forEach((entry) => {
             const opt = document.createElement('option');
             opt.value = entry.name;
-            const rate = Object.prototype.hasOwnProperty.call(cfg.statePrices, entry.name)
-              ? cfg.statePrices[entry.name]
-              : cfg.defaultPrice;
-            opt.textContent = `${entry.name} (${rate > 0 ? `₹${formatInr(rate)}` : 'Free'})`;
+            opt.textContent = entry.name;
             if (entry.type === 'UT') {
               utGroup.appendChild(opt);
             } else {
@@ -2149,33 +2174,38 @@
                   Math.max(0, Number(data.totals.deliveryInclusive || 0) - srvPack)
               ) || 0
             );
-            const srvCombined = Number(data.totals.deliveryInclusive || 0);
+            const srvCombined = Number((data.totals.deliveryInclusive != null ? data.totals.deliveryInclusive : srvShip + srvPack) || 0);
+            const shipRate = data.shipping && data.shipping.gstRate != null ? data.shipping.gstRate : 5;
             if (els.orderSummaryItemsSubtotal) {
               els.orderSummaryItemsSubtotal.textContent = `₹${formatInr(data.totals.itemsInclusive)}`;
             }
             if (els.orderSummaryDeliveryLabel) {
-              els.orderSummaryDeliveryLabel.textContent = selectedState
-                ? `Shipping Charge (${selectedState}) · Incl. GST`
-                : `Estimated Shipping (${data.shippingState}) · Incl. GST`;
+              if (srvPack > 0) {
+                els.orderSummaryDeliveryLabel.textContent = selectedState
+                  ? `Shipping & Packaging (${selectedState}) · Incl. GST`
+                  : `Est. Shipping & Packaging (${data.shippingState}) · Incl. GST`;
+              } else {
+                els.orderSummaryDeliveryLabel.textContent = selectedState
+                  ? `Shipping Charge (${selectedState}) · Incl. GST`
+                  : `Estimated Shipping (${data.shippingState}) · Incl. GST`;
+              }
             }
             if (els.orderSummaryDelivery) {
-              els.orderSummaryDelivery.textContent = srvShip > 0
-                ? `₹${formatInr(srvShip)}`
+              els.orderSummaryDelivery.textContent = srvCombined > 0
+                ? `₹${formatInr(srvCombined)}`
                 : 'Free (₹0)';
             }
-            if (els.orderSummaryPackagingRow && els.orderSummaryPackaging) {
-              els.orderSummaryPackagingRow.classList.toggle('hidden', srvPack <= 0);
-              els.orderSummaryPackagingRow.classList.toggle('flex', srvPack > 0);
-              els.orderSummaryPackaging.textContent = `₹${formatInr(srvPack)}`;
-            }
-            if (els.orderSummaryShippingPackagingNote) {
-              if (srvPack > 0) {
-                const shipRate = data.shipping && data.shipping.gstRate != null ? data.shipping.gstRate : 5;
-                els.orderSummaryShippingPackagingNote.textContent =
-                  `Combined Shipping & Packaging Charges (SAC 9968): ₹${formatInr(srvCombined)} · GST @ ${shipRate}%`;
-                els.orderSummaryShippingPackagingNote.classList.remove('hidden');
+            if (els.orderStateChargeHint) {
+              if (selectedState) {
+                els.orderStateChargeHint.textContent =
+                  srvPack > 0
+                    ? `Shipping & Packaging charge for ${selectedState}: ₹${formatInr(srvCombined)} (inclusive of GST)`
+                    : srvShip > 0
+                      ? `Delivery charge calculated for ${selectedState}: ₹${formatInr(srvShip)} (inclusive of GST)`
+                      : `Delivery charge calculated for ${selectedState}: Free (₹0)`;
+                els.orderStateChargeHint.classList.remove('hidden');
               } else {
-                els.orderSummaryShippingPackagingNote.classList.add('hidden');
+                els.orderStateChargeHint.classList.add('hidden');
               }
             }
             if (els.orderSummaryTotal) {
@@ -2198,34 +2228,26 @@
             : 1;
           const packagingCharge = computeCheckoutPackagingCharge(totalUnits);
           const combinedCharge = Number((deliveryCharge + packagingCharge).toFixed(2));
-          const grandTotal = itemsSubtotal + combinedCharge;
+          const grandTotal = Number((itemsSubtotal + combinedCharge).toFixed(2));
 
           if (els.orderSummaryItemsSubtotal) {
             els.orderSummaryItemsSubtotal.textContent = `₹${formatInr(itemsSubtotal)}`;
           }
           if (els.orderSummaryDeliveryLabel) {
-            els.orderSummaryDeliveryLabel.textContent = hasState
-              ? `Shipping Charge (${selectedState}) · Incl. GST`
-              : `Estimated Shipping (${defaultSellerState}) · Incl. GST`;
+            if (packagingCharge > 0) {
+              els.orderSummaryDeliveryLabel.textContent = hasState
+                ? `Shipping & Packaging (${selectedState}) · Incl. GST`
+                : `Est. Shipping & Packaging (${defaultSellerState}) · Incl. GST`;
+            } else {
+              els.orderSummaryDeliveryLabel.textContent = hasState
+                ? `Shipping Charge (${selectedState}) · Incl. GST`
+                : `Estimated Shipping (${defaultSellerState}) · Incl. GST`;
+            }
           }
           if (els.orderSummaryDelivery) {
-            els.orderSummaryDelivery.textContent = deliveryCharge > 0
-              ? `₹${formatInr(deliveryCharge)}`
+            els.orderSummaryDelivery.textContent = combinedCharge > 0
+              ? `₹${formatInr(combinedCharge)}`
               : 'Free (₹0)';
-          }
-          if (els.orderSummaryPackagingRow && els.orderSummaryPackaging) {
-            els.orderSummaryPackagingRow.classList.toggle('hidden', packagingCharge <= 0);
-            els.orderSummaryPackagingRow.classList.toggle('flex', packagingCharge > 0);
-            els.orderSummaryPackaging.textContent = `₹${formatInr(packagingCharge)}`;
-          }
-          if (els.orderSummaryShippingPackagingNote) {
-            if (packagingCharge > 0) {
-              els.orderSummaryShippingPackagingNote.textContent =
-                `Combined Shipping & Packaging Charges (SAC 9968): ₹${formatInr(combinedCharge)} (inclusive of GST)`;
-              els.orderSummaryShippingPackagingNote.classList.remove('hidden');
-            } else {
-              els.orderSummaryShippingPackagingNote.classList.add('hidden');
-            }
           }
           if (els.orderSummaryTotal) {
             els.orderSummaryTotal.textContent = `₹${formatInr(grandTotal)}`;
@@ -2233,9 +2255,11 @@
           if (els.orderStateChargeHint) {
             if (hasState) {
               els.orderStateChargeHint.textContent =
-                deliveryCharge > 0
-                  ? `Delivery charge calculated for ${selectedState}: ₹${formatInr(deliveryCharge)} (inclusive of GST)${packagingCharge > 0 ? ` + Packaging ₹${formatInr(packagingCharge)}` : ''}`
-                  : `Delivery charge calculated for ${selectedState}: Free (₹0)${packagingCharge > 0 ? ` + Packaging ₹${formatInr(packagingCharge)}` : ''}`;
+                packagingCharge > 0
+                  ? `Shipping & Packaging charge for ${selectedState}: ₹${formatInr(combinedCharge)} (inclusive of GST)`
+                  : deliveryCharge > 0
+                    ? `Delivery charge calculated for ${selectedState}: ₹${formatInr(deliveryCharge)} (inclusive of GST)`
+                    : `Delivery charge calculated for ${selectedState}: Free (₹0)`;
               els.orderStateChargeHint.classList.remove('hidden');
             } else {
               els.orderStateChargeHint.classList.add('hidden');
@@ -2654,7 +2678,11 @@
               <p><span class="font-semibold text-stone-900">Invoice Type:</span> <span class="font-semibold text-[#431067]">${escapeHtml(invoiceTypeStr)}</span>${ordBizName ? ` · ${escapeHtml(ordBizName)}` : ''}</p>
               ${ordGstin ? `<p><span class="font-semibold text-stone-900">Buyer GSTIN:</span> <code class="font-mono text-[#431067]">${escapeHtml(ordGstin)}</code></p>` : ''}
               ${notes ? `<p><span class="font-semibold text-stone-900">Notes:</span> ${escapeHtml(notes)}</p>` : ''}
-              <p><span class="font-semibold text-stone-900">Breakdown:</span> Items ₹${formatInr(finalItemsSubtotal)} + Delivery (${escapeHtml(deliveryState)}) ${finalDeliveryCharge > 0 ? `₹${formatInr(finalDeliveryCharge)}` : 'Free (₹0)'}</p>
+              <p><span class="font-semibold text-stone-900">Breakdown:</span> Items ₹${formatInr(finalItemsSubtotal)} + ${
+                ordBreakdown && Number(ordBreakdown.totals?.packagingInclusive ?? ordBreakdown.shipping?.packagingCharge ?? 0) > 0
+                  ? `Shipping &amp; Packaging (${escapeHtml(deliveryState)}) ₹${formatInr(ordBreakdown.totals?.deliveryInclusive ?? finalDeliveryCharge)}`
+                  : `Delivery (${escapeHtml(deliveryState)}) ${finalDeliveryCharge > 0 ? `₹${formatInr(finalDeliveryCharge)}` : 'Free (₹0)'}`
+              }</p>
               ${gstLineHtml}
               <p><span class="font-semibold text-stone-900">Payment:</span> <span class="font-semibold text-emerald-700">Paid via ${escapeHtml(payMode)}</span>${payId ? ` · ID <code class="font-mono text-[#431067]">${escapeHtml(payId)}</code>` : ''}</p>
             `;
@@ -2769,6 +2797,8 @@
           const customerEmail = els.orderCustomerEmail ? els.orderCustomerEmail.value.trim().toLowerCase() : '';
           const doorNumber = els.orderCustomerDoor ? els.orderCustomerDoor.value.trim() : '';
           const streetName = els.orderCustomerStreet ? els.orderCustomerStreet.value.trim() : '';
+          const streetName2 = els.orderCustomerStreet2 ? els.orderCustomerStreet2.value.trim() : '';
+          const landmark = els.orderCustomerLandmark ? els.orderCustomerLandmark.value.trim() : '';
           const townVillage = els.orderCustomerTown ? els.orderCustomerTown.value.trim() : '';
           const cityName = els.orderCustomerCity ? els.orderCustomerCity.value.trim() : '';
           const deliveryState = els.orderCustomerState ? els.orderCustomerState.value.trim() : '';
@@ -2815,7 +2845,7 @@
             return;
           }
           if (!cityName) {
-            showToast('Please enter your city name');
+            showToast('Please enter your district name');
             els.orderCustomerCity?.focus();
             return;
           }
@@ -2837,7 +2867,9 @@
           }
 
           const customerPhoneWa = digits.length === 10 ? `91${digits}` : digits;
-          const formattedAddress = `Door/Flat: ${doorNumber}, ${streetName}, ${townVillage}, ${cityName}, ${deliveryState} - ${pincode}`;
+          const combinedStreet = [streetName, streetName2].filter(Boolean).join(', ');
+          const landmarkSeg = landmark ? `, Landmark: ${landmark}` : '';
+          const formattedAddress = `Door/Flat: ${doorNumber}, ${combinedStreet}${landmarkSeg}, ${townVillage}, ${cityName}, ${deliveryState} - ${pincode}`;
 
           state.isSubmittingOrder = true;
           setOrderSubmitLoading(true, 'Creating Order…');
@@ -2860,6 +2892,8 @@
                 customerEmail,
                 doorNumber,
                 streetName,
+                streetName2,
+                landmark,
                 townVillage,
                 cityName,
                 deliveryState,
@@ -3520,6 +3554,8 @@
           [
             els.orderCustomerDoor,
             els.orderCustomerStreet,
+            els.orderCustomerStreet2,
+            els.orderCustomerLandmark,
             els.orderCustomerTown,
             els.orderCustomerCity,
             els.orderCustomerState,
@@ -3532,11 +3568,66 @@
               }
             });
           });
+          if (els.orderCustomerPincode) {
+            els.orderCustomerPincode.addEventListener('input', () => {
+              const digitsOnly = els.orderCustomerPincode.value.replace(/\D/g, '').slice(0, 6);
+              if (els.orderCustomerPincode.value !== digitsOnly) {
+                els.orderCustomerPincode.value = digitsOnly;
+              }
+              if (state.addressMode === 'manual') captureManualAddressDraft();
+              if (digitsOnly.length === 6) {
+                void lookupPostalByPincode(digitsOnly);
+              } else {
+                state.lastPostalOffices = [];
+                state.lastPostalFallbackStates = [];
+                state.lastPostalPincode = '';
+                updateTownDatalist([]);
+                hideTownDropdown();
+                setPincodeStatus('', 'hidden');
+              }
+            });
+          }
+          if (els.orderCustomerTown) {
+            els.orderCustomerTown.addEventListener('input', () => {
+              const q = els.orderCustomerTown.value.trim();
+              if (state.townSearchTimer) clearTimeout(state.townSearchTimer);
+              if (state.lastPostalOffices.length > 0 && els.orderCustomerPincode && els.orderCustomerPincode.value.length === 6) {
+                const ql = q.toLowerCase();
+                const localMatches = q
+                  ? state.lastPostalOffices.filter((po) => po.name.toLowerCase().includes(ql))
+                  : state.lastPostalOffices;
+                renderTownDropdown(localMatches, 'pincode');
+                if (localMatches.length > 0) return;
+              }
+              if (q.length < 3) {
+                hideTownDropdown();
+                return;
+              }
+              state.townSearchTimer = setTimeout(() => {
+                void lookupPostalByTown(q);
+              }, 350);
+            });
+            els.orderCustomerTown.addEventListener('focus', () => {
+              if (state.lastPostalOffices.length > 0 && els.orderCustomerPincode && els.orderCustomerPincode.value.length === 6) {
+                const ql = els.orderCustomerTown.value.trim().toLowerCase();
+                const localMatches = ql
+                  ? state.lastPostalOffices.filter((po) => po.name.toLowerCase().includes(ql))
+                  : state.lastPostalOffices;
+                if (localMatches.length > 0) renderTownDropdown(localMatches, 'pincode');
+              }
+            });
+            document.addEventListener('click', (ev) => {
+              if (!els.orderTownDropdown || !els.orderCustomerTown) return;
+              if (ev.target === els.orderCustomerTown || els.orderTownDropdown.contains(ev.target)) return;
+              hideTownDropdown();
+            });
+          }
           if (els.orderCustomerState) {
             els.orderCustomerState.addEventListener('change', () => {
               if (state.addressMode === 'manual') {
                 captureManualAddressDraft();
               }
+              checkStatePincodeConsistency();
               updateOrderCheckoutSummaryTotals();
             });
           }
@@ -3614,7 +3705,7 @@
             const footerVisible = footerEl
               ? footerEl.getBoundingClientRect().top <= window.innerHeight - 16
               : false;
-            if (scrolledEnough && !footerVisible) {
+            if (scrolledEnough) {
               floatingTopBtn.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
               floatingTopBtn.classList.add('opacity-100', 'translate-y-0');
             } else {
@@ -3681,10 +3772,304 @@
           // Checkout syncs on load, BroadcastChannel updates, and throttled focus/visibility version checks.
         }
 
+        function setPincodeStatus(message, tone, actionLabel, onAction) {
+          if (!els.orderPincodeStatus) return;
+          els.orderPincodeStatus.replaceChildren();
+          if (!message || tone === 'hidden') {
+            els.orderPincodeStatus.classList.add('hidden');
+            return;
+          }
+          const toneClasses = {
+            info: 'bg-[#FAF5FF] border-[#431067]/25 text-[#431067]',
+            success: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+            warn: 'bg-amber-50 border-amber-200 text-amber-900',
+          };
+          els.orderPincodeStatus.className = `flex flex-wrap items-center justify-between gap-2 text-xs rounded-lg px-3 py-2 border ${toneClasses[tone] || toneClasses.info}`;
+          const textSpan = document.createElement('span');
+          textSpan.textContent = message;
+          els.orderPincodeStatus.appendChild(textSpan);
+          if (actionLabel && typeof onAction === 'function') {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'underline font-semibold whitespace-nowrap cursor-pointer hover:opacity-80';
+            btn.textContent = actionLabel;
+            btn.addEventListener('click', onAction);
+            els.orderPincodeStatus.appendChild(btn);
+          }
+        }
+
+        function updateTownDatalist(offices) {
+          if (!els.orderTownSuggestions) return;
+          els.orderTownSuggestions.replaceChildren();
+          const seen = new Set();
+          (Array.isArray(offices) ? offices : []).forEach((po) => {
+            const name = String(po && po.name || '').trim();
+            if (!name || seen.has(name.toLowerCase())) return;
+            seen.add(name.toLowerCase());
+            const opt = document.createElement('option');
+            opt.value = name;
+            opt.label = [po.district, po.state, po.pincode].filter(Boolean).join(', ');
+            els.orderTownSuggestions.appendChild(opt);
+          });
+        }
+
+        function hideTownDropdown() {
+          if (els.orderTownDropdown) {
+            els.orderTownDropdown.classList.add('hidden');
+            els.orderTownDropdown.replaceChildren();
+          }
+        }
+
+        function applyPostalOfficeSelection(office) {
+          if (!office) return;
+          let stateChanged = false;
+          if (els.orderCustomerTown && office.name) {
+            els.orderCustomerTown.value = office.name;
+          }
+          if (els.orderCustomerCity && office.district) {
+            els.orderCustomerCity.value = office.district;
+          }
+          if (els.orderCustomerPincode && office.pincode && office.pincode.length === 6) {
+            els.orderCustomerPincode.value = office.pincode;
+            state.lastPostalPincode = office.pincode;
+          }
+          if (els.orderCustomerState && office.state) {
+            const matchedState = INDIA_STATES_AND_UTS.find(
+              (s) => s.name.toLowerCase() === String(office.state).toLowerCase()
+            );
+            if (matchedState && els.orderCustomerState.value !== matchedState.name) {
+              els.orderCustomerState.value = matchedState.name;
+              stateChanged = true;
+            }
+          }
+          hideTownDropdown();
+          if (state.addressMode === 'manual') captureManualAddressDraft();
+          if (stateChanged) updateOrderCheckoutSummaryTotals();
+          const summaryParts = [office.name, office.district, office.state].filter(Boolean);
+          setPincodeStatus(
+            `Mapped: ${summaryParts.join(', ')}${office.pincode ? ` - ${office.pincode}` : ''}`,
+            'success'
+          );
+        }
+
+        function renderTownDropdown(offices, sourceMode) {
+          if (!els.orderTownDropdown) return;
+          els.orderTownDropdown.replaceChildren();
+          if (!Array.isArray(offices) || offices.length === 0) {
+            els.orderTownDropdown.classList.add('hidden');
+            return;
+          }
+          const header = document.createElement('div');
+          header.className = 'px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-stone-500 bg-ivory/70 sticky top-0';
+          header.textContent =
+            sourceMode === 'pincode'
+              ? `Select town / village (${offices.length} matched)`
+              : `Matching locations (${offices.length})`;
+          els.orderTownDropdown.appendChild(header);
+
+          offices.slice(0, 20).forEach((office) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.setAttribute('role', 'option');
+            btn.className = 'w-full text-left px-3 py-2 hover:bg-[#FAF5FF] transition-colors cursor-pointer flex flex-col gap-0.5';
+            const title = document.createElement('span');
+            title.className = 'text-xs font-semibold text-stone-900';
+            title.textContent = office.name || '';
+            const meta = document.createElement('span');
+            meta.className = 'text-[11px] text-stone-600';
+            meta.textContent = [
+              office.district ? `${office.district} Dist.` : '',
+              office.state || '',
+              office.pincode ? `PIN ${office.pincode}` : '',
+            ]
+              .filter(Boolean)
+              .join(' · ');
+            btn.appendChild(title);
+            btn.appendChild(meta);
+            btn.addEventListener('click', () => applyPostalOfficeSelection(office));
+            els.orderTownDropdown.appendChild(btn);
+          });
+          els.orderTownDropdown.classList.remove('hidden');
+        }
+
+        function checkStatePincodeConsistency() {
+          if (!els.orderCustomerState || !els.orderCustomerPincode) return;
+          const pin = els.orderCustomerPincode.value.replace(/\D/g, '');
+          const selectedState = els.orderCustomerState.value.trim();
+          if (pin.length !== 6 || !selectedState) return;
+          const validStates =
+            state.lastPostalPincode === pin && state.lastPostalOffices.length > 0
+              ? [...new Set(state.lastPostalOffices.map((o) => o.state).filter(Boolean))]
+              : state.lastPostalPincode === pin
+                ? state.lastPostalFallbackStates
+                : [];
+          if (validStates.length === 0) return;
+          if (!validStates.some((s) => s.toLowerCase() === selectedState.toLowerCase())) {
+            const targetState = validStates[0];
+            setPincodeStatus(
+              `Pincode ${pin} belongs to ${validStates.join(' / ')}, not ${selectedState}.`,
+              'warn',
+              `Switch to ${targetState}`,
+              () => {
+                if (els.orderCustomerState) {
+                  els.orderCustomerState.value = targetState;
+                  if (state.addressMode === 'manual') captureManualAddressDraft();
+                  updateOrderCheckoutSummaryTotals();
+                  setPincodeStatus(`State updated to ${targetState} for pincode ${pin}.`, 'success');
+                }
+              }
+            );
+          }
+        }
+
+        async function lookupPostalByPincode(pincode) {
+          const cleanPin = String(pincode || '').replace(/\D/g, '').slice(0, 6);
+          if (cleanPin.length !== 6) return;
+          const seq = ++state.postalLookupSeq;
+          setPincodeStatus(`Looking up Town / Village, District & State for ${cleanPin}…`, 'info');
+          try {
+            let data = state.postalPincodeCache.get(cleanPin);
+            if (!data) {
+              const resp = await fetch(`/api/store/postal/pincode/${cleanPin}`);
+              data = await resp.json().catch(() => null);
+              if (data && data.ok) {
+                state.postalPincodeCache.set(cleanPin, data);
+              }
+            }
+            if (seq !== state.postalLookupSeq) return;
+            if (!data) {
+              setPincodeStatus('Could not reach pincode lookup. You can enter District & State manually.', 'warn');
+              return;
+            }
+            const offices = Array.isArray(data.offices) ? data.offices : [];
+            const fallbackStates = Array.isArray(data.fallbackStates) ? data.fallbackStates : [];
+            state.lastPostalPincode = cleanPin;
+            state.lastPostalOffices = offices;
+            state.lastPostalFallbackStates = fallbackStates;
+            updateTownDatalist(offices);
+
+            if (offices.length > 0) {
+              const first = offices[0];
+              let stateChanged = false;
+              if (els.orderCustomerCity && first.district) {
+                els.orderCustomerCity.value = first.district;
+              }
+              if (els.orderCustomerState && first.state) {
+                const matchedState = INDIA_STATES_AND_UTS.find(
+                  (s) => s.name.toLowerCase() === String(first.state).toLowerCase()
+                );
+                if (matchedState && els.orderCustomerState.value !== matchedState.name) {
+                  els.orderCustomerState.value = matchedState.name;
+                  stateChanged = true;
+                }
+              }
+              if (offices.length === 1 && els.orderCustomerTown) {
+                els.orderCustomerTown.value = first.name;
+                hideTownDropdown();
+                setPincodeStatus(
+                  `Mapped: ${first.name}, ${first.district}, ${first.state} - ${cleanPin}`,
+                  'success'
+                );
+              } else {
+                const currentTown = els.orderCustomerTown ? els.orderCustomerTown.value.trim().toLowerCase() : '';
+                const exactTownMatch = currentTown
+                  ? offices.find((o) => o.name.toLowerCase() === currentTown)
+                  : null;
+                if (exactTownMatch) {
+                  hideTownDropdown();
+                  setPincodeStatus(
+                    `Verified: ${exactTownMatch.name}, ${exactTownMatch.district}, ${exactTownMatch.state} - ${cleanPin}`,
+                    'success'
+                  );
+                } else {
+                  setPincodeStatus(
+                    `Found ${offices.length} localities in ${first.district}, ${first.state}. Select your Town / Village.`,
+                    'success'
+                  );
+                  renderTownDropdown(offices, 'pincode');
+                }
+              }
+              if (state.addressMode === 'manual') captureManualAddressDraft();
+              if (stateChanged) updateOrderCheckoutSummaryTotals();
+            } else if (fallbackStates.length > 0) {
+              const currentState = els.orderCustomerState ? els.orderCustomerState.value.trim() : '';
+              if (!currentState && fallbackStates.length === 1 && els.orderCustomerState) {
+                const matchedState = INDIA_STATES_AND_UTS.find(
+                  (s) => s.name.toLowerCase() === fallbackStates[0].toLowerCase()
+                );
+                if (matchedState) {
+                  els.orderCustomerState.value = matchedState.name;
+                  if (state.addressMode === 'manual') captureManualAddressDraft();
+                  updateOrderCheckoutSummaryTotals();
+                  setPincodeStatus(
+                    `PIN ${cleanPin} mapped to ${matchedState.name}. Enter your Town / Village and District manually.`,
+                    'info'
+                  );
+                  return;
+                }
+              }
+              if (currentState && !fallbackStates.some((s) => s.toLowerCase() === currentState.toLowerCase())) {
+                checkStatePincodeConsistency();
+              } else {
+                setPincodeStatus(
+                  data.notFound
+                    ? `No postal branch found for ${cleanPin}. Please verify the pincode or enter address manually.`
+                    : `Live town lookup unavailable. Suggested state: ${fallbackStates.join(' / ')}.`,
+                  'warn'
+                );
+              }
+            } else {
+              setPincodeStatus(
+                data.notFound
+                  ? `Pincode ${cleanPin} was not found. Please check and try again.`
+                  : 'Live pincode lookup is unavailable right now. Please enter Town / Village, District & State manually.',
+                'warn'
+              );
+            }
+          } catch {
+            if (seq !== state.postalLookupSeq) return;
+            setPincodeStatus('Live pincode lookup unavailable. Please enter District & State manually.', 'warn');
+          }
+        }
+
+        async function lookupPostalByTown(query) {
+          const q = String(query || '').trim();
+          if (q.length < 3) return;
+          const selectedState = els.orderCustomerState ? els.orderCustomerState.value.trim() : '';
+          const district = els.orderCustomerCity ? els.orderCustomerCity.value.trim() : '';
+          const cacheKey = `${q.toLowerCase()}|${selectedState.toLowerCase()}|${district.toLowerCase()}`;
+          const seq = ++state.postalSearchSeq;
+          try {
+            let data = state.postalSearchCache.get(cacheKey);
+            if (!data) {
+              const params = new URLSearchParams({ q });
+              if (selectedState) params.set('state', selectedState);
+              if (district) params.set('district', district);
+              const resp = await fetch(`/api/store/postal/search?${params.toString()}`);
+              data = await resp.json().catch(() => null);
+              if (data && data.ok) {
+                state.postalSearchCache.set(cacheKey, data);
+              }
+            }
+            if (seq !== state.postalSearchSeq) return;
+            const offices = data && Array.isArray(data.offices) ? data.offices : [];
+            if (offices.length > 0) {
+              updateTownDatalist(offices);
+              renderTownDropdown(offices, 'search');
+            } else {
+              hideTownDropdown();
+            }
+          } catch {
+            if (seq === state.postalSearchSeq) hideTownDropdown();
+          }
+        }
+
         function captureManualAddressDraft() {
           state.manualAddressDraft = {
             doorNumber: els.orderCustomerDoor ? els.orderCustomerDoor.value : '',
             streetName: els.orderCustomerStreet ? els.orderCustomerStreet.value : '',
+            streetName2: els.orderCustomerStreet2 ? els.orderCustomerStreet2.value : '',
+            landmark: els.orderCustomerLandmark ? els.orderCustomerLandmark.value : '',
             townVillage: els.orderCustomerTown ? els.orderCustomerTown.value : '',
             cityName: els.orderCustomerCity ? els.orderCustomerCity.value : '',
             deliveryState: els.orderCustomerState ? els.orderCustomerState.value : '',
@@ -3709,10 +4094,14 @@
           const a = addr || {};
           if (els.orderCustomerDoor) els.orderCustomerDoor.value = a.doorNumber || '';
           if (els.orderCustomerStreet) els.orderCustomerStreet.value = a.streetName || '';
+          if (els.orderCustomerStreet2) els.orderCustomerStreet2.value = a.streetName2 || '';
+          if (els.orderCustomerLandmark) els.orderCustomerLandmark.value = a.landmark || '';
           if (els.orderCustomerTown) els.orderCustomerTown.value = a.townVillage || '';
           if (els.orderCustomerCity) els.orderCustomerCity.value = a.cityName || '';
           if (els.orderCustomerState) els.orderCustomerState.value = a.deliveryState || '';
           if (els.orderCustomerPincode) els.orderCustomerPincode.value = a.pincode || '';
+          hideTownDropdown();
+          setPincodeStatus('', 'hidden');
           updateOrderCheckoutSummaryTotals();
         }
 

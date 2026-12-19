@@ -667,7 +667,29 @@
 
           const cItems = allocLines(origGst.items || [], itemsRefundP);
           const cShipList = delivRefundP > 0 && origGst.shipping ? allocLines([origGst.shipping], delivRefundP) : [];
-          const cShip = cShipList[0] || Object.assign({}, origGst.shipping || { lineType: 'shipping', title: 'Shipping', hsnCode: '9968', gstRate: 5, quantity: 1 }, {
+          const fallbackShipHsn = (function () {
+            const itemsWithHsn = (origGst.items || []).filter(function (l) {
+              return String((l && l.hsnCode) || '').trim().length > 0;
+            });
+            if (itemsWithHsn.length === 0) return '5007';
+            let best = itemsWithHsn[0];
+            for (let i = 1; i < itemsWithHsn.length; i += 1) {
+              const c = itemsWithHsn[i];
+              const cr = Number(c.gstRate) || 0;
+              const br = Number(best.gstRate) || 0;
+              if (cr > br || (cr === br && (Number(c.totalInclusive) || 0) > (Number(best.totalInclusive) || 0))) {
+                best = c;
+              }
+            }
+            return String(best.hsnCode).trim() || '5007';
+          })();
+          const rawOrigShipHsn = origGst.shipping && String(origGst.shipping.hsnCode || '').trim();
+          const resolvedOrigShip = origGst.shipping
+            ? Object.assign({}, origGst.shipping, {
+                hsnCode: rawOrigShipHsn && rawOrigShipHsn !== '9968' ? rawOrigShipHsn : fallbackShipHsn,
+              })
+            : { lineType: 'shipping', title: 'Shipping', hsnCode: fallbackShipHsn, gstRate: 5, quantity: 1 };
+          const cShip = cShipList[0] || Object.assign({}, resolvedOrigShip, {
             totalInclusive: 0,
             inclusiveUnitPrice: 0,
             taxableValue: 0,
@@ -781,9 +803,6 @@
 
           const sellerState = sellerProfile.state || gst.sellerState || 'Tamil Nadu';
           const sellerStateCode = sellerProfile.stateCode || getStateGstCode(sellerState, sellerProfile.gstin);
-          const sellerPan =
-            sellerProfile.pan ||
-            (sellerProfile.gstin && sellerProfile.gstin.length >= 12 ? sellerProfile.gstin.slice(2, 12) : '');
           const shippingStateDisplay = order.deliveryState || gst.shippingState || sellerState;
           const shippingStateCode = gst.shippingStateCode || getStateGstCode(shippingStateDisplay, '');
           const buyerStateDisplay = (cleanCustomerGstin ? STATE_BY_CODE[cleanCustomerGstin.slice(0, 2)] : '') || shippingStateDisplay;
@@ -803,7 +822,28 @@
           const hasBankDetails = Boolean(sellerProfile.bankName || sellerProfile.bankAccountNo || sellerProfile.bankIfsc);
 
           const activeLines = (gst.items || []).concat(
-            gst.shipping && Number(gst.shipping.totalInclusive) > 0 ? [gst.shipping] : []
+            gst.shipping && Number(gst.shipping.totalInclusive) > 0
+              ? [
+                  (function () {
+                    const rawHsn = String(gst.shipping.hsnCode || '').trim();
+                    if (rawHsn && rawHsn !== '9968') return gst.shipping;
+                    const withHsn = (Array.isArray(gst.items) ? gst.items : []).filter(function (l) {
+                      return String((l && l.hsnCode) || '').trim().length > 0;
+                    });
+                    if (withHsn.length === 0) return gst.shipping;
+                    let best = withHsn[0];
+                    for (let i = 1; i < withHsn.length; i += 1) {
+                      const c = withHsn[i];
+                      const cr = Number(c.gstRate) || 0;
+                      const br = Number(best.gstRate) || 0;
+                      if (cr > br || (cr === br && (Number(c.totalInclusive) || 0) > (Number(best.totalInclusive) || 0))) {
+                        best = c;
+                      }
+                    }
+                    return Object.assign({}, gst.shipping, { hsnCode: String(best.hsnCode).trim() || '5007' });
+                  })(),
+                ]
+              : []
           );
           const totalItemUnits = activeLines
             .filter(function (l) { return l.lineType !== 'shipping'; })
@@ -987,7 +1027,6 @@
             (sellerProfile.gstin
               ? ' · GSTIN: <strong class="mono">' + escapeHtml(sellerProfile.gstin) + '</strong>'
               : '') +
-            (sellerPan ? ' · PAN: <strong class="mono">' + escapeHtml(sellerPan) + '</strong>' : '') +
             '</div>' +
             (sellerProfile.phone || sellerProfile.email
               ? '<div class="sub">' +
@@ -1201,16 +1240,16 @@
               const shipRateDisp = escapeHtml(gst.shipping && gst.shipping.gstRate != null ? gst.shipping.gstRate : 5);
               if (packAmt > 0) {
                 return (
-                  '<tr><td>Shipping Charge</td><td class="num">₹' +
-                  formatInrTwo(shipOnlyAmt) +
-                  '</td></tr>' +
-                  '<tr><td>Packaging Charge</td><td class="num">₹' +
-                  formatInrTwo(packAmt) +
-                  '</td></tr>' +
                   '<tr><td>Shipping &amp; Packaging (Incl. ' +
                   shipRateDisp +
-                  '% GST)</td><td class="num">₹' +
+                  '% GST)</td><td class="num bold">₹' +
                   formatInrTwo(totals.deliveryInclusive) +
+                  '</td></tr>' +
+                  '<tr><td class="sub" style="padding-left:16px;">↳ Shipping Charge</td><td class="num sub">₹' +
+                  formatInrTwo(shipOnlyAmt) +
+                  '</td></tr>' +
+                  '<tr><td class="sub" style="padding-left:16px;">↳ Packaging Charge</td><td class="num sub">₹' +
+                  formatInrTwo(packAmt) +
                   '</td></tr>'
                 );
               }
@@ -1302,13 +1341,18 @@
             const pdfFileName = docNumber.replace(/[^A-Za-z0-9_-]/g, '_') + '.pdf';
             const params = new URLSearchParams(window.location.search);
             const tok = (order && order.invoiceToken) || (params.get('token') || '').trim();
+            const consoleTok = (params.get('ct') || params.get('consoleToken') || '').trim();
+            const fromAdmin = params.get('from') === 'admin';
             const ordKey = (order && (order.id || order.orderNumber)) || (params.get('orderId') || params.get('orderNumber') || '').trim();
+            const pdfQuery = new URLSearchParams({ format: 'pdf' });
+            if (isCreditNote) pdfQuery.set('doc', 'credit_note');
+            if (tok) pdfQuery.set('token', tok);
+            if (consoleTok) pdfQuery.set('ct', consoleTok);
             const pdfUrl =
               '/api/store/orders/' +
               encodeURIComponent(ordKey) +
-              '/invoice?format=pdf' +
-              (isCreditNote ? '&doc=credit_note' : '') +
-              (tok ? '&token=' + encodeURIComponent(tok) : '');
+              '/invoice?' +
+              pdfQuery.toString();
             dlLink.href = pdfUrl;
             dlLink.download = pdfFileName;
             dlLink.textContent = isCreditNote ? 'Download Credit Note PDF' : 'Download PDF';
@@ -1320,22 +1364,43 @@
               dlLink.dataset.downloading = '1';
               dlLink.textContent = 'Generating PDF…';
               try {
-                let res = await fetch(pdfUrl, { credentials: 'same-origin', cache: 'no-store' });
-                if (res.status === 503 || !res.ok) {
-                  res = await fetch('/api/store/orders/invoice-pdf', {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                      order: order,
-                      sellerTaxProfile: sellerProfile,
-                      gstBreakdown: origGst,
-                      docType: isCreditNote ? 'credit_note' : 'tax_invoice',
-                    }),
-                  });
+                let bearerToken = '';
+                if (fromAdmin) {
+                  try {
+                    bearerToken = sessionStorage.getItem('nc_admin_bearer_v1') || sessionStorage.getItem('nc_staff_bearer_v1') || '';
+                  } catch (_) {}
+                }
+                const getHeaders = bearerToken ? { Authorization: 'Bearer ' + bearerToken } : {};
+                let res = await fetch(pdfUrl, {
+                  credentials: 'include',
+                  cache: 'no-store',
+                  headers: getHeaders,
+                });
+                if (res.status === 503) {
+                  const errData = await res.clone().json().catch(function () { return null; });
+                  if (errData && errData.localFallback) {
+                    const postHeaders = {
+                      'Content-Type': 'application/json',
+                      'X-Requested-With': 'XMLHttpRequest',
+                    };
+                    if (bearerToken) postHeaders.Authorization = 'Bearer ' + bearerToken;
+                    res = await fetch('/api/store/orders/invoice-pdf', {
+                      method: 'POST',
+                      credentials: 'include',
+                      headers: postHeaders,
+                      body: JSON.stringify({
+                        order: order,
+                        sellerTaxProfile: sellerProfile,
+                        gstBreakdown: origGst,
+                        docType: isCreditNote ? 'credit_note' : 'tax_invoice',
+                        ...(consoleTok ? { consoleToken: consoleTok } : {}),
+                      }),
+                    });
+                  }
                 }
                 if (!res.ok) {
-                  throw new Error('Could not generate PDF');
+                  const errBody = await res.json().catch(function () { return {}; });
+                  throw new Error((errBody && errBody.error) || 'Could not generate PDF');
                 }
                 const blob = await res.blob();
                 const blobUrl = URL.createObjectURL(blob);
@@ -1348,6 +1413,22 @@
                 setTimeout(function () {
                   URL.revokeObjectURL(blobUrl);
                 }, 1500);
+              } catch (err) {
+                const msg = (err && err.message) || 'Could not download PDF.';
+                dlLink.title = msg;
+                let errEl = document.getElementById('toolbar-download-error');
+                if (!errEl && dlLink.parentElement) {
+                  errEl = document.createElement('span');
+                  errEl.id = 'toolbar-download-error';
+                  errEl.style.cssText = 'color:#9f1239;font-size:12px;font-weight:600;margin-left:8px;';
+                  dlLink.parentElement.appendChild(errEl);
+                }
+                if (errEl) {
+                  errEl.textContent = msg;
+                  setTimeout(function () {
+                    if (errEl && errEl.textContent === msg) errEl.textContent = '';
+                  }, 6000);
+                }
               } finally {
                 delete dlLink.dataset.downloading;
                 dlLink.textContent = prevLabel;
@@ -1449,11 +1530,13 @@
           const orderId = (params.get('orderId') || params.get('id') || '').trim();
           const orderNumber = (params.get('orderNumber') || '').trim();
           const token = (params.get('token') || '').trim();
+          const consoleTok = (params.get('ct') || params.get('consoleToken') || '').trim();
+          const fromAdmin = params.get('from') === 'admin';
           const rawDoc = (params.get('doc') || params.get('type') || '').trim().toLowerCase();
           const docMode = rawDoc === 'credit_note' || rawDoc === 'credit-note' || rawDoc === 'cn' ? 'credit_note' : 'tax_invoice';
           const key = orderId || orderNumber;
 
-          if (params.get('from') === 'admin') {
+          if (fromAdmin) {
             const backLink = document.getElementById('toolbar-back-link');
             if (backLink) {
               backLink.href = '/admin.html';
@@ -1467,12 +1550,23 @@
           }
 
           try {
+            const query = new URLSearchParams();
+            if (token) query.set('token', token);
+            if (consoleTok) query.set('ct', consoleTok);
+            const qs = query.toString();
             const url =
               '/api/store/orders/' +
               encodeURIComponent(key) +
               '/invoice' +
-              (token ? '?token=' + encodeURIComponent(token) : '');
-            const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+              (qs ? '?' + qs : '');
+            let bearerToken = '';
+            if (fromAdmin) {
+              try {
+                bearerToken = sessionStorage.getItem('nc_admin_bearer_v1') || sessionStorage.getItem('nc_staff_bearer_v1') || '';
+              } catch (_) {}
+            }
+            const headers = bearerToken ? { Authorization: 'Bearer ' + bearerToken } : {};
+            const res = await fetch(url, { credentials: 'include', cache: 'no-store', headers });
             const data = await res.json().catch(function () {
               return {};
             });

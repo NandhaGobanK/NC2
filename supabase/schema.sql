@@ -108,10 +108,10 @@ create table if not exists public.orders (
   delivery_address text not null default '',
   items jsonb not null default '[]'::jsonb,
   total_units integer not null default 0,
-  items_subtotal integer not null default 0,
-  delivery_charge integer not null default 0,
-  subtotal integer not null default 0,
-  total_savings integer not null default 0,
+  items_subtotal numeric(12,2) not null default 0,
+  delivery_charge numeric(12,2) not null default 0,
+  subtotal numeric(12,2) not null default 0,
+  total_savings numeric(12,2) not null default 0,
   order_status text not null default 'New' check (order_status in ('New', 'Confirmed', 'Payment Sent', 'Paid', 'Dispatched', 'Cancelled', 'Refunded')),
   payment_status text not null default 'Pending' check (payment_status in ('Pending', 'Link Sent', 'Paid', 'Refunded')),
   payment_mode text not null default '',
@@ -183,6 +183,10 @@ alter table public.orders add column if not exists credit_note_number text not n
 alter table public.orders add column if not exists credit_note_date timestamptz null;
 alter table public.orders add column if not exists credit_note_reason text not null default '';
 alter table public.orders add column if not exists credit_note_breakdown jsonb null;
+alter table public.orders alter column items_subtotal type numeric(12,2) using items_subtotal::numeric(12,2);
+alter table public.orders alter column delivery_charge type numeric(12,2) using delivery_charge::numeric(12,2);
+alter table public.orders alter column subtotal type numeric(12,2) using subtotal::numeric(12,2);
+alter table public.orders alter column total_savings type numeric(12,2) using total_savings::numeric(12,2);
 
 create index if not exists idx_orders_customer_id
   on public.orders (customer_id) where customer_id <> '';

@@ -3687,11 +3687,355 @@ function defaultHsnForGstCategory(
   return String(category || '').toLowerCase() === 'saree' ? '5007' : '6206';
 }
 
+const INDIAN_STATE_ALIASES: Record<string, string> = {
+  orissa: 'Odisha',
+  pondicherry: 'Puducherry',
+  'nct of delhi': 'Delhi',
+  'delhi (nct)': 'Delhi',
+  'new delhi': 'Delhi',
+  'jammu & kashmir': 'Jammu and Kashmir',
+  'andaman & nicobar islands': 'Andaman and Nicobar Islands',
+  'andaman & nicobar': 'Andaman and Nicobar Islands',
+  'dadra & nagar haveli': 'Dadra and Nagar Haveli and Daman and Diu',
+  'dadra and nagar haveli': 'Dadra and Nagar Haveli and Daman and Diu',
+  'daman & diu': 'Dadra and Nagar Haveli and Daman and Diu',
+  'daman and diu': 'Dadra and Nagar Haveli and Daman and Diu',
+  'dadra & nagar haveli and daman & diu': 'Dadra and Nagar Haveli and Daman and Diu',
+  uttaranchal: 'Uttarakhand',
+  chattisgarh: 'Chhattisgarh',
+  'tamil nadu': 'Tamil Nadu',
+  tamilnadu: 'Tamil Nadu',
+  'west bengal': 'West Bengal',
+};
+
 function canonicalizeIndianStateName(raw: unknown): string {
   const clean = String(raw || '').trim();
   if (!clean) return '';
-  const match = INDIA_STATES_AND_UTS_LIST.find((s) => s.toLowerCase() === clean.toLowerCase());
+  const lower = clean.toLowerCase();
+  const alias = INDIAN_STATE_ALIASES[lower];
+  if (alias) return alias;
+  const match = INDIA_STATES_AND_UTS_LIST.find((s) => s.toLowerCase() === lower);
   return match || '';
+}
+
+function getFallbackStatesForPincode(pincode: string): string[] {
+  const pin = String(pincode || '').replace(/\D+/g, '').slice(0, 6);
+  if (pin.length < 2) return [];
+  const p2 = pin.slice(0, 2);
+  const p3 = pin.length >= 3 ? pin.slice(0, 3) : '';
+
+  // Specific 3-digit exceptions (UTs & smaller states sharing a 2-digit prefix)
+  const map3: Record<string, string[]> = {
+    '160': ['Chandigarh', 'Punjab'],
+    '194': ['Ladakh', 'Jammu and Kashmir'],
+    '396': ['Dadra and Nagar Haveli and Daman and Diu', 'Gujarat'],
+    '403': ['Goa'],
+    '533': ['Andhra Pradesh', 'Puducherry'],
+    '605': ['Puducherry', 'Tamil Nadu'],
+    '609': ['Puducherry', 'Tamil Nadu'],
+    '673': ['Kerala', 'Puducherry'],
+    '682': ['Kerala', 'Lakshadweep'],
+    '737': ['Sikkim'],
+    '744': ['Andaman and Nicobar Islands'],
+    '790': ['Arunachal Pradesh'],
+    '791': ['Arunachal Pradesh'],
+    '792': ['Arunachal Pradesh'],
+    '793': ['Meghalaya'],
+    '794': ['Meghalaya'],
+    '795': ['Manipur'],
+    '796': ['Mizoram'],
+    '797': ['Nagaland'],
+    '798': ['Nagaland'],
+    '799': ['Tripura'],
+  };
+  if (p3 && map3[p3]) return map3[p3];
+
+  const map2: Record<string, string[]> = {
+    '11': ['Delhi'],
+    '12': ['Haryana'],
+    '13': ['Haryana'],
+    '14': ['Punjab'],
+    '15': ['Punjab'],
+    '16': ['Punjab', 'Chandigarh'],
+    '17': ['Himachal Pradesh'],
+    '18': ['Jammu and Kashmir'],
+    '19': ['Jammu and Kashmir', 'Ladakh'],
+    '20': ['Uttar Pradesh'],
+    '21': ['Uttar Pradesh'],
+    '22': ['Uttar Pradesh'],
+    '23': ['Uttar Pradesh'],
+    '24': ['Uttar Pradesh', 'Uttarakhand'],
+    '25': ['Uttar Pradesh'],
+    '26': ['Uttar Pradesh', 'Uttarakhand'],
+    '27': ['Uttar Pradesh'],
+    '28': ['Uttar Pradesh'],
+    '30': ['Rajasthan'],
+    '31': ['Rajasthan'],
+    '32': ['Rajasthan'],
+    '33': ['Rajasthan'],
+    '34': ['Rajasthan'],
+    '36': ['Gujarat'],
+    '37': ['Gujarat'],
+    '38': ['Gujarat'],
+    '39': ['Gujarat', 'Dadra and Nagar Haveli and Daman and Diu'],
+    '40': ['Maharashtra', 'Goa'],
+    '41': ['Maharashtra'],
+    '42': ['Maharashtra'],
+    '43': ['Maharashtra'],
+    '44': ['Maharashtra'],
+    '45': ['Madhya Pradesh'],
+    '46': ['Madhya Pradesh'],
+    '47': ['Madhya Pradesh'],
+    '48': ['Madhya Pradesh'],
+    '49': ['Chhattisgarh'],
+    '50': ['Telangana'],
+    '51': ['Andhra Pradesh'],
+    '52': ['Andhra Pradesh'],
+    '53': ['Andhra Pradesh'],
+    '56': ['Karnataka'],
+    '57': ['Karnataka'],
+    '58': ['Karnataka'],
+    '59': ['Karnataka'],
+    '60': ['Tamil Nadu', 'Puducherry'],
+    '61': ['Tamil Nadu'],
+    '62': ['Tamil Nadu'],
+    '63': ['Tamil Nadu'],
+    '64': ['Tamil Nadu'],
+    '67': ['Kerala'],
+    '68': ['Kerala', 'Lakshadweep'],
+    '69': ['Kerala'],
+    '70': ['West Bengal'],
+    '71': ['West Bengal'],
+    '72': ['West Bengal'],
+    '73': ['West Bengal', 'Sikkim'],
+    '74': ['West Bengal', 'Andaman and Nicobar Islands'],
+    '75': ['Odisha'],
+    '76': ['Odisha'],
+    '77': ['Odisha'],
+    '78': ['Assam'],
+    '79': ['Arunachal Pradesh', 'Assam', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Tripura'],
+    '80': ['Bihar'],
+    '81': ['Bihar'],
+    '82': ['Bihar', 'Jharkhand'],
+    '83': ['Jharkhand'],
+    '84': ['Bihar'],
+    '85': ['Bihar', 'Jharkhand'],
+  };
+  return map2[p2] || [];
+}
+
+interface PostalOfficeRecord {
+  name: string;
+  district: string;
+  state: string;
+  pincode: string;
+  branchType: string;
+  block: string;
+}
+
+const postalLookupCache = new Map<string, { expiresAt: number; offices: PostalOfficeRecord[] }>();
+const POSTAL_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+const POSTAL_CACHE_MAX_ENTRIES = 500;
+
+function setPostalCache(key: string, offices: PostalOfficeRecord[]) {
+  if (postalLookupCache.size >= POSTAL_CACHE_MAX_ENTRIES) {
+    const oldestKey = postalLookupCache.keys().next().value;
+    if (oldestKey) postalLookupCache.delete(oldestKey);
+  }
+  postalLookupCache.set(key, { expiresAt: Date.now() + POSTAL_CACHE_TTL_MS, offices });
+}
+
+const POSTAL_NOMINATIM_UA = 'NeydhalClothingStore/1.0';
+
+function cleanIndianDistrictName(raw: unknown): string {
+  return String(raw || '')
+    .trim()
+    .replace(/\s+district$/i, '')
+    .trim();
+}
+
+function normalizePostalOffices(rawList: unknown): PostalOfficeRecord[] {
+  if (!Array.isArray(rawList)) return [];
+  const seen = new Set<string>();
+  const results: PostalOfficeRecord[] = [];
+  for (const item of rawList) {
+    if (!item || typeof item !== 'object') continue;
+    const po = item as Record<string, unknown>;
+    const name = String(po.Name || '').trim();
+    const district = cleanIndianDistrictName(po.District);
+    const rawState = String(po.State || '').trim();
+    const state = canonicalizeIndianStateName(rawState) || rawState;
+    const pincode = String(po.Pincode || '').replace(/\D+/g, '').slice(0, 6);
+    if (!name || !state) continue;
+    const key = `${name.toLowerCase()}|${district.toLowerCase()}|${state.toLowerCase()}|${pincode}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    results.push({
+      name,
+      district,
+      state,
+      pincode,
+      branchType: String(po.BranchType || '').trim(),
+      block: String(po.Block || '').trim(),
+    });
+  }
+  return results;
+}
+
+function mergePostalOffices(lists: PostalOfficeRecord[][]): PostalOfficeRecord[] {
+  const byName = new Map<string, PostalOfficeRecord>();
+  for (const list of lists) {
+    for (const item of list) {
+      const name = String(item.name || '').trim();
+      if (!name) continue;
+      const key = `${name.toLowerCase()}|${(item.pincode || '').trim()}`;
+      const existing = byName.get(key);
+      if (!existing) {
+        byName.set(key, { ...item, name });
+      } else {
+        byName.set(key, {
+          ...existing,
+          district: existing.district || item.district,
+          state: existing.state || item.state,
+          pincode: existing.pincode || item.pincode,
+          block: existing.block || item.block,
+        });
+      }
+    }
+  }
+  return Array.from(byName.values());
+}
+
+async function fetchJsonWithTimeout(url: string, timeoutMs: number, headers?: Record<string, string>) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const resp = await fetch(url, { signal: controller.signal, headers });
+    if (!resp.ok) return null;
+    return await resp.json().catch(() => null);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function lookupPincodeViaZippopotam(pincode: string): Promise<PostalOfficeRecord[]> {
+  const data = (await fetchJsonWithTimeout(
+    `https://api.zippopotam.us/in/${pincode}`,
+    4500,
+    { Accept: 'application/json' }
+  )) as Record<string, unknown> | null;
+  const places = data && Array.isArray(data.places) ? data.places : [];
+  const results: PostalOfficeRecord[] = [];
+  for (const p of places) {
+    if (!p || typeof p !== 'object') continue;
+    const place = p as Record<string, unknown>;
+    const name = String(place['place name'] || '').trim();
+    const rawState = String(place.state || '').trim();
+    const state = canonicalizeIndianStateName(rawState) || rawState;
+    if (!name || !state) continue;
+    results.push({
+      name,
+      district: '',
+      state,
+      pincode,
+      branchType: '',
+      block: '',
+    });
+  }
+  return results;
+}
+
+function parseNominatimPlace(item: unknown, forcedPincode?: string): {
+  offices: PostalOfficeRecord[];
+  district: string;
+  state: string;
+  pincode: string;
+} | null {
+  if (!item || typeof item !== 'object') return null;
+  const rec = item as Record<string, unknown>;
+  const addr = (rec.address && typeof rec.address === 'object'
+    ? (rec.address as Record<string, unknown>)
+    : {}) as Record<string, unknown>;
+  const rawState = String(addr.state || '').trim();
+  const state = canonicalizeIndianStateName(rawState) || rawState;
+  const district = cleanIndianDistrictName(
+    addr.state_district || addr.district || addr.county || addr.city
+  );
+  const pincode = String(forcedPincode || addr.postcode || '')
+    .replace(/\D+/g, '')
+    .slice(0, 6);
+  const block = String(addr.county || addr.municipality || '').trim();
+  const candidateNames = [
+    addr.town,
+    addr.village,
+    addr.suburb,
+    addr.hamlet,
+    addr.city_district,
+    addr.neighbourhood,
+    addr.municipality,
+    addr.city,
+    addr.county,
+    !forcedPincode ? rec.name : '',
+  ]
+    .map((v) => String(v || '').trim())
+    .filter((v) => v && !/^\d{6}$/.test(v));
+  const uniqueNames = Array.from(new Set(candidateNames));
+  if (!state && uniqueNames.length === 0) return null;
+  const offices: PostalOfficeRecord[] = uniqueNames.map((name) => ({
+    name,
+    district,
+    state,
+    pincode,
+    branchType: '',
+    block,
+  }));
+  return { offices, district, state, pincode };
+}
+
+async function lookupPincodeViaNominatim(pincode: string): Promise<{
+  offices: PostalOfficeRecord[];
+  district: string;
+  state: string;
+}> {
+  const data = (await fetchJsonWithTimeout(
+    `https://nominatim.openstreetmap.org/search?postalcode=${pincode}&country=IN&format=json&addressdetails=1&limit=5`,
+    5000,
+    { Accept: 'application/json', 'User-Agent': POSTAL_NOMINATIM_UA }
+  )) as unknown[] | null;
+  if (!Array.isArray(data) || data.length === 0) {
+    return { offices: [], district: '', state: '' };
+  }
+  let bestDistrict = '';
+  let bestState = '';
+  const allOffices: PostalOfficeRecord[] = [];
+  for (const item of data) {
+    const parsed = parseNominatimPlace(item, pincode);
+    if (!parsed) continue;
+    if (!bestDistrict && parsed.district) bestDistrict = parsed.district;
+    if (!bestState && parsed.state) bestState = parsed.state;
+    allOffices.push(...parsed.offices);
+  }
+  return {
+    offices: mergePostalOffices([allOffices]),
+    district: bestDistrict,
+    state: bestState,
+  };
+}
+
+async function lookupPincodeViaIndiaPost(pincode: string): Promise<PostalOfficeRecord[]> {
+  const payload = (await fetchJsonWithTimeout(
+    `https://api.postalpincode.in/pincode/${pincode}`,
+    3000,
+    { Accept: 'application/json' }
+  )) as Array<Record<string, unknown>> | null;
+  const entry = Array.isArray(payload) ? payload[0] : null;
+  if (!entry || String(entry.Status || '').toLowerCase() !== 'success') return [];
+  return normalizePostalOffices(entry.PostOffice).map((o) => ({
+    ...o,
+    pincode: o.pincode || pincode,
+  }));
 }
 
 function sanitizeOptionalGstin(raw: unknown): { valid: boolean; gstin: string } {
@@ -4014,7 +4358,25 @@ function calculateGstOrderBreakdown(params: {
   const cleanDeliveryCharge = Math.max(0, Number(Number(params.deliveryCharge || 0).toFixed(2)));
   const cleanPackagingCharge = Math.max(0, Number(Number(params.packagingCharge || 0).toFixed(2)));
   const combinedShippingPackaging = Number((cleanDeliveryCharge + cleanPackagingCharge).toFixed(2));
-  const shippingHsnCode = '9968';
+  const resolveHighestCartItemHsn = (lines: GstBreakdownLine[]): string => {
+    const withHsn = lines.filter((l) => String(l.hsnCode || '').trim().length > 0);
+    if (withHsn.length === 0) return '5007';
+    let best = withHsn[0];
+    for (let i = 1; i < withHsn.length; i += 1) {
+      const candidate = withHsn[i];
+      const candRate = Number(candidate.gstRate) || 0;
+      const bestRate = Number(best.gstRate) || 0;
+      if (candRate > bestRate) {
+        best = candidate;
+      } else if (candRate === bestRate) {
+        const candVal = Number(candidate.totalInclusive) || 0;
+        const bestVal = Number(best.totalInclusive) || 0;
+        if (candVal > bestVal) best = candidate;
+      }
+    }
+    return String(best.hsnCode).trim() || '5007';
+  };
+  const shippingHsnCode = resolveHighestCartItemHsn(itemLines);
   const combinedRuleDetail =
     cleanPackagingCharge > 0
       ? `Shipping ₹${formatInrTwoDecimals(cleanDeliveryCharge)} + Packaging ₹${formatInrTwoDecimals(cleanPackagingCharge)} · ${shippingRate}% (${isCustomShippingRate ? 'Custom Shipping Rule' : 'Highest Cart Item Rate'})`
@@ -4204,7 +4566,20 @@ function computeGstCreditNoteBreakdown(params: {
     creditShippingList[0] || {
       lineType: 'shipping',
       title: 'Shipping & Packaging Charges (Not Refunded)',
-      hsnCode: orig.shipping?.hsnCode || '9968',
+      hsnCode: (() => {
+        const origItems = Array.isArray(orig.items) ? orig.items : [];
+        const withHsn = origItems.filter((l) => String(l.hsnCode || '').trim().length > 0);
+        if (orig.shipping?.hsnCode && orig.shipping.hsnCode !== '9968') return orig.shipping.hsnCode;
+        if (withHsn.length === 0) return orig.shipping?.hsnCode || '5007';
+        let best = withHsn[0];
+        for (let i = 1; i < withHsn.length; i += 1) {
+          const c = withHsn[i];
+          if ((Number(c.gstRate) || 0) > (Number(best.gstRate) || 0) || ((Number(c.gstRate) || 0) === (Number(best.gstRate) || 0) && (Number(c.totalInclusive) || 0) > (Number(best.totalInclusive) || 0))) {
+            best = c;
+          }
+        }
+        return String(best.hsnCode).trim() || '5007';
+      })(),
       gstCategoryId: 'shipping',
       gstCategoryName: orig.shipping?.gstCategoryName || 'Shipping & Packaging',
       ruleApplied: '₹0.00 Refunded',
@@ -4311,6 +4686,55 @@ function verifyOrderInvoiceToken(token: string, expectedOrderId: string): boolea
   } catch {
     return false;
   }
+}
+
+function createConsoleOrderInvoiceToken(orderId: string): string {
+  const cleanId = String(orderId || '').trim();
+  if (!cleanId) return '';
+  const exp = Date.now() + 24 * 60 * 60 * 1000;
+  const payload = Buffer.from(
+    JSON.stringify({ orderId: cleanId, scope: 'console_invoice', exp }),
+    'utf8'
+  ).toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', SESSION_SIGNING_SECRET)
+    .update(`console_invoice:${payload}`, 'utf8')
+    .digest('hex');
+  return `${payload}.${sig}`;
+}
+
+function verifyConsoleOrderInvoiceToken(token: string, expectedOrderId: string): boolean {
+  const clean = String(token || '').trim();
+  const dotIdx = clean.indexOf('.');
+  if (dotIdx <= 0) return false;
+  const payload = clean.slice(0, dotIdx);
+  const sig = clean.slice(dotIdx + 1);
+  if (!payload || !sig) return false;
+  const expectedSig = crypto
+    .createHmac('sha256', SESSION_SIGNING_SECRET)
+    .update(`console_invoice:${payload}`, 'utf8')
+    .digest('hex');
+  if (!timingSafeHexEqual(expectedSig, sig)) return false;
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+      orderId?: string;
+      scope?: string;
+      exp?: number;
+    };
+    if (!parsed || parsed.scope !== 'console_invoice') return false;
+    if (String(parsed.orderId || '') !== String(expectedOrderId || '')) return false;
+    if (!Number.isFinite(parsed.exp) || Number(parsed.exp) < Date.now()) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function attachAdminInvoiceTokens<T extends { id?: string }>(orders: T[]): Array<T & { adminInvoiceToken: string }> {
+  return (Array.isArray(orders) ? orders : []).map((ord) => ({
+    ...ord,
+    adminInvoiceToken: createConsoleOrderInvoiceToken(String(ord && ord.id ? ord.id : '')),
+  }));
 }
 
 const ONES_WORDS = [
@@ -5019,7 +5443,12 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
     items: rawItemsArr,
     totalUnits: Number(row.total_units) || 0,
     itemsSubtotal: Number(row.items_subtotal) || 0,
-    deliveryCharge: Number(row.delivery_charge) || 0,
+    deliveryCharge:
+      rawGstBreakdown &&
+      rawGstBreakdown.totals &&
+      Number.isFinite(Number(rawGstBreakdown.totals.deliveryInclusive))
+        ? Number(rawGstBreakdown.totals.deliveryInclusive)
+        : Number(row.delivery_charge) || 0,
     shippingCharge: Math.max(
       0,
       Number(
@@ -5027,7 +5456,7 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
           computedFallbackBreakdown.shipping?.shippingCharge ??
           Math.max(
             0,
-            (Number(row.delivery_charge) || 0) -
+            (Number(computedFallbackBreakdown.totals.deliveryInclusive ?? row.delivery_charge) || 0) -
               (Number(computedFallbackBreakdown.totals.packagingInclusive ?? computedFallbackBreakdown.shipping?.packagingCharge ?? 0) || 0)
           )
       ) || 0
@@ -5040,7 +5469,13 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
           0
       ) || 0
     ),
-    subtotal,
+    subtotal:
+      rawGstBreakdown &&
+      rawGstBreakdown.totals &&
+      Number.isFinite(Number(rawGstBreakdown.totals.grandTotal)) &&
+      Number(rawGstBreakdown.totals.grandTotal) > 0
+        ? Number(rawGstBreakdown.totals.grandTotal)
+        : subtotal,
     totalSavings: Number(row.total_savings) || 0,
     taxableSubtotal,
     cgstTotal,
@@ -5127,9 +5562,6 @@ function renderTaxInvoiceHtml(
 
   const sellerState = sellerProfile.state || gst.sellerState || SELLER_DEFAULT_STATE;
   const sellerStateCode = sellerProfile.stateCode || getIndianStateGstCode(sellerState, sellerProfile.gstin);
-  const sellerPan =
-    sellerProfile.pan ||
-    (sellerProfile.gstin && sellerProfile.gstin.length >= 12 ? sellerProfile.gstin.slice(2, 12) : '');
   const shippingStateDisplay = order.deliveryState || gst.shippingState || sellerState;
   const shippingStateCode = gst.shippingStateCode || getIndianStateGstCode(shippingStateDisplay);
   const buyerStateDisplay = (cleanCustomerGstin ? getIndianStateFromGstinPrefix(cleanCustomerGstin) : '') || shippingStateDisplay;
@@ -5154,7 +5586,28 @@ function renderTaxInvoiceHtml(
 
   const activeLines = [
     ...gst.items,
-    ...(gst.shipping && gst.shipping.totalInclusive > 0 ? [gst.shipping] : []),
+    ...(gst.shipping && gst.shipping.totalInclusive > 0
+      ? [
+          (() => {
+            const rawHsn = String(gst.shipping.hsnCode || '').trim();
+            if (rawHsn && rawHsn !== '9968') return gst.shipping;
+            const withHsn = (Array.isArray(gst.items) ? gst.items : []).filter(
+              (l) => String(l.hsnCode || '').trim().length > 0
+            );
+            if (withHsn.length === 0) return gst.shipping;
+            let best = withHsn[0];
+            for (let i = 1; i < withHsn.length; i += 1) {
+              const c = withHsn[i];
+              const cr = Number(c.gstRate) || 0;
+              const br = Number(best.gstRate) || 0;
+              if (cr > br || (cr === br && (Number(c.totalInclusive) || 0) > (Number(best.totalInclusive) || 0))) {
+                best = c;
+              }
+            }
+            return { ...gst.shipping, hsnCode: String(best.hsnCode).trim() || '5007' };
+          })(),
+        ]
+      : []),
   ];
   const totalItemUnits = activeLines
     .filter((l) => l.lineType !== 'shipping')
@@ -5304,7 +5757,6 @@ function renderTaxInvoiceHtml(
         <div>
           State: <strong>${escapeInvoiceHtml(sellerState)}</strong> · State Code: <strong class="mono">${escapeInvoiceHtml(sellerStateCode)}</strong>
           ${sellerProfile.gstin ? ` · GSTIN: <strong class="mono">${escapeInvoiceHtml(sellerProfile.gstin)}</strong>` : ''}
-          ${sellerPan ? ` · PAN: <strong class="mono">${escapeInvoiceHtml(sellerPan)}</strong>` : ''}
         </div>
         ${sellerProfile.phone || sellerProfile.email ? `<div class="sub">${sellerProfile.phone ? `Tel: <span class="mono">${escapeInvoiceHtml(sellerProfile.phone)}</span>` : ''}${sellerProfile.phone && sellerProfile.email ? ' · ' : ''}${sellerProfile.email ? `Email: ${escapeInvoiceHtml(sellerProfile.email)}` : ''}</div>` : ''}
       </div>
@@ -5431,9 +5883,9 @@ function renderTaxInvoiceHtml(
               );
               const shipRateDisp = gst.shipping?.gstRate ?? 5;
               if (packAmt > 0) {
-                return `<tr><td>Shipping Charge</td><td class="num">₹${formatInrTwoDecimals(shipOnlyAmt)}</td></tr>
-                        <tr><td>Packaging Charge</td><td class="num">₹${formatInrTwoDecimals(packAmt)}</td></tr>
-                        <tr><td>Shipping &amp; Packaging (Incl. ${shipRateDisp}% GST)</td><td class="num">₹${formatInrTwoDecimals(gst.totals.deliveryInclusive)}</td></tr>`;
+                return `<tr><td>Shipping &amp; Packaging (Incl. ${shipRateDisp}% GST)</td><td class="num bold">₹${formatInrTwoDecimals(gst.totals.deliveryInclusive)}</td></tr>
+                        <tr><td class="sub" style="padding-left:16px;">↳ Shipping Charge</td><td class="num sub">₹${formatInrTwoDecimals(shipOnlyAmt)}</td></tr>
+                        <tr><td class="sub" style="padding-left:16px;">↳ Packaging Charge</td><td class="num sub">₹${formatInrTwoDecimals(packAmt)}</td></tr>`;
               }
               return `<tr><td>Shipping &amp; Packaging (Incl. ${shipRateDisp}% GST)</td><td class="num">₹${formatInrTwoDecimals(gst.totals.deliveryInclusive)}</td></tr>`;
             })()}
@@ -5719,7 +6171,8 @@ function buildGstSalesReport(params: {
             hsnCode: String(rec.hsnCode || rec.hsn_code || ''),
           };
         }),
-        deliveryCharge: Number(mapped.deliveryCharge) || 0,
+        deliveryCharge: Number(mapped.shippingCharge ?? mapped.deliveryCharge) || 0,
+        packagingCharge: Number(mapped.packagingCharge) || 0,
         shippingState: mapped.deliveryState || fallbackSellerState,
         sellerState: String(row.seller_state || '').trim() || fallbackSellerState,
         isEstimate: !canonicalizeIndianStateName(row.delivery_state),
@@ -5804,18 +6257,41 @@ function buildGstSalesReport(params: {
 
     const hsnSet = new Set<string>();
     const rateSet = new Set<string>();
+    const orderHighestItemHsn = (() => {
+      const itemsWithHsn = (Array.isArray(gst.items) ? gst.items : []).filter(
+        (l) => String(l.hsnCode || '').trim().length > 0
+      );
+      if (itemsWithHsn.length === 0) return '5007';
+      let best = itemsWithHsn[0];
+      for (let i = 1; i < itemsWithHsn.length; i += 1) {
+        const c = itemsWithHsn[i];
+        const cr = Number(c.gstRate) || 0;
+        const br = Number(best.gstRate) || 0;
+        if (cr > br || (cr === br && (Number(c.totalInclusive) || 0) > (Number(best.totalInclusive) || 0))) {
+          best = c;
+        }
+      }
+      return String(best.hsnCode).trim() || '5007';
+    })();
     activeLines.forEach((line) => {
-      const hsn = String(line.hsnCode || (line.lineType === 'shipping' ? '9968' : '5007')).trim();
+      const rawLineHsn = String(line.hsnCode || '').trim();
+      const hsn =
+        line.lineType === 'shipping'
+          ? rawLineHsn && rawLineHsn !== '9968'
+            ? rawLineHsn
+            : orderHighestItemHsn
+          : rawLineHsn || '5007';
       if (hsn) hsnSet.add(hsn);
       const rateNum = Number(line.gstRate);
       if (Number.isFinite(rateNum)) rateSet.add(`${rateNum}%`);
 
       const hsnKey = `${hsn || 'OTHER'}__${Number.isFinite(rateNum) ? rateNum : 0}`;
+      const alreadyExists = hsnMap.has(hsnKey);
       const existingHsn = hsnMap.get(hsnKey) || {
         hsnCode: hsn || 'OTHER',
         description:
           line.lineType === 'shipping'
-            ? `Shipping & Packaging Charges (SAC ${hsn || '9968'})`
+            ? `Shipping & Packaging Charges (HSN ${hsn || orderHighestItemHsn})`
             : String(line.gstCategoryName || 'Apparel & Handloom Goods'),
         uqc: line.lineType === 'shipping' ? 'OTH' : 'PCS',
         gstRate: Number.isFinite(rateNum) ? rateNum : 0,
@@ -5827,7 +6303,9 @@ function buildGstSalesReport(params: {
         totalTaxPaise: 0,
         totalInclusivePaise: 0,
       };
-      existingHsn.quantity += Math.max(1, Math.floor(Number(line.quantity) || 1));
+      if (!(line.lineType === 'shipping' && alreadyExists && existingHsn.uqc === 'PCS')) {
+        existingHsn.quantity += Math.max(1, Math.floor(Number(line.quantity) || 1));
+      }
       existingHsn.taxablePaise += toPaiseInt(line.taxableValue);
       existingHsn.cgstPaise += toPaiseInt(line.cgst);
       existingHsn.sgstPaise += toPaiseInt(line.sgst);
@@ -6194,9 +6672,6 @@ async function renderTaxInvoicePdfBuffer(
       const sellerState = sellerProfile.state || gst.sellerState || SELLER_DEFAULT_STATE;
       const sellerStateCode =
         sellerProfile.stateCode || getIndianStateGstCode(sellerState, sellerProfile.gstin);
-      const sellerPan =
-        sellerProfile.pan ||
-        (sellerProfile.gstin && sellerProfile.gstin.length >= 12 ? sellerProfile.gstin.slice(2, 12) : '');
       const shippingStateDisplay =
         String(order.deliveryState || '').trim() ||
         String(gst.shippingState || '').trim() ||
@@ -6208,7 +6683,28 @@ async function renderTaxInvoicePdfBuffer(
 
       const activeLines = [
         ...(Array.isArray(gst.items) ? gst.items : []),
-        ...(gst.shipping && Number(gst.shipping.totalInclusive) > 0 ? [gst.shipping] : []),
+        ...(gst.shipping && Number(gst.shipping.totalInclusive) > 0
+          ? [
+              (() => {
+                const rawHsn = String(gst.shipping.hsnCode || '').trim();
+                if (rawHsn && rawHsn !== '9968') return gst.shipping;
+                const withHsn = (Array.isArray(gst.items) ? gst.items : []).filter(
+                  (l) => String(l.hsnCode || '').trim().length > 0
+                );
+                if (withHsn.length === 0) return gst.shipping;
+                let best = withHsn[0];
+                for (let i = 1; i < withHsn.length; i += 1) {
+                  const c = withHsn[i];
+                  const cr = Number(c.gstRate) || 0;
+                  const br = Number(best.gstRate) || 0;
+                  if (cr > br || (cr === br && (Number(c.totalInclusive) || 0) > (Number(best.totalInclusive) || 0))) {
+                    best = c;
+                  }
+                }
+                return { ...gst.shipping, hsnCode: String(best.hsnCode).trim() || '5007' };
+              })(),
+            ]
+          : []),
       ];
 
       const doc = new PDFDocument({
@@ -6274,7 +6770,7 @@ async function renderTaxInvoicePdfBuffer(
       const sellerAddr = sellerProfile.address || 'Tamil Nadu, India';
       const sellerStateLine = `State: ${sellerState} (Code: ${sellerStateCode})${
         sellerProfile.gstin ? `  |  GSTIN: ${sellerProfile.gstin}` : ''
-      }${sellerPan ? `  |  PAN: ${sellerPan}` : ''}`;
+      }`;
       const sellerContactLine = [
         sellerProfile.phone ? `Tel: ${sellerProfile.phone}` : '',
         sellerProfile.email ? `Email: ${sellerProfile.email}` : '',
@@ -6709,9 +7205,9 @@ async function renderTaxInvoicePdfBuffer(
           const shipRateDisp = gst.shipping && gst.shipping.gstRate != null ? gst.shipping.gstRate : 5;
           if (packAmt > 0) {
             return [
-              { label: 'Shipping Charge', value: money(shipOnlyAmt) },
-              { label: 'Packaging Charge', value: money(packAmt) },
-              { label: `Shipping & Packaging (Incl. ${shipRateDisp}% GST)`, value: money(totals.deliveryInclusive) },
+              { label: `Shipping & Packaging (Incl. ${shipRateDisp}% GST)`, value: money(totals.deliveryInclusive), bold: true },
+              { label: '   • Shipping Charge', value: money(shipOnlyAmt) },
+              { label: '   • Packaging Charge', value: money(packAmt) },
             ];
           }
           return [
@@ -6724,7 +7220,15 @@ async function renderTaxInvoicePdfBuffer(
         { label: isCreditNote ? 'Total Credit Value' : 'Grand Total Paid', value: money(totals.grandTotal), bold: true, grand: true },
       ];
 
-      const recBoxH = 26 + summaryRows.length * 17.5 + (reconciledCheck ? 18 : 6);
+      const recLabelW = rightSummaryW - 72;
+      const summaryRowHeights = summaryRows.map((row) => {
+        if (row.grand) return 21;
+        doc.font(row.bold ? fontBold : fontRegular).fontSize(7.9);
+        const h = doc.heightOfString(row.label, { width: recLabelW });
+        return Math.max(17, Math.ceil(h) + 6);
+      });
+      const recRowsTotalH = summaryRowHeights.reduce((acc, h) => acc + h, 0);
+      const recBoxH = 26 + recRowsTotalH + (reconciledCheck ? 18 : 6);
       doc.save();
       doc.roundedRect(rightSummaryX, y, rightSummaryW, recBoxH, 5).fillColor('#FFFFFF').fill();
       doc.roundedRect(rightSummaryX, y, rightSummaryW, recBoxH, 5).lineWidth(0.7).strokeColor(BORDER).stroke();
@@ -6734,7 +7238,9 @@ async function renderTaxInvoicePdfBuffer(
       doc.font(fontBold).fontSize(7.0).fillColor(SUBTLE).text(isCreditNote ? 'CREDIT NOTE TAX REVERSAL' : 'EXACT-PAISA TAX RECONCILIATION', rightSummaryX + 9, rsy, { width: rightSummaryW - 18 });
       rsy += 14;
 
-      for (const row of summaryRows) {
+      for (let i = 0; i < summaryRows.length; i++) {
+        const row = summaryRows[i];
+        const rowH = summaryRowHeights[i];
         if (row.grand) {
           doc.save();
           doc.moveTo(rightSummaryX + 9, rsy).lineTo(rightSummaryX + rightSummaryW - 9, rsy).lineWidth(1.4).strokeColor(PLUM).stroke();
@@ -6744,9 +7250,9 @@ async function renderTaxInvoicePdfBuffer(
           doc.font(fontBold).fontSize(9.6).fillColor(PLUM).text(row.value, rightSummaryX + 9, rsy, { width: rightSummaryW - 18, align: 'right' });
           rsy += 16;
         } else {
-          doc.font(row.bold ? fontBold : fontRegular).fontSize(7.9).fillColor(INK).text(row.label, rightSummaryX + 9, rsy + 2, { width: rightSummaryW - 84 });
+          doc.font(row.bold ? fontBold : fontRegular).fontSize(7.9).fillColor(INK).text(row.label, rightSummaryX + 9, rsy + 2, { width: recLabelW });
           doc.font(row.bold ? fontBold : fontRegular).fontSize(7.9).fillColor(INK).text(row.value, rightSummaryX + 9, rsy + 2, { width: rightSummaryW - 18, align: 'right' });
-          rsy += 17;
+          rsy += rowH;
           doc.save();
           doc.moveTo(rightSummaryX + 9, rsy).lineTo(rightSummaryX + rightSummaryW - 9, rsy).lineWidth(0.4).strokeColor('#E7E5E4').stroke();
           doc.restore();
@@ -9301,7 +9807,23 @@ function buildOrderInvoiceArchiveDescriptor(
   const folder = docType === 'credit_note' ? 'credit-notes' : 'tax-invoices';
   const r2Key = `${financialYear}/${monthKey}/${folder}/${fileName}`;
   const archiveId = `${docType === 'credit_note' ? 'cn' : 'inv'}:${order.id}`;
-  const sacCode = order.gstBreakdown?.shipping?.hsnCode || '9968';
+  const sacCode = (() => {
+    const rawShipHsn = String(order.gstBreakdown?.shipping?.hsnCode || '').trim();
+    if (rawShipHsn && rawShipHsn !== '9968') return rawShipHsn;
+    const items = Array.isArray(order.gstBreakdown?.items) ? order.gstBreakdown.items : [];
+    const withHsn = items.filter((l) => String(l.hsnCode || '').trim().length > 0);
+    if (withHsn.length === 0) return rawShipHsn || '5007';
+    let best = withHsn[0];
+    for (let i = 1; i < withHsn.length; i += 1) {
+      const c = withHsn[i];
+      const cr = Number(c.gstRate) || 0;
+      const br = Number(best.gstRate) || 0;
+      if (cr > br || (cr === br && (Number(c.totalInclusive) || 0) > (Number(best.totalInclusive) || 0))) {
+        best = c;
+      }
+    }
+    return String(best.hsnCode).trim() || '5007';
+  })();
   return {
     archiveId,
     financialYear,
@@ -16797,6 +17319,153 @@ export function createApiApp(): express.Express {
     }
   });
 
+  app.get('/api/store/postal/pincode/:pincode', async (req, res) => {
+    const pincode = String(req.params.pincode || '').replace(/\D+/g, '').slice(0, 6);
+    if (!/^\d{6}$/.test(pincode)) {
+      res.status(400).json({ ok: false, error: 'Please enter a valid 6-digit Indian pincode.' });
+      return;
+    }
+    const fallbackStates = getFallbackStatesForPincode(pincode);
+    const cacheKey = `pin:${pincode}`;
+    const cached = postalLookupCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      res.json({
+        ok: cached.offices.length > 0,
+        pincode,
+        cached: true,
+        fallbackStates,
+        offices: cached.offices,
+      });
+      return;
+    }
+
+    const [zipRes, nomRes] = await Promise.allSettled([
+      lookupPincodeViaZippopotam(pincode),
+      lookupPincodeViaNominatim(pincode),
+    ]);
+    const zipOffices = zipRes.status === 'fulfilled' ? zipRes.value : [];
+    const nomData =
+      nomRes.status === 'fulfilled' ? nomRes.value : { offices: [], district: '', state: '' };
+
+    const defaultState =
+      nomData.state || (zipOffices[0] && zipOffices[0].state) || (fallbackStates.length === 1 ? fallbackStates[0] : '');
+    const defaultDistrict = nomData.district || '';
+
+    const enrichedZip = zipOffices.map((o) => ({
+      ...o,
+      district: o.district || defaultDistrict,
+      state: o.state || defaultState,
+      pincode,
+    }));
+    const enrichedNom = nomData.offices.map((o) => ({
+      ...o,
+      district: o.district || defaultDistrict,
+      state: o.state || defaultState,
+      pincode,
+    }));
+
+    let offices = mergePostalOffices([enrichedZip, enrichedNom]);
+    if (offices.length === 0) {
+      const indiaPost = await lookupPincodeViaIndiaPost(pincode);
+      if (indiaPost.length > 0) {
+        offices = indiaPost;
+      }
+    }
+
+    if (offices.length > 0) {
+      setPostalCache(cacheKey, offices);
+      res.json({ ok: true, pincode, fallbackStates, offices });
+      return;
+    }
+
+    res.json({
+      ok: false,
+      offline: true,
+      pincode,
+      fallbackStates,
+      offices: [],
+    });
+  });
+
+  app.get('/api/store/postal/search', async (req, res) => {
+    const query = String(req.query.q || '').trim().slice(0, 80);
+    const stateFilter = canonicalizeIndianStateName(req.query.state) || String(req.query.state || '').trim();
+    const districtFilter = String(req.query.district || '').trim();
+    if (query.length < 3 || !/[a-zA-Z]{2,}/.test(query)) {
+      res.json({ ok: true, query, offices: [] });
+      return;
+    }
+
+    const cacheKey = `q:${query.toLowerCase()}|${stateFilter.toLowerCase()}`;
+    let baseOffices: PostalOfficeRecord[] | null = null;
+    const cached = postalLookupCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      baseOffices = cached.offices;
+    }
+
+    if (!baseOffices) {
+      const qCombined = stateFilter ? `${query}, ${stateFilter}` : query;
+      const nomData = (await fetchJsonWithTimeout(
+        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(qCombined)}&countrycodes=in&format=json&addressdetails=1&limit=12`,
+        5000,
+        { Accept: 'application/json', 'User-Agent': POSTAL_NOMINATIM_UA }
+      )) as unknown[] | null;
+      const nomResults: PostalOfficeRecord[] = [];
+      if (Array.isArray(nomData)) {
+        for (const item of nomData) {
+          const parsed = parseNominatimPlace(item);
+          if (!parsed) continue;
+          const primaryName = String((item as Record<string, unknown>).name || '').trim() || (parsed.offices[0] && parsed.offices[0].name) || '';
+          if (primaryName && parsed.state) {
+            nomResults.push({
+              name: primaryName,
+              district: parsed.district,
+              state: parsed.state,
+              pincode: parsed.pincode,
+              branchType: '',
+              block: (parsed.offices[0] && parsed.offices[0].block) || '',
+            });
+          }
+        }
+      }
+
+      if (nomResults.length > 0) {
+        baseOffices = mergePostalOffices([nomResults]);
+        setPostalCache(cacheKey, baseOffices);
+      } else {
+        const ipPayload = (await fetchJsonWithTimeout(
+          `https://api.postalpincode.in/postoffice/${encodeURIComponent(query)}`,
+          3000,
+          { Accept: 'application/json' }
+        )) as Array<Record<string, unknown>> | null;
+        const entry = Array.isArray(ipPayload) ? ipPayload[0] : null;
+        if (entry && String(entry.Status || '').toLowerCase() === 'success') {
+          baseOffices = normalizePostalOffices(entry.PostOffice);
+          setPostalCache(cacheKey, baseOffices);
+        } else {
+          res.json({ ok: true, query, offices: [] });
+          return;
+        }
+      }
+    }
+
+    const stateLower = stateFilter.toLowerCase();
+    const distLower = districtFilter.toLowerCase();
+    const filtered = baseOffices.slice().sort((a, b) => {
+      const aHasPin = a.pincode ? 1 : 0;
+      const bHasPin = b.pincode ? 1 : 0;
+      const aStateMatch = stateLower && a.state.toLowerCase() === stateLower ? 1 : 0;
+      const bStateMatch = stateLower && b.state.toLowerCase() === stateLower ? 1 : 0;
+      if (aStateMatch !== bStateMatch) return bStateMatch - aStateMatch;
+      const aDistMatch = distLower && a.district.toLowerCase().includes(distLower) ? 1 : 0;
+      const bDistMatch = distLower && b.district.toLowerCase().includes(distLower) ? 1 : 0;
+      if (aDistMatch !== bDistMatch) return bDistMatch - aDistMatch;
+      if (aHasPin !== bHasPin) return bHasPin - aHasPin;
+      return a.name.localeCompare(b.name);
+    });
+    res.json({ ok: true, query, offices: filtered.slice(0, 20) });
+  });
+
   app.get('/api/store/notifications', async (req, res) => {
     try {
       const fresh = req.query.fresh === '1';
@@ -18236,8 +18905,18 @@ export function createApiApp(): express.Express {
       }
 
       const mapped = mapOrderRowToClient(row);
+      const consoleTokenParam = String(req.query.ct || req.query.consoleToken || '').trim();
       const hasValidToken = Boolean(tokenParam) && verifyOrderInvoiceToken(tokenParam, mapped.id);
-      const isConsoleActor = Boolean(actor);
+      const hasValidConsoleToken =
+        Boolean(consoleTokenParam) && verifyConsoleOrderInvoiceToken(consoleTokenParam, mapped.id);
+      const isConsoleActor =
+        Boolean(
+          actor &&
+            (actor.role === 'admin' ||
+              actor.permissions.staff_buckets.view ||
+              actor.permissions.staff_buckets.write ||
+              actor.permissions.analytics.view)
+        ) || hasValidConsoleToken;
       let isOwningCustomer = false;
       if (authCustomer) {
         const custEmail = normalizeGoogleEmail(authCustomer.googleEmail || authCustomer.email);
@@ -18359,15 +19038,27 @@ export function createApiApp(): express.Express {
         getAuthenticatedConsoleActor(req).catch(() => null),
         getAuthenticatedCustomer(req).catch(() => null),
       ]);
-      if (supabaseAdmin && !actor && !authCustomer) {
-        res.status(401).json({ error: 'Authentication required to generate tax invoice PDF.' });
-        return;
-      }
-
       const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
       const rawOrder =
         body.order && typeof body.order === 'object' ? (body.order as Record<string, unknown>) : body;
-      if (!actor) {
+      const rawConsoleToken = String(body.consoleToken || body.ct || req.query.ct || '').trim();
+      const targetOrderIdForToken = String(rawOrder.id || '').trim();
+      const hasValidConsoleToken =
+        Boolean(rawConsoleToken && targetOrderIdForToken) &&
+        verifyConsoleOrderInvoiceToken(rawConsoleToken, targetOrderIdForToken);
+      const isAuthorizedConsole =
+        Boolean(
+          actor &&
+            (actor.role === 'admin' ||
+              actor.permissions.staff_buckets.view ||
+              actor.permissions.staff_buckets.write ||
+              actor.permissions.analytics.view)
+        ) || hasValidConsoleToken;
+      if (supabaseAdmin && !isAuthorizedConsole && !authCustomer) {
+        res.status(401).json({ error: 'Authentication required to generate tax invoice PDF.' });
+        return;
+      }
+      if (!isAuthorizedConsole) {
         let authoritativeRow: Record<string, unknown> | null = null;
         const lookupKey = String(rawOrder.id || rawOrder.orderNumber || '').trim();
         if (supabaseAdmin && lookupKey) {
@@ -18674,6 +19365,8 @@ export function createApiApp(): express.Express {
       const digits = customerPhone.replace(/\D/g, '');
       const doorNumber = String(body.doorNumber || '').trim();
       const streetName = String(body.streetName || '').trim();
+      const streetName2 = String(body.streetName2 || '').trim().slice(0, 160);
+      const landmark = String(body.landmark || '').trim().slice(0, 160);
       const townVillage = String(body.townVillage || '').trim();
       const cityName = String(body.cityName || '').trim();
       const rawDeliveryState = String(body.deliveryState || '').trim();
@@ -19075,7 +19768,9 @@ export function createApiApp(): express.Express {
           ''
       );
 
-      const formattedAddress = `Door/Flat: ${doorNumber}, ${streetName}, ${townVillage}, ${cityName}, ${deliveryState} - ${pincode}`;
+      const combinedStreetForOrder = [streetName, streetName2].filter(Boolean).join(', ');
+      const landmarkPart = landmark ? `, Landmark: ${landmark}` : '';
+      const formattedAddress = `Door/Flat: ${doorNumber}, ${combinedStreetForOrder}${landmarkPart}, ${townVillage}, ${cityName}, ${deliveryState} - ${pincode}`;
       const fullAddress = deliveryNotes ? `${formattedAddress} | Notes: ${deliveryNotes}` : formattedAddress;
       const orderId = `ord-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
       const notifId = `notif-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`;
@@ -19130,7 +19825,7 @@ export function createApiApp(): express.Express {
               id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
               timestamp: nowIso,
               action: 'Order Initiated (Razorpay)',
-              details: `Initiated by ${customerName} (${totalUnits} pcs · Items ₹${itemsSubtotal.toLocaleString('en-IN')} + ${packagingCharge > 0 ? `Shipping ₹${deliveryCharge.toLocaleString('en-IN')} + Packaging ₹${packagingCharge.toLocaleString('en-IN')}` : `Delivery ${deliveryCharge > 0 ? `₹${deliveryCharge.toLocaleString('en-IN')}` : 'Free'}`} · Total ₹${totalPayable.toLocaleString('en-IN')}, ${formattedAddress}) · Razorpay Order: ${razorpayOrder.id}${stockSummaryNote}`,
+              details: `Initiated by ${customerName} (${totalUnits} pcs · Items ₹${itemsSubtotal.toLocaleString('en-IN')} + ${packagingCharge > 0 ? `Shipping & Packaging ₹${combinedDeliveryPackaging.toLocaleString('en-IN')} (Shipping ₹${deliveryCharge.toLocaleString('en-IN')} + Packaging ₹${packagingCharge.toLocaleString('en-IN')})` : `Delivery ${deliveryCharge > 0 ? `₹${deliveryCharge.toLocaleString('en-IN')}` : 'Free'}`} · Total ₹${totalPayable.toLocaleString('en-IN')}, ${formattedAddress}) · Razorpay Order: ${razorpayOrder.id}${stockSummaryNote}`,
             },
           ];
 
@@ -19141,7 +19836,7 @@ export function createApiApp(): express.Express {
             customer_phone: customerPhone,
             customer_phone_wa: customerPhoneWa,
             door_number: doorNumber,
-            street_name: streetName,
+            street_name: combinedStreetForOrder,
             town_village: townVillage,
             city_name: cityName,
             delivery_state: deliveryState,
@@ -19199,7 +19894,29 @@ export function createApiApp(): express.Express {
             .select(getOrderAdminColumns() as '*')
             .single();
 
-          for (let colAttempt = 0; colAttempt < 4 && orderInsertRes.error && detectAndDisableUnsupportedOrderColumn(orderInsertRes.error); colAttempt += 1) {
+          let retriedRoundedIntegers = false;
+          for (let colAttempt = 0; colAttempt < 5 && orderInsertRes.error; colAttempt += 1) {
+            const errCode = (orderInsertRes.error as { code?: string } | null)?.code;
+            const errMsg = String((orderInsertRes.error as { message?: string } | null)?.message || '');
+            if (
+              !retriedRoundedIntegers &&
+              errCode === '22P02' &&
+              /invalid input syntax for type integer/i.test(errMsg)
+            ) {
+              retriedRoundedIntegers = true;
+              rowToInsert.items_subtotal = Math.round(Number(rowToInsert.items_subtotal) || 0);
+              rowToInsert.delivery_charge = Math.round(Number(rowToInsert.delivery_charge) || 0);
+              rowToInsert.subtotal = Math.round(Number(rowToInsert.subtotal) || 0);
+              rowToInsert.total_savings = Math.round(Number(rowToInsert.total_savings) || 0);
+              console.warn('Legacy integer columns detected on orders table; rounding summary columns while keeping exact decimal gst_breakdown.');
+              orderInsertRes = await supabaseAdmin
+                .from('orders')
+                .insert([rowToInsert])
+                .select(getOrderAdminColumns() as '*')
+                .single();
+              continue;
+            }
+            if (!detectAndDisableUnsupportedOrderColumn(orderInsertRes.error)) break;
             if (!ordersCustomerColumnsSupported) {
               delete rowToInsert.customer_id;
               delete rowToInsert.customer_email;
@@ -24298,6 +25015,7 @@ export function createApiApp(): express.Express {
       if (actor.isPermanent) {
         res.json({
           ...baseData,
+          orders: attachAdminInvoiceTokens(baseData.orders),
           staffBucketMembers,
           staffPermissions: actor.staffPermissionsConfig,
           adminPermissions: actor.adminPermissionsConfig,
@@ -24328,7 +25046,7 @@ export function createApiApp(): express.Express {
         categoryImages: canViewCatalog ? baseData.categoryImages : {},
         hiddenCategories: canViewCatalog ? baseData.hiddenCategories : [],
         notices: canViewBanners ? baseData.notices : [],
-        orders: canViewOrders ? baseData.orders : [],
+        orders: canViewOrders ? attachAdminInvoiceTokens(baseData.orders) : [],
         couriers: canViewCouriers ? baseData.couriers : [],
         notifications: canViewNotifs ? baseData.notifications : [],
         settings: {
@@ -24552,7 +25270,7 @@ export function createApiApp(): express.Express {
       res.json({
         ok: true,
         adminVersion,
-        orders: enrichedOrders,
+        orders: attachAdminInvoiceTokens(enrichedOrders),
         pagination: { page, limit, total, hasMore: from + rows.length < total },
       });
     } catch (err) {
@@ -24560,6 +25278,46 @@ export function createApiApp(): express.Express {
       res.status(500).json({ error: 'Could not load orders from Supabase.' });
     }
   });
+
+  app.get(
+    '/api/admin/orders/:idOrNumber/invoice-token',
+    requireConsoleAccess(['staff_buckets', 'analytics'], 'view'),
+    async (req, res) => {
+      const rawKey = String(req.params.idOrNumber || '').trim();
+      if (!rawKey) {
+        res.status(400).json({ error: 'Order ID or order number is required.' });
+        return;
+      }
+      let resolvedId = rawKey;
+      if (supabaseAdmin) {
+        try {
+          const byId = await supabaseAdmin
+            .from('orders')
+            .select('id')
+            .eq('id', rawKey)
+            .maybeSingle();
+          if (byId.data && (byId.data as { id?: string }).id) {
+            resolvedId = String((byId.data as { id: string }).id);
+          } else {
+            const byNum = await supabaseAdmin
+              .from('orders')
+              .select('id')
+              .ilike('order_number', rawKey)
+              .maybeSingle();
+            if (byNum.data && (byNum.data as { id?: string }).id) {
+              resolvedId = String((byNum.data as { id: string }).id);
+            }
+          }
+        } catch {
+          // fall back to rawKey
+        }
+      }
+      const adminInvoiceToken = createConsoleOrderInvoiceToken(resolvedId);
+      const invoiceToken = createOrderInvoiceToken(resolvedId);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ ok: true, orderId: resolvedId, adminInvoiceToken, invoiceToken });
+    }
+  );
 
   app.get(
     '/api/admin/customers',

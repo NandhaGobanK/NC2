@@ -223,15 +223,17 @@
         <nav aria-label="Primary Navigation" class="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-medium text-white/85">
           <a
             href="index.html"
-            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+            class="inline-flex items-center gap-1.5 hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
           >
-            Home
+            <i class="fa-solid fa-house text-gold-soft text-xs" aria-hidden="true"></i>
+            <span>Home</span>
           </a>
           <a
             href="category.html"
-            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+            class="inline-flex items-center gap-1.5 hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
           >
-            Category
+            <i class="fa-solid fa-table-cells-large text-gold-soft text-xs" aria-hidden="true"></i>
+            <span>Category</span>
           </a>
           <a
             href="search.html"
@@ -257,9 +259,10 @@
           </a>
           <a
             href="my-orders.html"
-            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+            class="inline-flex items-center gap-1.5 hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
           >
-            My Orders
+            <i class="fa-solid fa-box-open text-gold-soft text-xs" aria-hidden="true"></i>
+            <span>My Orders</span>
           </a>
         </nav>
 
@@ -552,8 +555,8 @@
 
     <!-- Quiet Editorial Footer -->
     <footer class="border-t border-[#5D1B8C] bg-[#431067] text-ivory">
-      <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div class="flex flex-col items-center sm:items-start md:grid md:grid-cols-[auto_auto] md:grid-rows-[auto_1fr] md:items-start md:gap-x-7 lg:gap-x-9 md:gap-y-0 gap-3 text-center sm:text-left">
+      <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row items-center justify-between gap-6 lg:gap-4">
+        <div class="flex flex-col items-center sm:items-start md:grid md:grid-cols-[auto_auto_auto] md:grid-rows-[auto_auto] md:content-start md:items-start md:gap-x-6 lg:gap-x-8 md:gap-y-0 gap-3 text-center sm:text-left">
           <div class="inline-flex items-center gap-3 md:col-start-1 md:row-start-1">
             <img
               src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
@@ -562,7 +565,13 @@
             />
             <span class="font-display text-xl sm:text-2xl font-semibold text-white whitespace-nowrap">Neydhal Clothing</span>
           </div>
-          <div id="footer-social-links" class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 sm:pl-[68px] sm:-mt-2 md:col-start-1 md:row-start-2" aria-label="Social Media &amp; Contact Handles"></div>
+          <div id="footer-social-links" class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 md:col-start-1 md:row-start-2 md:self-start md:mt-2" aria-label="Social Media &amp; Contact Handles"></div>
+          <nav aria-label="Store Policies" class="order-4 md:order-none mt-2 pt-3 border-t border-white/20 sm:ml-[68px] md:ml-0 md:mt-0 md:pt-0.5 md:pb-0.5 md:border-t-0 md:border-l md:border-white/25 md:pl-6 lg:pl-8 md:col-start-3 md:row-start-1 md:row-span-2 md:self-stretch flex flex-col items-center sm:items-start gap-1.5 text-xs text-ivory/85">
+            <a href="/policies.html?tab=terms" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors whitespace-nowrap">Terms &amp; Conditions</a>
+            <a href="/policies.html?tab=returns" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors whitespace-nowrap">Return &amp; Refund Policy</a>
+            <a href="/policies.html?tab=shipping" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors whitespace-nowrap">Shipping Policy</a>
+            <a href="/policies.html?tab=privacy" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors whitespace-nowrap">Privacy Policy</a>
+          </nav>
         </div>
         <div class="flex flex-col items-center sm:items-end gap-3 text-xs text-ivory/85">
           <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2.5">
@@ -575,33 +584,13 @@
               <i class="fa-solid fa-mobile-screen-button text-[11px]" aria-hidden="true"></i>
               <span>Install App</span>
             </button>
-            <button
-              type="button"
-              aria-label="Scroll back to top"
-              class="back-to-top-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
-            >
-              <i class="fa-solid fa-arrow-up text-[11px]" aria-hidden="true"></i>
-              <span>Back to Top</span>
-            </button>
           </div>
         </div>
       </div>
       <div class="border-t border-white/15 bg-[#370B56]/60">
         <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-8 pt-3.5 pb-24 lg:pb-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-ivory/80">
-          <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-0.5 text-center sm:text-left">
-            <span>&copy; 2026 Neydhal Clothing. All rights reserved.</span>
-            <span class="hidden sm:inline text-white/30" aria-hidden="true">&middot;</span>
-            <span class="text-ivory/80">Developed by <strong class="font-bold text-white text-sm sm:text-[15px] tracking-wide">Neydhal Clothing IT Team</strong></span>
-          </div>
-          <nav aria-label="Store Policies" class="flex flex-wrap items-center justify-center sm:justify-end gap-x-2.5 gap-y-1">
-            <a href="/policies.html?tab=terms" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors">Terms &amp; Conditions</a>
-            <span class="text-white/30" aria-hidden="true">&middot;</span>
-            <a href="/policies.html?tab=returns" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors">Return &amp; Refund Policy</a>
-            <span class="text-white/30" aria-hidden="true">&middot;</span>
-            <a href="/policies.html?tab=shipping" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors">Shipping Policy</a>
-            <span class="text-white/30" aria-hidden="true">&middot;</span>
-            <a href="/policies.html?tab=privacy" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors">Privacy Policy</a>
-          </nav>
+          <span class="text-center sm:text-left">&copy; 2026 Neydhal Clothing. All rights reserved.</span>
+          <span class="text-ivory/80 text-center sm:text-right">Developed by <strong class="font-bold text-white text-sm sm:text-[15px] tracking-wide">Neydhal Clothing IT Team</strong></span>
         </div>
       </div>
     </footer>
@@ -1312,9 +1301,10 @@
             soundBtn.id = 'short-sound-btn';
             soundBtn.type = 'button';
             soundBtn.setAttribute('aria-label', 'Unmute video sound');
+            soundBtn.title = 'Unmute video sound';
             soundBtn.className =
-              'absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#431067]/90 hover:bg-[#431067] text-white border border-gold-soft/60 text-[11px] font-semibold shadow-sm backdrop-blur-sm transition-colors cursor-pointer';
-            soundBtn.innerHTML = '<i class="fa-solid fa-volume-xmark text-gold-soft text-xs" aria-hidden="true"></i><span>Tap for Sound</span>';
+              'absolute top-2.5 right-2.5 z-20 w-8 h-8 inline-flex items-center justify-center rounded-full bg-[#431067]/90 hover:bg-[#431067] text-white border border-gold-soft/60 text-xs shadow-sm backdrop-blur-sm transition-colors cursor-pointer';
+            soundBtn.innerHTML = '<i class="fa-solid fa-volume-xmark text-gold-soft text-xs" aria-hidden="true"></i>';
             let isPlayerMuted = true;
             soundBtn.addEventListener('click', (e) => {
               e.preventDefault();
@@ -1327,12 +1317,14 @@
                   if (typeof player.setVolume === 'function') player.setVolume(100);
                   isPlayerMuted = false;
                   soundBtn.setAttribute('aria-label', 'Mute video sound');
+                  soundBtn.title = 'Mute video sound';
                   soundBtn.innerHTML = '<i class="fa-solid fa-volume-high text-gold-soft text-xs" aria-hidden="true"></i>';
                 } else {
                   if (typeof player.mute === 'function') player.mute();
                   isPlayerMuted = true;
                   soundBtn.setAttribute('aria-label', 'Unmute video sound');
-                  soundBtn.innerHTML = '<i class="fa-solid fa-volume-xmark text-gold-soft text-xs" aria-hidden="true"></i><span>Tap for Sound</span>';
+                  soundBtn.title = 'Unmute video sound';
+                  soundBtn.innerHTML = '<i class="fa-solid fa-volume-xmark text-gold-soft text-xs" aria-hidden="true"></i>';
                 }
               } catch (_) {}
             });
@@ -2422,7 +2414,7 @@
           const footerEl = document.querySelector('footer');
           const updateTop = () => {
             if (!floatingTopBtn) return;
-            const ok = window.scrollY > 220 && (!footerEl || footerEl.getBoundingClientRect().top > window.innerHeight - 16);
+            const ok = window.scrollY > 220;
             floatingTopBtn.classList.toggle('opacity-0', !ok);
             floatingTopBtn.classList.toggle('pointer-events-none', !ok);
             floatingTopBtn.classList.toggle('translate-y-2', !ok);

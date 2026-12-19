@@ -1798,7 +1798,7 @@
     }
 
     container.className =
-      'mt-2 pt-3 border-t border-white/20 sm:ml-[68px] md:ml-0 md:mt-0 md:pt-0.5 md:pb-0.5 md:border-t-0 md:border-l md:border-white/25 md:pl-7 lg:pl-8 md:col-start-2 md:row-start-1 md:row-span-2 flex flex-col items-center sm:items-start gap-2 text-xs text-ivory/90 max-w-sm';
+      'order-3 md:order-none mt-2 pt-3 border-t border-white/20 sm:ml-[68px] md:ml-0 md:mt-0 md:pt-0.5 md:pb-0.5 md:border-t-0 md:border-l md:border-white/25 md:pl-6 lg:pl-8 md:col-start-2 md:row-start-1 md:row-span-2 md:self-stretch flex flex-col items-center sm:items-start gap-2 text-xs text-ivory/90 max-w-sm';
 
     var htmlParts = [];
     if (info.address) {
@@ -1930,17 +1930,263 @@
     getBag: readLocalBag,
   };
 
+  function initFloatingScrollButtons() {
+    if (!document.body || document.getElementById('floating-scroll-controls')) return;
+
+    var btnBaseClass =
+      'w-9 h-9 rounded-full bg-[#431067]/95 hover:bg-[#2F094B] text-white border border-gold-soft/70 shadow-md flex items-center justify-center transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer pointer-events-auto';
+
+    var wrap = document.createElement('div');
+    wrap.id = 'floating-scroll-controls';
+    wrap.className = 'hidden lg:flex fixed bottom-16 right-3 z-40 flex-col items-center gap-2 pointer-events-none';
+
+    var topBtn = document.getElementById('floating-back-to-top-btn');
+    var createdTop = false;
+    if (!topBtn) {
+      createdTop = true;
+      topBtn = document.createElement('button');
+      topBtn.id = 'floating-back-to-top-btn';
+      topBtn.type = 'button';
+      topBtn.setAttribute('aria-label', 'Scroll back to top');
+      topBtn.setAttribute('title', 'Back to Top');
+      topBtn.innerHTML = '<i class="fa-solid fa-arrow-up text-xs" aria-hidden="true"></i>';
+    } else {
+      var topIcon = topBtn.querySelector('i');
+      if (topIcon) topIcon.className = 'fa-solid fa-arrow-up text-xs';
+    }
+    topBtn.className = 'back-to-top-btn ' + btnBaseClass + ' hidden opacity-0 translate-y-2';
+
+    if (createdTop) {
+      topBtn.addEventListener('click', function () {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
+
+    var bottomBtn = document.getElementById('floating-scroll-to-bottom-btn');
+    if (!bottomBtn) {
+      bottomBtn = document.createElement('button');
+      bottomBtn.id = 'floating-scroll-to-bottom-btn';
+      bottomBtn.type = 'button';
+      bottomBtn.setAttribute('aria-label', 'Scroll to bottom of page');
+      bottomBtn.setAttribute('title', 'Scroll to Bottom');
+      bottomBtn.innerHTML = '<i class="fa-solid fa-arrow-down text-xs" aria-hidden="true"></i>';
+      bottomBtn.addEventListener('click', function () {
+        var maxH = Math.max(
+          document.documentElement ? document.documentElement.scrollHeight : 0,
+          document.body ? document.body.scrollHeight : 0
+        );
+        window.scrollTo({ top: maxH, behavior: 'smooth' });
+      });
+    }
+    bottomBtn.className = btnBaseClass + ' hidden opacity-0 translate-y-2';
+
+    wrap.appendChild(topBtn);
+    wrap.appendChild(bottomBtn);
+    document.body.appendChild(wrap);
+
+    var setBtnState = function (btn, visible) {
+      if (!btn) return;
+      if (visible) {
+        btn.classList.remove('hidden', 'opacity-0', 'pointer-events-none', 'translate-y-2');
+        btn.classList.add('opacity-100', 'pointer-events-auto', 'translate-y-0');
+      } else {
+        btn.classList.add('hidden', 'opacity-0', 'pointer-events-none', 'translate-y-2');
+        btn.classList.remove('opacity-100', 'pointer-events-auto', 'translate-y-0');
+      }
+    };
+
+    var updateScrollControls = function () {
+      var docHeight = Math.max(
+        document.documentElement ? document.documentElement.scrollHeight : 0,
+        document.body ? document.body.scrollHeight : 0
+      );
+      var maxScroll = Math.max(0, docHeight - window.innerHeight);
+      var y = window.scrollY || window.pageYOffset || 0;
+      var showTop = y > 220;
+      var showBottom = maxScroll > 220 && y < maxScroll - 80;
+      setBtnState(topBtn, showTop);
+      setBtnState(bottomBtn, showBottom);
+    };
+
+    window.addEventListener('scroll', updateScrollControls, { passive: true });
+    window.addEventListener('resize', updateScrollControls, { passive: true });
+    if (typeof ResizeObserver === 'function' && document.body) {
+      try {
+        var ro = new ResizeObserver(updateScrollControls);
+        ro.observe(document.body);
+      } catch (_) {}
+    }
+    updateScrollControls();
+    setTimeout(updateScrollControls, 400);
+    setTimeout(updateScrollControls, 1200);
+  }
+
+  function sanitizeFloatingSocialUrl(raw) {
+    var val = String(raw || '').trim();
+    if (!val) return '';
+    if (/^https?:\/\//i.test(val)) return val;
+    if (/^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(val)) return 'https://' + val;
+    return '';
+  }
+
+  function readFloatingSocialItems() {
+    var social = {};
+    var wa = '';
+    try {
+      var rawSocial = localStorage.getItem('ananta_couture_social_links_v1');
+      if (rawSocial) social = JSON.parse(rawSocial) || {};
+    } catch (_) {}
+    try {
+      wa = String(localStorage.getItem('ananta_couture_whatsapp_v1') || social.whatsapp || '').replace(/[^\d]/g, '');
+    } catch (_) {}
+
+    var gmail = String(social.gmail || '').trim();
+    var hasValidGmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(gmail);
+
+    var items = [
+      { label: 'YouTube', icon: 'fa-brands fa-youtube', href: sanitizeFloatingSocialUrl(social.youtube), external: true },
+      { label: 'Instagram', icon: 'fa-brands fa-instagram', href: sanitizeFloatingSocialUrl(social.instagram), external: true },
+      { label: 'Facebook', icon: 'fa-brands fa-facebook-f', href: sanitizeFloatingSocialUrl(social.facebook), external: true },
+      { label: 'Gmail', icon: 'fa-solid fa-envelope', href: hasValidGmail ? 'mailto:' + gmail : '', external: false },
+      { label: 'WhatsApp', icon: 'fa-brands fa-whatsapp', href: wa ? 'https://wa.me/' + wa : '', external: true },
+    ];
+
+    // Fallback to any live links already rendered inside #footer-social-links
+    var footerSocial = document.getElementById('footer-social-links');
+    if (footerSocial) {
+      items.forEach(function (item) {
+        if (!item.href) {
+          var anchor = footerSocial.querySelector('a[aria-label="' + item.label + '"]');
+          if (anchor && anchor.getAttribute('href')) {
+            item.href = anchor.getAttribute('href');
+          }
+        }
+      });
+    }
+    return items.filter(function (item) {
+      return Boolean(item.href);
+    });
+  }
+
+  function initFloatingSocialButton() {
+    if (!document.body || document.getElementById('floating-social-controls')) return;
+
+    var wrap = document.createElement('div');
+    wrap.id = 'floating-social-controls';
+    wrap.className = 'hidden lg:flex fixed bottom-16 left-3 z-40 flex-col-reverse items-center gap-2 pointer-events-none';
+
+    var toggleBtn = document.createElement('button');
+    toggleBtn.id = 'floating-social-toggle-btn';
+    toggleBtn.type = 'button';
+    toggleBtn.setAttribute('aria-label', 'Open social media handles');
+    toggleBtn.setAttribute('aria-expanded', 'false');
+    toggleBtn.setAttribute('aria-controls', 'floating-social-menu');
+    toggleBtn.setAttribute('title', 'Social Media & Contact');
+    toggleBtn.className =
+      'w-9 h-9 rounded-full bg-[#431067]/95 hover:bg-[#2F094B] text-white border border-gold-soft/70 shadow-md flex items-center justify-center transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer pointer-events-auto';
+    toggleBtn.innerHTML = '<i class="fa-solid fa-share-nodes text-xs" aria-hidden="true"></i>';
+
+    var menu = document.createElement('div');
+    menu.id = 'floating-social-menu';
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', 'Social Media Handles');
+    menu.className = 'hidden flex flex-col items-center gap-2 pointer-events-auto';
+
+    var populateMenu = function () {
+      var items = readFloatingSocialItems();
+      menu.innerHTML = '';
+      if (items.length === 0) {
+        wrap.classList.remove('lg:flex');
+        wrap.classList.add('lg:hidden');
+        return;
+      }
+      wrap.classList.remove('lg:hidden');
+      wrap.classList.add('lg:flex');
+      items.forEach(function (item) {
+        var a = document.createElement('a');
+        a.href = item.href;
+        a.setAttribute('role', 'menuitem');
+        a.setAttribute('aria-label', item.label);
+        a.setAttribute('title', item.label);
+        if (item.external) {
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+        }
+        a.className =
+          'w-9 h-9 rounded-full bg-white hover:bg-gold-soft text-[#431067] hover:text-[#2F094B] border border-[#431067]/30 shadow-md flex items-center justify-center transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft';
+        var ic = document.createElement('i');
+        ic.className = item.icon + ' text-xs';
+        ic.setAttribute('aria-hidden', 'true');
+        a.appendChild(ic);
+        menu.appendChild(a);
+      });
+    };
+
+    var isOpen = false;
+    var setOpen = function (next) {
+      isOpen = Boolean(next);
+      toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      toggleBtn.setAttribute('aria-label', isOpen ? 'Close social media handles' : 'Open social media handles');
+      toggleBtn.innerHTML = isOpen
+        ? '<i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>'
+        : '<i class="fa-solid fa-share-nodes text-xs" aria-hidden="true"></i>';
+      if (isOpen) {
+        populateMenu();
+        menu.classList.remove('hidden');
+      } else {
+        menu.classList.add('hidden');
+      }
+    };
+
+    toggleBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setOpen(!isOpen);
+    });
+
+    document.addEventListener('click', function (e) {
+      if (isOpen && !wrap.contains(e.target)) {
+        setOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (isOpen && e.key === 'Escape') {
+        setOpen(false);
+        toggleBtn.focus();
+      }
+    });
+
+    window.addEventListener('storage', function (e) {
+      if (e.key === 'ananta_couture_social_links_v1' || e.key === 'ananta_couture_whatsapp_v1') {
+        populateMenu();
+      }
+    });
+    window.addEventListener('nc:store-event', populateMenu);
+
+    wrap.appendChild(toggleBtn);
+    wrap.appendChild(menu);
+    document.body.appendChild(wrap);
+
+    populateMenu();
+    setTimeout(populateMenu, 600);
+    setTimeout(populateMenu, 1800);
+  }
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
       syncAccountBag();
       initBagOpenCelebrationObserver();
       renderStoreFooterInfo();
       refreshFooterInfoFromServer();
+      initFloatingScrollButtons();
+      initFloatingSocialButton();
     });
   } else {
     syncAccountBag();
     initBagOpenCelebrationObserver();
     renderStoreFooterInfo();
     refreshFooterInfoFromServer();
+    initFloatingScrollButtons();
+    initFloatingSocialButton();
   }
 })();

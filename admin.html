@@ -256,18 +256,31 @@
     <!-- Admin Header -->
     <header id="admin-header" class="hidden sticky top-0 z-40 bg-[#431067] border-b border-[#5D1B8C] text-white overflow-x-hidden">
       <div class="w-full lg:max-w-[97%] 2xl:max-w-[95%] mx-auto px-3 sm:px-6 lg:px-8 min-h-[72px] sm:min-h-20 lg:min-h-[88px] py-2 sm:py-0 flex items-center justify-between gap-2 sm:gap-4 min-w-0">
-        <a
-          id="header-brand-link"
-          href="admin.html"
-          class="min-w-0 inline-flex items-center gap-2.5 sm:gap-3 font-display text-lg sm:text-2xl lg:text-[28px] font-semibold tracking-tight leading-tight text-white sm:whitespace-nowrap p-0.5"
-        >
-          <img
-            src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
-            alt="Neydhal Clothing logo"
-            class="w-11 h-11 sm:w-12 sm:h-12 lg:w-14 lg:h-14 rounded-full bg-white p-1 object-contain shrink-0 ring-2 ring-gold-soft/85 shadow-md"
-          />
-          <span id="header-brand-title" class="break-words">Neydhal Clothing · Admin</span>
-        </a>
+        <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+          <button
+            id="admin-header-menu-btn"
+            type="button"
+            aria-label="Open admin navigation menu"
+            aria-expanded="false"
+            aria-controls="admin-nav-drawer"
+            title="Menu — All Headings &amp; Subheadings"
+            class="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-lg text-white bg-[#561883] hover:bg-[#67219A] border border-gold-soft/40 shadow-sm transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+          >
+            <i class="fa-solid fa-bars text-xs sm:text-sm text-gold-soft" aria-hidden="true"></i>
+          </button>
+          <a
+            id="header-brand-link"
+            href="admin.html"
+            class="min-w-0 inline-flex items-center gap-2.5 sm:gap-3 font-display text-lg sm:text-2xl lg:text-[28px] font-semibold tracking-tight leading-tight text-white sm:whitespace-nowrap p-0.5"
+          >
+            <img
+              src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
+              alt="Neydhal Clothing logo"
+              class="w-11 h-11 sm:w-12 sm:h-12 lg:w-14 lg:h-14 rounded-full bg-white p-1 object-contain shrink-0 ring-2 ring-gold-soft/85 shadow-md"
+            />
+            <span id="header-brand-title" class="break-words">Neydhal Clothing · Admin</span>
+          </a>
+        </div>
         <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <span
             id="header-admin-user-pill"
@@ -3860,7 +3873,7 @@
               <div class="px-5 py-4 border-b border-stonewarm flex items-center justify-between gap-2">
                 <div>
                   <h3 class="font-display text-lg font-semibold text-stone-900">HSN / SAC-Wise Summary (GSTR-1 Table 12)</h3>
-                  <p class="text-xs text-stone-500 mt-0.5">Cumulative quantity, taxable value &amp; tax per HSN code (incl. SAC 9968 shipping).</p>
+                  <p class="text-xs text-stone-500 mt-0.5">Cumulative quantity, taxable value &amp; tax per HSN code (incl. shipping &amp; packaging under highest cart HSN).</p>
                 </div>
                 <span id="gst-hsn-badge" class="text-xs font-semibold text-[#431067] tabular-nums shrink-0">0 HSN rows</span>
               </div>
@@ -5065,16 +5078,16 @@
               </div>
             </form>
 
-            <!-- Shipping & Packaging Charges (SAC 9968) GST Rule -->
+            <!-- Shipping & Packaging Charges (Highest Cart HSN) GST Rule -->
             <form id="shipping-gst-rule-form" class="border border-stonewarm rounded-xl p-4 sm:p-5 bg-ivory/60 space-y-4">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-stonewarm/70">
                 <div>
                   <h3 class="text-sm font-semibold text-stone-900 flex items-center gap-2">
                     <i class="fa-solid fa-receipt text-[#431067] text-xs" aria-hidden="true"></i>
-                    <span>Shipping &amp; Packaging Charges (SAC 9968) GST Rule</span>
+                    <span>Shipping &amp; Packaging Charges (Highest Cart HSN) GST Rule</span>
                   </h3>
                   <p class="text-xs text-stone-500 mt-0.5">
-                    Choose whether combined Shipping &amp; Packaging Charges inherit the highest cart item GST % or apply a customized fixed GST %.
+                    Combined Shipping &amp; Packaging Charges use the highest cart item HSN code. Choose whether they inherit the highest cart item GST % or apply a customized fixed GST %.
                   </p>
                 </div>
                 <span
@@ -5160,7 +5173,7 @@
 
               <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <p id="shipping-gst-preview" class="text-[11px] font-medium text-stone-600 tabular-nums">
-                  Preview: Shipping &amp; Packaging Charges (SAC 9968) inherit the highest product GST % in each cart.
+                  Preview: Shipping &amp; Packaging Charges use the highest cart item HSN code and inherit the highest product GST % in each cart.
                 </p>
                 <button
                   id="save-shipping-gst-rule-btn"
@@ -5364,7 +5377,7 @@
                   <span>Packaging Charges</span>
                 </h2>
                 <p class="text-xs text-stone-500 mt-0.5">
-                  Add packaging fees at checkout and on tax invoices. For GST collection, packaging is combined with delivery as &ldquo;Shipping &amp; Packaging Charges&rdquo; (SAC 9968) using your active Shipping GST rule.
+                  Add packaging fees at checkout and on tax invoices. For GST collection, packaging is combined with delivery as &ldquo;Shipping &amp; Packaging Charges&rdquo; (using the highest cart item HSN) with your active Shipping GST rule.
                 </p>
               </div>
               <span
@@ -18168,14 +18181,14 @@
           if (els.shippingGstPreview) {
             if (!isCustom) {
               els.shippingGstPreview.textContent =
-                'Preview: Shipping & Packaging Charges (SAC 9968) inherit the highest product GST % in each customer cart.';
+                'Preview: Shipping & Packaging Charges use the highest cart item HSN code and inherit the highest product GST % in each customer cart.';
             } else if (!validRate) {
               els.shippingGstPreview.textContent = 'Enter a custom GST rate between 0% and 100%.';
             } else {
               const exTaxable = Number((100 / (1 + rate / 100)).toFixed(2));
               const exTax = Number((100 - exTaxable).toFixed(2));
               els.shippingGstPreview.textContent =
-                `Preview: Shipping & Packaging (SAC 9968) applies ${rate}% GST (e.g., ₹100 combined = ₹${exTaxable.toFixed(2)} taxable + ₹${exTax.toFixed(2)} GST).`;
+                `Preview: Shipping & Packaging (Highest Cart HSN) applies ${rate}% GST (e.g., ₹100 combined = ₹${exTaxable.toFixed(2)} taxable + ₹${exTax.toFixed(2)} GST).`;
             }
           }
         }
@@ -18263,7 +18276,7 @@
               els.packagingChargesPreview.textContent =
                 amount > 0
                   ? `Warning: Packaging charges are DISABLED — turn on "Enable Packaging Charges" above to include ₹${amount.toFixed(2)} in checkout and invoices.`
-                  : 'Preview: Packaging charges are disabled. Only delivery charges are billed under "Shipping & Packaging Charges" (SAC 9968).';
+                  : 'Preview: Packaging charges are disabled. Only delivery charges are billed under "Shipping & Packaging Charges" (Highest Cart HSN).';
             } else if (!validAmount) {
               els.packagingChargesPreview.textContent = 'Enter a packaging charge amount between ₹0 and ₹50,000.';
             } else if (amount <= 0) {
@@ -18292,7 +18305,10 @@
           const cfg = normalizePackagingChargesClient(state.packagingCharges);
           const isPerItem = cfg.mode === 'per_item';
           if (els.packagingEnabledToggle) els.packagingEnabledToggle.checked = cfg.enabled;
-          if (els.packagingAmountInput) els.packagingAmountInput.value = String(cfg.amount);
+          if (els.packagingAmountInput) {
+            els.packagingAmountInput.value = String(cfg.amount);
+            els.packagingAmountInput.dataset.lastAmt = String(cfg.amount);
+          }
           if (els.packagingModePerOrder) els.packagingModePerOrder.checked = !isPerItem;
           if (els.packagingModePerItem) els.packagingModePerItem.checked = isPerItem;
           if (els.packagingChargesCurrentStatus) {
@@ -19555,18 +19571,34 @@
           linkEl.classList.add('opacity-60', 'pointer-events-none');
           linkEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i><span>Generating PDF…</span>';
           try {
-            let res = await fetch(pdfUrl, { credentials: 'same-origin', cache: 'no-store' });
+            const bearerToken = readConsoleBearerToken();
+            const getHeaders = bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {};
+            let resolvedPdfUrl = String(pdfUrl || '');
+            if (order.adminInvoiceToken && !resolvedPdfUrl.includes('ct=')) {
+              resolvedPdfUrl += `${resolvedPdfUrl.includes('?') ? '&' : '?'}ct=${encodeURIComponent(String(order.adminInvoiceToken))}`;
+            }
+            let res = await fetch(resolvedPdfUrl, {
+              credentials: 'include',
+              cache: 'no-store',
+              headers: getHeaders,
+            });
             if (res.status === 503) {
               const errData = await res.clone().json().catch(() => null);
               if (errData && errData.localFallback) {
+                const postHeaders = {
+                  'Content-Type': 'application/json',
+                  'X-Requested-With': 'XMLHttpRequest',
+                  ...(bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {}),
+                };
                 res = await fetch('/api/store/orders/invoice-pdf', {
                   method: 'POST',
-                  credentials: 'same-origin',
-                  headers: { 'Content-Type': 'application/json' },
+                  credentials: 'include',
+                  headers: postHeaders,
                   body: JSON.stringify({
                     order,
                     sellerTaxProfile: normalizeSellerTaxProfile(state.sellerTaxProfile),
                     docType: resolvedDocType,
+                    ...(order.adminInvoiceToken ? { consoleToken: String(order.adminInvoiceToken) } : {}),
                   }),
                 });
               }
@@ -21188,6 +21220,9 @@
             if (order.invoiceToken) {
               invoiceQuery.set('token', String(order.invoiceToken));
             }
+            if (order.adminInvoiceToken) {
+              invoiceQuery.set('ct', String(order.adminInvoiceToken));
+            }
             const invoicePdfUrl = `/api/store/orders/${encodeURIComponent(String(order.id || order.orderNumber || ''))}/invoice?${invoiceQuery.toString()}`;
             invoiceLink.href = invoicePdfUrl;
             invoiceLink.download = pdfFileName;
@@ -21205,6 +21240,7 @@
               from: 'admin',
             });
             if (order.invoiceToken) invoiceViewQuery.set('token', String(order.invoiceToken));
+            if (order.adminInvoiceToken) invoiceViewQuery.set('ct', String(order.adminInvoiceToken));
             const invoiceViewLink = document.createElement('a');
             invoiceViewLink.href = `/tax-invoice.html?${invoiceViewQuery.toString()}`;
             invoiceViewLink.target = '_blank';
@@ -21212,6 +21248,29 @@
             invoiceViewLink.className =
               'inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-ivory hover:bg-sand text-stone-800 border border-stonewarm transition-colors';
             invoiceViewLink.innerHTML = '<i class="fa-solid fa-eye" aria-hidden="true"></i><span>View A4</span>';
+            invoiceViewLink.addEventListener('click', async (e) => {
+              if (order.adminInvoiceToken || !state.isServerSupabase) return;
+              e.preventDefault();
+              try {
+                const tokRes = await adminApiRequest(
+                  `/api/admin/orders/${encodeURIComponent(String(order.id || order.orderNumber || ''))}/invoice-token`
+                );
+                if (tokRes && tokRes.adminInvoiceToken) {
+                  order.adminInvoiceToken = tokRes.adminInvoiceToken;
+                  invoiceViewQuery.set('ct', String(tokRes.adminInvoiceToken));
+                }
+                if (tokRes && tokRes.invoiceToken) {
+                  order.invoiceToken = tokRes.invoiceToken;
+                  invoiceViewQuery.set('token', String(tokRes.invoiceToken));
+                }
+              } catch (_) {}
+              const nextHref = `/tax-invoice.html?${invoiceViewQuery.toString()}`;
+              invoiceViewLink.href = nextHref;
+              const win = window.open(nextHref, '_blank', 'noopener,noreferrer');
+              if (!win) {
+                window.location.href = nextHref;
+              }
+            });
 
             let creditNoteLink = null;
             if (isRefunded) {
@@ -21219,6 +21278,7 @@
               const cnPdfFileName = `${String(cnNo).replace(/[^A-Za-z0-9_-]/g, '_') || 'Credit_Note'}.pdf`;
               const cnQuery = new URLSearchParams({ format: 'pdf', doc: 'credit_note' });
               if (order.invoiceToken) cnQuery.set('token', String(order.invoiceToken));
+              if (order.adminInvoiceToken) cnQuery.set('ct', String(order.adminInvoiceToken));
               const cnPdfUrl = `/api/store/orders/${encodeURIComponent(String(order.id || order.orderNumber || ''))}/invoice?${cnQuery.toString()}`;
               creditNoteLink = document.createElement('a');
               creditNoteLink.href = cnPdfUrl;
@@ -22634,19 +22694,36 @@
             order && order.shippingCharge !== undefined && order.shippingCharge !== null
               ? Math.max(0, Number(Number(order.shippingCharge).toFixed(2)))
               : Math.max(0, Number((delChargeRaw - (packChargeRaw > 0 && delChargeRaw >= packChargeRaw ? packChargeRaw : 0)).toFixed(2)));
-          const delCharge = Number((shipOnlyCharge + (delChargeRaw >= shipOnlyCharge + packChargeRaw ? packChargeRaw : Math.max(0, delChargeRaw - shipOnlyCharge))).toFixed(2));
-          const resolvedPackCharge = packChargeRaw > 0 ? packChargeRaw : Math.max(0, Number((delCharge - shipOnlyCharge).toFixed(2)));
-          const resolvedShipOnly = Math.max(0, Number((delCharge - resolvedPackCharge).toFixed(2)));
+          const resolvedPackCharge = packChargeRaw > 0 ? packChargeRaw : Math.max(0, Number((delChargeRaw - shipOnlyCharge).toFixed(2)));
+          const resolvedShipOnly =
+            order && order.shippingCharge !== undefined && order.shippingCharge !== null
+              ? shipOnlyCharge
+              : Math.max(0, Number((delChargeRaw - resolvedPackCharge).toFixed(2)));
+          const delCharge = Number(Math.max(delChargeRaw, resolvedShipOnly + resolvedPackCharge).toFixed(2));
           const shipTaxable = delCharge > 0 ? Number((delCharge / (1 + shipRate / 100)).toFixed(2)) : 0;
           const shipTax = delCharge > 0 ? Number((delCharge - shipTaxable).toFixed(2)) : 0;
           const shipCgst = isIntra ? Number((shipTax / 2).toFixed(2)) : 0;
           const shipSgst = isIntra ? Number((shipTax - shipCgst).toFixed(2)) : 0;
           const shipIgst = isIntra ? 0 : shipTax;
           const baseShipRule = isCustomShip ? `${shipRate}% (Custom Shipping Rule)` : `${shipRate}% (Highest Cart Item Rate)`;
+          const highestCartItemHsn = (() => {
+            const withHsn = itemLines.filter((l) => String(l.hsnCode || '').trim().length > 0);
+            if (withHsn.length === 0) return '5007';
+            let best = withHsn[0];
+            for (let i = 1; i < withHsn.length; i += 1) {
+              const c = withHsn[i];
+              const cr = Number(c.gstRate) || 0;
+              const br = Number(best.gstRate) || 0;
+              if (cr > br || (cr === br && (Number(c.totalInclusive) || 0) > (Number(best.totalInclusive) || 0))) {
+                best = c;
+              }
+            }
+            return String(best.hsnCode).trim() || '5007';
+          })();
           const shipping = {
             lineType: 'shipping',
             title: 'Shipping & Packaging Charges',
-            hsnCode: '9968',
+            hsnCode: highestCartItemHsn,
             gstCategoryId: 'shipping',
             gstCategoryName: isCustomShip ? `Custom Shipping & Packaging GST (${shipRate}%)` : `Highest Cart GST Rate (${shipRate}%)`,
             ruleApplied: delCharge > 0
@@ -22849,17 +22926,38 @@
 
             const hsnSet = new Set();
             const rateSet = new Set();
+            const orderHighestItemHsn = (() => {
+              const itemsWithHsn = (Array.isArray(gst.items) ? gst.items : []).filter(
+                (l) => String(l.hsnCode || '').trim().length > 0
+              );
+              if (itemsWithHsn.length === 0) return '5007';
+              let best = itemsWithHsn[0];
+              for (let i = 1; i < itemsWithHsn.length; i += 1) {
+                const c = itemsWithHsn[i];
+                const cr = Number(c.gstRate) || 0;
+                const br = Number(best.gstRate) || 0;
+                if (cr > br || (cr === br && (Number(c.totalInclusive) || 0) > (Number(best.totalInclusive) || 0))) {
+                  best = c;
+                }
+              }
+              return String(best.hsnCode).trim() || '5007';
+            })();
             activeLines.forEach((line) => {
-              const hsn = String(line.hsnCode || (line.lineType === 'shipping' ? '9968' : '5007')).trim();
+              const rawLineHsn = String(line.hsnCode || '').trim();
+              const hsn =
+                line.lineType === 'shipping'
+                  ? (rawLineHsn && rawLineHsn !== '9968' ? rawLineHsn : orderHighestItemHsn)
+                  : (rawLineHsn || '5007');
               if (hsn) hsnSet.add(hsn);
               const rNum = Number(line.gstRate);
               if (Number.isFinite(rNum)) rateSet.add(`${rNum}%`);
               const hsnKey = `${hsn || 'OTHER'}__${Number.isFinite(rNum) ? rNum : 0}`;
+              const alreadyExists = hsnMap.has(hsnKey);
               const prevH = hsnMap.get(hsnKey) || {
                 hsnCode: hsn || 'OTHER',
                 description:
                   line.lineType === 'shipping'
-                    ? `Shipping & Packaging Charges (SAC ${hsn || '9968'})`
+                    ? `Shipping & Packaging Charges (HSN ${hsn || orderHighestItemHsn})`
                     : String(line.gstCategoryName || 'Apparel & Handloom Goods'),
                 uqc: line.lineType === 'shipping' ? 'OTH' : 'PCS',
                 gstRate: Number.isFinite(rNum) ? rNum : 0,
@@ -22871,7 +22969,9 @@
                 totalTaxP: 0,
                 totalInclP: 0,
               };
-              prevH.quantity += Math.max(1, Math.floor(Number(line.quantity) || 1));
+              if (!(line.lineType === 'shipping' && alreadyExists && prevH.uqc === 'PCS')) {
+                prevH.quantity += Math.max(1, Math.floor(Number(line.quantity) || 1));
+              }
               prevH.taxableP += toGstPaise(line.taxableValue);
               prevH.cgstP += toGstPaise(line.cgst);
               prevH.sgstP += toGstPaise(line.sgst);
@@ -23222,7 +23322,7 @@
           }
           if (els.gstKpiGross) els.gstKpiGross.textContent = formatInrTwoDec(totals.grandTotal || 0);
           if (els.gstKpiGrossMeta) {
-            els.gstKpiGrossMeta.textContent = `Items ${formatInrTwoDec(totals.itemsInclusive || 0)} · Shipping ${formatInrTwoDec(totals.deliveryInclusive || 0)}`;
+            els.gstKpiGrossMeta.textContent = `Items ${formatInrTwoDec(totals.itemsInclusive || 0)} · Ship & Pack ${formatInrTwoDec(totals.deliveryInclusive || 0)}`;
           }
           if (els.gstKpiTaxable) els.gstKpiTaxable.textContent = formatInrTwoDec(totals.taxableTotal || 0);
           if (els.gstKpiTotalGst) els.gstKpiTotalGst.textContent = formatInrTwoDec(totals.totalGst || 0);
@@ -30549,7 +30649,7 @@
                 notifyCustomerStorefront();
                 showToast(
                   saved.mode === 'custom'
-                    ? `Shipping GST updated to Custom ${saved.customRate}% (SAC 9968)`
+                    ? `Shipping GST updated to Custom ${saved.customRate}% (Highest Cart HSN)`
                     : 'Shipping GST set to Highest Cart Item Rate'
                 );
               } finally {
@@ -30562,13 +30662,14 @@
             els.packagingEnabledToggle.addEventListener('change', updatePackagingChargesPreviewUI);
           }
           if (els.packagingAmountInput) {
-            let lastPkgAmt = Number(els.packagingAmountInput.value) || 0;
             els.packagingAmountInput.addEventListener('input', () => {
+              const prevAmt = Number(els.packagingAmountInput.dataset.lastAmt);
+              const lastAmt = Number.isFinite(prevAmt) ? prevAmt : 0;
               const curAmt = Number(els.packagingAmountInput.value);
-              if (Number.isFinite(curAmt) && curAmt > 0 && lastPkgAmt <= 0 && els.packagingEnabledToggle && !els.packagingEnabledToggle.checked) {
+              if (Number.isFinite(curAmt) && curAmt > 0 && lastAmt <= 0 && els.packagingEnabledToggle && !els.packagingEnabledToggle.checked) {
                 els.packagingEnabledToggle.checked = true;
               }
-              lastPkgAmt = Number.isFinite(curAmt) ? curAmt : 0;
+              els.packagingAmountInput.dataset.lastAmt = Number.isFinite(curAmt) ? String(curAmt) : '0';
               updatePackagingChargesPreviewUI();
             });
           }
@@ -30580,6 +30681,7 @@
               const preset = btn.getAttribute('data-amount');
               if (els.packagingAmountInput && preset !== null) {
                 els.packagingAmountInput.value = preset;
+                els.packagingAmountInput.dataset.lastAmt = preset;
                 if (els.packagingEnabledToggle && !els.packagingEnabledToggle.checked) {
                   els.packagingEnabledToggle.checked = true;
                 }
@@ -30590,7 +30692,7 @@
           if (els.packagingChargesForm) {
             els.packagingChargesForm.addEventListener('submit', async (e) => {
               e.preventDefault();
-              if (!hasPermission('settings_delivery')) {
+              if (!hasPerm('settings_delivery', 'write')) {
                 showToast('You do not have permission to edit packaging charges');
                 return;
               }
@@ -34558,8 +34660,412 @@
           }
         }
 
+        function initAdminNavDrawer() {
+          const menuBtn = document.getElementById('admin-header-menu-btn');
+          if (!menuBtn || menuBtn.getAttribute('data-admin-nav-bound') === '1') return;
+          menuBtn.setAttribute('data-admin-nav-bound', '1');
+
+          const overlay = document.createElement('div');
+          overlay.id = 'admin-nav-drawer';
+          overlay.setAttribute('role', 'dialog');
+          overlay.setAttribute('aria-modal', 'true');
+          overlay.setAttribute('aria-labelledby', 'admin-nav-drawer-title');
+          overlay.className = 'hidden fixed inset-0 z-50 justify-start bg-stone-950/55 backdrop-blur-xs';
+
+          const panel = document.createElement('div');
+          panel.id = 'admin-nav-drawer-panel';
+          panel.className =
+            'w-[300px] sm:w-[344px] max-w-[88vw] h-full bg-[#FAF7FC] border-r border-stonewarm shadow-2xl flex flex-col transform -translate-x-full transition-transform duration-200 ease-out';
+
+          const topBar = document.createElement('div');
+          topBar.className =
+            'px-4 py-3.5 bg-[#431067] text-white flex items-center justify-between gap-3 border-b border-[#5D1B8C] shrink-0';
+          topBar.innerHTML =
+            '<div class="inline-flex items-center gap-2.5 min-w-0">' +
+            '<img src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png" alt="Neydhal Clothing" class="w-11 h-11 rounded-full bg-white p-1 object-contain shrink-0 ring-2 ring-gold-soft/85 shadow-sm" />' +
+            '<div class="min-w-0">' +
+            '<h2 id="admin-nav-drawer-title" class="font-display text-lg font-semibold leading-tight truncate">Neydhal Clothing</h2>' +
+            '<p class="text-[11px] text-gold-soft/95 truncate">Admin Navigation</p>' +
+            '</div>' +
+            '</div>' +
+            '<button id="admin-nav-close-btn" type="button" aria-label="Close admin navigation menu" class="w-8 h-8 rounded-lg inline-flex items-center justify-center text-white/85 hover:text-white hover:bg-white/15 transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft">' +
+            '<i class="fa-solid fa-xmark text-base" aria-hidden="true"></i>' +
+            '</button>';
+
+          const searchWrap = document.createElement('div');
+          searchWrap.className = 'px-3.5 py-2.5 bg-white border-b border-stonewarm shrink-0';
+          searchWrap.innerHTML =
+            '<div class="relative">' +
+            '<i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-xs pointer-events-none" aria-hidden="true"></i>' +
+            '<input id="admin-nav-search-input" type="search" autocomplete="off" placeholder="Jump to heading or setting…" class="w-full pl-8 pr-3 py-1.5 text-xs bg-[#FAF7FC] border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]" />' +
+            '</div>';
+
+          const body = document.createElement('nav');
+          body.id = 'admin-nav-drawer-body';
+          body.setAttribute('aria-label', 'All Admin Headings and Subheadings');
+          body.className = 'flex-1 overflow-y-auto px-3 py-3 space-y-2';
+
+          const drawerFooter = document.createElement('div');
+          drawerFooter.className = 'px-3.5 py-3 bg-white border-t border-stonewarm shrink-0';
+          drawerFooter.innerHTML =
+            '<a href="index.html" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#F3ECF8] hover:bg-[#E9DCF3] text-[#431067] border border-[#431067]/20 text-xs font-semibold transition-colors">' +
+            '<span class="inline-flex items-center gap-2"><i class="fa-solid fa-store text-[11px]" aria-hidden="true"></i><span>Open Storefront</span></span>' +
+            '<i class="fa-solid fa-arrow-up-right-from-square text-[10px]" aria-hidden="true"></i>' +
+            '</a>';
+
+          panel.appendChild(topBar);
+          panel.appendChild(searchWrap);
+          panel.appendChild(body);
+          panel.appendChild(drawerFooter);
+          overlay.appendChild(panel);
+          document.body.appendChild(overlay);
+
+          const closeBtn = overlay.querySelector('#admin-nav-close-btn');
+          const searchInput = overlay.querySelector('#admin-nav-search-input');
+          let previousOverflow = '';
+          const expandedMap = new Map();
+
+          const readBadgeText = (id) => {
+            const el = document.getElementById(id);
+            if (!el || el.classList.contains('hidden')) return '';
+            const txt = (el.textContent || '').trim();
+            return txt && txt !== '0' ? txt : '';
+          };
+
+          const getSectionsConfig = () => [
+            {
+              tab: 'staff-buckets',
+              label: 'Staff Buckets',
+              icon: 'fa-solid fa-layer-group',
+              badgeId: 'orders-tab-badge',
+              children: [
+                { label: 'All Orders', icon: 'fa-solid fa-list', action: () => clickOrderStage('ALL') },
+                { label: 'Confirmed and Paid', icon: 'fa-solid fa-circle-check', action: () => clickOrderStage('Confirmed') },
+                { label: 'To be packed', icon: 'fa-solid fa-box', action: () => clickOrderStage('ToBePacked') },
+                { label: 'Packed and Ready to Dispatch', icon: 'fa-solid fa-box-open', action: () => clickOrderStage('PackedReady') },
+                { label: 'Dispatched', icon: 'fa-solid fa-truck-fast', action: () => clickOrderStage('Dispatched') },
+                { label: 'Cancelled', icon: 'fa-solid fa-ban', action: () => clickOrderStage('Cancelled') },
+                { label: 'Refunded', icon: 'fa-solid fa-rotate-left', action: () => clickOrderStage('Refunded') },
+              ],
+            },
+            {
+              tab: 'inventory',
+              label: 'Inventory',
+              icon: 'fa-solid fa-boxes-stacked',
+              isActiveChild: (child) => state.activeTab === 'inventory' && state.activeInventorySubtab === child.subKey,
+              children: [
+                { subKey: '#overview', label: 'Overview', icon: 'fa-solid fa-gauge-high', action: () => switchAdminTab('inventory', '#overview') },
+                { subKey: '#categories', label: 'Categories', icon: 'fa-solid fa-shapes', action: () => switchAdminTab('inventory', '#categories') },
+                { subKey: '#add-item', label: 'Add Product', icon: 'fa-solid fa-circle-plus', action: () => switchAdminTab('inventory', '#add-item') },
+                { subKey: '#inventory', label: 'Flat Inventory', icon: 'fa-solid fa-table-list', action: () => switchAdminTab('inventory', '#inventory') },
+              ],
+            },
+            {
+              tab: 'offers',
+              label: 'Offer Zone',
+              icon: 'fa-solid fa-tags',
+              badgeId: 'offers-tab-badge',
+              children: [
+                { label: 'Offer Zone Overview', icon: 'fa-solid fa-chart-pie', action: () => { switchAdminTab('offers'); scrollSoon(els.offersTabPanel); } },
+                {
+                  label: 'Add New Offer Product',
+                  icon: 'fa-solid fa-plus',
+                  action: () => {
+                    switchAdminTab('offers');
+                    const card = document.getElementById('offer-add-product-card');
+                    const toggleBtn = document.getElementById('offer-toggle-add-form-btn');
+                    if (card && card.classList.contains('hidden') && toggleBtn) toggleBtn.click();
+                    scrollSoon(card);
+                  },
+                },
+                { label: 'Pull Existing Items to Offer Zone', icon: 'fa-solid fa-arrow-right-to-bracket', action: () => { switchAdminTab('offers'); scrollSoon(document.getElementById('offer-pull-summary')?.closest('.rounded-xl')); } },
+                { label: 'Active Offer Zone Items', icon: 'fa-solid fa-bolt', action: () => { switchAdminTab('offers'); scrollSoon(document.getElementById('offer-active-summary')?.closest('.rounded-xl')); } },
+              ],
+            },
+            {
+              tab: 'analytics',
+              label: 'Order Analytics',
+              icon: 'fa-solid fa-chart-column',
+              children: [
+                { groupLabel: 'Order Analytics', label: 'KPI Overview & Filters', icon: 'fa-solid fa-gauge-high', subKey: 'orders:overview', action: () => openAnalytics('orders', 'overview') },
+                { groupLabel: 'Order Analytics', label: 'Top 10 & Category Demand', icon: 'fa-solid fa-chart-bar', subKey: 'orders:visual', action: () => openAnalytics('orders', 'visual') },
+                { groupLabel: 'Order Analytics', label: 'Product Sales Ranking', icon: 'fa-solid fa-table-list', subKey: 'orders:table', action: () => openAnalytics('orders', 'table') },
+                { groupLabel: 'Customer Analytics', label: 'Buyer KPIs & Filters', icon: 'fa-solid fa-address-card', subKey: 'customers:overview', action: () => openAnalytics('customers', 'overview') },
+                { groupLabel: 'Customer Analytics', label: 'Wish & Repeat Customer Map', icon: 'fa-solid fa-heart', subKey: 'customers:visual', action: () => openAnalytics('customers', 'visual') },
+                { groupLabel: 'Customer Analytics', label: 'Customer Directory', icon: 'fa-solid fa-address-book', subKey: 'customers:table', action: () => openAnalytics('customers', 'table') },
+                { groupLabel: 'GST Sales & Filing', label: 'Timeline Controls & KPIs', icon: 'fa-solid fa-sliders', subKey: 'gst:overview', action: () => openAnalytics('gst', 'overview') },
+                { groupLabel: 'GST Sales & Filing', label: 'Month-by-Month Summary', icon: 'fa-solid fa-calendar-days', subKey: 'gst:monthly', action: () => openAnalytics('gst', 'monthly') },
+                { groupLabel: 'GST Sales & Filing', label: 'Place of Supply & HSN', icon: 'fa-solid fa-layer-group', subKey: 'gst:breakdowns', action: () => openAnalytics('gst', 'breakdowns') },
+                { groupLabel: 'GST Sales & Filing', label: 'Tax Invoice Sales Register', icon: 'fa-solid fa-file-invoice', subKey: 'gst:invoices', action: () => openAnalytics('gst', 'invoices') },
+                { groupLabel: 'GST Sales & Filing', label: 'Private R2 Invoice Vault', icon: 'fa-solid fa-vault', subKey: 'gst:vault', action: () => openAnalytics('gst', 'vault') },
+              ],
+            },
+            {
+              tab: 'settings',
+              label: 'Settings',
+              icon: 'fa-solid fa-sliders',
+              children: Array.from(document.querySelectorAll('#settings-filter-bar .settings-section-filter-btn')).map((btn) => {
+                const filterId = btn.getAttribute('data-settings-filter') || 'ALL';
+                const ic = btn.querySelector('i');
+                return {
+                  subKey: filterId,
+                  label: (btn.textContent || '').trim(),
+                  icon: ic ? ic.className.replace(/\btext-\[\d+px\]/g, '').trim() : 'fa-solid fa-gear',
+                  allowed: () => filterId === 'ALL' || isSettingsSectionAllowed(btn),
+                  action: () => {
+                    switchAdminTab('settings');
+                    applySettingsSectionFilter(filterId, true);
+                  },
+                };
+              }),
+            },
+            {
+              tab: 'notifications',
+              label: 'Notifications',
+              icon: 'fa-solid fa-bell',
+              badgeId: 'notifications-tab-badge',
+              children: [
+                { label: 'All Notifications', icon: 'fa-solid fa-bell', action: () => clickNotifFilter('ALL') },
+                { label: 'Order Alerts', icon: 'fa-solid fa-bag-shopping', action: () => clickNotifFilter('order') },
+                { label: 'Restock Alerts', icon: 'fa-solid fa-triangle-exclamation', action: () => clickNotifFilter('restock') },
+                { label: 'Activity Feed', icon: 'fa-solid fa-clock-rotate-left', action: () => clickNotifFilter('feed') },
+              ],
+            },
+            {
+              tab: 'ledger',
+              label: 'Ledger',
+              icon: 'fa-solid fa-book',
+              children: [
+                { subKey: 'staffs', label: 'Staffs', icon: 'fa-solid fa-users', action: () => { switchAdminTab('ledger'); switchLedgerSubtab('staffs'); } },
+                {
+                  subKey: 'admins',
+                  label: 'Admins',
+                  icon: 'fa-solid fa-user-shield',
+                  allowed: () => Boolean(els.ledgerSubtabAdmins && !els.ledgerSubtabAdmins.classList.contains('hidden')),
+                  action: () => { switchAdminTab('ledger'); switchLedgerSubtab('admins'); },
+                },
+              ],
+            },
+          ];
+
+          const scrollSoon = (el) => {
+            if (!el) return;
+            setTimeout(() => {
+              el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 60);
+          };
+
+          const clickOrderStage = (stage) => {
+            switchAdminTab('staff-buckets');
+            const box = document.querySelector(`.order-status-filter-btn[data-order-filter="${stage}"]`);
+            if (box) box.click();
+            scrollSoon(document.getElementById('order-stage-filter-boxes'));
+          };
+
+          const clickNotifFilter = (filterKey) => {
+            switchAdminTab('notifications');
+            const btn = document.querySelector(`.notif-filter-btn[data-notif-filter="${filterKey}"]`);
+            if (btn) btn.click();
+            scrollSoon(document.getElementById('notifications-tab-panel'));
+          };
+
+          const openAnalytics = (subtab, sectionId) => {
+            switchAdminTab('analytics');
+            switchAnalyticsSubtab(subtab);
+            applyAnalyticsSectionFilter(subtab, sectionId, true);
+          };
+
+          const closeDrawer = () => {
+            if (overlay.classList.contains('hidden')) return;
+            panel.classList.add('-translate-x-full');
+            menuBtn.setAttribute('aria-expanded', 'false');
+            setTimeout(() => {
+              overlay.classList.add('hidden');
+              overlay.classList.remove('flex');
+              document.body.style.overflow = previousOverflow;
+            }, 180);
+          };
+
+          const renderDrawer = () => {
+            const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+            body.innerHTML = '';
+            const sections = getSectionsConfig().filter((sec) => isAdminTabAllowed(sec.tab));
+            let visibleCount = 0;
+
+            sections.forEach((sec) => {
+              const allowedChildren = (sec.children || []).filter((c) => (typeof c.allowed === 'function' ? c.allowed() : true));
+              const secMatches = !query || sec.label.toLowerCase().includes(query);
+              const filteredChildren = query
+                ? allowedChildren.filter(
+                    (c) =>
+                      c.label.toLowerCase().includes(query) ||
+                      (c.groupLabel && c.groupLabel.toLowerCase().includes(query)) ||
+                      sec.label.toLowerCase().includes(query)
+                  )
+                : allowedChildren;
+
+              if (!secMatches && filteredChildren.length === 0) return;
+              visibleCount += 1;
+
+              const isCurrentTab = state.activeTab === sec.tab;
+              const isExpanded = query
+                ? true
+                : expandedMap.has(sec.tab)
+                  ? expandedMap.get(sec.tab)
+                  : isCurrentTab;
+
+              const groupCard = document.createElement('div');
+              groupCard.className = 'rounded-xl border border-stonewarm/80 bg-white overflow-hidden shadow-2xs';
+
+              const headRow = document.createElement('div');
+              headRow.className = isCurrentTab
+                ? 'flex items-center justify-between gap-1 bg-[#F3ECF8] border-b border-[#431067]/15'
+                : 'flex items-center justify-between gap-1 bg-white hover:bg-[#FAF7FC]';
+
+              const mainBtn = document.createElement('button');
+              mainBtn.type = 'button';
+              mainBtn.className =
+                'flex-1 min-w-0 flex items-center justify-between gap-2 px-3 py-2.5 text-left text-sm transition-colors cursor-pointer ' +
+                (isCurrentTab ? 'text-[#431067] font-semibold' : 'text-stone-800 hover:text-[#431067] font-medium');
+
+              const leftSpan = document.createElement('span');
+              leftSpan.className = 'inline-flex items-center gap-2.5 min-w-0';
+              const iconWrap = document.createElement('span');
+              iconWrap.className =
+                'w-7 h-7 rounded-lg inline-flex items-center justify-center shrink-0 text-xs ' +
+                (isCurrentTab ? 'bg-[#431067] text-gold-soft' : 'bg-[#F3ECF8] text-[#431067]');
+              iconWrap.innerHTML = `<i class="${sec.icon}" aria-hidden="true"></i>`;
+              const labelSpan = document.createElement('span');
+              labelSpan.className = 'truncate';
+              labelSpan.textContent = sec.label;
+              leftSpan.appendChild(iconWrap);
+              leftSpan.appendChild(labelSpan);
+              mainBtn.appendChild(leftSpan);
+
+              const badgeTxt = sec.badgeId ? readBadgeText(sec.badgeId) : '';
+              if (badgeTxt) {
+                const badge = document.createElement('span');
+                badge.className =
+                  'min-w-[20px] h-[20px] px-1.5 rounded-full bg-[#431067] text-white text-[10px] font-bold inline-flex items-center justify-center tabular-nums shrink-0';
+                badge.textContent = badgeTxt;
+                mainBtn.appendChild(badge);
+              }
+
+              mainBtn.addEventListener('click', () => {
+                switchAdminTab(sec.tab);
+                closeDrawer();
+              });
+              headRow.appendChild(mainBtn);
+
+              if (filteredChildren.length > 0) {
+                const chevBtn = document.createElement('button');
+                chevBtn.type = 'button';
+                chevBtn.setAttribute('aria-label', `${isExpanded ? 'Collapse' : 'Expand'} ${sec.label} subheadings`);
+                chevBtn.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+                chevBtn.className =
+                  'w-9 h-10 inline-flex items-center justify-center text-stone-500 hover:text-[#431067] transition-colors shrink-0 cursor-pointer';
+                chevBtn.innerHTML = `<i class="fa-solid fa-chevron-${isExpanded ? 'down' : 'right'} text-[10px]" aria-hidden="true"></i>`;
+                chevBtn.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  expandedMap.set(sec.tab, !isExpanded);
+                  renderDrawer();
+                });
+                headRow.appendChild(chevBtn);
+              }
+
+              groupCard.appendChild(headRow);
+
+              if (filteredChildren.length > 0 && isExpanded) {
+                const subList = document.createElement('div');
+                subList.className = 'py-1.5 px-2 space-y-0.5 bg-[#FAF7FC]/60 border-t border-stonewarm/60';
+                let lastGroupLabel = '';
+                filteredChildren.forEach((child) => {
+                  if (child.groupLabel && child.groupLabel !== lastGroupLabel) {
+                    lastGroupLabel = child.groupLabel;
+                    const gTitle = document.createElement('p');
+                    gTitle.className = 'px-2.5 pt-2 pb-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#431067]/80';
+                    gTitle.textContent = child.groupLabel;
+                    subList.appendChild(gTitle);
+                  }
+                  const isActiveChild =
+                    (sec.tab === 'inventory' && state.activeTab === 'inventory' && state.activeInventorySubtab === child.subKey) ||
+                    (sec.tab === 'settings' && state.activeTab === 'settings' && (state.settingsSectionFilter || 'ALL') === child.subKey) ||
+                    (sec.tab === 'ledger' && state.activeTab === 'ledger' && (state.activeLedgerSubtab || 'staffs') === child.subKey) ||
+                    (sec.tab === 'analytics' &&
+                      state.activeTab === 'analytics' &&
+                      child.subKey &&
+                      child.subKey === `${state.activeAnalyticsSubtab || 'orders'}:${(state.analyticsSubheadingFilters && state.analyticsSubheadingFilters[state.activeAnalyticsSubtab || 'orders']) || 'ALL'}`);
+
+                  const childBtn = document.createElement('button');
+                  childBtn.type = 'button';
+                  childBtn.className =
+                    'w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-xs transition-colors cursor-pointer ' +
+                    (isActiveChild
+                      ? 'bg-[#431067] text-white font-semibold shadow-2xs'
+                      : 'text-stone-700 hover:bg-white hover:text-[#431067] font-medium');
+                  childBtn.innerHTML =
+                    `<i class="${child.icon} text-[10px] w-3.5 text-center shrink-0 ${isActiveChild ? 'text-gold-soft' : 'text-[#431067]/75'}" aria-hidden="true"></i>` +
+                    `<span class="truncate"></span>`;
+                  childBtn.querySelector('span').textContent = child.label;
+                  childBtn.addEventListener('click', () => {
+                    closeDrawer();
+                    setTimeout(() => {
+                      child.action();
+                    }, 60);
+                  });
+                  subList.appendChild(childBtn);
+                });
+                groupCard.appendChild(subList);
+              }
+
+              body.appendChild(groupCard);
+            });
+
+            if (visibleCount === 0) {
+              const empty = document.createElement('p');
+              empty.className = 'text-xs text-stone-500 text-center py-8 px-3';
+              empty.textContent = 'No matching headings or settings found.';
+              body.appendChild(empty);
+            }
+          };
+
+          const openDrawer = () => {
+            if (searchInput) searchInput.value = '';
+            renderDrawer();
+            previousOverflow = document.body.style.overflow || '';
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            menuBtn.setAttribute('aria-expanded', 'true');
+            requestAnimationFrame(() => {
+              panel.classList.remove('-translate-x-full');
+            });
+            if (searchInput) searchInput.focus();
+            else if (closeBtn) closeBtn.focus();
+          };
+
+          menuBtn.addEventListener('click', () => {
+            if (overlay.classList.contains('hidden')) openDrawer();
+            else closeDrawer();
+          });
+          if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+          overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) closeDrawer();
+          });
+          if (searchInput) {
+            searchInput.addEventListener('input', renderDrawer);
+          }
+          document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !overlay.classList.contains('hidden')) {
+              closeDrawer();
+              menuBtn.focus();
+            }
+          });
+        }
+
         async function init() {
           bindAuthAndSettingsExtraEvents();
+          initAdminNavDrawer();
           try {
             const params = new URLSearchParams(window.location.search);
             const urlPortal = params.get('portal');
