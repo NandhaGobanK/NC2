@@ -98,6 +98,7 @@ export default defineConfig(() => {
           wishlist: path.resolve(ROOT_DIR, 'wishlist.html'),
           myOrders: path.resolve(ROOT_DIR, 'my-orders.html'),
           myAccount: path.resolve(ROOT_DIR, 'my-account.html'),
+          policies: path.resolve(ROOT_DIR, 'policies.html'),
           customerLogin: path.resolve(ROOT_DIR, 'customer-login.html'),
           staffLogin: path.resolve(ROOT_DIR, 'staff-login.html'),
           staff: path.resolve(ROOT_DIR, 'staff.html'),

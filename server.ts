@@ -1279,6 +1279,7 @@ interface CustomerUserRecord {
   avatarUrl: string;
   savedAddresses?: CustomerSavedAddress[];
   bagItems?: CustomerBagItem[];
+  termsAcceptedAt?: string;
   sessionVersion: number;
   createdAt: string;
   updatedAt: string;
@@ -3420,6 +3421,45 @@ function normalizeShippingGstRule(raw: unknown): ShippingGstRule {
   return { mode, customRate };
 }
 
+type PackagingChargeMode = 'per_order' | 'per_item';
+
+interface PackagingChargeSettings {
+  enabled: boolean;
+  amount: number;
+  mode: PackagingChargeMode;
+}
+
+const DEFAULT_PACKAGING_CHARGES: PackagingChargeSettings = {
+  enabled: false,
+  amount: 0,
+  mode: 'per_order',
+};
+
+let latestKnownPackagingCharges: PackagingChargeSettings = { ...DEFAULT_PACKAGING_CHARGES };
+
+function normalizePackagingCharges(raw: unknown): PackagingChargeSettings {
+  const rec = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const enabled = Boolean(rec.enabled);
+  const rawAmount = Number(rec.amount ?? rec.charge ?? rec.price);
+  const amount =
+    Number.isFinite(rawAmount) && rawAmount >= 0 && rawAmount <= 50000
+      ? Number(rawAmount.toFixed(2))
+      : 0;
+  const mode: PackagingChargeMode =
+    String(rec.mode || '').trim().toLowerCase() === 'per_item' ? 'per_item' : 'per_order';
+  return { enabled, amount, mode };
+}
+
+function computePackagingChargeAmount(settings: PackagingChargeSettings, totalUnits: number): number {
+  const norm = normalizePackagingCharges(settings);
+  if (!norm.enabled || norm.amount <= 0) return 0;
+  if (norm.mode === 'per_item') {
+    const qty = Math.max(1, Math.floor(Number(totalUnits) || 1));
+    return Number((norm.amount * qty).toFixed(2));
+  }
+  return Number(norm.amount.toFixed(2));
+}
+
 const DEFAULT_FALLBACK_PRODUCTS: Array<Record<string, unknown>> = [
   {
     id: 'saree-1',
@@ -3714,6 +3754,8 @@ interface GstBreakdownLine {
   cgst: number;
   sgst: number;
   igst: number;
+  shippingCharge?: number;
+  packagingCharge?: number;
 }
 
 interface GstRateGroup {
@@ -3746,6 +3788,8 @@ interface GstOrderBreakdownResult {
   totals: {
     itemsInclusive: number;
     deliveryInclusive: number;
+    shippingOnlyInclusive?: number;
+    packagingInclusive?: number;
     grandTotal: number;
     taxableTotal: number;
     cgstTotal: number;
@@ -3891,32 +3935,6 @@ function buildRateGroupsFromActiveLines(lines: GstBreakdownLine[]): GstRateGroup
     }));
 }
 
-function resolveOrderShippingSacCode(
-  orderStatus: unknown,
-  dispatchDetails: unknown,
-  dispatchedAt?: unknown,
-  fallbackSac = '9968'
-): string {
-  const statusClean = String(orderStatus || '').trim();
-  const d =
-    dispatchDetails && typeof dispatchDetails === 'object'
-      ? (dispatchDetails as Record<string, unknown>)
-      : null;
-  if (!d) return fallbackSac;
-  const isDispatchedOrPostDispatch =
-    statusClean === 'Dispatched' ||
-    Boolean(dispatchedAt) ||
-    Boolean(d.dispatchedAt) ||
-    Boolean(String(d.awbNumber || '').trim()) ||
-    Boolean(String(d.courierName || '').trim());
-  if (!isDispatchedOrPostDispatch) return fallbackSac;
-  const rawSac = d.courierSacCode ?? d.sacCode;
-  if (rawSac === undefined || rawSac === null || String(rawSac).trim() === '') {
-    return fallbackSac;
-  }
-  return normalizeCourierSacCode(rawSac, fallbackSac);
-}
-
 function calculateGstOrderBreakdown(params: {
   items: Array<{
     productId?: string;
@@ -3931,6 +3949,7 @@ function calculateGstOrderBreakdown(params: {
     hsnCode?: string;
   }>;
   deliveryCharge: number;
+  packagingCharge?: number;
   shippingState: string;
   sellerState?: string;
   isEstimate?: boolean;
@@ -3939,7 +3958,6 @@ function calculateGstOrderBreakdown(params: {
   customerBillingAddress?: string;
   gstCategories: GstCategoryRule[];
   shippingGstRule?: ShippingGstRule;
-  shippingSacCode?: string;
 }): GstOrderBreakdownResult {
   const sellerState = canonicalizeIndianStateName(params.sellerState) || SELLER_DEFAULT_STATE;
   const sellerStateCode = getIndianStateGstCode(sellerState);
@@ -3994,34 +4012,42 @@ function calculateGstOrderBreakdown(params: {
     ? `Custom Shipping GST (${shippingRate}%)`
     : `Highest Cart GST Rate (${shippingRate}%)`;
   const cleanDeliveryCharge = Math.max(0, Number(Number(params.deliveryCharge || 0).toFixed(2)));
-  const shippingHsnCode = params.shippingSacCode
-    ? normalizeCourierSacCode(params.shippingSacCode, '9968')
-    : '9968';
+  const cleanPackagingCharge = Math.max(0, Number(Number(params.packagingCharge || 0).toFixed(2)));
+  const combinedShippingPackaging = Number((cleanDeliveryCharge + cleanPackagingCharge).toFixed(2));
+  const shippingHsnCode = '9968';
+  const combinedRuleDetail =
+    cleanPackagingCharge > 0
+      ? `Shipping ₹${formatInrTwoDecimals(cleanDeliveryCharge)} + Packaging ₹${formatInrTwoDecimals(cleanPackagingCharge)} · ${shippingRate}% (${isCustomShippingRate ? 'Custom Shipping Rule' : 'Highest Cart Item Rate'})`
+      : isCustomShippingRate
+        ? `${shippingRate}% (Custom Shipping Rule)`
+        : `${shippingRate}% (Highest Cart Item Rate)`;
   const shippingLine: GstBreakdownLine =
-    cleanDeliveryCharge > 0
-      ? computeExactGstLine({
-          lineType: 'shipping',
-          title: 'Shipping & Handling Charges',
-          hsnCode: shippingHsnCode,
-          gstCategoryId: 'shipping',
-          gstCategoryName: shippingRuleCategoryName,
-          ruleApplied: isCustomShippingRate
-            ? `${shippingRate}% (Custom Shipping Rule)`
-            : `${shippingRate}% (Highest Cart Item Rate)`,
-          quantity: 1,
-          inclusiveUnitPrice: cleanDeliveryCharge,
-          gstRate: shippingRate,
-          isIntraState,
-        })
+    combinedShippingPackaging > 0
+      ? {
+          ...computeExactGstLine({
+            lineType: 'shipping',
+            title: 'Shipping & Packaging Charges',
+            hsnCode: shippingHsnCode,
+            gstCategoryId: 'shipping',
+            gstCategoryName: shippingRuleCategoryName,
+            ruleApplied: combinedRuleDetail,
+            quantity: 1,
+            inclusiveUnitPrice: combinedShippingPackaging,
+            gstRate: shippingRate,
+            isIntraState,
+          }),
+          shippingCharge: cleanDeliveryCharge,
+          packagingCharge: cleanPackagingCharge,
+        }
       : {
           lineType: 'shipping',
-          title: 'Shipping & Handling Charges',
+          title: 'Shipping & Packaging Charges',
           hsnCode: shippingHsnCode,
           gstCategoryId: 'shipping',
           gstCategoryName: shippingRuleCategoryName,
           ruleApplied: isCustomShippingRate
-            ? `${shippingRate}% (Free Shipping · Custom Rule)`
-            : `${shippingRate}% (Free Shipping)`,
+            ? `${shippingRate}% (Free Shipping & Packaging · Custom Rule)`
+            : `${shippingRate}% (Free Shipping & Packaging)`,
           quantity: 1,
           inclusiveUnitPrice: 0,
           totalInclusive: 0,
@@ -4031,6 +4057,8 @@ function calculateGstOrderBreakdown(params: {
           cgst: 0,
           sgst: 0,
           igst: 0,
+          shippingCharge: 0,
+          packagingCharge: 0,
         };
 
   const activeLines = [
@@ -4086,6 +4114,8 @@ function calculateGstOrderBreakdown(params: {
     totals: {
       itemsInclusive: fromPaiseInt(itemsInclusivePaise),
       deliveryInclusive: fromPaiseInt(deliveryInclusivePaise),
+      shippingOnlyInclusive: cleanDeliveryCharge,
+      packagingInclusive: cleanPackagingCharge,
       grandTotal: fromPaiseInt(grandTotalPaise),
       taxableTotal: fromPaiseInt(taxablePaise),
       cgstTotal: fromPaiseInt(cgstPaise),
@@ -4173,10 +4203,10 @@ function computeGstCreditNoteBreakdown(params: {
   const creditShipping: GstBreakdownLine =
     creditShippingList[0] || {
       lineType: 'shipping',
-      title: 'Shipping & Handling Charges (Not Refunded)',
+      title: 'Shipping & Packaging Charges (Not Refunded)',
       hsnCode: orig.shipping?.hsnCode || '9968',
       gstCategoryId: 'shipping',
-      gstCategoryName: orig.shipping?.gstCategoryName || 'Shipping',
+      gstCategoryName: orig.shipping?.gstCategoryName || 'Shipping & Packaging',
       ruleApplied: '₹0.00 Refunded',
       quantity: 1,
       inclusiveUnitPrice: 0,
@@ -4799,13 +4829,29 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
   const fallbackDeliveryState = String(row.delivery_state || '').trim() || SELLER_DEFAULT_STATE;
   const fallbackSellerState = String(row.seller_state || '').trim() || SELLER_DEFAULT_STATE;
   const rawItemsArr = Array.isArray(row.items) ? row.items : [];
-  const resolvedDispatchShippingSac = resolveOrderShippingSacCode(
-    orderStatus,
-    row.dispatch_details,
-    row.dispatched_at,
-    ''
-  );
-  const rawOrComputedBreakdown =
+  const logShippingPackagingSplit = (() => {
+    for (const entry of activityLog) {
+      if (!entry || typeof entry !== 'object') continue;
+      const details = String((entry as Record<string, unknown>).details || '');
+      const m = /Shipping\s*₹?\s*([\d,]+(?:\.\d{1,2})?)\s*\+\s*Packaging\s*₹?\s*([\d,]+(?:\.\d{1,2})?)/i.exec(details);
+      if (m) {
+        const s = Number(m[1].replace(/,/g, ''));
+        const p = Number(m[2].replace(/,/g, ''));
+        if (Number.isFinite(s) && s >= 0 && Number.isFinite(p) && p >= 0) {
+          return { shippingCharge: Number(s.toFixed(2)), packagingCharge: Number(p.toFixed(2)) };
+        }
+      }
+    }
+    return null;
+  })();
+  const fallbackRawDelivery = Math.max(0, Number(row.delivery_charge) || 0);
+  const fallbackShipAmt = logShippingPackagingSplit
+    ? logShippingPackagingSplit.shippingCharge
+    : fallbackRawDelivery;
+  const fallbackPackAmt = logShippingPackagingSplit
+    ? logShippingPackagingSplit.packagingCharge
+    : 0;
+  const computedFallbackBreakdown: GstOrderBreakdownResult =
     rawGstBreakdown ||
     calculateGstOrderBreakdown({
       items: rawItemsArr.map((it) => {
@@ -4826,25 +4872,15 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
           hsnCode: String(rec.hsnCode || rec.hsn_code || ''),
         };
       }),
-      deliveryCharge: Number(row.delivery_charge) || 0,
+      deliveryCharge: fallbackShipAmt,
+      packagingCharge: fallbackPackAmt,
       shippingState: fallbackDeliveryState,
       sellerState: fallbackSellerState,
       isEstimate: !canonicalizeIndianStateName(row.delivery_state),
       customerGstin: String(row.customer_gstin || ''),
       gstCategories: DEFAULT_GST_CATEGORIES,
       shippingGstRule: latestKnownShippingGstRule,
-      shippingSacCode: resolvedDispatchShippingSac || undefined,
     });
-  const computedFallbackBreakdown: GstOrderBreakdownResult =
-    resolvedDispatchShippingSac && rawOrComputedBreakdown.shipping
-      ? {
-          ...rawOrComputedBreakdown,
-          shipping: {
-            ...rawOrComputedBreakdown.shipping,
-            hsnCode: resolvedDispatchShippingSac,
-          },
-        }
-      : rawOrComputedBreakdown;
 
   const taxableSubtotal =
     row.taxable_subtotal !== undefined && row.taxable_subtotal !== null && Number(row.taxable_subtotal) > 0
@@ -4940,16 +4976,7 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
         refundAmount: refundAmt,
         deliveryChargeRefunded: deliveryRefunded,
       });
-    const cnBreakdown: GstOrderBreakdownResult =
-      resolvedDispatchShippingSac && rawCnBreakdown.shipping
-        ? {
-            ...rawCnBreakdown,
-            shipping: {
-              ...rawCnBreakdown.shipping,
-              hsnCode: resolvedDispatchShippingSac,
-            },
-          }
-        : rawCnBreakdown;
+    const cnBreakdown: GstOrderBreakdownResult = rawCnBreakdown;
 
     creditNote = {
       creditNoteNumber: cnNumber,
@@ -4993,6 +5020,26 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
     totalUnits: Number(row.total_units) || 0,
     itemsSubtotal: Number(row.items_subtotal) || 0,
     deliveryCharge: Number(row.delivery_charge) || 0,
+    shippingCharge: Math.max(
+      0,
+      Number(
+        computedFallbackBreakdown.totals.shippingOnlyInclusive ??
+          computedFallbackBreakdown.shipping?.shippingCharge ??
+          Math.max(
+            0,
+            (Number(row.delivery_charge) || 0) -
+              (Number(computedFallbackBreakdown.totals.packagingInclusive ?? computedFallbackBreakdown.shipping?.packagingCharge ?? 0) || 0)
+          )
+      ) || 0
+    ),
+    packagingCharge: Math.max(
+      0,
+      Number(
+        computedFallbackBreakdown.totals.packagingInclusive ??
+          computedFallbackBreakdown.shipping?.packagingCharge ??
+          0
+      ) || 0
+    ),
     subtotal,
     totalSavings: Number(row.total_savings) || 0,
     taxableSubtotal,
@@ -5372,7 +5419,24 @@ function renderTaxInvoiceHtml(
             }
             <tr><td>Total GST (Inclusive)</td><td class="num bold">₹${formatInrTwoDecimals(gst.totals.totalGst)}</td></tr>
             <tr><td>Items ${isCreditNote ? 'Credited' : 'Subtotal'} (Incl. GST)</td><td class="num">₹${formatInrTwoDecimals(gst.totals.itemsInclusive)}</td></tr>
-            <tr><td>Shipping (Incl. ${gst.shipping.gstRate}% GST)</td><td class="num">₹${formatInrTwoDecimals(gst.totals.deliveryInclusive)}</td></tr>
+            ${(() => {
+              const packAmt = Math.max(0, Number(gst.totals.packagingInclusive ?? gst.shipping?.packagingCharge ?? 0) || 0);
+              const shipOnlyAmt = Math.max(
+                0,
+                Number(
+                  gst.totals.shippingOnlyInclusive ??
+                    gst.shipping?.shippingCharge ??
+                    Math.max(0, Number(gst.totals.deliveryInclusive || 0) - packAmt)
+                ) || 0
+              );
+              const shipRateDisp = gst.shipping?.gstRate ?? 5;
+              if (packAmt > 0) {
+                return `<tr><td>Shipping Charge</td><td class="num">₹${formatInrTwoDecimals(shipOnlyAmt)}</td></tr>
+                        <tr><td>Packaging Charge</td><td class="num">₹${formatInrTwoDecimals(packAmt)}</td></tr>
+                        <tr><td>Shipping &amp; Packaging (Incl. ${shipRateDisp}% GST)</td><td class="num">₹${formatInrTwoDecimals(gst.totals.deliveryInclusive)}</td></tr>`;
+              }
+              return `<tr><td>Shipping &amp; Packaging (Incl. ${shipRateDisp}% GST)</td><td class="num">₹${formatInrTwoDecimals(gst.totals.deliveryInclusive)}</td></tr>`;
+            })()}
             <tr class="grand"><td>${isCreditNote ? 'Total Credit Value' : 'Grand Total Paid'}</td><td class="num">${isCreditNote ? '−' : ''}₹${formatInrTwoDecimals(gst.totals.grandTotal)}</td></tr>
           </tbody>
         </table>
@@ -5634,12 +5698,6 @@ function buildGstSalesReport(params: {
     // Recompute breakdown if no persisted gst_breakdown so live gstCategories & sellerState apply
     let gst: GstOrderBreakdownResult = mapped.gstBreakdown;
     const hasStoredBreakdown = Boolean(row.gst_breakdown && typeof row.gst_breakdown === 'object');
-    const dispatchShippingSac = resolveOrderShippingSacCode(
-      mapped.orderStatus,
-      mapped.dispatchDetails,
-      mapped.dispatchedAt,
-      ''
-    );
     if (!hasStoredBreakdown) {
       const rawItemsArr = Array.isArray(row.items) ? row.items : [];
       gst = calculateGstOrderBreakdown({
@@ -5668,16 +5726,7 @@ function buildGstSalesReport(params: {
         customerGstin: mapped.customerGstin || '',
         gstCategories: activeGstRules,
         shippingGstRule: params.shippingGstRule || latestKnownShippingGstRule,
-        shippingSacCode: dispatchShippingSac || undefined,
       });
-    } else if (dispatchShippingSac && gst.shipping) {
-      gst = {
-        ...gst,
-        shipping: {
-          ...gst.shipping,
-          hsnCode: dispatchShippingSac,
-        },
-      };
     }
 
     const taxTimestamp = mapped.paidAt || mapped.createdAt;
@@ -5766,7 +5815,7 @@ function buildGstSalesReport(params: {
         hsnCode: hsn || 'OTHER',
         description:
           line.lineType === 'shipping'
-            ? `Shipping & Handling Charges (SAC ${hsn || '9968'})`
+            ? `Shipping & Packaging Charges (SAC ${hsn || '9968'})`
             : String(line.gstCategoryName || 'Apparel & Handloom Goods'),
         uqc: line.lineType === 'shipping' ? 'OTH' : 'PCS',
         gstRate: Number.isFinite(rateNum) ? rateNum : 0,
@@ -6647,10 +6696,31 @@ async function renderTaxInvoicePdfBuffer(
           : [{ label: 'Total IGST', value: money(totals.igstTotal) }]),
         { label: 'Total GST (Inclusive)', value: money(totals.totalGst), bold: true },
         { label: isCreditNote ? 'Items Credited (Incl. GST)' : 'Items Subtotal (Incl. GST)', value: money(totals.itemsInclusive) },
-        {
-          label: `Shipping (Incl. ${gst.shipping && gst.shipping.gstRate != null ? gst.shipping.gstRate : 5}% GST)`,
-          value: money(totals.deliveryInclusive),
-        },
+        ...(() => {
+          const packAmt = Math.max(0, Number(totals.packagingInclusive ?? gst.shipping?.packagingCharge ?? 0) || 0);
+          const shipOnlyAmt = Math.max(
+            0,
+            Number(
+              totals.shippingOnlyInclusive ??
+                gst.shipping?.shippingCharge ??
+                Math.max(0, Number(totals.deliveryInclusive || 0) - packAmt)
+            ) || 0
+          );
+          const shipRateDisp = gst.shipping && gst.shipping.gstRate != null ? gst.shipping.gstRate : 5;
+          if (packAmt > 0) {
+            return [
+              { label: 'Shipping Charge', value: money(shipOnlyAmt) },
+              { label: 'Packaging Charge', value: money(packAmt) },
+              { label: `Shipping & Packaging (Incl. ${shipRateDisp}% GST)`, value: money(totals.deliveryInclusive) },
+            ];
+          }
+          return [
+            {
+              label: `Shipping & Packaging (Incl. ${shipRateDisp}% GST)`,
+              value: money(totals.deliveryInclusive),
+            },
+          ];
+        })(),
         { label: isCreditNote ? 'Total Credit Value' : 'Grand Total Paid', value: money(totals.grandTotal), bold: true, grand: true },
       ];
 
@@ -7588,6 +7658,1532 @@ async function renderGstReportPdfBuffer(params: {
   });
 }
 
+interface AnalyticsPdfOrderRow {
+  rank: number;
+  sku: string;
+  title: string;
+  categoryLabel: string;
+  subcategory: string;
+  unitsSold: number;
+  sharePct: number;
+  sizeMix: string;
+  orderCount: number;
+  revenue: number;
+  stockLeft: string;
+  restockLabel: string;
+  restockPriority: number;
+  lastSold: string;
+  imageKey?: string;
+}
+
+interface AnalyticsPdfCustomerRow {
+  rank: number;
+  name: string;
+  accountType: string;
+  phone: string;
+  email: string;
+  location: string;
+  tierLabel: string;
+  orderCount: number;
+  totalUnits: number;
+  sareeUnits: number;
+  blouseUnits: number;
+  topProducts: string;
+  prefCollection: string;
+  prefSize: string;
+  totalSpend: number;
+  lastOrder: string;
+  topImageKey?: string;
+}
+
+interface AnalyticsPdfRenderParams {
+  reportType: 'orders' | 'customers';
+  storeName: string;
+  filterSummary: string;
+  thumbnails?: Map<string, Buffer>;
+  kpis: {
+    // Orders
+    topProductTitle?: string;
+    topProductMeta?: string;
+    totalUnits?: number;
+    sareeUnits?: number;
+    blouseUnits?: number;
+    totalRevenue?: number;
+    orderCount?: number;
+    restockCount?: number;
+    // Customers
+    totalCustomers?: number;
+    registeredCount?: number;
+    guestCount?: number;
+    repeatedCount?: number;
+    repeatRatePct?: number;
+    repeatOrdersTotal?: number;
+    avgSpend?: number;
+    avgOrders?: number;
+    avgUnits?: number;
+  };
+  categories?: Array<{ label: string; units: number; revenue: number; products: number }>;
+  blouseSizes?: Array<{ size: string; units: number }>;
+  repeatTiers?: Array<{ label: string; count: number; revenue: number }>;
+  topWishes?: Array<{ title: string; buyers: number; repeatBuyers: number; units: number; imageKey?: string }>;
+  orderRows?: AnalyticsPdfOrderRow[];
+  customerRows?: AnalyticsPdfCustomerRow[];
+}
+
+const PDF_THUMB_MAX_COUNT = 300;
+const PDF_THUMB_MAX_BYTES = 96 * 1024;
+const PDF_THUMB_FALLBACK_FETCH_CAP = 40;
+
+function readSafeLocalPdfImageBuffer(rawUrl: string): Buffer | null {
+  const cleanPath = rawUrl.split('?')[0].split('#')[0].trim();
+  if (!cleanPath.startsWith('/') || cleanPath.includes('..') || cleanPath.includes('\0')) return null;
+
+  let baseDir = '';
+  let relPart = '';
+  if (cleanPath.startsWith('/src/assets/')) {
+    baseDir = path.resolve(process.cwd(), 'src', 'assets');
+    relPart = cleanPath.slice('/src/assets/'.length);
+  } else if (cleanPath.startsWith('/assets/')) {
+    baseDir = path.resolve(process.cwd(), 'public', 'assets');
+    relPart = cleanPath.slice('/assets/'.length);
+  } else {
+    return null;
+  }
+
+  const resolved = path.resolve(baseDir, relPart);
+  if (!resolved.startsWith(baseDir + path.sep)) return null;
+  try {
+    const stat = fs.statSync(resolved);
+    if (!stat.isFile() || stat.size <= 0 || stat.size > MAX_R2_IMAGE_BYTES) return null;
+    const buf = fs.readFileSync(resolved);
+    return isPngOrJpegBuffer(buf) ? buf : null;
+  } catch {
+    return null;
+  }
+}
+
+async function resolvePdfThumbnailsMap(
+  rawThumbnails: unknown,
+  fallbackEntries: Array<{ key: string; url: string }>
+): Promise<Map<string, Buffer>> {
+  const map = new Map<string, Buffer>();
+
+  if (rawThumbnails && typeof rawThumbnails === 'object' && !Array.isArray(rawThumbnails)) {
+    const entries = Object.entries(rawThumbnails as Record<string, unknown>);
+    for (const [key, rawVal] of entries) {
+      if (map.size >= PDF_THUMB_MAX_COUNT) break;
+      const cleanKey = String(key || '').trim().slice(0, 600);
+      if (!cleanKey || typeof rawVal !== 'string') continue;
+      if (rawVal.length > 136000) continue;
+      const match = rawVal.match(/^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/);
+      if (!match) continue;
+      const buf = Buffer.from(match[2], 'base64');
+      if (buf.length === 0 || buf.length > PDF_THUMB_MAX_BYTES) continue;
+      if (!isPngOrJpegBuffer(buf)) continue;
+      map.set(cleanKey, buf);
+    }
+  }
+
+  const missingFallbacks: Array<{ key: string; url: string }> = [];
+  const queued = new Set<string>();
+  for (const item of fallbackEntries) {
+    if (map.size + missingFallbacks.length >= PDF_THUMB_MAX_COUNT) break;
+    if (missingFallbacks.length >= PDF_THUMB_FALLBACK_FETCH_CAP) break;
+    const key = String(item.key || '').trim().slice(0, 600);
+    const url = String(item.url || '').trim().slice(0, 600);
+    if (!key || !url || map.has(key) || queued.has(key)) continue;
+    queued.add(key);
+    missingFallbacks.push({ key, url });
+  }
+
+  if (missingFallbacks.length > 0) {
+    let cursor = 0;
+    const concurrency = Math.min(6, missingFallbacks.length);
+    const worker = async () => {
+      while (cursor < missingFallbacks.length) {
+        const idx = cursor++;
+        const { key, url } = missingFallbacks[idx];
+        let buf: Buffer | null = null;
+        if (url.startsWith('/')) {
+          buf = readSafeLocalPdfImageBuffer(url);
+        } else {
+          buf = await fetchSafeSignatureBufferForPdf(url);
+        }
+        if (buf && isPngOrJpegBuffer(buf)) {
+          map.set(key, buf);
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: concurrency }, () => worker()));
+  }
+
+  return map;
+}
+
+function drawPdfThumb(
+  doc: PDFKit.PDFDocument,
+  buf: Buffer | undefined,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  placeholderFill: string,
+  borderStroke: string,
+  mutedColor: string
+) {
+  doc.save();
+  doc.roundedRect(x, y, w, h, 3.5).fillColor(buf ? '#FFFFFF' : placeholderFill).fill();
+  doc.roundedRect(x, y, w, h, 3.5).strokeColor(borderStroke).lineWidth(0.5).stroke();
+  doc.restore();
+
+  if (buf) {
+    try {
+      doc.save();
+      doc.roundedRect(x + 0.75, y + 0.75, w - 1.5, h - 1.5, 3).clip();
+      doc.image(buf, x + 0.75, y + 0.75, { fit: [w - 1.5, h - 1.5], align: 'center', valign: 'center' });
+      doc.restore();
+      return;
+    } catch {
+      // Fall through to clean placeholder on malformed image data
+    }
+  }
+  doc
+    .font('Helvetica')
+    .fontSize(8)
+    .fillColor(mutedColor)
+    .text('—', x, y + h / 2 - 4, { width: w, align: 'center', lineBreak: false });
+}
+
+async function renderAnalyticsReportPdfBuffer(params: AnalyticsPdfRenderParams): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    try {
+      const isOrders = params.reportType === 'orders';
+      const storeName = String(params.storeName || 'Neydhal Clothing').trim().slice(0, 100) || 'Neydhal Clothing';
+      const docTitle = isOrders
+        ? 'Order Analytics & Stock Purchase Guide'
+        : 'Customer Analytics & Repeat Buyer Report';
+      const doc = new PDFDocument({
+        size: 'A4',
+        layout: 'landscape',
+        margin: 28,
+        bufferPages: true,
+        info: {
+          Title: `${docTitle} — ${storeName}`,
+          Author: storeName,
+          Subject: docTitle,
+        },
+      });
+
+      const chunks: Buffer[] = [];
+      doc.on('data', (chunk: Buffer) => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
+      doc.on('end', () => resolve(Buffer.concat(chunks)));
+      doc.on('error', (err: Error) => reject(err));
+
+      const regPath = resolveFirstExistingPath(PDF_REGULAR_FONT_CANDIDATES);
+      const boldPath = resolveFirstExistingPath(PDF_BOLD_FONT_CANDIDATES);
+      const monoPath = resolveFirstExistingPath(PDF_MONO_FONT_CANDIDATES);
+
+      let fontRegular = 'Helvetica';
+      let fontBold = 'Helvetica-Bold';
+      let fontMono = 'Courier';
+      let hasUnicodeRupee = false;
+
+      if (regPath && boldPath) {
+        doc.registerFont('AnalyticsPdfRegular', regPath);
+        doc.registerFont('AnalyticsPdfBold', boldPath);
+        fontRegular = 'AnalyticsPdfRegular';
+        fontBold = 'AnalyticsPdfBold';
+        hasUnicodeRupee = true;
+        if (monoPath) {
+          doc.registerFont('AnalyticsPdfMono', monoPath);
+          fontMono = 'AnalyticsPdfMono';
+        } else {
+          fontMono = 'AnalyticsPdfRegular';
+        }
+      }
+
+      const money = (amount: number): string => {
+        const rounded = Math.round(Number(amount) || 0);
+        const formatted = rounded.toLocaleString('en-IN');
+        return hasUnicodeRupee ? `₹${formatted}` : `Rs. ${formatted}`;
+      };
+
+      const PLUM = '#431067';
+      const PLUM_DARK = '#2F094B';
+      const PLUM_LIGHT = '#F3EAF9';
+      const GOLD_BG = '#FAF4E8';
+      const GOLD_BORDER = '#D4AF6A';
+      const INK = '#1C1917';
+      const MUTED = '#57534E';
+      const SUBTLE = '#78716C';
+      const BORDER = '#D6D3D1';
+      const ROW_ALT = '#FAFAF9';
+      const EMERALD = '#047857';
+      const AMBER = '#B45309';
+      const ROSE = '#9F1239';
+
+      const pageLeft = 28;
+      const pageWidth = doc.page.width - 56;
+      const pageBottom = doc.page.height - 34;
+
+      let y = 26;
+
+      // Top branded header
+      doc.save();
+      doc.roundedRect(pageLeft, y, pageWidth, 68, 6).fillColor(PLUM).fill();
+      doc.restore();
+
+      doc
+        .font(fontBold)
+        .fontSize(8.4)
+        .fillColor('#E3C17D')
+        .text(
+          isOrders
+            ? 'ORDER ANALYTICS · TOP SELLING & STOCK PURCHASE GUIDE'
+            : 'CUSTOMER ANALYTICS · PRODUCT WISHES & REPEAT BUYERS',
+          pageLeft + 14,
+          y + 10,
+          { width: pageWidth * 0.58 }
+        );
+      doc
+        .font(fontBold)
+        .fontSize(18)
+        .fillColor('#FFFFFF')
+        .text(storeName, pageLeft + 14, y + 23, { width: pageWidth * 0.58 });
+      doc
+        .font(fontRegular)
+        .fontSize(9.0)
+        .fillColor('#F3EAF9')
+        .text(docTitle, pageLeft + 14, y + 47, { width: pageWidth * 0.58 });
+
+      const metaColX = pageLeft + pageWidth * 0.54;
+      const metaColW = pageWidth * 0.46 - 14;
+      const generatedDisplay = new Date().toLocaleString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      const rowCount = isOrders ? (params.orderRows || []).length : (params.customerRows || []).length;
+
+      doc
+        .font(fontBold)
+        .fontSize(8.5)
+        .fillColor('#E3C17D')
+        .text(`Filters: ${params.filterSummary || 'All Time'}`, metaColX, y + 17, {
+          width: metaColW,
+          align: 'right',
+        });
+      doc
+        .font(fontRegular)
+        .fontSize(8.1)
+        .fillColor('#E7DFF0')
+        .text(
+          `Generated (IST): ${generatedDisplay}  |  ${rowCount} ${isOrders ? 'products' : 'customers'}`,
+          metaColX,
+          y + 37,
+          { width: metaColW, align: 'right' }
+        );
+
+      y += 78;
+
+      const ensureSpace = (neededHeight: number, onNewPage?: () => void) => {
+        if (y + neededHeight > pageBottom) {
+          doc.addPage({ size: 'A4', layout: 'landscape', margin: 28 });
+          y = 28;
+          if (onNewPage) onNewPage();
+        }
+      };
+
+      const drawSectionTitle = (title: string, badge?: string) => {
+        ensureSpace(38);
+        doc
+          .font(fontBold)
+          .fontSize(11)
+          .fillColor(PLUM)
+          .text(title, pageLeft, y, { width: pageWidth - 160 });
+        if (badge) {
+          doc
+            .font(fontRegular)
+            .fontSize(8.5)
+            .fillColor(SUBTLE)
+            .text(badge, pageLeft + pageWidth - 160, y + 2, { width: 160, align: 'right' });
+        }
+        y += 17;
+      };
+
+      interface AnalyticsCol {
+        label: string;
+        width: number;
+        align?: 'left' | 'right' | 'center';
+        mono?: boolean;
+      }
+
+      const drawTableHeader = (cols: AnalyticsCol[], startX = pageLeft, totalW = pageWidth) => {
+        let maxHeaderH = 11;
+        cols.forEach((col) => {
+          doc.font(fontBold).fontSize(7.8);
+          const h = doc.heightOfString(col.label, { width: Math.max(10, col.width - 6) });
+          if (h > maxHeaderH) maxHeaderH = h;
+        });
+        const headerH = Math.max(24, Math.ceil(maxHeaderH) + 10);
+        doc.save();
+        doc.rect(startX, y, totalW, headerH).fillColor(PLUM_LIGHT).fill();
+        doc.rect(startX, y, totalW, headerH).strokeColor(BORDER).lineWidth(0.5).stroke();
+        doc.restore();
+        let cx = startX;
+        cols.forEach((col) => {
+          doc.font(fontBold).fontSize(7.8);
+          const th = doc.heightOfString(col.label, { width: Math.max(10, col.width - 6) });
+          doc
+            .fillColor(PLUM_DARK)
+            .text(col.label, cx + 3, y + Math.max(4, (headerH - th) / 2), {
+              width: Math.max(10, col.width - 6),
+              align: col.align || 'left',
+            });
+          cx += col.width;
+        });
+        y += headerH;
+      };
+
+      const drawTableRow = (
+        cols: AnalyticsCol[],
+        cells: Array<
+          | string
+          | {
+              text: string;
+              color?: string;
+              bold?: boolean;
+              mono?: boolean;
+              fontSize?: number;
+              image?: Buffer;
+              imageW?: number;
+              imageH?: number;
+              isImageCell?: boolean;
+            }
+        >,
+        options?: {
+          bg?: string;
+          height?: number;
+          startX?: number;
+          totalW?: number;
+          fontSize?: number;
+          valign?: 'top' | 'center';
+          onNewPage?: () => void;
+        }
+      ) => {
+        const startX = options?.startX ?? pageLeft;
+        const totalW = options?.totalW ?? pageWidth;
+        const fSize = options?.fontSize ?? 8.2;
+        const valign = options?.valign ?? (options?.height && options.height >= 50 ? 'center' : 'top');
+        let maxTextH = 10;
+        cols.forEach((col, idx) => {
+          const raw = cells[idx];
+          const cellObj = typeof raw === 'string' ? { text: raw } : raw || { text: '' };
+          if (cellObj.isImageCell) return;
+          const txt = String(cellObj.text ?? '');
+          if (!txt) return;
+          doc
+            .font(cellObj.bold ? fontBold : cellObj.mono || col.mono ? fontMono : fontRegular)
+            .fontSize(cellObj.fontSize ?? fSize);
+          const h = doc.heightOfString(txt, { width: Math.max(10, col.width - 6) });
+          if (h > maxTextH) maxTextH = h;
+        });
+        const rowH = Math.max(options?.height || 20, Math.ceil(maxTextH) + 10);
+        ensureSpace(rowH + 2, options?.onNewPage);
+
+        if (options?.bg) {
+          doc.save();
+          doc.rect(startX, y, totalW, rowH).fillColor(options.bg).fill();
+          doc.restore();
+        }
+        doc.save();
+        doc
+          .moveTo(startX, y + rowH)
+          .lineTo(startX + totalW, y + rowH)
+          .strokeColor(BORDER)
+          .lineWidth(0.35)
+          .stroke();
+        doc.restore();
+
+        let cx = startX;
+        cols.forEach((col, idx) => {
+          const raw = cells[idx];
+          const cellObj = typeof raw === 'string' ? { text: raw } : raw || { text: '' };
+          if (cellObj.isImageCell) {
+            const iw = cellObj.imageW || 64;
+            const ih = cellObj.imageH || 80;
+            const ix = cx + (col.width - iw) / 2;
+            const iy = y + (rowH - ih) / 2;
+            drawPdfThumb(doc, cellObj.image, ix, iy, iw, ih, PLUM_LIGHT, BORDER, SUBTLE);
+          } else {
+            const txt = String(cellObj.text ?? '');
+            const cellFont = cellObj.bold ? fontBold : cellObj.mono || col.mono ? fontMono : fontRegular;
+            const cellSize = cellObj.fontSize ?? fSize;
+            doc.font(cellFont).fontSize(cellSize);
+            const th = txt ? doc.heightOfString(txt, { width: Math.max(10, col.width - 6) }) : 0;
+            const ty = valign === 'center' ? y + Math.max(4, (rowH - th) / 2) : y + 5;
+            doc
+              .fillColor(cellObj.color || INK)
+              .text(txt, cx + 3, ty, {
+                width: Math.max(10, col.width - 6),
+                align: col.align || 'left',
+              });
+          }
+          cx += col.width;
+        });
+        y += rowH;
+      };
+
+      const k = params.kpis || {};
+      const kpiGap = 8;
+      const kpiW = (pageWidth - kpiGap * 3) / 4;
+      const kpiCards = isOrders
+        ? [
+            {
+              label: 'TOP SELLING PRODUCT',
+              value: String(k.topProductTitle || '—').slice(0, 32),
+              sub: String(k.topProductMeta || 'No orders in scope'),
+              color: PLUM,
+              smallValue: true,
+            },
+            {
+              label: 'TOTAL UNITS SOLD',
+              value: String(k.totalUnits || 0),
+              sub: `${k.sareeUnits || 0} sarees · ${k.blouseUnits || 0} blouses`,
+              color: INK,
+              smallValue: false,
+            },
+            {
+              label: 'PRODUCT SALES VALUE',
+              value: money(k.totalRevenue || 0),
+              sub: `Across ${k.orderCount || 0} distinct orders`,
+              color: PLUM,
+              smallValue: false,
+            },
+            {
+              label: 'LOW / OUT-OF-STOCK ALERTS',
+              value: String(k.restockCount || 0),
+              sub: 'Ranked products with <= 3 stock left',
+              color: (k.restockCount || 0) > 0 ? ROSE : EMERALD,
+              smallValue: false,
+            },
+          ]
+        : [
+            {
+              label: 'TOTAL ACTIVE BUYERS',
+              value: String(k.totalCustomers || 0),
+              sub: `${k.registeredCount || 0} registered · ${k.guestCount || 0} guest`,
+              color: INK,
+              smallValue: false,
+            },
+            {
+              label: 'REPEATED CUSTOMERS (2+)',
+              value: String(k.repeatedCount || 0),
+              sub: `${k.repeatRatePct || 0}% repeat rate · ${k.repeatOrdersTotal || 0} orders`,
+              color: PLUM,
+              smallValue: false,
+            },
+            {
+              label: 'TOTAL FILTERED REVENUE',
+              value: money(k.totalRevenue || 0),
+              sub: `Avg spend: ${money(k.avgSpend || 0)}`,
+              color: EMERALD,
+              smallValue: false,
+            },
+            {
+              label: 'AVG. ORDERS / UNITS',
+              value: `${(Number(k.avgOrders) || 0).toFixed(1)} ord`,
+              sub: `${(Number(k.avgUnits) || 0).toFixed(1)} avg units per buyer`,
+              color: PLUM,
+              smallValue: false,
+            },
+          ];
+
+      const kpiH = 54;
+      kpiCards.forEach((card, i) => {
+        const cx = pageLeft + i * (kpiW + kpiGap);
+        doc.save();
+        doc.roundedRect(cx, y, kpiW, kpiH, 4).fillColor(i === 0 ? GOLD_BG : '#FFFFFF').fill();
+        doc.roundedRect(cx, y, kpiW, kpiH, 4).strokeColor(i === 0 ? GOLD_BORDER : BORDER).lineWidth(0.6).stroke();
+        doc.restore();
+        doc.font(fontBold).fontSize(7.4).fillColor(SUBTLE).text(card.label, cx + 9, y + 7, { width: kpiW - 18, lineBreak: false });
+        doc
+          .font(fontBold)
+          .fontSize(card.smallValue ? 10.5 : 15)
+          .fillColor(card.color)
+          .text(card.value, cx + 9, y + 19, { width: kpiW - 18, height: 18, ellipsis: true, lineBreak: false });
+        doc
+          .font(fontRegular)
+          .fontSize(7.8)
+          .fillColor(MUTED)
+          .text(card.sub, cx + 9, y + 38, { width: kpiW - 18, lineBreak: false, ellipsis: true });
+      });
+      y += kpiH + 14;
+
+      if (isOrders) {
+        const cats = (params.categories || []).slice(0, 8);
+        const sizes = (params.blouseSizes || []).slice(0, 8);
+        if (cats.length > 0 || sizes.length > 0) {
+          drawSectionTitle(
+            'SECTION 1: CATEGORY & BLOUSE SIZE DEMAND',
+            `${cats.length} categories · ${sizes.length} sizes`
+          );
+          const halfGap = 14;
+          const leftW = pageWidth * 0.62 - halfGap / 2;
+          const rightX = pageLeft + leftW + halfGap;
+          const rightW = pageWidth - leftW - halfGap;
+          const startSectionY = y;
+
+          const catCols: AnalyticsCol[] = [
+            { label: 'Category / Collection', width: leftW - 185 },
+            { label: 'Products', width: 52, align: 'right' },
+            { label: 'Units', width: 48, align: 'right' },
+            { label: 'Sales Value', width: 85, align: 'right' },
+          ];
+          drawTableHeader(catCols, pageLeft, leftW);
+          if (cats.length === 0) {
+            drawTableRow(catCols, ['No category data', '0', '0', money(0)], { startX: pageLeft, totalW: leftW, height: 20, fontSize: 8.2 });
+          } else {
+            cats.forEach((c, idx) => {
+              drawTableRow(
+                catCols,
+                [
+                  { text: c.label, bold: true },
+                  { text: String(c.products), fontSize: 9.2 },
+                  { text: String(c.units), bold: true, color: PLUM, fontSize: 9.6 },
+                  { text: money(c.revenue), bold: true, fontSize: 9.2 },
+                ],
+                { bg: idx % 2 === 1 ? ROW_ALT : '#FFFFFF', startX: pageLeft, totalW: leftW, height: 20, fontSize: 8.2 }
+              );
+            });
+          }
+          const leftEndY = y;
+
+          y = startSectionY;
+          const sizeCols: AnalyticsCol[] = [
+            { label: 'Blouse Size', width: rightW - 115 },
+            { label: 'Units Sold', width: 62, align: 'right' },
+            { label: 'Share', width: 53, align: 'right' },
+          ];
+          const totalBlouseSizeUnits = sizes.reduce((s, r) => s + r.units, 0);
+          drawTableHeader(sizeCols, rightX, rightW);
+          if (sizes.length === 0) {
+            drawTableRow(sizeCols, ['No blouse orders in scope', '—', '—'], { startX: rightX, totalW: rightW, height: 20, fontSize: 8.2 });
+          } else {
+            sizes.forEach((sz, idx) => {
+              const pct = totalBlouseSizeUnits > 0 ? Math.round((sz.units / totalBlouseSizeUnits) * 100) : 0;
+              drawTableRow(
+                sizeCols,
+                [
+                  { text: sz.size, bold: true },
+                  { text: String(sz.units), bold: true, color: PLUM, fontSize: 9.6 },
+                  { text: `${pct}%`, fontSize: 9.0 },
+                ],
+                { bg: idx % 2 === 1 ? ROW_ALT : '#FFFFFF', startX: rightX, totalW: rightW, height: 20, fontSize: 8.2 }
+              );
+            });
+          }
+          y = Math.max(leftEndY, y) + 14;
+        }
+
+        const thumbs = params.thumbnails;
+        const rows = params.orderRows || [];
+        drawSectionTitle('SECTION 2: PRODUCT SALES RANKING & RESTOCK GUIDE', `${rows.length} ranked products`);
+        const cols: AnalyticsCol[] = [
+          { label: '#', width: 24, align: 'center' },
+          { label: 'Img', width: 72, align: 'center' },
+          { label: 'SKU', width: 58, mono: true },
+          { label: 'Product Title & Category', width: 136 },
+          { label: 'Units', width: 38, align: 'right' },
+          { label: 'Share', width: 34, align: 'right' },
+          { label: 'Size Mix Sold', width: 78 },
+          { label: 'Orders', width: 36, align: 'right' },
+          { label: 'Sales Value', width: 66, align: 'right' },
+          { label: 'Stock', width: 38, align: 'right' },
+          { label: 'Restock Status', width: 130 },
+          { label: 'Last Sold', width: pageWidth - 710, align: 'right' },
+        ];
+        drawTableHeader(cols);
+        rows.forEach((r, idx) => {
+          const statusColor =
+            r.restockPriority <= 1 ? ROSE : r.restockPriority === 2 ? AMBER : EMERALD;
+          const imgBuf = r.imageKey && thumbs ? thumbs.get(r.imageKey) : undefined;
+          drawTableRow(
+            cols,
+            [
+              { text: String(r.rank), bold: true, color: r.rank <= 3 ? PLUM : MUTED, fontSize: 10.5 },
+              { text: '', isImageCell: true, image: imgBuf, imageW: 64, imageH: 80 },
+              { text: r.sku || '—', mono: true, color: PLUM, fontSize: 7.8 },
+              { text: `${r.title}\n${r.categoryLabel} · ${r.subcategory}`, bold: false, fontSize: 8.4 },
+              { text: String(r.unitsSold), bold: true, color: PLUM, fontSize: 11 },
+              { text: `${r.sharePct}%`, fontSize: 9.2 },
+              { text: r.sizeMix || '—', fontSize: 7.8 },
+              { text: String(r.orderCount), bold: true, fontSize: 10 },
+              { text: money(r.revenue), bold: true, fontSize: 9.8 },
+              { text: r.stockLeft, bold: true, fontSize: 10 },
+              { text: r.restockLabel, bold: true, color: statusColor, fontSize: 8.2 },
+              { text: r.lastSold || '—', fontSize: 8.0 },
+            ],
+            { bg: idx % 2 === 1 ? ROW_ALT : '#FFFFFF', height: 92, fontSize: 8.2, valign: 'center', onNewPage: () => drawTableHeader(cols) }
+          );
+        });
+      } else {
+        const thumbs = params.thumbnails;
+        const tiers = params.repeatTiers || [];
+        const wishes = (params.topWishes || []).slice(0, 6);
+        if (tiers.length > 0) {
+          drawSectionTitle('SECTION 1A: REPEAT CUSTOMER TIERS', `${tiers.length} segments`);
+          const tierCols: AnalyticsCol[] = [
+            { label: 'Customer Segment', width: pageWidth - 250 },
+            { label: 'Buyers', width: 100, align: 'right' },
+            { label: 'Revenue Share', width: 150, align: 'right' },
+          ];
+          drawTableHeader(tierCols);
+          tiers.forEach((t, idx) => {
+            drawTableRow(
+              tierCols,
+              [
+                { text: t.label, bold: true, fontSize: 8.6 },
+                { text: String(t.count), bold: true, color: PLUM, fontSize: 10 },
+                { text: money(t.revenue), bold: true, fontSize: 9.8 },
+              ],
+              { bg: idx % 2 === 1 ? ROW_ALT : '#FFFFFF', height: 21, fontSize: 8.4, onNewPage: () => drawTableHeader(tierCols) }
+            );
+          });
+          y += 14;
+        }
+
+        if (wishes.length > 0) {
+          drawSectionTitle('SECTION 1B: TOP PRODUCT WISHES', `${wishes.length} top products`);
+          const wishCols: AnalyticsCol[] = [
+            { label: 'Img', width: 76, align: 'center' },
+            { label: 'Most Wished / Bought Product', width: pageWidth - 336 },
+            { label: 'Buyers', width: 80, align: 'right' },
+            { label: 'Repeat Buyers', width: 95, align: 'right' },
+            { label: 'Units Bought', width: 85, align: 'right' },
+          ];
+          drawTableHeader(wishCols);
+          wishes.forEach((w, idx) => {
+            const imgBuf = w.imageKey && thumbs ? thumbs.get(w.imageKey) : undefined;
+            drawTableRow(
+              wishCols,
+              [
+                { text: '', isImageCell: true, image: imgBuf, imageW: 66, imageH: 82 },
+                { text: w.title, bold: true, fontSize: 10 },
+                { text: String(w.buyers), bold: true, fontSize: 11.5 },
+                { text: String(w.repeatBuyers), bold: true, color: EMERALD, fontSize: 11.5 },
+                { text: String(w.units), bold: true, color: PLUM, fontSize: 11.5 },
+              ],
+              { bg: idx % 2 === 1 ? ROW_ALT : '#FFFFFF', height: 92, fontSize: 9.0, valign: 'center', onNewPage: () => drawTableHeader(wishCols) }
+            );
+          });
+          y += 14;
+        }
+
+        const rows = params.customerRows || [];
+        drawSectionTitle('SECTION 2: CUSTOMER DIRECTORY & WISH MAP', `${rows.length} customer profiles`);
+        const cols: AnalyticsCol[] = [
+          { label: '#', width: 24, align: 'center' },
+          { label: 'Customer', width: 84 },
+          { label: 'Contact & Location', width: 108 },
+          { label: 'Tier', width: 60 },
+          { label: 'Ord', width: 30, align: 'right' },
+          { label: 'Units (S/B)', width: 50, align: 'right' },
+          { label: 'Top Product', width: 72, align: 'center' },
+          { label: 'Top Wished / Most Bought Products', width: 128 },
+          { label: 'Pref. Coll. / Size', width: 78 },
+          { label: 'Total Spend', width: 72, align: 'right' },
+          { label: 'Last Order', width: pageWidth - 706, align: 'right' },
+        ];
+        drawTableHeader(cols);
+        rows.forEach((r, idx) => {
+          const tierColor = r.orderCount >= 3 ? PLUM : r.orderCount >= 2 ? EMERALD : MUTED;
+          const contactLines = [r.phone, r.email, r.location].filter(Boolean).join('\n') || '—';
+          const prefLines = [r.prefCollection || '', r.prefSize ? `Size: ${r.prefSize}` : ''].filter(Boolean).join('\n') || '—';
+          const imgBuf = r.topImageKey && thumbs ? thumbs.get(r.topImageKey) : undefined;
+          drawTableRow(
+            cols,
+            [
+              { text: String(r.rank), bold: true, color: MUTED, fontSize: 10 },
+              { text: `${r.name}\n(${r.accountType})`, bold: true, fontSize: 8.4 },
+              { text: contactLines, fontSize: 7.8 },
+              { text: r.tierLabel, bold: true, color: tierColor, fontSize: 8.0 },
+              { text: String(r.orderCount), bold: true, color: PLUM, fontSize: 10.5 },
+              { text: `${r.totalUnits}\n(${r.sareeUnits}S / ${r.blouseUnits}B)`, bold: true, fontSize: 9.0 },
+              { text: '', isImageCell: true, image: imgBuf, imageW: 64, imageH: 80 },
+              { text: r.topProducts || '—', fontSize: 8.0 },
+              { text: prefLines, fontSize: 7.8 },
+              { text: money(r.totalSpend), bold: true, fontSize: 10 },
+              { text: r.lastOrder || '—', fontSize: 8.0 },
+            ],
+            { bg: idx % 2 === 1 ? ROW_ALT : '#FFFFFF', height: 92, fontSize: 8.0, valign: 'center', onNewPage: () => drawTableHeader(cols) }
+          );
+        });
+      }
+
+      // Stamp footer & page numbers across all buffered pages
+      const pageRange = doc.bufferedPageRange();
+      const totalPages = Math.max(1, pageRange.count);
+      for (let i = 0; i < totalPages; i += 1) {
+        doc.switchToPage(pageRange.start + i);
+        const fy = doc.page.height - 24;
+        doc.save();
+        doc
+          .moveTo(pageLeft, fy - 4)
+          .lineTo(pageLeft + pageWidth, fy - 4)
+          .strokeColor(BORDER)
+          .lineWidth(0.5)
+          .stroke();
+        doc.restore();
+        doc
+          .font(fontRegular)
+          .fontSize(8.0)
+          .fillColor(SUBTLE)
+          .text(`${storeName} · ${docTitle} · Figures in INR (IST)`, pageLeft, fy, {
+            width: pageWidth * 0.7,
+            align: 'left',
+            lineBreak: false,
+          });
+        doc
+          .font(fontBold)
+          .fontSize(8.0)
+          .fillColor(MUTED)
+          .text(`Page ${i + 1} of ${totalPages}`, pageLeft + pageWidth * 0.7, fy, {
+            width: pageWidth * 0.3,
+            align: 'right',
+            lineBreak: false,
+          });
+      }
+
+      doc.end();
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+
+interface InventoryPdfItem {
+  sku: string;
+  type: 'Saree' | 'Blouse';
+  category: string;
+  title: string;
+  fabric: string;
+  visibility: string;
+  status: 'In Stock' | 'Low Stock' | 'Out of Stock';
+  stockUnits: number;
+  sizeStock: string;
+  sizePrices: string;
+  regularPrice: number;
+  sellingPrice: number;
+  discountPct: number;
+  gstRate: number;
+  costPrice: number | null;
+  imageKey?: string;
+}
+
+async function renderInventoryReportPdfBuffer(params: {
+  storeName: string;
+  filterSummary: string;
+  items: InventoryPdfItem[];
+  thumbnails?: Map<string, Buffer>;
+}): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    try {
+      const storeName = String(params.storeName || 'Neydhal Clothing').trim().slice(0, 100) || 'Neydhal Clothing';
+      const docTitle = 'Flat Inventory — Category-Wise Stock & Pricing Report';
+      const items = Array.isArray(params.items) ? params.items : [];
+
+      const doc = new PDFDocument({
+        size: 'A4',
+        layout: 'landscape',
+        margin: 28,
+        bufferPages: true,
+        info: {
+          Title: `${docTitle} — ${storeName}`,
+          Author: storeName,
+          Subject: docTitle,
+        },
+      });
+
+      const chunks: Buffer[] = [];
+      doc.on('data', (chunk: Buffer) => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
+      doc.on('end', () => resolve(Buffer.concat(chunks)));
+      doc.on('error', (err: Error) => reject(err));
+
+      const regPath = resolveFirstExistingPath(PDF_REGULAR_FONT_CANDIDATES);
+      const boldPath = resolveFirstExistingPath(PDF_BOLD_FONT_CANDIDATES);
+      const monoPath = resolveFirstExistingPath(PDF_MONO_FONT_CANDIDATES);
+
+      let fontRegular = 'Helvetica';
+      let fontBold = 'Helvetica-Bold';
+      let fontMono = 'Courier';
+      let hasUnicodeRupee = false;
+
+      if (regPath && boldPath) {
+        doc.registerFont('InvPdfRegular', regPath);
+        doc.registerFont('InvPdfBold', boldPath);
+        fontRegular = 'InvPdfRegular';
+        fontBold = 'InvPdfBold';
+        hasUnicodeRupee = true;
+        if (monoPath) {
+          doc.registerFont('InvPdfMono', monoPath);
+          fontMono = 'InvPdfMono';
+        } else {
+          fontMono = 'InvPdfRegular';
+        }
+      }
+
+      const money = (amount: number): string => {
+        const rounded = Math.round(Number(amount) || 0);
+        const formatted = rounded.toLocaleString('en-IN');
+        return hasUnicodeRupee ? `₹${formatted}` : `Rs. ${formatted}`;
+      };
+
+      const PLUM = '#431067';
+      const PLUM_DARK = '#2F094B';
+      const PLUM_LIGHT = '#F3EAF9';
+      const GOLD_BG = '#FAF4E8';
+      const GOLD_BORDER = '#D4AF6A';
+      const INK = '#1C1917';
+      const MUTED = '#57534E';
+      const SUBTLE = '#78716C';
+      const BORDER = '#D6D3D1';
+      const ROW_ALT = '#FAFAF9';
+      const EMERALD = '#047857';
+      const AMBER = '#B45309';
+      const ROSE = '#9F1239';
+
+      const pageLeft = 28;
+      const pageWidth = doc.page.width - 56;
+      const pageBottom = doc.page.height - 34;
+
+      // Group items category-wise (Type · Category)
+      const groupMap = new Map<
+        string,
+        {
+          key: string;
+          type: 'Saree' | 'Blouse';
+          category: string;
+          items: InventoryPdfItem[];
+          totalUnits: number;
+          inStockCount: number;
+          lowStockCount: number;
+          outStockCount: number;
+          minPrice: number;
+          maxPrice: number;
+          retailValue: number;
+          costValue: number;
+          costKnownCount: number;
+        }
+      >();
+
+      items.forEach((item) => {
+        const typeLabel: 'Saree' | 'Blouse' = item.type === 'Blouse' ? 'Blouse' : 'Saree';
+        const catName = item.category || 'Uncategorized';
+        const key = `${typeLabel} · ${catName}`;
+        if (!groupMap.has(key)) {
+          groupMap.set(key, {
+            key,
+            type: typeLabel,
+            category: catName,
+            items: [],
+            totalUnits: 0,
+            inStockCount: 0,
+            lowStockCount: 0,
+            outStockCount: 0,
+            minPrice: Infinity,
+            maxPrice: 0,
+            retailValue: 0,
+            costValue: 0,
+            costKnownCount: 0,
+          });
+        }
+        const g = groupMap.get(key)!;
+        g.items.push(item);
+        const units = Math.max(0, item.stockUnits);
+        g.totalUnits += units;
+        if (item.status === 'Out of Stock') g.outStockCount += 1;
+        else if (item.status === 'Low Stock') g.lowStockCount += 1;
+        else g.inStockCount += 1;
+
+        const sp = Math.max(0, item.sellingPrice);
+        if (sp > 0 && sp < g.minPrice) g.minPrice = sp;
+        if (sp > g.maxPrice) g.maxPrice = sp;
+        g.retailValue += sp * units;
+        if (item.costPrice !== null && item.costPrice > 0) {
+          g.costValue += item.costPrice * units;
+          g.costKnownCount += 1;
+        }
+      });
+
+      const groups = Array.from(groupMap.values()).sort((a, b) => {
+        if (a.type !== b.type) return a.type === 'Saree' ? -1 : 1;
+        return a.category.localeCompare(b.category);
+      });
+      groups.forEach((g) => {
+        g.items.sort((a, b) => a.title.localeCompare(b.title) || a.sku.localeCompare(b.sku));
+      });
+
+      const totalUnitsAll = groups.reduce((s, g) => s + g.totalUnits, 0);
+      const totalInAll = groups.reduce((s, g) => s + g.inStockCount, 0);
+      const totalLowAll = groups.reduce((s, g) => s + g.lowStockCount, 0);
+      const totalOutAll = groups.reduce((s, g) => s + g.outStockCount, 0);
+      const totalRetailAll = groups.reduce((s, g) => s + g.retailValue, 0);
+      const totalCostAll = groups.reduce((s, g) => s + g.costValue, 0);
+      const costKnownTotal = groups.reduce((s, g) => s + g.costKnownCount, 0);
+      const avgSellPrice =
+        items.length > 0 ? items.reduce((s, it) => s + Math.max(0, it.sellingPrice), 0) / items.length : 0;
+
+      let y = 26;
+
+      // Branded Header
+      doc.save();
+      doc.roundedRect(pageLeft, y, pageWidth, 68, 6).fillColor(PLUM).fill();
+      doc.restore();
+
+      doc
+        .font(fontBold)
+        .fontSize(8.4)
+        .fillColor('#E3C17D')
+        .text('FLAT INVENTORY · CATEGORY-WISE STOCK & PRICING', pageLeft + 14, y + 10, {
+          width: pageWidth * 0.56,
+        });
+      doc
+        .font(fontBold)
+        .fontSize(18)
+        .fillColor('#FFFFFF')
+        .text(storeName, pageLeft + 14, y + 23, { width: pageWidth * 0.56 });
+      doc
+        .font(fontRegular)
+        .fontSize(9.0)
+        .fillColor('#F3EAF9')
+        .text('Category-wise item listing with live stock levels, sizes & pricing', pageLeft + 14, y + 47, {
+          width: pageWidth * 0.58,
+        });
+
+      const metaColX = pageLeft + pageWidth * 0.54;
+      const metaColW = pageWidth * 0.46 - 14;
+      const generatedDisplay = new Date().toLocaleString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+
+      doc
+        .font(fontBold)
+        .fontSize(8.5)
+        .fillColor('#E3C17D')
+        .text(`Filter: ${params.filterSummary || 'All Inventory'}`, metaColX, y + 17, {
+          width: metaColW,
+          align: 'right',
+        });
+      doc
+        .font(fontRegular)
+        .fontSize(8.1)
+        .fillColor('#E7DFF0')
+        .text(
+          `Generated (IST): ${generatedDisplay}  |  ${items.length} items · ${groups.length} categories`,
+          metaColX,
+          y + 37,
+          { width: metaColW, align: 'right' }
+        );
+
+      y += 78;
+
+      const ensureSpace = (neededHeight: number, onNewPage?: () => void) => {
+        if (y + neededHeight > pageBottom) {
+          doc.addPage({ size: 'A4', layout: 'landscape', margin: 28 });
+          y = 28;
+          if (onNewPage) onNewPage();
+        }
+      };
+
+      const drawSectionTitle = (title: string, badge?: string) => {
+        ensureSpace(38);
+        doc
+          .font(fontBold)
+          .fontSize(11)
+          .fillColor(PLUM)
+          .text(title, pageLeft, y, { width: pageWidth - 190 });
+        if (badge) {
+          doc
+            .font(fontRegular)
+            .fontSize(8.5)
+            .fillColor(SUBTLE)
+            .text(badge, pageLeft + pageWidth - 190, y + 2, { width: 190, align: 'right' });
+        }
+        y += 17;
+      };
+
+      interface InvCol {
+        label: string;
+        width: number;
+        align?: 'left' | 'right' | 'center';
+        mono?: boolean;
+      }
+
+      const drawTableHeader = (cols: InvCol[]) => {
+        let maxHeaderH = 11;
+        cols.forEach((col) => {
+          doc.font(fontBold).fontSize(7.8);
+          const h = doc.heightOfString(col.label, { width: Math.max(10, col.width - 6) });
+          if (h > maxHeaderH) maxHeaderH = h;
+        });
+        const headerH = Math.max(24, Math.ceil(maxHeaderH) + 10);
+        doc.save();
+        doc.rect(pageLeft, y, pageWidth, headerH).fillColor(PLUM_LIGHT).fill();
+        doc.rect(pageLeft, y, pageWidth, headerH).strokeColor(BORDER).lineWidth(0.5).stroke();
+        doc.restore();
+        let cx = pageLeft;
+        cols.forEach((col) => {
+          doc.font(fontBold).fontSize(7.8);
+          const th = doc.heightOfString(col.label, { width: Math.max(10, col.width - 6) });
+          doc
+            .fillColor(PLUM_DARK)
+            .text(col.label, cx + 3, y + Math.max(4, (headerH - th) / 2), {
+              width: Math.max(10, col.width - 6),
+              align: col.align || 'left',
+            });
+          cx += col.width;
+        });
+        y += headerH;
+      };
+
+      const drawTableRow = (
+        cols: InvCol[],
+        cells: Array<
+          | string
+          | {
+              text: string;
+              color?: string;
+              bold?: boolean;
+              mono?: boolean;
+              fontSize?: number;
+              image?: Buffer;
+              imageW?: number;
+              imageH?: number;
+              isImageCell?: boolean;
+              segments?: Array<{ text: string; bold?: boolean; fontSize?: number; color?: string }>;
+            }
+        >,
+        options?: {
+          bg?: string;
+          height?: number;
+          boldAll?: boolean;
+          fontSize?: number;
+          valign?: 'top' | 'center';
+          onNewPage?: () => void;
+        }
+      ) => {
+        const fSize = options?.fontSize ?? 8.2;
+        const valign = options?.valign ?? (options?.height && options.height >= 50 ? 'center' : 'top');
+        const estimateSegmentsH = (
+          segs: Array<{ text: string; bold?: boolean; fontSize?: number; color?: string }>,
+          maxW: number
+        ) => {
+          const lines: Array<{ width: number; maxFs: number }> = [{ width: 0, maxFs: fSize }];
+          segs.forEach((seg) => {
+            const fsVal = seg.fontSize ?? fSize;
+            doc.font(seg.bold ? fontBold : fontRegular).fontSize(fsVal);
+            const parts = String(seg.text ?? '').split('\n');
+            parts.forEach((part, pIdx) => {
+              if (pIdx > 0) lines.push({ width: 0, maxFs: fsVal });
+              const cur = lines[lines.length - 1];
+              const pw = part ? doc.widthOfString(part) : 0;
+              if (cur.width > 0 && cur.width + pw > maxW) {
+                lines.push({ width: pw, maxFs: fsVal });
+              } else {
+                cur.width += pw;
+                if (fsVal > cur.maxFs) cur.maxFs = fsVal;
+              }
+            });
+          });
+          return lines.reduce((sum, ln) => sum + ln.maxFs * 1.28, 0);
+        };
+        let maxTextH = 10;
+        cols.forEach((col, idx) => {
+          const raw = cells[idx];
+          const cellObj = typeof raw === 'string' ? { text: raw } : raw || { text: '' };
+          if (cellObj.isImageCell) return;
+          if (Array.isArray(cellObj.segments) && cellObj.segments.length > 0) {
+            const sh = estimateSegmentsH(cellObj.segments, Math.max(10, col.width - 6));
+            if (sh > maxTextH) maxTextH = sh;
+            return;
+          }
+          const txt = String(cellObj.text ?? '');
+          if (!txt) return;
+          doc
+            .font(options?.boldAll || cellObj.bold ? fontBold : cellObj.mono || col.mono ? fontMono : fontRegular)
+            .fontSize(cellObj.fontSize ?? fSize);
+          const h = doc.heightOfString(txt, { width: Math.max(10, col.width - 6) });
+          if (h > maxTextH) maxTextH = h;
+        });
+        const rowH = Math.max(options?.height || 20, Math.ceil(maxTextH) + 10);
+        ensureSpace(rowH + 2, options?.onNewPage);
+
+        if (options?.bg) {
+          doc.save();
+          doc.rect(pageLeft, y, pageWidth, rowH).fillColor(options.bg).fill();
+          doc.restore();
+        }
+        doc.save();
+        doc
+          .moveTo(pageLeft, y + rowH)
+          .lineTo(pageLeft + pageWidth, y + rowH)
+          .strokeColor(BORDER)
+          .lineWidth(0.35)
+          .stroke();
+        doc.restore();
+
+        let cx = pageLeft;
+        cols.forEach((col, idx) => {
+          const raw = cells[idx];
+          const cellObj = typeof raw === 'string' ? { text: raw } : raw || { text: '' };
+          if (cellObj.isImageCell) {
+            const iw = cellObj.imageW || 64;
+            const ih = cellObj.imageH || 80;
+            const ix = cx + (col.width - iw) / 2;
+            const iy = y + (rowH - ih) / 2;
+            drawPdfThumb(doc, cellObj.image, ix, iy, iw, ih, PLUM_LIGHT, BORDER, SUBTLE);
+          } else if (Array.isArray(cellObj.segments) && cellObj.segments.length > 0) {
+            const segs = cellObj.segments;
+            const maxW = Math.max(10, col.width - 6);
+            const th = estimateSegmentsH(segs, maxW);
+            const ty = valign === 'center' ? y + Math.max(4, (rowH - th) / 2) : y + 5;
+            segs.forEach((seg, sIdx) => {
+              const isFirst = sIdx === 0;
+              const isLast = sIdx === segs.length - 1;
+              doc
+                .font(seg.bold ? fontBold : fontRegular)
+                .fontSize(seg.fontSize ?? fSize)
+                .fillColor(seg.color || INK);
+              if (isFirst) {
+                doc.text(seg.text, cx + 3, ty, { width: maxW, align: col.align || 'left', continued: !isLast });
+              } else {
+                doc.text(seg.text, { width: maxW, align: col.align || 'left', continued: !isLast });
+              }
+            });
+          } else {
+            const txt = String(cellObj.text ?? '');
+            const cellFont =
+              options?.boldAll || cellObj.bold ? fontBold : cellObj.mono || col.mono ? fontMono : fontRegular;
+            const cellSize = cellObj.fontSize ?? fSize;
+            doc.font(cellFont).fontSize(cellSize);
+            const th = txt ? doc.heightOfString(txt, { width: Math.max(10, col.width - 6) }) : 0;
+            const ty = valign === 'center' ? y + Math.max(4, (rowH - th) / 2) : y + 5;
+            doc
+              .fillColor(cellObj.color || INK)
+              .text(txt, cx + 3, ty, {
+                width: Math.max(10, col.width - 6),
+                align: col.align || 'left',
+              });
+          }
+          cx += col.width;
+        });
+        y += rowH;
+      };
+
+      const buildSizeStockSegments = (
+        sizeStockRaw: string,
+        sizePricesRaw: string
+      ): Array<{ text: string; bold?: boolean; fontSize?: number; color?: string }> => {
+        const cleanStock = String(sizeStockRaw || '').trim();
+        const segs: Array<{ text: string; bold?: boolean; fontSize?: number; color?: string }> = [];
+        if (!cleanStock) {
+          segs.push({ text: '—', fontSize: 8.2, color: SUBTLE });
+        } else {
+          const parts = cleanStock
+            .split(/\s*,\s*/)
+            .map((p) => p.trim())
+            .filter(Boolean);
+          parts.forEach((part, idx) => {
+            if (idx > 0) {
+              segs.push({ text: '  ', fontSize: 8.0, color: SUBTLE });
+            }
+            const m = part.match(/^(.*?:\s*)(\d+)\s*$/);
+            if (m) {
+              const qty = Number(m[2]);
+              const qtyColor = qty <= 0 ? ROSE : qty <= 3 ? AMBER : PLUM;
+              segs.push({ text: m[1], fontSize: 8.0, color: INK });
+              segs.push({ text: m[2], bold: true, fontSize: parts.length === 1 ? 13 : 12, color: qtyColor });
+            } else {
+              segs.push({ text: part, fontSize: 8.0, color: INK });
+            }
+          });
+        }
+        const cleanPrices = String(sizePricesRaw || '').trim();
+        if (cleanPrices) {
+          segs.push({ text: `\nPrices: ${cleanPrices}`, fontSize: 7.4, color: MUTED });
+        }
+        return segs;
+      };
+
+      // 4 KPI Summary Cards
+      const kpiGap = 8;
+      const kpiW = (pageWidth - kpiGap * 3) / 4;
+      const kpiCards = [
+        {
+          label: 'TOTAL PRODUCTS / CATEGORIES',
+          value: `${items.length} items`,
+          sub: `Across ${groups.length} categories`,
+          color: PLUM,
+        },
+        {
+          label: 'TOTAL STOCK UNITS',
+          value: `${totalUnitsAll.toLocaleString('en-IN')} units`,
+          sub: `${totalInAll} In Stock · ${totalLowAll} Low · ${totalOutAll} Out`,
+          color: INK,
+        },
+        {
+          label: 'STOCK RETAIL VALUE',
+          value: money(totalRetailAll),
+          sub: 'Selling price × available stock units',
+          color: EMERALD,
+        },
+        costKnownTotal > 0
+          ? {
+              label: 'EST. COST VALUE (WITH COST)',
+              value: money(totalCostAll),
+              sub: `Tracked on ${costKnownTotal} of ${items.length} items`,
+              color: PLUM,
+            }
+          : {
+              label: 'AVERAGE SELLING PRICE',
+              value: money(avgSellPrice),
+              sub: 'Across listed inventory items',
+              color: PLUM,
+            },
+      ];
+      const kpiH = 54;
+      kpiCards.forEach((card, i) => {
+        const cx = pageLeft + i * (kpiW + kpiGap);
+        doc.save();
+        doc.roundedRect(cx, y, kpiW, kpiH, 4).fillColor(i === 0 ? GOLD_BG : '#FFFFFF').fill();
+        doc.roundedRect(cx, y, kpiW, kpiH, 4).strokeColor(i === 0 ? GOLD_BORDER : BORDER).lineWidth(0.6).stroke();
+        doc.restore();
+        doc.font(fontBold).fontSize(7.4).fillColor(SUBTLE).text(card.label, cx + 9, y + 7, { width: kpiW - 18, lineBreak: false });
+        doc.font(fontBold).fontSize(15).fillColor(card.color).text(card.value, cx + 9, y + 19, { width: kpiW - 18, lineBreak: false });
+        doc.font(fontRegular).fontSize(7.8).fillColor(MUTED).text(card.sub, cx + 9, y + 38, { width: kpiW - 18, lineBreak: false, ellipsis: true });
+      });
+      y += kpiH + 14;
+
+      // Section 1: Category-Wise Overview Summary
+      drawSectionTitle('SECTION 1: CATEGORY-WISE STOCK & PRICING SUMMARY', `${groups.length} categories`);
+      const sumCols: InvCol[] = [
+        { label: 'Category (Type · Collection)', width: 210 },
+        { label: 'Items', width: 52, align: 'right' },
+        { label: 'Total Units', width: 68, align: 'right' },
+        { label: 'In Stock', width: 56, align: 'right' },
+        { label: 'Low Stock', width: 60, align: 'right' },
+        { label: 'Out of Stock', width: 66, align: 'right' },
+        { label: 'Price Range (Selling)', width: 142, align: 'right' },
+        { label: 'Retail Stock Value', width: pageWidth - 654, align: 'right' },
+      ];
+      drawTableHeader(sumCols);
+      groups.forEach((g, idx) => {
+        const rangeStr =
+          g.minPrice === Infinity
+            ? '—'
+            : g.minPrice === g.maxPrice
+              ? money(g.minPrice)
+              : `${money(g.minPrice)} – ${money(g.maxPrice)}`;
+        drawTableRow(
+          sumCols,
+          [
+            { text: g.key, bold: true, color: PLUM, fontSize: 8.6 },
+            { text: String(g.items.length), fontSize: 9.2 },
+            { text: String(g.totalUnits), bold: true, fontSize: 9.6 },
+            { text: String(g.inStockCount), color: EMERALD, fontSize: 9.2 },
+            { text: String(g.lowStockCount), color: g.lowStockCount > 0 ? AMBER : SUBTLE, fontSize: 9.2 },
+            { text: String(g.outStockCount), color: g.outStockCount > 0 ? ROSE : SUBTLE, fontSize: 9.2 },
+            { text: rangeStr, fontSize: 8.8 },
+            { text: money(g.retailValue), bold: true, fontSize: 9.6 },
+          ],
+          { bg: idx % 2 === 1 ? ROW_ALT : '#FFFFFF', height: 21, fontSize: 8.4, onNewPage: () => drawTableHeader(sumCols) }
+        );
+      });
+      drawTableRow(
+        sumCols,
+        [
+          'TOTAL (ALL CATEGORIES)',
+          { text: String(items.length), fontSize: 9.6 },
+          { text: String(totalUnitsAll), fontSize: 10 },
+          { text: String(totalInAll), color: EMERALD, fontSize: 9.6 },
+          { text: String(totalLowAll), color: totalLowAll > 0 ? AMBER : MUTED, fontSize: 9.6 },
+          { text: String(totalOutAll), color: totalOutAll > 0 ? ROSE : MUTED, fontSize: 9.6 },
+          '',
+          { text: money(totalRetailAll), color: PLUM, fontSize: 10 },
+        ],
+        { bg: PLUM_LIGHT, height: 23, boldAll: true, fontSize: 8.8, onNewPage: () => drawTableHeader(sumCols) }
+      );
+      y += 14;
+
+      // Section 2: Detailed Category-Wise Item Listings
+      const thumbs = params.thumbnails;
+      drawSectionTitle('SECTION 2: CATEGORY-WISE ITEM LISTING', `${items.length} products grouped by category`);
+      const itemCols: InvCol[] = [
+        { label: 'Img', width: 72, align: 'center' },
+        { label: 'SKU', width: 58, mono: true },
+        { label: 'Product Title & Fabric', width: 124 },
+        { label: 'Status', width: 54 },
+        { label: 'Units', width: 38, align: 'right' },
+        { label: 'Size & Stock Breakdown', width: 112 },
+        { label: 'MRP / Reg.', width: 54, align: 'right' },
+        { label: 'Sell Price', width: 58, align: 'right' },
+        { label: 'Disc', width: 34, align: 'right' },
+        { label: 'GST', width: 34, align: 'right' },
+        { label: 'Cost Price', width: 54, align: 'right' },
+        { label: 'Stock Value', width: pageWidth - 692, align: 'right' },
+      ];
+
+      const drawCategoryBanner = (g: (typeof groups)[number]) => {
+        const bannerH = 25;
+        doc.save();
+        doc.roundedRect(pageLeft, y, pageWidth, bannerH, 3).fillColor(PLUM_DARK).fill();
+        doc.restore();
+        doc
+          .font(fontBold)
+          .fontSize(9.8)
+          .fillColor('#FFFFFF')
+          .text(g.key.toUpperCase(), pageLeft + 9, y + 7, { width: pageWidth * 0.55, lineBreak: false });
+        doc
+          .font(fontBold)
+          .fontSize(8.6)
+          .fillColor('#E3C17D')
+          .text(
+            `${g.items.length} ${g.items.length === 1 ? 'item' : 'items'}  ·  ${g.totalUnits} units  ·  Value: ${money(g.retailValue)}`,
+            pageLeft + pageWidth * 0.52,
+            y + 7.5,
+            { width: pageWidth * 0.48 - 9, align: 'right', lineBreak: false }
+          );
+        y += bannerH + 1;
+      };
+
+      groups.forEach((g) => {
+        // Ensure category banner + table header + at least 1 row stay together
+        ensureSpace(144);
+        drawCategoryBanner(g);
+        drawTableHeader(itemCols);
+
+        g.items.forEach((item, idx) => {
+          const statusColor =
+            item.status === 'Out of Stock' ? ROSE : item.status === 'Low Stock' ? AMBER : EMERALD;
+          const titleLines = [item.title];
+          if (item.fabric) titleLines.push(item.fabric);
+          if (item.visibility === 'Hidden') titleLines.push('[Unpublished]');
+
+          const sizeSegments = buildSizeStockSegments(item.sizeStock, item.sizePrices);
+          const itemValue = Math.max(0, item.sellingPrice) * Math.max(0, item.stockUnits);
+          const imgBuf = item.imageKey && thumbs ? thumbs.get(item.imageKey) : undefined;
+
+          drawTableRow(
+            itemCols,
+            [
+              { text: '', isImageCell: true, image: imgBuf, imageW: 64, imageH: 80 },
+              { text: item.sku || '—', mono: true, color: PLUM, fontSize: 7.8 },
+              { text: titleLines.join('\n'), fontSize: 8.4 },
+              { text: item.status, bold: true, color: statusColor, fontSize: 8.0 },
+              { text: String(item.stockUnits), bold: true, color: item.stockUnits === 0 ? ROSE : INK, fontSize: 13 },
+              { text: '', segments: sizeSegments },
+              { text: money(item.regularPrice), fontSize: 9.0 },
+              { text: money(item.sellingPrice), bold: true, color: PLUM, fontSize: 9.8 },
+              { text: item.discountPct > 0 ? `${item.discountPct}%` : '—', fontSize: 9.0 },
+              { text: `${item.gstRate}%`, fontSize: 9.0 },
+              { text: item.costPrice !== null && item.costPrice > 0 ? money(item.costPrice) : '—', fontSize: 9.0 },
+              { text: money(itemValue), bold: true, fontSize: 9.8 },
+            ],
+            {
+              bg: idx % 2 === 1 ? ROW_ALT : '#FFFFFF',
+              height: 92,
+              fontSize: 8.2,
+              valign: 'center',
+              onNewPage: () => {
+                drawCategoryBanner(g);
+                drawTableHeader(itemCols);
+              },
+            }
+          );
+        });
+
+        drawTableRow(
+          itemCols,
+          [
+            '',
+            '',
+            `Subtotal — ${g.key} (${g.items.length} ${g.items.length === 1 ? 'item' : 'items'})`,
+            `${g.inStockCount}I/${g.lowStockCount}L/${g.outStockCount}O`,
+            { text: String(g.totalUnits), fontSize: 9.8 },
+            '',
+            '',
+            '',
+            '',
+            '',
+            { text: g.costValue > 0 ? money(g.costValue) : '—', fontSize: 9.0 },
+            { text: money(g.retailValue), color: PLUM, fontSize: 9.8 },
+          ],
+          {
+            bg: GOLD_BG,
+            height: 22,
+            boldAll: true,
+            fontSize: 8.0,
+            valign: 'center',
+            onNewPage: () => {
+              drawCategoryBanner(g);
+              drawTableHeader(itemCols);
+            },
+          }
+        );
+
+        y += 12;
+      });
+
+      // Stamp footer & page numbers
+      const pageRange = doc.bufferedPageRange();
+      const totalPages = Math.max(1, pageRange.count);
+      for (let i = 0; i < totalPages; i += 1) {
+        doc.switchToPage(pageRange.start + i);
+        const fy = doc.page.height - 24;
+        doc.save();
+        doc
+          .moveTo(pageLeft, fy - 4)
+          .lineTo(pageLeft + pageWidth, fy - 4)
+          .strokeColor(BORDER)
+          .lineWidth(0.5)
+          .stroke();
+        doc.restore();
+        doc
+          .font(fontRegular)
+          .fontSize(8.0)
+          .fillColor(SUBTLE)
+          .text(`${storeName} · ${docTitle} · Figures in INR (IST)`, pageLeft, fy, {
+            width: pageWidth * 0.72,
+            align: 'left',
+            lineBreak: false,
+          });
+        doc
+          .font(fontBold)
+          .fontSize(8.0)
+          .fillColor(MUTED)
+          .text(`Page ${i + 1} of ${totalPages}`, pageLeft + pageWidth * 0.72, fy, {
+            width: pageWidth * 0.28,
+            align: 'right',
+            lineBreak: false,
+          });
+      }
+
+      doc.end();
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+
 // =========================================================================
 // PRIVATE R2 INVOICE ARCHIVE VAULT (neydhal-invoices) & BULK ZIP HELPERS
 // =========================================================================
@@ -7705,12 +9301,7 @@ function buildOrderInvoiceArchiveDescriptor(
   const folder = docType === 'credit_note' ? 'credit-notes' : 'tax-invoices';
   const r2Key = `${financialYear}/${monthKey}/${folder}/${fileName}`;
   const archiveId = `${docType === 'credit_note' ? 'cn' : 'inv'}:${order.id}`;
-  const sacCode = resolveOrderShippingSacCode(
-    order.orderStatus,
-    order.dispatchDetails,
-    order.dispatchedAt,
-    order.gstBreakdown?.shipping?.hsnCode || '9968'
-  );
+  const sacCode = order.gstBreakdown?.shipping?.hsnCode || '9968';
   return {
     archiveId,
     financialYear,
@@ -8288,26 +9879,6 @@ function isStCourierPartnerInfo(
   );
 }
 
-const COURIER_SAC_CODES: Record<string, { label: string; gstRate: number; notes: string }> = {
-  '996812': { label: 'Courier services', gstRate: 18, notes: 'Courier services' },
-  '996811': { label: 'Postal services', gstRate: 18, notes: 'Postal services' },
-  '996813': { label: 'Local delivery services', gstRate: 18, notes: 'Local delivery services' },
-  '996819': { label: 'Other delivery services, not elsewhere classified', gstRate: 18, notes: 'Other delivery services' },
-  '9968': {
-    label: 'Postal and courier services',
-    gstRate: 18,
-    notes: 'Parent heading; specific service classification should be used',
-  },
-};
-
-function normalizeCourierSacCode(raw: unknown, fallback = '996812'): string {
-  const cleaned = String(raw || '').trim().replace(/[^\d]/g, '');
-  if (cleaned && Object.prototype.hasOwnProperty.call(COURIER_SAC_CODES, cleaned)) {
-    return cleaned;
-  }
-  return fallback;
-}
-
 function normalizeCourierSupportEmail(raw: unknown): string {
   return String(raw || '').trim().slice(0, 160);
 }
@@ -8319,14 +9890,12 @@ function isValidOptionalSupportEmail(email: string): boolean {
 
 function mapCourierRowToClient(
   row: Record<string, unknown>,
-  sacMap?: Record<string, string>,
   supportEmailMap?: Record<string, string>
 ) {
   const idStr = String(row.id);
   const link = String(row.tracking_url_template || '');
   const name = String(row.name || '');
   const isStCourier = isStCourierPartnerInfo(name, link);
-  const sacCode = normalizeCourierSacCode(row.sac_code ?? sacMap?.[idStr], '996812');
   const supportEmail = normalizeCourierSupportEmail(row.support_email ?? supportEmailMap?.[idStr]);
   return {
     id: idStr,
@@ -8338,7 +9907,6 @@ function mapCourierRowToClient(
     address: String(row.address || ''),
     customerCarePhone: String(row.customer_care_phone || ''),
     supportEmail,
-    sacCode,
     createdAt: String(row.created_at || ''),
     updatedAt: String(row.updated_at || ''),
   };
@@ -8438,6 +10006,210 @@ function writeSocialLinksFallbackFile(social: StoreSocialLinks): void {
     const tmp = `${SOCIAL_LINKS_FILE}.${process.pid}.tmp`;
     fs.writeFileSync(tmp, JSON.stringify(social, null, 2), 'utf8');
     fs.renameSync(tmp, SOCIAL_LINKS_FILE);
+  } catch {
+    // ignore read-only fs errors (e.g. serverless)
+  }
+}
+
+interface StoreFooterInfo {
+  address: string;
+  phone: string;
+  supportEmail: string;
+  gstNumber: string;
+  googleMapsUrl: string;
+}
+
+const DEFAULT_STORE_FOOTER_INFO: StoreFooterInfo = {
+  address: '',
+  phone: '',
+  supportEmail: '',
+  gstNumber: '',
+  googleMapsUrl: '',
+};
+
+const STORE_FOOTER_INFO_FILE = path.resolve(DATA_DIR, 'store-footer-info.json');
+
+function sanitizeStoreFooterPhone(raw: unknown): string {
+  return String(raw || '')
+    .replace(/[\r\n]+/g, ' ')
+    .replace(/[^\d+\-()\s]/g, '')
+    .trim()
+    .slice(0, 40);
+}
+
+function sanitizeStoreFooterInfo(raw: unknown): StoreFooterInfo {
+  const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const address = String(obj.address || '')
+    .replace(/\r\n/g, '\n')
+    .trim()
+    .slice(0, 320);
+  const phone = sanitizeStoreFooterPhone(obj.phone);
+  const supportEmail = sanitizeGmailAddress(obj.supportEmail ?? obj.email);
+  const gstCheck = sanitizeOptionalGstin(obj.gstNumber ?? obj.gstin);
+  const gstNumber = gstCheck.valid ? gstCheck.gstin : '';
+  const googleMapsUrl = sanitizeSocialUrl(obj.googleMapsUrl ?? obj.mapsUrl);
+  return {
+    address,
+    phone,
+    supportEmail,
+    gstNumber,
+    googleMapsUrl,
+  };
+}
+
+function readStoreFooterInfoFallbackFile(): StoreFooterInfo {
+  try {
+    if (!fs.existsSync(STORE_FOOTER_INFO_FILE)) return { ...DEFAULT_STORE_FOOTER_INFO };
+    const parsed = JSON.parse(fs.readFileSync(STORE_FOOTER_INFO_FILE, 'utf8'));
+    return sanitizeStoreFooterInfo(parsed);
+  } catch {
+    return { ...DEFAULT_STORE_FOOTER_INFO };
+  }
+}
+
+function writeStoreFooterInfoFallbackFile(info: StoreFooterInfo): void {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    const tmp = `${STORE_FOOTER_INFO_FILE}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(info, null, 2), 'utf8');
+    fs.renameSync(tmp, STORE_FOOTER_INFO_FILE);
+  } catch {
+    // ignore read-only fs errors (e.g. serverless)
+  }
+}
+
+interface StorePolicies {
+  lastUpdated: string;
+  termsAndConditions: string;
+  returnAndRefund: string;
+  shippingAndDelivery: string;
+  privacyPolicy: string;
+}
+
+const DEFAULT_STORE_POLICIES: StorePolicies = {
+  lastUpdated: '2026-12-18',
+  termsAndConditions: `## 1. Overview & Acceptance
+Welcome to Neydhal Clothing. By creating a customer account, browsing our catalog, or placing an order on our storefront, you agree to comply with these Terms & Conditions and all published store policies.
+
+## 2. Eligibility & Account Responsibility
+- You confirm that registration details submitted (full name, verified Google email, mobile/WhatsApp number, and UPI ID) are accurate and belong to you.
+- You are responsible for safeguarding your 6-digit Account Recovery PIN and signed-in devices.
+
+## 3. Handloom Craft & Product Representation
+- Our Kanjivaram, Banarasi, Paithani, Organza sarees and tailored silk blouses celebrate traditional weaving. Subtle weave irregularities, slubs, or slight zari variations are hallmarks of authentic craftsmanship rather than manufacturing defects.
+- Colors may vary marginally (5–10%) depending on studio lighting and mobile or desktop screen calibration.
+
+## 4. Pricing, GST Invoices & Payments
+- All listed prices are in Indian Rupees (INR). Applicable GST is calculated transparently at checkout and itemized on your downloadable PDF Tax Invoice.
+- Online payments are processed securely through Razorpay (UPI, cards, and netbanking). Orders are confirmed only upon verified payment settlement.
+
+## 5. Limitation of Liability & Governing Law
+- All orders and disputes are governed by the laws of India, subject to the jurisdiction of the courts at the store's registered city and state.`,
+  returnAndRefund: `## 1. Return & Exchange Eligibility (48-Hour Window)
+- Returns or exchanges are accepted only for genuinely damaged, defective, or wrong items received.
+- You must report the issue within 48 hours of delivery with your Order ID via our support email or WhatsApp listed in the footer.
+
+## 2. Mandatory 360-Degree Unboxing Video
+- To protect against transit tampering, claims require a continuous, unedited parcel-opening video recorded from all four sealed sides before opening through complete inspection of the saree/blouse and defect.
+- Photos alone or edited/paused clips cannot be approved for return claims.
+
+## 3. Non-Returnable Items
+- Sarees whose running blouse piece has been cut/detached, or where falls, pico, or edging have been stitched on customer request.
+- Custom-tailored or altered blouses, washed/worn garments, or items missing original folds, tags, and packaging.
+
+## 4. Order Cancellations
+- Cancellation requests are accepted only before the order is packed/dispatched. Once handed over to the courier partner, orders cannot be cancelled.
+
+## 5. Refund Timeline & GST Credit Notes
+- Approved refunds are initiated back to your original Razorpay payment method within 5–7 business days after quality verification.
+- Forward shipping charges are non-refundable unless an incorrect or damaged item was dispatched by us. A formal GST Credit Note is issued for every refunded tax invoice.`,
+  shippingAndDelivery: `## 1. Order Processing & Dispatch
+- Ready-to-ship sarees and blouses are typically packed and dispatched within 1–2 business days after payment confirmation (excluding Sundays and public holidays).
+- Custom finishing or bulk/bridal requests may require additional processing time, communicated prior to dispatch.
+
+## 2. Delivery Timelines Across India
+- Standard pan-India courier delivery takes 3–7 business days after dispatch depending on destination state and serviceable pin code.
+
+## 3. Delivery Charges & Tracking
+- State-wise shipping charges (and applicable GST) are calculated transparently before payment at checkout.
+- Once dispatched, courier name and live tracking details are updated in your My Orders section.
+
+## 4. Address Accuracy & Failed Delivery Attempts
+- Please ensure your full delivery address, landmark, pin code, and active phone number are entered accurately at checkout.
+- Parcels returned to origin (RTO) due to an incorrect address or repeated unavailability may incur re-dispatch shipping fees.`,
+  privacyPolicy: `## 1. Information We Collect
+- Account & Contact Details: Full name, verified Google email address, mobile/WhatsApp number, UPI ID, and saved shipping addresses.
+- Order & Tax Billing Data: Order history, GSTIN (if provided for B2B invoices), and delivery records.
+- Security Credentials: Your 6-digit Account Recovery PIN is stored in encrypted/salted form for automated account recovery only.
+
+## 2. How We Use Your Information
+- To verify customer accounts, process orders, generate GST-compliant Tax Invoices & Credit Notes, share courier tracking updates, and assist with returns or support queries.
+
+## 3. Payment Security
+- All online payments are handled securely by Razorpay. Neydhal Clothing does not store card numbers, CVVs, or UPI PINs on its servers.
+
+## 4. Data Sharing & Confidentiality
+- We never sell, rent, or trade your personal information. Order and shipping details are shared strictly with payment gateways and logistics partners to fulfill your delivery.
+
+## 5. Contact & Data Requests
+- To update your account profile or raise privacy questions, reach out anytime via the Support Email or phone listed in our storefront footer.`,
+};
+
+const STORE_POLICIES_FILE = path.resolve(DATA_DIR, 'store-policies.json');
+
+function sanitizePolicyTextBlock(raw: unknown, fallback: string): string {
+  if (raw === undefined || raw === null) return fallback;
+  const cleaned = String(raw).replace(/\r\n/g, '\n').trim().slice(0, 12000);
+  return cleaned || fallback;
+}
+
+function sanitizeStorePolicies(raw: unknown): StorePolicies {
+  const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const rawDate = String(obj.lastUpdated || '').trim().slice(0, 32);
+  const lastUpdated = /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
+    ? rawDate
+    : DEFAULT_STORE_POLICIES.lastUpdated;
+  return {
+    lastUpdated,
+    termsAndConditions: sanitizePolicyTextBlock(
+      obj.termsAndConditions,
+      DEFAULT_STORE_POLICIES.termsAndConditions
+    ),
+    returnAndRefund: sanitizePolicyTextBlock(
+      obj.returnAndRefund,
+      DEFAULT_STORE_POLICIES.returnAndRefund
+    ),
+    shippingAndDelivery: sanitizePolicyTextBlock(
+      obj.shippingAndDelivery,
+      DEFAULT_STORE_POLICIES.shippingAndDelivery
+    ),
+    privacyPolicy: sanitizePolicyTextBlock(
+      obj.privacyPolicy,
+      DEFAULT_STORE_POLICIES.privacyPolicy
+    ),
+  };
+}
+
+function readStorePoliciesFallbackFile(): StorePolicies {
+  try {
+    if (!fs.existsSync(STORE_POLICIES_FILE)) return { ...DEFAULT_STORE_POLICIES };
+    const parsed = JSON.parse(fs.readFileSync(STORE_POLICIES_FILE, 'utf8'));
+    return sanitizeStorePolicies(parsed);
+  } catch {
+    return { ...DEFAULT_STORE_POLICIES };
+  }
+}
+
+function writeStorePoliciesFallbackFile(policies: StorePolicies): void {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    const tmp = `${STORE_POLICIES_FILE}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(policies, null, 2), 'utf8');
+    fs.renameSync(tmp, STORE_POLICIES_FILE);
   } catch {
     // ignore read-only fs errors (e.g. serverless)
   }
@@ -9024,24 +10796,16 @@ function extractShippingGstRuleFromSettingsRow(
   return normalized;
 }
 
-function extractCourierSacMapFromSettingsRow(
+function extractPackagingChargesFromSettingsRow(
   row: Record<string, unknown> | null | undefined
-): Record<string, string> {
+): PackagingChargeSettings {
   const stateMap =
     row && row.delivery_state_prices && typeof row.delivery_state_prices === 'object'
       ? (row.delivery_state_prices as Record<string, unknown>)
       : {};
-  const rawSacMap =
-    stateMap.__courierSacMap && typeof stateMap.__courierSacMap === 'object'
-      ? (stateMap.__courierSacMap as Record<string, unknown>)
-      : {};
-  const out: Record<string, string> = {};
-  Object.entries(rawSacMap).forEach(([courierId, sacVal]) => {
-    const cleanId = String(courierId || '').trim();
-    if (!cleanId) return;
-    out[cleanId] = normalizeCourierSacCode(sacVal, '996812');
-  });
-  return out;
+  const normalized = normalizePackagingCharges(stateMap.__packagingCharges);
+  latestKnownPackagingCharges = normalized;
+  return normalized;
 }
 
 function extractCourierSupportEmailMapFromSettingsRow(
@@ -9066,10 +10830,9 @@ function extractCourierSupportEmailMapFromSettingsRow(
 }
 
 async function persistCourierMetaMapsToSettings(params: {
-  sacUpdates?: Record<string, string | null>;
   supportEmailUpdates?: Record<string, string | null>;
-}): Promise<{ sacMap: Record<string, string>; supportEmailMap: Record<string, string> }> {
-  if (!supabaseAdmin) return { sacMap: {}, supportEmailMap: {} };
+}): Promise<{ supportEmailMap: Record<string, string> }> {
+  if (!supabaseAdmin) return { supportEmailMap: {} };
   try {
     const currentSettings = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
     const existingMap =
@@ -9078,20 +10841,7 @@ async function persistCourierMetaMapsToSettings(params: {
         : {};
     const cleanExisting = extractCleanStatePrices(existingMap);
     const preservedMeta = extractInternalStatePriceMeta(existingMap);
-    const nextSacMap = extractCourierSacMapFromSettingsRow(currentSettings);
     const nextSupportEmailMap = extractCourierSupportEmailMapFromSettingsRow(currentSettings);
-
-    if (params.sacUpdates) {
-      Object.entries(params.sacUpdates).forEach(([id, val]) => {
-        const cleanId = String(id || '').trim();
-        if (!cleanId) return;
-        if (val === null) {
-          delete nextSacMap[cleanId];
-        } else {
-          nextSacMap[cleanId] = normalizeCourierSacCode(val, '996812');
-        }
-      });
-    }
 
     if (params.supportEmailUpdates) {
       Object.entries(params.supportEmailUpdates).forEach(([id, val]) => {
@@ -9108,17 +10858,16 @@ async function persistCourierMetaMapsToSettings(params: {
     const nextStateMap: Record<string, unknown> = {
       ...preservedMeta,
       ...cleanExisting,
-      __courierSacMap: nextSacMap,
       __courierSupportEmailMap: nextSupportEmailMap,
     };
     await supabaseAdmin
       .from('store_settings')
       .update({ delivery_state_prices: nextStateMap })
       .eq('id', 'default');
-    return { sacMap: nextSacMap, supportEmailMap: nextSupportEmailMap };
+    return { supportEmailMap: nextSupportEmailMap };
   } catch (err) {
     console.warn('Could not persist courier meta fallback in store_settings:', err);
-    return { sacMap: {}, supportEmailMap: {} };
+    return { supportEmailMap: {} };
   }
 }
 
@@ -10846,6 +12595,40 @@ function extractSocialLinksFromSettingsRow(row: Record<string, unknown>): StoreS
   return sanitizeSocialLinks(fileVal, waFallback);
 }
 
+function extractStoreFooterInfoFromSettingsRow(
+  row: Record<string, unknown> | null | undefined
+): StoreFooterInfo {
+  const stateMap =
+    row && row.delivery_state_prices && typeof row.delivery_state_prices === 'object'
+      ? (row.delivery_state_prices as Record<string, unknown>)
+      : {};
+  const embeddedVal =
+    stateMap.__storeFooterInfo && typeof stateMap.__storeFooterInfo === 'object'
+      ? (stateMap.__storeFooterInfo as Record<string, unknown>)
+      : null;
+  if (embeddedVal) {
+    return sanitizeStoreFooterInfo(embeddedVal);
+  }
+  return readStoreFooterInfoFallbackFile();
+}
+
+function extractStorePoliciesFromSettingsRow(
+  row: Record<string, unknown> | null | undefined
+): StorePolicies {
+  const stateMap =
+    row && row.delivery_state_prices && typeof row.delivery_state_prices === 'object'
+      ? (row.delivery_state_prices as Record<string, unknown>)
+      : {};
+  const embeddedVal =
+    stateMap.__storePolicies && typeof stateMap.__storePolicies === 'object'
+      ? (stateMap.__storePolicies as Record<string, unknown>)
+      : null;
+  if (embeddedVal) {
+    return sanitizeStorePolicies(embeddedVal);
+  }
+  return readStorePoliciesFallbackFile();
+}
+
 const PRODUCT_LIST_COLUMNS_BASE =
   'id, sku, category, subcategory, title, fabric, price, discount_price, discount_percent, stock_quantity, sizes, size_stock, size_prices, image_url, out_of_stock, created_at, updated_at';
 const PRODUCT_DETAIL_COLUMNS_BASE =
@@ -12296,15 +14079,10 @@ function detectAndDisableUnsupportedOrderColumn(err: unknown): boolean {
   }
   return changed;
 }
-let couriersSacCodeColumnSupported = true;
 let couriersSupportEmailColumnSupported = true;
 
 function detectAndDisableUnsupportedCourierColumn(err: unknown): boolean {
   let changed = false;
-  if (couriersSacCodeColumnSupported && isMissingColumnNamedError(err, 'sac_code')) {
-    couriersSacCodeColumnSupported = false;
-    changed = true;
-  }
   if (couriersSupportEmailColumnSupported && isMissingColumnNamedError(err, 'support_email')) {
     couriersSupportEmailColumnSupported = false;
     changed = true;
@@ -12315,7 +14093,6 @@ function detectAndDisableUnsupportedCourierColumn(err: unknown): boolean {
 function getCourierColumns(): string {
   const cols = ['id', 'name', 'tracking_url_template', 'address', 'customer_care_phone'];
   if (couriersSupportEmailColumnSupported) cols.push('support_email');
-  if (couriersSacCodeColumnSupported) cols.push('sac_code');
   cols.push('created_at', 'updated_at');
   return cols.join(', ');
 }
@@ -12937,7 +14714,7 @@ export function createApiApp(): express.Express {
   app.set('trust proxy', 1);
   app.use(
     express.json({
-      limit: '8mb',
+      limit: '28mb',
       verify: (req, _res, buf) => {
         (req as express.Request & { rawBody?: Buffer }).rawBody = Buffer.from(buf);
       },
@@ -13019,11 +14796,14 @@ export function createApiApp(): express.Express {
     settings: {
       whatsappNumber: string;
       socialLinks: StoreSocialLinks;
+      storeFooterInfo?: StoreFooterInfo;
+      storePolicies?: StorePolicies;
       youtubeShorts: StoreYoutubeShort[];
       homeBanners: StoreHomeBanner[];
       hiddenCategories: string[];
       sellerTaxProfile?: SellerTaxProfile;
       shippingGstRule?: ShippingGstRule;
+      packagingCharges?: PackagingChargeSettings;
       deliveryCharges: {
         defaultPrice: number;
         statePrices: Record<string, unknown>;
@@ -13174,8 +14954,19 @@ export function createApiApp(): express.Express {
           data.settings && data.settings.sellerTaxProfile
             ? data.settings.sellerTaxProfile
             : { ...DEFAULT_SELLER_TAX_PROFILE },
+        storeFooterInfo:
+          data.settings && data.settings.storeFooterInfo
+            ? sanitizeStoreFooterInfo(data.settings.storeFooterInfo)
+            : readStoreFooterInfoFallbackFile(),
+        storePolicies:
+          data.settings && data.settings.storePolicies
+            ? sanitizeStorePolicies(data.settings.storePolicies)
+            : readStorePoliciesFallbackFile(),
         shippingGstRule: normalizeShippingGstRule(
           data.settings && data.settings.shippingGstRule
+        ),
+        packagingCharges: normalizePackagingCharges(
+          data.settings && data.settings.packagingCharges
         ),
       },
       ...(resolvedDbFp ? { dbFp: resolvedDbFp } : {}),
@@ -14128,6 +15919,23 @@ export function createApiApp(): express.Express {
               ? (parsed.settings as Record<string, unknown>).shippingGstRule
               : undefined
           ),
+          packagingCharges: normalizePackagingCharges(
+            parsed.settings && typeof parsed.settings === 'object'
+              ? (parsed.settings as Record<string, unknown>).packagingCharges
+              : undefined
+          ),
+          storeFooterInfo:
+            parsed.settings &&
+            typeof parsed.settings === 'object' &&
+            (parsed.settings as Record<string, unknown>).storeFooterInfo
+              ? sanitizeStoreFooterInfo((parsed.settings as Record<string, unknown>).storeFooterInfo)
+              : readStoreFooterInfoFallbackFile(),
+          storePolicies:
+            parsed.settings &&
+            typeof parsed.settings === 'object' &&
+            (parsed.settings as Record<string, unknown>).storePolicies
+              ? sanitizeStorePolicies((parsed.settings as Record<string, unknown>).storePolicies)
+              : readStorePoliciesFallbackFile(),
           youtubeShorts: sanitizeYoutubeShorts(
             (parsed.settings as Record<string, unknown>)?.youtubeShorts
           ),
@@ -14400,11 +16208,14 @@ export function createApiApp(): express.Express {
         settings: {
           whatsappNumber: String(settingsRow.whatsapp_number || '919876543210'),
           socialLinks: extractSocialLinksFromSettingsRow(settingsRow as Record<string, unknown>),
+          storeFooterInfo: extractStoreFooterInfoFromSettingsRow(settingsRow as Record<string, unknown>),
+          storePolicies: extractStorePoliciesFromSettingsRow(settingsRow as Record<string, unknown>),
           youtubeShorts,
           homeBanners,
           hiddenCategories: visibility.hiddenCategories,
           sellerTaxProfile: extractSellerTaxProfileFromSettingsRow(settingsRow as Record<string, unknown>),
           shippingGstRule: extractShippingGstRuleFromSettingsRow(settingsRow as Record<string, unknown>),
+          packagingCharges: extractPackagingChargesFromSettingsRow(settingsRow as Record<string, unknown>),
           deliveryCharges: {
             defaultPrice: Math.max(0, Number(settingsRow.delivery_default_price) || 0),
             statePrices: extractCleanStatePrices(settingsRow.delivery_state_prices),
@@ -14598,7 +16409,6 @@ export function createApiApp(): express.Express {
           const settingsRec = settingsRow as Record<string, unknown>;
           return mapCourierRowToClient(
             c,
-            extractCourierSacMapFromSettingsRow(settingsRec),
             extractCourierSupportEmailMapFromSettingsRow(settingsRec)
           );
         }),
@@ -14627,12 +16437,15 @@ export function createApiApp(): express.Express {
         settings: {
           whatsappNumber: String(settingsRow.whatsapp_number || '919876543210'),
           socialLinks: extractSocialLinksFromSettingsRow(settingsRow as Record<string, unknown>),
+          storeFooterInfo: extractStoreFooterInfoFromSettingsRow(settingsRow as Record<string, unknown>),
+          storePolicies: extractStorePoliciesFromSettingsRow(settingsRow as Record<string, unknown>),
           youtubeShorts: extractYoutubeShortsFromSettingsRow(settingsRow as Record<string, unknown>),
           homeBanners: extractHomeBannersFromSettingsRow(settingsRow as Record<string, unknown>),
           hiddenCategories: visibility.hiddenCategories,
           orderDeletionLocked: settingsRow.order_deletion_locked !== false,
           sellerTaxProfile: extractSellerTaxProfileFromSettingsRow(settingsRow as Record<string, unknown>),
           shippingGstRule: extractShippingGstRuleFromSettingsRow(settingsRow as Record<string, unknown>),
+          packagingCharges: extractPackagingChargesFromSettingsRow(settingsRow as Record<string, unknown>),
           deliveryCharges: {
             defaultPrice: Math.max(0, Number(settingsRow.delivery_default_price) || 0),
             statePrices: extractCleanStatePrices(settingsRow.delivery_state_prices),
@@ -14860,7 +16673,10 @@ export function createApiApp(): express.Express {
         gstCategories: DEFAULT_GST_CATEGORIES,
         settings: {
           sellerTaxProfile: DEFAULT_SELLER_TAX_PROFILE,
+          storeFooterInfo: readStoreFooterInfoFallbackFile(),
+          storePolicies: readStorePoliciesFallbackFile(),
           shippingGstRule: latestKnownShippingGstRule,
+          packagingCharges: latestKnownPackagingCharges,
         },
         ...(supabaseInitIssue ? { supabaseWarning: supabaseInitIssue } : {}),
       });
@@ -14911,8 +16727,72 @@ export function createApiApp(): express.Express {
         gstCategories: DEFAULT_GST_CATEGORIES,
         settings: {
           sellerTaxProfile: DEFAULT_SELLER_TAX_PROFILE,
+          storeFooterInfo: readStoreFooterInfoFallbackFile(),
+          storePolicies: readStorePoliciesFallbackFile(),
           shippingGstRule: latestKnownShippingGstRule,
+          packagingCharges: latestKnownPackagingCharges,
         },
+      });
+    }
+  });
+
+  app.get('/api/store/footer-info', async (_req, res) => {
+    try {
+      res.setHeader('Cache-Control', 'no-cache');
+      if (storeBootstrapCache?.data?.settings?.storeFooterInfo) {
+        res.json({
+          storeFooterInfo: storeBootstrapCache.data.settings.storeFooterInfo,
+          socialLinks: storeBootstrapCache.data.settings.socialLinks || null,
+        });
+        return;
+      }
+      if (!supabaseAdmin) {
+        res.json({
+          storeFooterInfo: readStoreFooterInfoFallbackFile(),
+          socialLinks: sanitizeSocialLinks(readSocialLinksFallbackFile()),
+        });
+        return;
+      }
+      const entry = await fetchAndBuildStoreBootstrap(false);
+      res.json({
+        storeFooterInfo: entry.data.settings?.storeFooterInfo || readStoreFooterInfoFallbackFile(),
+        socialLinks: entry.data.settings?.socialLinks || null,
+      });
+    } catch {
+      res.json({
+        storeFooterInfo: readStoreFooterInfoFallbackFile(),
+        socialLinks: sanitizeSocialLinks(readSocialLinksFallbackFile()),
+      });
+    }
+  });
+
+  app.get('/api/store/policies', async (_req, res) => {
+    try {
+      res.setHeader('Cache-Control', 'no-cache');
+      if (storeBootstrapCache?.data?.settings?.storePolicies) {
+        res.json({
+          storePolicies: storeBootstrapCache.data.settings.storePolicies,
+          storeFooterInfo:
+            storeBootstrapCache.data.settings.storeFooterInfo || readStoreFooterInfoFallbackFile(),
+        });
+        return;
+      }
+      if (!supabaseAdmin) {
+        res.json({
+          storePolicies: readStorePoliciesFallbackFile(),
+          storeFooterInfo: readStoreFooterInfoFallbackFile(),
+        });
+        return;
+      }
+      const entry = await fetchAndBuildStoreBootstrap(false);
+      res.json({
+        storePolicies: entry.data.settings?.storePolicies || readStorePoliciesFallbackFile(),
+        storeFooterInfo: entry.data.settings?.storeFooterInfo || readStoreFooterInfoFallbackFile(),
+      });
+    } catch {
+      res.json({
+        storePolicies: readStorePoliciesFallbackFile(),
+        storeFooterInfo: readStoreFooterInfoFallbackFile(),
       });
     }
   });
@@ -16099,7 +17979,9 @@ export function createApiApp(): express.Express {
       if (supabaseAdmin) {
         const now = Date.now();
         const warmSettings =
-          rawSettingsCache && now - rawSettingsCache.cachedAt < ORDER_LOOKUP_CACHE_TTL_MS
+          rawSettingsCache &&
+          now - rawSettingsCache.cachedAt < ORDER_LOOKUP_CACHE_TTL_MS &&
+          rawSettingsCache.row.delivery_state_prices !== undefined
             ? rawSettingsCache.row
             : null;
         const fetchProds = async () => {
@@ -16155,6 +18037,9 @@ export function createApiApp(): express.Express {
       const shippingGstRule = supabaseAdmin
         ? extractShippingGstRuleFromSettingsRow(settingsRow)
         : latestKnownShippingGstRule;
+      const packagingCharges = supabaseAdmin
+        ? extractPackagingChargesFromSettingsRow(settingsRow)
+        : latestKnownPackagingCharges;
       const effectiveShippingState = canonicalState || sellerTaxProfile.state || SELLER_DEFAULT_STATE;
       const isEstimate = !canonicalState;
 
@@ -16249,9 +18134,19 @@ export function createApiApp(): express.Express {
       const customerBusinessName = String(body.customerBusinessName || '').trim().slice(0, 120);
       const customerBillingAddress = String(body.customerBillingAddress || '').trim().slice(0, 300);
 
+      const totalCalcUnits = calcItems.reduce((sum, it) => sum + Math.max(1, Number(it.quantity) || 1), 0);
+      let packagingCharge = computePackagingChargeAmount(packagingCharges, totalCalcUnits);
+      if (!supabaseAdmin && body.packagingCharge !== undefined) {
+        const clientPkg = Number(body.packagingCharge);
+        if (Number.isFinite(clientPkg) && clientPkg >= 0 && clientPkg <= 50000) {
+          packagingCharge = Math.round(clientPkg * 100) / 100;
+        }
+      }
+
       const breakdown = calculateGstOrderBreakdown({
         items: calcItems,
         deliveryCharge,
+        packagingCharge,
         shippingState: effectiveShippingState,
         sellerState: sellerTaxProfile.state,
         isEstimate,
@@ -16267,6 +18162,7 @@ export function createApiApp(): express.Express {
         ok: true,
         sellerTaxProfile,
         shippingGstRule,
+        packagingCharges,
         gstCategories,
         ...breakdown,
       });
@@ -16587,15 +18483,27 @@ export function createApiApp(): express.Express {
           ? (rawOrder.gstBreakdown as GstOrderBreakdownResult)
           : null);
 
-      const dispatchSacCode = resolveOrderShippingSacCode(
-        rawOrder.orderStatus,
-        rawOrder.dispatchDetails,
-        rawOrder.dispatchedAt,
-        ''
-      );
-
       if (!gstBreakdown || !gstBreakdown.totals || !Array.isArray(gstBreakdown.items)) {
         const categories = await fetchGstCategories(supabaseAdmin, settingsRow as Record<string, unknown>);
+        const rawDeliv = Math.max(0, Number(rawOrder.deliveryCharge) || 0);
+        const explicitPack = rawOrder.packagingCharge !== undefined && rawOrder.packagingCharge !== null
+          ? Math.max(0, Number(rawOrder.packagingCharge) || 0)
+          : null;
+        const explicitShip = rawOrder.shippingCharge !== undefined && rawOrder.shippingCharge !== null
+          ? Math.max(0, Number(rawOrder.shippingCharge) || 0)
+          : null;
+        let pdfShipOnly = rawDeliv;
+        let pdfPackAmt = 0;
+        if (explicitShip !== null && explicitPack !== null) {
+          pdfShipOnly = explicitShip;
+          pdfPackAmt = explicitPack;
+        } else if (explicitPack !== null && explicitPack > 0) {
+          pdfPackAmt = explicitPack;
+          pdfShipOnly = rawDeliv >= explicitPack ? Number((rawDeliv - explicitPack).toFixed(2)) : rawDeliv;
+        } else if (explicitShip !== null) {
+          pdfShipOnly = explicitShip;
+          pdfPackAmt = Math.max(0, Number((rawDeliv - explicitShip).toFixed(2)));
+        }
         gstBreakdown = calculateGstOrderBreakdown({
           items: rawItems.map((it) => {
             const rec = (it && typeof it === 'object' ? it : {}) as Record<string, unknown>;
@@ -16617,7 +18525,8 @@ export function createApiApp(): express.Express {
               hsnCode: String(rec.hsnCode || rec.hsn_code || ''),
             };
           }),
-          deliveryCharge: Number(rawOrder.deliveryCharge) || 0,
+          deliveryCharge: pdfShipOnly,
+          packagingCharge: pdfPackAmt,
           shippingState: deliveryState,
           sellerState: sellerProfile.state || SELLER_DEFAULT_STATE,
           isEstimate: false,
@@ -16626,16 +18535,7 @@ export function createApiApp(): express.Express {
           customerBillingAddress,
           gstCategories: categories,
           shippingGstRule,
-          shippingSacCode: dispatchSacCode || undefined,
         });
-      } else if (dispatchSacCode && gstBreakdown.shipping) {
-        gstBreakdown = {
-          ...gstBreakdown,
-          shipping: {
-            ...gstBreakdown.shipping,
-            hsnCode: dispatchSacCode,
-          },
-        };
       }
 
       const orderNumberStr = String(rawOrder.orderNumber || '').trim();
@@ -16841,7 +18741,9 @@ export function createApiApp(): express.Express {
 
       const now = Date.now();
       const warmSettings =
-        rawSettingsCache && now - rawSettingsCache.cachedAt < ORDER_LOOKUP_CACHE_TTL_MS
+        rawSettingsCache &&
+        now - rawSettingsCache.cachedAt < ORDER_LOOKUP_CACHE_TTL_MS &&
+        rawSettingsCache.row.delivery_state_prices !== undefined
           ? rawSettingsCache.row
           : null;
 
@@ -17011,6 +18913,9 @@ export function createApiApp(): express.Express {
       const deliveryCharge = Number.isFinite(stateRate) && stateRate >= 0 ? Math.round(stateRate) : defaultRate;
       const sellerTaxProfile = extractSellerTaxProfileFromSettingsRow(settingsRow);
       const shippingGstRule = extractShippingGstRuleFromSettingsRow(settingsRow);
+      const packagingCharges = extractPackagingChargesFromSettingsRow(settingsRow);
+      const packagingCharge = computePackagingChargeAmount(packagingCharges, totalUnits);
+      const combinedDeliveryPackaging = Number((deliveryCharge + packagingCharge).toFixed(2));
       const gstBreakdown = calculateGstOrderBreakdown({
         items: validatedItems.map((vi) => ({
           productId: String(vi.productId || ''),
@@ -17025,6 +18930,7 @@ export function createApiApp(): express.Express {
           hsnCode: String(vi.hsnCode || ''),
         })),
         deliveryCharge,
+        packagingCharge,
         shippingState: deliveryState,
         sellerState: sellerTaxProfile.state,
         isEstimate: false,
@@ -17224,7 +19130,7 @@ export function createApiApp(): express.Express {
               id: `log-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
               timestamp: nowIso,
               action: 'Order Initiated (Razorpay)',
-              details: `Initiated by ${customerName} (${totalUnits} pcs · Items ₹${itemsSubtotal.toLocaleString('en-IN')} + Delivery ${deliveryCharge > 0 ? `₹${deliveryCharge.toLocaleString('en-IN')}` : 'Free'} · Total ₹${totalPayable.toLocaleString('en-IN')}, ${formattedAddress}) · Razorpay Order: ${razorpayOrder.id}${stockSummaryNote}`,
+              details: `Initiated by ${customerName} (${totalUnits} pcs · Items ₹${itemsSubtotal.toLocaleString('en-IN')} + ${packagingCharge > 0 ? `Shipping ₹${deliveryCharge.toLocaleString('en-IN')} + Packaging ₹${packagingCharge.toLocaleString('en-IN')}` : `Delivery ${deliveryCharge > 0 ? `₹${deliveryCharge.toLocaleString('en-IN')}` : 'Free'}`} · Total ₹${totalPayable.toLocaleString('en-IN')}, ${formattedAddress}) · Razorpay Order: ${razorpayOrder.id}${stockSummaryNote}`,
             },
           ];
 
@@ -17245,7 +19151,7 @@ export function createApiApp(): express.Express {
             items: validatedItems,
             total_units: totalUnits,
             items_subtotal: itemsSubtotal,
-            delivery_charge: deliveryCharge,
+            delivery_charge: combinedDeliveryPackaging,
             subtotal: totalPayable,
             total_savings: totalSavings,
             order_status: 'New',
@@ -20291,6 +22197,14 @@ export function createApiApp(): express.Express {
         });
         return;
       }
+      const acceptedPolicies =
+        req.body?.acceptedPolicies === true || req.body?.termsAccepted === true;
+      if (!acceptedPolicies) {
+        res.status(400).json({
+          error: 'Please accept the Terms & Conditions, Privacy Policy, and Return & Shipping Policies to register.',
+        });
+        return;
+      }
       if (!email || !isValidEmailAddress(email)) {
         res.status(400).json({ error: 'A verified Google email address is required.' });
         return;
@@ -20496,6 +22410,7 @@ export function createApiApp(): express.Express {
         avatarUrl: pendingGoogle.picture || '',
         savedAddresses: [],
         bagItems: [],
+        termsAcceptedAt: now,
         sessionVersion: 1,
         createdAt: now,
         updatedAt: now,
@@ -22431,6 +24346,9 @@ export function createApiApp(): express.Express {
           deliveryCharges: canViewDelivery
             ? baseData.settings.deliveryCharges
             : { defaultPrice: 0, statePrices: {} },
+          packagingCharges: canViewDelivery
+            ? baseData.settings.packagingCharges
+            : { ...DEFAULT_PACKAGING_CHARGES },
         },
         staffBucketMembers: perms.staff_buckets.view ? staffBucketMembers : [],
         ...(actor.role === 'admin' && perms.staff_permissions.view
@@ -22871,6 +24789,314 @@ export function createApiApp(): express.Express {
         const diag = getSupabaseDiagnostic(err);
         console.error('Admin GST report PDF generation failed:', diag.rawMessage || err);
         res.status(500).json({ error: 'Could not generate GST report PDF.' });
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/analytics/pdf',
+    requireConsoleAccess('analytics', 'view'),
+    async (req, res) => {
+      if (!isSameOriginStateChange(req)) {
+        res.status(403).json({ error: 'Cross-origin analytics PDF requests are not allowed.' });
+        return;
+      }
+      try {
+        const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+        const reportType: 'orders' | 'customers' =
+          String(body.reportType || '').trim().toLowerCase() === 'customers' ? 'customers' : 'orders';
+
+        const cleanStr = (val: unknown, maxLen = 140): string =>
+          String(val ?? '')
+            .replace(/[\r\n\t]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, maxLen);
+
+        const cleanNum = (val: unknown, fallback = 0): number => {
+          const n = Number(val);
+          return Number.isFinite(n) ? n : fallback;
+        };
+
+        let storeName = 'Neydhal Clothing';
+        if (supabaseAdmin) {
+          try {
+            const settingsRow = await fetchStoreSettingsRow(supabaseAdmin, 'public');
+            const seller = extractSellerTaxProfileFromSettingsRow(settingsRow);
+            if (seller.tradeName || seller.legalName) {
+              storeName = cleanStr(seller.tradeName || seller.legalName, 100) || storeName;
+            }
+          } catch {
+            // fallback to default store name
+          }
+        }
+
+        const rawKpis = (body.kpis && typeof body.kpis === 'object' ? body.kpis : {}) as Record<string, unknown>;
+        const filterSummary = cleanStr(body.filterSummary || 'All Time', 200);
+
+        if (reportType === 'orders') {
+          const rawRows = Array.isArray(body.orderRows) ? body.orderRows.slice(0, 500) : [];
+          if (rawRows.length === 0) {
+            res.status(400).json({ error: 'No ranked product sales in this view to export PDF.' });
+            return;
+          }
+          const orderFallbacks: Array<{ key: string; url: string }> = [];
+          const orderRows: AnalyticsPdfOrderRow[] = rawRows.map((entry, idx) => {
+            const r = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
+            const imageKey = String(r.imageKey || '').trim().slice(0, 600);
+            const imageUrl = String(r.imageUrl || '').trim().slice(0, 600);
+            if (imageKey && imageUrl) orderFallbacks.push({ key: imageKey, url: imageUrl });
+            return {
+              rank: Math.max(1, Math.round(cleanNum(r.rank, idx + 1))),
+              sku: cleanStr(r.sku, 40),
+              title: cleanStr(r.title, 120),
+              categoryLabel: cleanStr(r.categoryLabel, 30),
+              subcategory: cleanStr(r.subcategory, 60),
+              unitsSold: Math.max(0, Math.round(cleanNum(r.unitsSold))),
+              sharePct: Math.max(0, Math.min(100, Math.round(cleanNum(r.sharePct)))),
+              sizeMix: cleanStr(r.sizeMix, 120),
+              orderCount: Math.max(0, Math.round(cleanNum(r.orderCount))),
+              revenue: Math.max(0, cleanNum(r.revenue)),
+              stockLeft: cleanStr(r.stockLeft, 24),
+              restockLabel: cleanStr(r.restockLabel, 60),
+              restockPriority: Math.max(0, Math.round(cleanNum(r.restockPriority, 4))),
+              lastSold: cleanStr(r.lastSold, 24),
+              imageKey,
+            };
+          });
+          const thumbnails = await resolvePdfThumbnailsMap(body.thumbnails, orderFallbacks);
+          const categories = (Array.isArray(body.categories) ? body.categories.slice(0, 12) : []).map((entry) => {
+            const c = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
+            return {
+              label: cleanStr(c.label, 80),
+              units: Math.max(0, Math.round(cleanNum(c.units))),
+              revenue: Math.max(0, cleanNum(c.revenue)),
+              products: Math.max(0, Math.round(cleanNum(c.products))),
+            };
+          });
+          const blouseSizes = (Array.isArray(body.blouseSizes) ? body.blouseSizes.slice(0, 12) : []).map((entry) => {
+            const s = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
+            return {
+              size: cleanStr(s.size, 24),
+              units: Math.max(0, Math.round(cleanNum(s.units))),
+            };
+          });
+
+          const pdfBuffer = await renderAnalyticsReportPdfBuffer({
+            reportType: 'orders',
+            storeName,
+            filterSummary,
+            thumbnails,
+            kpis: {
+              topProductTitle: cleanStr(rawKpis.topProductTitle, 80),
+              topProductMeta: cleanStr(rawKpis.topProductMeta, 100),
+              totalUnits: Math.max(0, Math.round(cleanNum(rawKpis.totalUnits))),
+              sareeUnits: Math.max(0, Math.round(cleanNum(rawKpis.sareeUnits))),
+              blouseUnits: Math.max(0, Math.round(cleanNum(rawKpis.blouseUnits))),
+              totalRevenue: Math.max(0, cleanNum(rawKpis.totalRevenue)),
+              orderCount: Math.max(0, Math.round(cleanNum(rawKpis.orderCount))),
+              restockCount: Math.max(0, Math.round(cleanNum(rawKpis.restockCount))),
+            },
+            categories,
+            blouseSizes,
+            orderRows,
+          });
+
+          const fileName = `neydhal-order-analytics-${new Date().toISOString().slice(0, 10)}.pdf`;
+          res.setHeader('Content-Type', 'application/pdf');
+          res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+          res.setHeader('Content-Length', String(pdfBuffer.length));
+          res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+          res.send(pdfBuffer);
+          return;
+        }
+
+        const rawCustomers = Array.isArray(body.customerRows) ? body.customerRows.slice(0, 500) : [];
+        if (rawCustomers.length === 0) {
+          res.status(400).json({ error: 'No customer analytics data in this view to export PDF.' });
+          return;
+        }
+        const customerFallbacks: Array<{ key: string; url: string }> = [];
+        const customerRows: AnalyticsPdfCustomerRow[] = rawCustomers.map((entry, idx) => {
+          const r = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
+          const topImageKey = String(r.topImageKey || '').trim().slice(0, 600);
+          const topImageUrl = String(r.topImageUrl || '').trim().slice(0, 600);
+          if (topImageKey && topImageUrl) customerFallbacks.push({ key: topImageKey, url: topImageUrl });
+          return {
+            rank: Math.max(1, Math.round(cleanNum(r.rank, idx + 1))),
+            name: cleanStr(r.name, 80),
+            accountType: cleanStr(r.accountType, 20),
+            phone: cleanStr(r.phone, 24),
+            email: cleanStr(r.email, 80),
+            location: cleanStr(r.location, 80),
+            tierLabel: cleanStr(r.tierLabel, 32),
+            orderCount: Math.max(0, Math.round(cleanNum(r.orderCount))),
+            totalUnits: Math.max(0, Math.round(cleanNum(r.totalUnits))),
+            sareeUnits: Math.max(0, Math.round(cleanNum(r.sareeUnits))),
+            blouseUnits: Math.max(0, Math.round(cleanNum(r.blouseUnits))),
+            topProducts: cleanStr(r.topProducts, 220),
+            prefCollection: cleanStr(r.prefCollection, 60),
+            prefSize: cleanStr(r.prefSize, 24),
+            totalSpend: Math.max(0, cleanNum(r.totalSpend)),
+            lastOrder: cleanStr(r.lastOrder, 24),
+            topImageKey,
+          };
+        });
+        const repeatTiers = (Array.isArray(body.repeatTiers) ? body.repeatTiers.slice(0, 6) : []).map((entry) => {
+          const t = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
+          return {
+            label: cleanStr(t.label, 80),
+            count: Math.max(0, Math.round(cleanNum(t.count))),
+            revenue: Math.max(0, cleanNum(t.revenue)),
+          };
+        });
+        const topWishes = (Array.isArray(body.topWishes) ? body.topWishes.slice(0, 10) : []).map((entry) => {
+          const w = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
+          const imageKey = String(w.imageKey || '').trim().slice(0, 600);
+          const imageUrl = String(w.imageUrl || '').trim().slice(0, 600);
+          if (imageKey && imageUrl) customerFallbacks.push({ key: imageKey, url: imageUrl });
+          return {
+            title: cleanStr(w.title, 100),
+            buyers: Math.max(0, Math.round(cleanNum(w.buyers))),
+            repeatBuyers: Math.max(0, Math.round(cleanNum(w.repeatBuyers))),
+            units: Math.max(0, Math.round(cleanNum(w.units))),
+            imageKey,
+          };
+        });
+        const thumbnails = await resolvePdfThumbnailsMap(body.thumbnails, customerFallbacks);
+
+        const pdfBuffer = await renderAnalyticsReportPdfBuffer({
+          reportType: 'customers',
+          storeName,
+          filterSummary,
+          thumbnails,
+          kpis: {
+            totalCustomers: Math.max(0, Math.round(cleanNum(rawKpis.totalCustomers))),
+            registeredCount: Math.max(0, Math.round(cleanNum(rawKpis.registeredCount))),
+            guestCount: Math.max(0, Math.round(cleanNum(rawKpis.guestCount))),
+            repeatedCount: Math.max(0, Math.round(cleanNum(rawKpis.repeatedCount))),
+            repeatRatePct: Math.max(0, Math.min(100, Math.round(cleanNum(rawKpis.repeatRatePct)))),
+            repeatOrdersTotal: Math.max(0, Math.round(cleanNum(rawKpis.repeatOrdersTotal))),
+            totalRevenue: Math.max(0, cleanNum(rawKpis.totalRevenue)),
+            avgSpend: Math.max(0, cleanNum(rawKpis.avgSpend)),
+            avgOrders: Math.max(0, cleanNum(rawKpis.avgOrders)),
+            avgUnits: Math.max(0, cleanNum(rawKpis.avgUnits)),
+          },
+          repeatTiers,
+          topWishes,
+          customerRows,
+        });
+
+        const fileName = `neydhal-customer-analytics-${new Date().toISOString().slice(0, 10)}.pdf`;
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+        res.setHeader('Content-Length', String(pdfBuffer.length));
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        res.send(pdfBuffer);
+      } catch (err) {
+        console.error('Admin analytics PDF generation failed:', err);
+        res.status(500).json({ error: 'Could not generate analytics PDF.' });
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/inventory/pdf',
+    requireConsoleAccess('inventory', 'view'),
+    async (req, res) => {
+      if (!isSameOriginStateChange(req)) {
+        res.status(403).json({ error: 'Cross-origin inventory PDF requests are not allowed.' });
+        return;
+      }
+      try {
+        const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+        const cleanStr = (val: unknown, maxLen = 140): string =>
+          String(val ?? '')
+            .replace(/[\r\n\t]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, maxLen);
+        const cleanNum = (val: unknown, fallback = 0): number => {
+          const n = Number(val);
+          return Number.isFinite(n) ? n : fallback;
+        };
+
+        const rawItems = Array.isArray(body.items) ? body.items.slice(0, 1000) : [];
+        if (rawItems.length === 0) {
+          res.status(400).json({ error: 'No inventory products to export as PDF.' });
+          return;
+        }
+
+        let storeName = 'Neydhal Clothing';
+        if (supabaseAdmin) {
+          try {
+            const settingsRow = await fetchStoreSettingsRow(supabaseAdmin, 'public');
+            const seller = extractSellerTaxProfileFromSettingsRow(settingsRow);
+            if (seller.tradeName || seller.legalName) {
+              storeName = cleanStr(seller.tradeName || seller.legalName, 100) || storeName;
+            }
+          } catch {
+            // fallback to default store name
+          }
+        }
+
+        const invFallbacks: Array<{ key: string; url: string }> = [];
+        const items: InventoryPdfItem[] = rawItems.map((entry) => {
+          const p = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
+          const rawStatus = cleanStr(p.status, 24);
+          const status: InventoryPdfItem['status'] =
+            rawStatus === 'Out of Stock'
+              ? 'Out of Stock'
+              : rawStatus === 'Low Stock'
+                ? 'Low Stock'
+                : 'In Stock';
+          const costVal = p.costPrice === null || p.costPrice === undefined || p.costPrice === '' ? null : cleanNum(p.costPrice, 0);
+          const imageKey = String(p.imageKey || '').trim().slice(0, 600);
+          const imageUrl = String(p.imageUrl || '').trim().slice(0, 600);
+          if (imageKey && imageUrl) invFallbacks.push({ key: imageKey, url: imageUrl });
+          return {
+            sku: cleanStr(p.sku, 40),
+            type: cleanStr(p.type, 16).toLowerCase() === 'blouse' ? 'Blouse' : 'Saree',
+            category: cleanStr(p.category, 60) || 'Uncategorized',
+            title: cleanStr(p.title, 120) || 'Untitled Product',
+            fabric: cleanStr(p.fabric, 80),
+            visibility: cleanStr(p.visibility, 20),
+            status,
+            stockUnits: Math.max(0, Math.round(cleanNum(p.stockUnits))),
+            sizeStock: cleanStr(p.sizeStock, 180),
+            sizePrices: cleanStr(p.sizePrices, 160),
+            regularPrice: Math.max(0, cleanNum(p.regularPrice)),
+            sellingPrice: Math.max(0, cleanNum(p.sellingPrice)),
+            discountPct: Math.max(0, Math.min(100, Math.round(cleanNum(p.discountPct)))),
+            gstRate: Math.max(0, Math.min(100, cleanNum(p.gstRate))),
+            costPrice: costVal !== null && costVal > 0 ? costVal : null,
+            imageKey,
+          };
+        });
+        const thumbnails = await resolvePdfThumbnailsMap(body.thumbnails, invFallbacks);
+
+        const filterSummary = cleanStr(body.filterSummary || 'All Inventory', 200);
+        const slugRaw = cleanStr(body.slug || 'all', 60)
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '');
+        const fileName = `neydhal-flat-inventory-${slugRaw || 'all'}-${new Date().toISOString().slice(0, 10)}.pdf`;
+
+        const pdfBuffer = await renderInventoryReportPdfBuffer({
+          storeName,
+          filterSummary,
+          items,
+          thumbnails,
+        });
+
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+        res.setHeader('Content-Length', String(pdfBuffer.length));
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        res.send(pdfBuffer);
+      } catch (err) {
+        console.error('Admin flat inventory PDF generation failed:', err);
+        res.status(500).json({ error: 'Could not generate inventory PDF.' });
       }
     }
   );
@@ -25223,12 +27449,6 @@ export function createApiApp(): express.Express {
           const isSt = isStCourierOrderDispatch(rawDispatch);
           rawDispatch.courierCode = isSt ? 'ST_COURIER' : 'PORTAL_LINK';
           rawDispatch.trackingMode = isSt ? 'ST_COURIER' : 'PORTAL_LINK';
-          if (rawDispatch.courierSacCode !== undefined || rawDispatch.sacCode !== undefined) {
-            rawDispatch.courierSacCode = normalizeCourierSacCode(
-              rawDispatch.courierSacCode ?? rawDispatch.sacCode,
-              '996812'
-            );
-          }
           if (rawDispatch.supportEmail !== undefined) {
             rawDispatch.supportEmail = normalizeCourierSupportEmail(rawDispatch.supportEmail);
           }
@@ -25239,21 +27459,6 @@ export function createApiApp(): express.Express {
             delete rawDispatch.stTracking;
           }
           dbUpdate.dispatch_details = rawDispatch;
-          const nextDispatchSac = resolveOrderShippingSacCode(
-            patch.orderStatus ?? existingMappedOrder?.orderStatus ?? 'Dispatched',
-            rawDispatch,
-            patch.dispatchedAt ?? existingMappedOrder?.dispatchedAt,
-            ''
-          );
-          if (nextDispatchSac && existingMappedOrder?.gstBreakdown?.shipping) {
-            dbUpdate.gst_breakdown = {
-              ...existingMappedOrder.gstBreakdown,
-              shipping: {
-                ...existingMappedOrder.gstBreakdown.shipping,
-                hsnCode: nextDispatchSac,
-              },
-            };
-          }
         } else {
           dbUpdate.dispatch_details = null;
         }
@@ -26065,7 +28270,6 @@ export function createApiApp(): express.Express {
       const rawTrackingLink = String(req.body?.trackingLink || req.body?.trackingUrlTemplate || '').trim();
       const isSt = isStCourierPartnerInfo(name, rawTrackingLink, req.body?.courierCode, req.body?.trackingMode);
       const trackingUrlTemplate = rawTrackingLink || (isSt ? ST_COURIER_FALLBACK_URL : '');
-      const sacCode = normalizeCourierSacCode(req.body?.sacCode ?? req.body?.sac_code, '996812');
       const supportEmail = normalizeCourierSupportEmail(req.body?.supportEmail ?? req.body?.support_email);
       if (!isValidOptionalSupportEmail(supportEmail)) {
         res.status(400).json({ error: 'Please enter a valid courier support email ID.' });
@@ -26078,7 +28282,6 @@ export function createApiApp(): express.Express {
         address: String(req.body?.address || '').trim(),
         customer_care_phone: String(req.body?.customerCarePhone || '').trim(),
         ...(couriersSupportEmailColumnSupported ? { support_email: supportEmail } : {}),
-        ...(couriersSacCodeColumnSupported ? { sac_code: sacCode } : {}),
       };
       let saveRes = await supabaseAdmin
         .from('couriers')
@@ -26088,7 +28291,6 @@ export function createApiApp(): express.Express {
       for (let attempt = 0; attempt < 2 && saveRes.error && detectAndDisableUnsupportedCourierColumn(saveRes.error); attempt += 1) {
         const fallbackRow = { ...baseRow };
         if (!couriersSupportEmailColumnSupported) delete fallbackRow.support_email;
-        if (!couriersSacCodeColumnSupported) delete fallbackRow.sac_code;
         saveRes = await supabaseAdmin
           .from('couriers')
           .upsert(fallbackRow, { onConflict: 'id' })
@@ -26097,13 +28299,11 @@ export function createApiApp(): express.Express {
       }
       if (saveRes.error) throw saveRes.error;
       const persistedMeta = await persistCourierMetaMapsToSettings({
-        sacUpdates: { [id]: sacCode },
         supportEmailUpdates: { [id]: supportEmail || null },
       });
       notifyAdminDataChanged('orders-updated');
       const mapped = mapCourierRowToClient(
         (saveRes.data || baseRow) as unknown as Record<string, unknown>,
-        { ...persistedMeta.sacMap, [id]: sacCode },
         { ...persistedMeta.supportEmailMap, ...(supportEmail ? { [id]: supportEmail } : {}) }
       );
       res.status(201).json({
@@ -26127,7 +28327,6 @@ export function createApiApp(): express.Express {
       const { error } = await supabaseAdmin.from('couriers').delete().eq('id', id);
       if (error) throw error;
       await persistCourierMetaMapsToSettings({
-        sacUpdates: { [id]: null },
         supportEmailUpdates: { [id]: null },
       });
       notifyAdminDataChanged('orders-updated');
@@ -26159,6 +28358,8 @@ export function createApiApp(): express.Express {
         body.homeBanners !== undefined ||
         body.youtubeShorts !== undefined ||
         body.socialLinks !== undefined ||
+        body.storeFooterInfo !== undefined ||
+        body.storePolicies !== undefined ||
         body.whatsappNumber !== undefined;
       if (hasBannerKeys && !hasFeatureAccess(actor.permissions, 'settings_banners', 'write')) {
         res.status(403).json({
@@ -26169,7 +28370,8 @@ export function createApiApp(): express.Express {
       if (
         (body.deliveryCharges !== undefined ||
           body.sellerTaxProfile !== undefined ||
-          body.shippingGstRule !== undefined) &&
+          body.shippingGstRule !== undefined ||
+          body.packagingCharges !== undefined) &&
         !hasFeatureAccess(actor.permissions, 'settings_delivery', 'write')
       ) {
         res.status(403).json({
@@ -26177,6 +28379,45 @@ export function createApiApp(): express.Express {
         });
         return;
       }
+    }
+    let validatedStoreFooterInfo: StoreFooterInfo | null = null;
+    if (body.storeFooterInfo !== undefined) {
+      if (!body.storeFooterInfo || typeof body.storeFooterInfo !== 'object') {
+        res.status(400).json({ error: 'Invalid Store Footer Info payload.' });
+        return;
+      }
+      const rawFooter = body.storeFooterInfo as Record<string, unknown>;
+      const rawEmail = String(rawFooter.supportEmail ?? rawFooter.email ?? '').trim();
+      const rawGst = String(rawFooter.gstNumber ?? rawFooter.gstin ?? '').trim();
+      const rawMaps = String(rawFooter.googleMapsUrl ?? rawFooter.mapsUrl ?? '').trim();
+      if (rawEmail && !sanitizeGmailAddress(rawEmail)) {
+        res.status(400).json({ error: 'Please enter a valid Support Email address.' });
+        return;
+      }
+      if (rawGst && !sanitizeOptionalGstin(rawGst).valid) {
+        res.status(400).json({ error: 'Invalid GST Number format (must be 15 characters).' });
+        return;
+      }
+      if (rawMaps && !sanitizeSocialUrl(rawMaps)) {
+        res.status(400).json({ error: 'Please enter a valid Google Maps Location URL (https://...).' });
+        return;
+      }
+      validatedStoreFooterInfo = sanitizeStoreFooterInfo(rawFooter);
+      writeStoreFooterInfoFallbackFile(validatedStoreFooterInfo);
+    }
+    let validatedStorePolicies: StorePolicies | null = null;
+    if (body.storePolicies !== undefined) {
+      if (!body.storePolicies || typeof body.storePolicies !== 'object') {
+        res.status(400).json({ error: 'Invalid Store Policies payload.' });
+        return;
+      }
+      const rawPolicies = body.storePolicies as Record<string, unknown>;
+      const todayStr = new Date().toISOString().slice(0, 10);
+      validatedStorePolicies = sanitizeStorePolicies({
+        ...rawPolicies,
+        lastUpdated: todayStr,
+      });
+      writeStorePoliciesFallbackFile(validatedStorePolicies);
     }
     let validatedShippingGstRule: ShippingGstRule | null = null;
     if (body.shippingGstRule !== undefined) {
@@ -26203,14 +28444,37 @@ export function createApiApp(): express.Express {
       validatedShippingGstRule = normalizeShippingGstRule(rawRule);
       latestKnownShippingGstRule = validatedShippingGstRule;
     }
+    let validatedPackagingCharges: PackagingChargeSettings | null = null;
+    if (body.packagingCharges !== undefined) {
+      if (!body.packagingCharges || typeof body.packagingCharges !== 'object') {
+        res.status(400).json({ error: 'Invalid Packaging Charges payload.' });
+        return;
+      }
+      const rawPkg = body.packagingCharges as Record<string, unknown>;
+      const rawAmount = Number(rawPkg.amount ?? rawPkg.charge ?? rawPkg.price ?? 0);
+      if (!Number.isFinite(rawAmount) || rawAmount < 0 || rawAmount > 50000) {
+        res.status(400).json({ error: 'Packaging charge amount must be between ₹0 and ₹50,000.' });
+        return;
+      }
+      validatedPackagingCharges = normalizePackagingCharges(rawPkg);
+      latestKnownPackagingCharges = validatedPackagingCharges;
+    }
     if (!supabaseAdmin) {
-      if (validatedShippingGstRule) {
+      if (
+        validatedShippingGstRule ||
+        validatedPackagingCharges ||
+        validatedStoreFooterInfo ||
+        validatedStorePolicies
+      ) {
         notifyStoreDataChanged('catalog-updated');
       }
       res.json({
         ok: true,
         localOnly: true,
         ...(validatedShippingGstRule ? { shippingGstRule: validatedShippingGstRule } : {}),
+        ...(validatedPackagingCharges ? { packagingCharges: validatedPackagingCharges } : {}),
+        ...(validatedStoreFooterInfo ? { storeFooterInfo: validatedStoreFooterInfo } : {}),
+        ...(validatedStorePolicies ? { storePolicies: validatedStorePolicies } : {}),
       });
       return;
     }
@@ -26364,6 +28628,15 @@ export function createApiApp(): express.Express {
           if (validatedShippingGstRule !== null) {
             nextMap.__shippingGstRule = validatedShippingGstRule;
           }
+          if (validatedPackagingCharges !== null) {
+            nextMap.__packagingCharges = validatedPackagingCharges;
+          }
+          if (validatedStoreFooterInfo !== null) {
+            nextMap.__storeFooterInfo = validatedStoreFooterInfo;
+          }
+          if (validatedStorePolicies !== null) {
+            nextMap.__storePolicies = validatedStorePolicies;
+          }
           dbUpdate.delivery_state_prices = nextMap;
         }
       }
@@ -26372,7 +28645,10 @@ export function createApiApp(): express.Express {
         (nextYoutubeShorts !== null ||
           nextHomeBanners !== null ||
           nextSellerTaxProfile !== null ||
-          validatedShippingGstRule !== null) &&
+          validatedShippingGstRule !== null ||
+          validatedPackagingCharges !== null ||
+          validatedStoreFooterInfo !== null ||
+          validatedStorePolicies !== null) &&
         !dbUpdate.delivery_state_prices
       ) {
         const cleanExisting = extractCleanStatePrices(currentSettings.delivery_state_prices);
@@ -26385,6 +28661,9 @@ export function createApiApp(): express.Express {
           ...(nextHomeBanners !== null ? { __homeBanners: nextHomeBanners } : {}),
           ...(nextSellerTaxProfile !== null ? { __sellerTaxProfile: nextSellerTaxProfile } : {}),
           ...(validatedShippingGstRule !== null ? { __shippingGstRule: validatedShippingGstRule } : {}),
+          ...(validatedPackagingCharges !== null ? { __packagingCharges: validatedPackagingCharges } : {}),
+          ...(validatedStoreFooterInfo !== null ? { __storeFooterInfo: validatedStoreFooterInfo } : {}),
+          ...(validatedStorePolicies !== null ? { __storePolicies: validatedStorePolicies } : {}),
         };
       }
 
@@ -26393,6 +28672,7 @@ export function createApiApp(): express.Express {
         return;
       }
 
+      dbUpdate.updated_at = new Date().toISOString();
       let { error } = await supabaseAdmin
         .from('store_settings')
         .update(dbUpdate)
@@ -26421,7 +28701,10 @@ export function createApiApp(): express.Express {
             nextYoutubeShorts !== null ||
             nextHomeBanners !== null ||
             nextSellerTaxProfile !== null ||
-            validatedShippingGstRule !== null) &&
+            validatedShippingGstRule !== null ||
+            validatedPackagingCharges !== null ||
+            validatedStoreFooterInfo !== null ||
+            validatedStorePolicies !== null) &&
           !fallbackUpdate.delivery_state_prices
         ) {
           const cleanExisting = extractCleanStatePrices(currentSettings.delivery_state_prices);
@@ -26434,6 +28717,9 @@ export function createApiApp(): express.Express {
             ...(nextHomeBanners !== null ? { __homeBanners: nextHomeBanners } : {}),
             ...(nextSellerTaxProfile !== null ? { __sellerTaxProfile: nextSellerTaxProfile } : {}),
             ...(validatedShippingGstRule !== null ? { __shippingGstRule: validatedShippingGstRule } : {}),
+            ...(validatedPackagingCharges !== null ? { __packagingCharges: validatedPackagingCharges } : {}),
+            ...(validatedStoreFooterInfo !== null ? { __storeFooterInfo: validatedStoreFooterInfo } : {}),
+            ...(validatedStorePolicies !== null ? { __storePolicies: validatedStorePolicies } : {}),
           };
         }
         if (Object.keys(fallbackUpdate).length > 0) {
@@ -26471,7 +28757,10 @@ export function createApiApp(): express.Express {
         adminVersion,
         ...(nextHomeBanners !== null ? { homeBanners: nextHomeBanners } : {}),
         ...(validatedShippingGstRule !== null ? { shippingGstRule: validatedShippingGstRule } : {}),
+        ...(validatedPackagingCharges !== null ? { packagingCharges: validatedPackagingCharges } : {}),
         ...(nextSellerTaxProfile !== null ? { sellerTaxProfile: nextSellerTaxProfile } : {}),
+        ...(validatedStoreFooterInfo !== null ? { storeFooterInfo: validatedStoreFooterInfo } : {}),
+        ...(validatedStorePolicies !== null ? { storePolicies: validatedStorePolicies } : {}),
       });
     } catch (err) {
       console.error('Update store settings failed:', err);
@@ -27229,16 +29518,13 @@ export function createApiApp(): express.Express {
       }
 
       // 5. Couriers
-      const migratedCourierSacMap: Record<string, string> = {};
       const migratedCourierEmailMap: Record<string, string> = {};
       if (Array.isArray(body.couriers) && body.couriers.length > 0) {
         const courierRows: Array<Record<string, unknown>> = (
           body.couriers as Array<Record<string, unknown>>
         ).map((c: Record<string, unknown>) => {
           const idStr = String(c.id || `cour-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`);
-          const sacCode = normalizeCourierSacCode(c.sacCode ?? c.sac_code, '996812');
           const supportEmail = normalizeCourierSupportEmail(c.supportEmail ?? c.support_email);
-          migratedCourierSacMap[idStr] = sacCode;
           if (supportEmail) migratedCourierEmailMap[idStr] = supportEmail;
           return {
             id: idStr,
@@ -27247,7 +29533,6 @@ export function createApiApp(): express.Express {
             address: String(c.address || ''),
             customer_care_phone: String(c.customerCarePhone || ''),
             ...(couriersSupportEmailColumnSupported ? { support_email: supportEmail } : {}),
-            ...(couriersSacCodeColumnSupported ? { sac_code: sacCode } : {}),
           };
         });
         let { error } = await supabaseAdmin.from('couriers').upsert(courierRows, { onConflict: 'id' });
@@ -27255,7 +29540,6 @@ export function createApiApp(): express.Express {
           const fallbackRows = courierRows.map((row) => {
             const copy = { ...row };
             if (!couriersSupportEmailColumnSupported) delete copy.support_email;
-            if (!couriersSacCodeColumnSupported) delete copy.sac_code;
             return copy;
           });
           const retry = await supabaseAdmin.from('couriers').upsert(fallbackRows, { onConflict: 'id' });
@@ -27263,7 +29547,6 @@ export function createApiApp(): express.Express {
         }
         if (error) throw error;
         await persistCourierMetaMapsToSettings({
-          sacUpdates: migratedCourierSacMap,
           supportEmailUpdates: migratedCourierEmailMap,
         });
         importedCouriers = courierRows.length;

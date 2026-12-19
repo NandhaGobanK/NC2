@@ -25,6 +25,7 @@
         { label: 'My Orders', href: 'my-orders.html', icon: 'fa-solid fa-box' },
         { label: 'Place Order', href: 'place-order.html', icon: 'fa-solid fa-receipt' },
         { label: 'My Account', href: 'customer-login.html', icon: 'fa-solid fa-user', dynamicAccount: true },
+        { label: 'Store Policies', href: 'policies.html', icon: 'fa-solid fa-file-contract' },
       ],
     },
   ];

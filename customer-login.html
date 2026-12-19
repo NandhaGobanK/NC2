@@ -347,6 +347,25 @@
                 </p>
               </div>
 
+              <div class="rounded-xl border border-stonewarm bg-sand/50 p-3">
+                <label class="flex items-start gap-2.5 text-xs text-stone-800 cursor-pointer select-none">
+                  <input
+                    id="reg-accept-policies"
+                    type="checkbox"
+                    required
+                    class="mt-0.5 w-4 h-4 rounded border-stonewarm text-[#431067] focus:ring-[#431067] shrink-0"
+                  />
+                  <span class="leading-relaxed">
+                    I agree to Neydhal Clothing's
+                    <a href="/policies.html?tab=terms" data-policy-preview="terms" class="font-semibold text-[#431067] hover:underline underline-offset-2">Terms &amp; Conditions</a>,
+                    <a href="/policies.html?tab=returns" data-policy-preview="returns" class="font-semibold text-[#431067] hover:underline underline-offset-2">Return &amp; Refund Policy</a>,
+                    <a href="/policies.html?tab=shipping" data-policy-preview="shipping" class="font-semibold text-[#431067] hover:underline underline-offset-2">Shipping Policy</a>,
+                    and
+                    <a href="/policies.html?tab=privacy" data-policy-preview="privacy" class="font-semibold text-[#431067] hover:underline underline-offset-2">Privacy Policy</a>. *
+                  </span>
+                </label>
+              </div>
+
               <button
                 id="google-signup-btn"
                 type="submit"
@@ -363,7 +382,7 @@
                 <span id="google-signup-btn-label">Sign up with Google</span>
               </button>
               <p id="reg-google-gate-hint" class="text-[11px] text-stone-500 text-center">
-                Fill in your Full Name, Mobile Number, UPI Number, and 6-digit Recovery PIN above to enable Google Sign-Up.
+                Fill in your Full Name, Mobile Number, UPI Number, 6-digit Recovery PIN, and accept the Store Policies above to enable Google Sign-Up.
               </p>
             </form>
 
@@ -375,6 +394,16 @@
             </p>
           </section>
         </div>
+
+        <nav aria-label="Store Policies" class="mt-4 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[11px] text-stone-500">
+          <a href="/policies.html?tab=terms" data-policy-preview="terms" class="hover:text-[#431067] hover:underline underline-offset-2">Terms &amp; Conditions</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/policies.html?tab=returns" data-policy-preview="returns" class="hover:text-[#431067] hover:underline underline-offset-2">Return &amp; Refund</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/policies.html?tab=shipping" data-policy-preview="shipping" class="hover:text-[#431067] hover:underline underline-offset-2">Shipping Policy</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="/policies.html?tab=privacy" data-policy-preview="privacy" class="hover:text-[#431067] hover:underline underline-offset-2">Privacy Policy</a>
+        </nav>
       </div>
     </main>
 
@@ -457,6 +486,56 @@
       </div>
     </div>
 
+    <!-- Quick Store Policy Preview Modal -->
+    <div
+      id="policy-preview-modal"
+      class="hidden fixed inset-0 z-50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="policy-preview-title"
+    >
+      <div id="policy-preview-backdrop" class="fixed inset-0 bg-stone-950/65 backdrop-blur-[2px]"></div>
+      <div class="relative z-10 w-full max-w-xl max-h-[85vh] bg-white border border-stonewarm rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+        <div class="px-5 py-4 bg-[#431067] text-white flex items-center justify-between gap-3 shrink-0">
+          <div>
+            <p class="text-[11px] uppercase tracking-[0.16em] text-[#E6C77A] font-semibold">Neydhal Clothing · Policies</p>
+            <h2 id="policy-preview-title" class="font-display text-lg font-semibold">Terms &amp; Conditions</h2>
+          </div>
+          <button
+            id="policy-preview-close"
+            type="button"
+            aria-label="Close policy preview"
+            class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="px-5 py-2.5 bg-ivory border-b border-stonewarm flex flex-wrap gap-1.5 shrink-0">
+          <button type="button" data-policy-modal-tab="terms" class="policy-modal-tab px-2.5 py-1 text-[11px] font-semibold rounded-md bg-[#431067] text-white cursor-pointer">Terms</button>
+          <button type="button" data-policy-modal-tab="returns" class="policy-modal-tab px-2.5 py-1 text-[11px] font-semibold rounded-md bg-white border border-stonewarm text-stone-700 cursor-pointer">Returns &amp; Refunds</button>
+          <button type="button" data-policy-modal-tab="shipping" class="policy-modal-tab px-2.5 py-1 text-[11px] font-semibold rounded-md bg-white border border-stonewarm text-stone-700 cursor-pointer">Shipping</button>
+          <button type="button" data-policy-modal-tab="privacy" class="policy-modal-tab px-2.5 py-1 text-[11px] font-semibold rounded-md bg-white border border-stonewarm text-stone-700 cursor-pointer">Privacy</button>
+        </div>
+        <div id="policy-preview-body" class="p-5 overflow-y-auto space-y-3 text-xs sm:text-[13px] text-stone-700 leading-relaxed flex-1">
+          <p class="text-stone-500">Loading policy…</p>
+        </div>
+        <div class="px-5 py-3.5 bg-ivory border-t border-stonewarm flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <a href="/policies.html" class="text-xs font-semibold text-[#431067] hover:underline underline-offset-2">
+            Open Full Policies Page
+          </a>
+          <button
+            id="policy-preview-accept-btn"
+            type="button"
+            class="px-4 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors cursor-pointer"
+          >
+            Accept &amp; Continue
+          </button>
+        </div>
+      </div>
+    </div>
+
     <script>
       (function () {
         'use strict';
@@ -510,6 +589,13 @@
           regSameUpi: document.getElementById('reg-same-upi'),
           regRecoveryPin: document.getElementById('reg-recovery-pin'),
           regRecoveryPinToggle: document.getElementById('reg-recovery-pin-toggle'),
+          regAcceptPolicies: document.getElementById('reg-accept-policies'),
+          policyModal: document.getElementById('policy-preview-modal'),
+          policyModalBackdrop: document.getElementById('policy-preview-backdrop'),
+          policyModalClose: document.getElementById('policy-preview-close'),
+          policyModalTitle: document.getElementById('policy-preview-title'),
+          policyModalBody: document.getElementById('policy-preview-body'),
+          policyModalAcceptBtn: document.getElementById('policy-preview-accept-btn'),
           rebindModal: document.getElementById('rebind-confirm-modal'),
           rebindBackdrop: document.getElementById('rebind-confirm-backdrop'),
           rebindCloseBtn: document.getElementById('rebind-modal-close'),
@@ -668,6 +754,12 @@
               field: els.regRecoveryPin,
             };
           }
+          if (els.regAcceptPolicies && !els.regAcceptPolicies.checked) {
+            return {
+              message: 'Please accept the Terms & Conditions, Return & Refund, Shipping, and Privacy Policies to register.',
+              field: els.regAcceptPolicies,
+            };
+          }
           return null;
         }
 
@@ -682,7 +774,7 @@
               ? 'Creating Your Account...'
               : 'Complete Registration with Google';
             els.regGoogleGateHint.textContent = incomplete
-              ? 'Complete your Full Name, Mobile Number, UPI Number, and 6-digit Recovery PIN above to finish registration.'
+              ? 'Complete your Full Name, Mobile Number, UPI Number, 6-digit Recovery PIN, and accept the Store Policies above to finish registration.'
               : 'Google account verified. Click above to open My Account.';
             els.regGoogleGateHint.className = incomplete
               ? 'text-[11px] text-stone-500 text-center'
@@ -692,7 +784,7 @@
               ? 'Connecting Google...'
               : 'Sign up with Google';
             els.regGoogleGateHint.textContent = incomplete
-              ? 'Fill in your Full Name, Mobile Number, UPI Number, and 6-digit Recovery PIN above to enable Google Sign-Up.'
+              ? 'Fill in your Full Name, Mobile Number, UPI Number, 6-digit Recovery PIN, and accept the Store Policies above to enable Google Sign-Up.'
               : 'Registration details complete. Click above to sign up with your Google account.';
             els.regGoogleGateHint.className = incomplete
               ? 'text-[11px] text-stone-500 text-center'
@@ -1050,6 +1142,7 @@
               upiNumber,
               recoveryPin,
               useBothForCheckout: true,
+              acceptedPolicies: Boolean(els.regAcceptPolicies && els.regAcceptPolicies.checked),
               email: state.pendingGoogle && state.pendingGoogle.email ? state.pendingGoogle.email : '',
               usePendingGoogle,
               ...(state.ownerVerifyToken ? { ownerVerifyToken: state.ownerVerifyToken } : {}),
@@ -1316,6 +1409,119 @@
           els.regRecoveryPinToggle.textContent = isPwd ? 'Hide' : 'Show';
         });
 
+        els.regAcceptPolicies?.addEventListener('change', updateRegisterGoogleGate);
+
+        const POLICY_TAB_TITLES = {
+          terms: 'Terms & Conditions',
+          returns: 'Return & Refund Policy',
+          shipping: 'Shipping & Delivery Policy',
+          privacy: 'Privacy Policy',
+        };
+        const POLICY_TAB_FIELDS = {
+          terms: 'termsAndConditions',
+          returns: 'returnAndRefund',
+          shipping: 'shippingAndDelivery',
+          privacy: 'privacyPolicy',
+        };
+        let cachedPoliciesData = null;
+
+        function escapePolicyText(str) {
+          return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
+
+        function renderPolicyModalTab(tabKey) {
+          const safeKey = POLICY_TAB_TITLES[tabKey] ? tabKey : 'terms';
+          if (els.policyModalTitle) {
+            els.policyModalTitle.textContent = POLICY_TAB_TITLES[safeKey];
+          }
+          document.querySelectorAll('.policy-modal-tab').forEach((btn) => {
+            const active = btn.getAttribute('data-policy-modal-tab') === safeKey;
+            btn.className = active
+              ? 'policy-modal-tab px-2.5 py-1 text-[11px] font-semibold rounded-md bg-[#431067] text-white cursor-pointer'
+              : 'policy-modal-tab px-2.5 py-1 text-[11px] font-semibold rounded-md bg-white border border-stonewarm text-stone-700 cursor-pointer';
+          });
+          if (!els.policyModalBody) return;
+          if (!cachedPoliciesData) {
+            els.policyModalBody.innerHTML = '<p class="text-stone-500">Loading store policy…</p>';
+            return;
+          }
+          const rawText = String(cachedPoliciesData[POLICY_TAB_FIELDS[safeKey]] || '');
+          const lines = rawText.replace(/\r\n/g, '\n').split('\n');
+          const blocks = [];
+          let bullets = [];
+          function flush() {
+            if (!bullets.length) return;
+            blocks.push('<ul class="list-disc pl-5 space-y-1">' + bullets.map((b) => `<li>${escapePolicyText(b)}</li>`).join('') + '</ul>');
+            bullets = [];
+          }
+          lines.forEach((raw) => {
+            const line = raw.trim();
+            if (!line) { flush(); return; }
+            if (line.startsWith('## ') || line.startsWith('# ')) {
+              flush();
+              const heading = line.replace(/^#+\s*/, '');
+              blocks.push(`<h3 class="font-display text-sm font-semibold text-[#431067] pt-1">${escapePolicyText(heading)}</h3>`);
+              return;
+            }
+            if (/^[-*•]\s+/.test(line)) {
+              bullets.push(line.replace(/^[-*•]\s+/, '').trim());
+              return;
+            }
+            flush();
+            blocks.push(`<p>${escapePolicyText(line)}</p>`);
+          });
+          flush();
+          els.policyModalBody.innerHTML = blocks.join('') || '<p class="text-stone-500">Policy details unavailable.</p>';
+        }
+
+        async function openPolicyPreviewModal(tabKey) {
+          if (!els.policyModal) return;
+          els.policyModal.classList.remove('hidden');
+          renderPolicyModalTab(tabKey);
+          if (!cachedPoliciesData) {
+            try {
+              const resp = await fetch('/api/store/policies', { cache: 'no-cache' });
+              if (resp && resp.ok) {
+                const data = await resp.json();
+                if (data && data.storePolicies) {
+                  cachedPoliciesData = data.storePolicies;
+                  renderPolicyModalTab(tabKey);
+                }
+              }
+            } catch {}
+          }
+        }
+
+        function closePolicyPreviewModal() {
+          if (els.policyModal) els.policyModal.classList.add('hidden');
+        }
+
+        document.querySelectorAll('[data-policy-preview]').forEach((link) => {
+          link.addEventListener('click', (e) => {
+            e.preventDefault();
+            openPolicyPreviewModal(link.getAttribute('data-policy-preview') || 'terms');
+          });
+        });
+        document.querySelectorAll('.policy-modal-tab').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            renderPolicyModalTab(btn.getAttribute('data-policy-modal-tab') || 'terms');
+          });
+        });
+        els.policyModalClose?.addEventListener('click', closePolicyPreviewModal);
+        els.policyModalBackdrop?.addEventListener('click', closePolicyPreviewModal);
+        els.policyModalAcceptBtn?.addEventListener('click', () => {
+          if (els.regAcceptPolicies) {
+            els.regAcceptPolicies.checked = true;
+            updateRegisterGoogleGate();
+          }
+          closePolicyPreviewModal();
+        });
+
         els.ownerRecoveryPinInput?.addEventListener('input', () => {
           const digits = els.ownerRecoveryPinInput.value.replace(/\D+/g, '').slice(0, 6);
           if (els.ownerRecoveryPinInput.value !== digits) {
@@ -1441,6 +1647,9 @@
         document.addEventListener('keydown', (e) => {
           if (e.key === 'Escape' && els.rebindModal && !els.rebindModal.classList.contains('hidden')) {
             closeRebindConfirmModal({ cancelled: true });
+          }
+          if (e.key === 'Escape' && els.policyModal && !els.policyModal.classList.contains('hidden')) {
+            closePolicyPreviewModal();
           }
         });
 

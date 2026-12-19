@@ -752,6 +752,11 @@
                   <span id="order-summary-delivery-label">Delivery Charge</span>
                   <span id="order-summary-delivery" class="font-semibold text-stone-900">Select state</span>
                 </div>
+                <div id="order-summary-packaging-row" class="hidden items-center justify-between text-sm text-stone-700 tabular-nums">
+                  <span id="order-summary-packaging-label">Packaging Charge <span class="text-[11px] text-stone-500 font-normal">(Incl. GST)</span></span>
+                  <span id="order-summary-packaging" class="font-semibold text-stone-900">₹0</span>
+                </div>
+                <p id="order-summary-shipping-packaging-note" class="hidden text-[11px] text-stone-500 tabular-nums"></p>
                 <div class="flex items-center justify-between pt-3 border-t border-stonewarm text-base font-bold text-stone-900 tabular-nums">
                   <div>
                     <span>Final Payable Amount</span>
@@ -804,6 +809,13 @@
                   <span>Pay Now with Razorpay</span>
                 </button>
               </div>
+              <p class="text-[11px] text-stone-500 text-center sm:text-right leading-relaxed">
+                By placing this order, you agree to our
+                <a href="/policies.html?tab=terms" class="font-medium text-[#431067] hover:underline underline-offset-2">Terms &amp; Conditions</a>,
+                <a href="/policies.html?tab=returns" class="font-medium text-[#431067] hover:underline underline-offset-2">Return &amp; Refund</a>,
+                and
+                <a href="/policies.html?tab=shipping" class="font-medium text-[#431067] hover:underline underline-offset-2">Shipping Policy</a>.
+              </p>
             </div>
           </form>
         </div>
@@ -867,17 +879,17 @@
 
     <!-- Quiet Editorial Footer -->
     <footer class="border-t border-[#5D1B8C] bg-[#431067] text-ivory">
-      <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div class="flex flex-col items-center sm:items-start gap-3 text-center sm:text-left">
-          <div class="inline-flex items-center gap-3">
+      <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex flex-col items-center sm:items-start md:grid md:grid-cols-[auto_auto] md:grid-rows-[auto_1fr] md:items-start md:gap-x-7 lg:gap-x-9 md:gap-y-0 gap-3 text-center sm:text-left">
+          <div class="inline-flex items-center gap-3 md:col-start-1 md:row-start-1">
             <img
               src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
               alt="Neydhal Clothing logo"
               class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white p-1 object-contain shrink-0 ring-2 ring-gold-soft/85 shadow-md"
             />
-            <span class="font-display text-xl sm:text-2xl font-semibold text-white">Neydhal Clothing</span>
+            <span class="font-display text-xl sm:text-2xl font-semibold text-white whitespace-nowrap">Neydhal Clothing</span>
           </div>
-          <div id="footer-social-links" class="flex items-center gap-2.5" aria-label="Social Media &amp; Contact Handles"></div>
+          <div id="footer-social-links" class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 sm:pl-[68px] sm:-mt-2 md:col-start-1 md:row-start-2" aria-label="Social Media &amp; Contact Handles"></div>
         </div>
         <div class="flex flex-col items-center sm:items-end gap-3 text-xs text-ivory/85">
           <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2.5">
@@ -899,6 +911,24 @@
               <span>Back to Top</span>
             </button>
           </div>
+        </div>
+      </div>
+      <div class="border-t border-white/15 bg-[#370B56]/60">
+        <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-8 pt-3.5 pb-24 lg:pb-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-ivory/80">
+          <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-0.5 text-center sm:text-left">
+            <span>&copy; 2026 Neydhal Clothing. All rights reserved.</span>
+            <span class="hidden sm:inline text-white/30" aria-hidden="true">&middot;</span>
+            <span class="text-ivory/80">Developed by <strong class="font-bold text-white text-sm sm:text-[15px] tracking-wide">Neydhal Clothing IT Team</strong></span>
+          </div>
+          <nav aria-label="Store Policies" class="flex flex-wrap items-center justify-center sm:justify-end gap-x-2.5 gap-y-1">
+            <a href="/policies.html?tab=terms" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors">Terms &amp; Conditions</a>
+            <span class="text-white/30" aria-hidden="true">&middot;</span>
+            <a href="/policies.html?tab=returns" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors">Return &amp; Refund Policy</a>
+            <span class="text-white/30" aria-hidden="true">&middot;</span>
+            <a href="/policies.html?tab=shipping" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors">Shipping Policy</a>
+            <span class="text-white/30" aria-hidden="true">&middot;</span>
+            <a href="/policies.html?tab=privacy" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors">Privacy Policy</a>
+          </nav>
         </div>
       </div>
     </footer>
@@ -1007,6 +1037,7 @@
           WHATSAPP: 'ananta_couture_whatsapp_v1',
           SOCIAL_LINKS: 'ananta_couture_social_links_v1',
           DELIVERY_CHARGES: 'ananta_couture_delivery_charges_v1',
+          PACKAGING_CHARGES: 'neydhal_packaging_charges_v1',
           SB_URL: 'ananta_couture_sb_url_v1',
           SB_KEY: 'ananta_couture_sb_key_v1',
           STORE_CACHE_TS: 'ananta_couture_store_cache_ts_v1',
@@ -1316,6 +1347,11 @@
             mode: 'highest_item_rate',
             customRate: 18,
           },
+          packagingCharges: {
+            enabled: false,
+            amount: 0,
+            mode: 'per_order',
+          },
           gstBreakdown: null,
           gstCalcSeq: 0,
         };
@@ -1346,6 +1382,10 @@
           orderSummaryItemsSubtotal: document.getElementById('order-summary-items-subtotal'),
           orderSummaryDeliveryLabel: document.getElementById('order-summary-delivery-label'),
           orderSummaryDelivery: document.getElementById('order-summary-delivery'),
+          orderSummaryPackagingRow: document.getElementById('order-summary-packaging-row'),
+          orderSummaryPackagingLabel: document.getElementById('order-summary-packaging-label'),
+          orderSummaryPackaging: document.getElementById('order-summary-packaging'),
+          orderSummaryShippingPackagingNote: document.getElementById('order-summary-shipping-packaging-note'),
           orderSummaryTotal: document.getElementById('order-summary-total'),
           orderCustomerName: document.getElementById('order-customer-name'),
           orderCustomerPhone: document.getElementById('order-customer-phone'),
@@ -1913,6 +1953,52 @@
           return cfg.defaultPrice;
         }
 
+        function loadLocalPackagingCharges() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.PACKAGING_CHARGES);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed && typeof parsed === 'object') {
+                const amt = Number(parsed.amount);
+                return {
+                  enabled: Boolean(parsed.enabled),
+                  amount: Number.isFinite(amt) && amt >= 0 ? Math.min(50000, Number(amt.toFixed(2))) : 0,
+                  mode: String(parsed.mode || '').toLowerCase() === 'per_item' ? 'per_item' : 'per_order',
+                };
+              }
+            }
+          } catch (_) {}
+          return state.packagingCharges && typeof state.packagingCharges === 'object'
+            ? state.packagingCharges
+            : { enabled: false, amount: 0, mode: 'per_order' };
+        }
+
+        function saveLocalPackagingCharges(cfg) {
+          if (!cfg || typeof cfg !== 'object') return;
+          const amt = Number(cfg.amount);
+          const normalized = {
+            enabled: Boolean(cfg.enabled),
+            amount: Number.isFinite(amt) && amt >= 0 ? Math.min(50000, Number(amt.toFixed(2))) : 0,
+            mode: String(cfg.mode || '').toLowerCase() === 'per_item' ? 'per_item' : 'per_order',
+          };
+          state.packagingCharges = normalized;
+          try {
+            localStorage.setItem(STORAGE_KEYS.PACKAGING_CHARGES, JSON.stringify(normalized));
+          } catch (_) {}
+        }
+
+        function computeCheckoutPackagingCharge(totalUnits) {
+          const cfg = loadLocalPackagingCharges();
+          state.packagingCharges = cfg;
+          if (!cfg.enabled) return 0;
+          const amt = Number(cfg.amount);
+          if (!Number.isFinite(amt) || amt <= 0) return 0;
+          if (String(cfg.mode || '').toLowerCase() === 'per_item') {
+            return Number((amt * Math.max(1, Math.floor(Number(totalUnits) || 1))).toFixed(2));
+          }
+          return Number(amt.toFixed(2));
+        }
+
         function populateCheckoutStateSelect() {
           if (!els.orderCustomerState) return;
           const prev = els.orderCustomerState.value;
@@ -2010,6 +2096,11 @@
           const defaultSellerState = (state.sellerTaxProfile && state.sellerTaxProfile.state) || 'Tamil Nadu';
           const effectiveStateForDelivery = selectedState || defaultSellerState;
           const localDeliveryCharge = getDeliveryChargeForState(effectiveStateForDelivery);
+          const localTotalUnits = state.pendingCheckout.items.reduce(
+            (sum, it) => sum + Math.max(1, Math.floor(Number(it.quantity) || 1)),
+            0
+          );
+          const localPackagingCharge = computeCheckoutPackagingCharge(localTotalUnits);
           const gstinInfo = getSanitizedCustomerGstin();
 
           try {
@@ -2022,6 +2113,7 @@
                 customerBusinessName: gstinInfo.businessName || '',
                 customerBillingAddress: gstinInfo.billingAddress || '',
                 deliveryCharge: localDeliveryCharge,
+                packagingCharge: localPackagingCharge,
                 items: state.pendingCheckout.items.map((it) => ({
                   id: it.productId,
                   sku: it.sku,
@@ -2045,19 +2137,46 @@
             if (data.shippingGstRule) {
               state.shippingGstRule = data.shippingGstRule;
             }
+            if (data.packagingCharges && typeof data.packagingCharges === 'object') {
+              saveLocalPackagingCharges(data.packagingCharges);
+            }
+            const srvPack = Math.max(0, Number(data.totals.packagingInclusive ?? data.shipping?.packagingCharge ?? 0) || 0);
+            const srvShip = Math.max(
+              0,
+              Number(
+                data.totals.shippingOnlyInclusive ??
+                  data.shipping?.shippingCharge ??
+                  Math.max(0, Number(data.totals.deliveryInclusive || 0) - srvPack)
+              ) || 0
+            );
+            const srvCombined = Number(data.totals.deliveryInclusive || 0);
             if (els.orderSummaryItemsSubtotal) {
               els.orderSummaryItemsSubtotal.textContent = `₹${formatInr(data.totals.itemsInclusive)}`;
             }
             if (els.orderSummaryDeliveryLabel) {
               els.orderSummaryDeliveryLabel.textContent = selectedState
-                ? `Delivery Charge (${selectedState}) · Incl. GST`
-                : `Estimated Delivery (${data.shippingState}) · Incl. GST`;
+                ? `Shipping Charge (${selectedState}) · Incl. GST`
+                : `Estimated Shipping (${data.shippingState}) · Incl. GST`;
             }
             if (els.orderSummaryDelivery) {
-              els.orderSummaryDelivery.textContent =
-                data.totals.deliveryInclusive > 0
-                  ? `₹${formatInr(data.totals.deliveryInclusive)}`
-                  : 'Free (₹0)';
+              els.orderSummaryDelivery.textContent = srvShip > 0
+                ? `₹${formatInr(srvShip)}`
+                : 'Free (₹0)';
+            }
+            if (els.orderSummaryPackagingRow && els.orderSummaryPackaging) {
+              els.orderSummaryPackagingRow.classList.toggle('hidden', srvPack <= 0);
+              els.orderSummaryPackagingRow.classList.toggle('flex', srvPack > 0);
+              els.orderSummaryPackaging.textContent = `₹${formatInr(srvPack)}`;
+            }
+            if (els.orderSummaryShippingPackagingNote) {
+              if (srvPack > 0) {
+                const shipRate = data.shipping && data.shipping.gstRate != null ? data.shipping.gstRate : 5;
+                els.orderSummaryShippingPackagingNote.textContent =
+                  `Combined Shipping & Packaging Charges (SAC 9968): ₹${formatInr(srvCombined)} · GST @ ${shipRate}%`;
+                els.orderSummaryShippingPackagingNote.classList.remove('hidden');
+              } else {
+                els.orderSummaryShippingPackagingNote.classList.add('hidden');
+              }
             }
             if (els.orderSummaryTotal) {
               els.orderSummaryTotal.textContent = `₹${formatInr(data.totals.grandTotal)}`;
@@ -2074,20 +2193,39 @@
           const hasState = Boolean(selectedState);
           const defaultSellerState = (state.sellerTaxProfile && state.sellerTaxProfile.state) || 'Tamil Nadu';
           const deliveryCharge = getDeliveryChargeForState(hasState ? selectedState : defaultSellerState);
-          const grandTotal = itemsSubtotal + deliveryCharge;
+          const totalUnits = Array.isArray(state.pendingCheckout.items)
+            ? state.pendingCheckout.items.reduce((sum, it) => sum + Math.max(1, Math.floor(Number(it.quantity) || 1)), 0)
+            : 1;
+          const packagingCharge = computeCheckoutPackagingCharge(totalUnits);
+          const combinedCharge = Number((deliveryCharge + packagingCharge).toFixed(2));
+          const grandTotal = itemsSubtotal + combinedCharge;
 
           if (els.orderSummaryItemsSubtotal) {
             els.orderSummaryItemsSubtotal.textContent = `₹${formatInr(itemsSubtotal)}`;
           }
           if (els.orderSummaryDeliveryLabel) {
             els.orderSummaryDeliveryLabel.textContent = hasState
-              ? `Delivery Charge (${selectedState}) · Incl. GST`
-              : `Estimated Delivery (${defaultSellerState}) · Incl. GST`;
+              ? `Shipping Charge (${selectedState}) · Incl. GST`
+              : `Estimated Shipping (${defaultSellerState}) · Incl. GST`;
           }
           if (els.orderSummaryDelivery) {
             els.orderSummaryDelivery.textContent = deliveryCharge > 0
               ? `₹${formatInr(deliveryCharge)}`
               : 'Free (₹0)';
+          }
+          if (els.orderSummaryPackagingRow && els.orderSummaryPackaging) {
+            els.orderSummaryPackagingRow.classList.toggle('hidden', packagingCharge <= 0);
+            els.orderSummaryPackagingRow.classList.toggle('flex', packagingCharge > 0);
+            els.orderSummaryPackaging.textContent = `₹${formatInr(packagingCharge)}`;
+          }
+          if (els.orderSummaryShippingPackagingNote) {
+            if (packagingCharge > 0) {
+              els.orderSummaryShippingPackagingNote.textContent =
+                `Combined Shipping & Packaging Charges (SAC 9968): ₹${formatInr(combinedCharge)} (inclusive of GST)`;
+              els.orderSummaryShippingPackagingNote.classList.remove('hidden');
+            } else {
+              els.orderSummaryShippingPackagingNote.classList.add('hidden');
+            }
           }
           if (els.orderSummaryTotal) {
             els.orderSummaryTotal.textContent = `₹${formatInr(grandTotal)}`;
@@ -2096,8 +2234,8 @@
             if (hasState) {
               els.orderStateChargeHint.textContent =
                 deliveryCharge > 0
-                  ? `Delivery charge calculated for ${selectedState}: ₹${formatInr(deliveryCharge)} (inclusive of GST)`
-                  : `Delivery charge calculated for ${selectedState}: Free (₹0)`;
+                  ? `Delivery charge calculated for ${selectedState}: ₹${formatInr(deliveryCharge)} (inclusive of GST)${packagingCharge > 0 ? ` + Packaging ₹${formatInr(packagingCharge)}` : ''}`
+                  : `Delivery charge calculated for ${selectedState}: Free (₹0)${packagingCharge > 0 ? ` + Packaging ₹${formatInr(packagingCharge)}` : ''}`;
               els.orderStateChargeHint.classList.remove('hidden');
             } else {
               els.orderStateChargeHint.classList.add('hidden');
@@ -3070,6 +3208,11 @@
                   if (boot.settings && boot.settings.shippingGstRule) {
                     state.shippingGstRule = boot.settings.shippingGstRule;
                   }
+                  const nextPackagingCharges =
+                    boot.settings && boot.settings.packagingCharges
+                      ? boot.settings.packagingCharges
+                      : loadLocalPackagingCharges();
+                  saveLocalPackagingCharges(nextPackagingCharges);
 
                   writeStoreCacheTimestamp(Date.now());
 
@@ -3080,6 +3223,7 @@
                     whatsapp: nextWhatsapp,
                     socialLinks: nextSocialLinks,
                     deliveryCharges: nextDeliveryCharges,
+                    packagingCharges: nextPackagingCharges,
                   });
 
                   if (sig !== state.lastBootstrapSignature || !state.hasInitialRender) {
@@ -3418,7 +3562,7 @@
           window.addEventListener('storage', (e) => {
             if (e.key === STORAGE_KEYS.NOTICES) {
               renderNoticeBoard();
-            } else if (e.key === STORAGE_KEYS.DELIVERY_CHARGES) {
+            } else if (e.key === STORAGE_KEYS.DELIVERY_CHARGES || e.key === STORAGE_KEYS.PACKAGING_CHARGES) {
               populateCheckoutStateSelect();
               updateOrderCheckoutSummaryTotals();
             } else if (

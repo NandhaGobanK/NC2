@@ -602,45 +602,15 @@
           return paise > 0 ? base + ' and ' + twoDigitsWords(paise) + ' Paise Only' : base + ' Only';
         }
 
-        const VALID_COURIER_SAC_CODES = ['996812', '996811', '996813', '996819', '9968'];
-
-        function resolveDispatchedCourierSac(order) {
-          if (!order || typeof order !== 'object') return '';
-          const d = order.dispatchDetails && typeof order.dispatchDetails === 'object' ? order.dispatchDetails : null;
-          const isDispatched = Boolean(
-            order.orderStatus === 'Dispatched' ||
-              order.dispatchedAt ||
-              (d && (d.dispatchedAt || d.awbNumber || d.courierName))
-          );
-          if (!isDispatched || !d) return '';
-          const cleaned = String(d.courierSacCode || d.sacCode || '').trim().replace(/[^\d]/g, '');
-          return VALID_COURIER_SAC_CODES.indexOf(cleaned) !== -1 ? cleaned : '';
-        }
-
-        function applyDispatchedCourierSacToGst(order, gstBreakdown) {
-          const dispatchedSac = resolveDispatchedCourierSac(order);
-          if (!dispatchedSac || !gstBreakdown || typeof gstBreakdown !== 'object' || !gstBreakdown.shipping) {
-            return gstBreakdown;
-          }
-          if (gstBreakdown.shipping.hsnCode === dispatchedSac) return gstBreakdown;
-          return Object.assign({}, gstBreakdown, {
-            shipping: Object.assign({}, gstBreakdown.shipping, {
-              hsnCode: dispatchedSac,
-            }),
-          });
-        }
-
         function buildLocalCreditNote(order, origGst) {
           if (order.creditNote && order.creditNote.breakdown) {
-            return Object.assign({}, order.creditNote, {
-              breakdown: applyDispatchedCourierSacToGst(order, order.creditNote.breakdown),
-            });
+            return order.creditNote;
           }
           if (order.orderStatus !== 'Refunded' && !order.refundDetails && !order.refundedAt) return null;
           const rd = order.refundDetails && typeof order.refundDetails === 'object' ? order.refundDetails : {};
           if (rd.creditNoteBreakdown && rd.creditNoteBreakdown.totals) {
             const cnInvNo = order.invoiceNumber || (order.orderNumber ? 'INV-' + order.orderNumber : 'INV-' + order.id);
-            const normalizedBreakdown = applyDispatchedCourierSacToGst(order, rd.creditNoteBreakdown);
+            const normalizedBreakdown = rd.creditNoteBreakdown;
             return {
               creditNoteNumber: rd.creditNoteNumber || ('CN-' + (order.orderNumber || order.id)),
               creditNoteDate: rd.creditNoteAt || order.refundedAt || rd.refundedAt || new Date().toISOString(),
@@ -697,8 +667,7 @@
 
           const cItems = allocLines(origGst.items || [], itemsRefundP);
           const cShipList = delivRefundP > 0 && origGst.shipping ? allocLines([origGst.shipping], delivRefundP) : [];
-          const fallbackShipSac = resolveDispatchedCourierSac(order) || '9968';
-          const cShip = cShipList[0] || Object.assign({}, origGst.shipping || { lineType: 'shipping', title: 'Shipping', hsnCode: fallbackShipSac, gstRate: 5, quantity: 1 }, {
+          const cShip = cShipList[0] || Object.assign({}, origGst.shipping || { lineType: 'shipping', title: 'Shipping', hsnCode: '9968', gstRate: 5, quantity: 1 }, {
             totalInclusive: 0,
             inclusiveUnitPrice: 0,
             taxableValue: 0,
@@ -781,7 +750,7 @@
         }
 
         function renderInvoiceSheet(order, sellerProfile, rawOrigGst, docMode) {
-          const origGst = applyDispatchedCourierSacToGst(order, rawOrigGst);
+          const origGst = rawOrigGst;
           const cn = buildLocalCreditNote(order, origGst);
           const isCreditNote = docMode === 'credit_note' && Boolean(cn);
           const gst = isCreditNote ? cn.breakdown : origGst;
@@ -1217,11 +1186,42 @@
             ' (Incl. GST)</td><td class="num">₹' +
             formatInrTwo(totals.itemsInclusive) +
             '</td></tr>' +
-            '<tr><td>Shipping (Incl. ' +
-            escapeHtml(gst.shipping && gst.shipping.gstRate != null ? gst.shipping.gstRate : 5) +
-            '% GST)</td><td class="num">₹' +
-            formatInrTwo(totals.deliveryInclusive) +
-            '</td></tr>' +
+            (function () {
+              const packAmt = Math.max(0, Number(totals.packagingInclusive != null ? totals.packagingInclusive : (gst.shipping && gst.shipping.packagingCharge) || 0) || 0);
+              const shipOnlyAmt = Math.max(
+                0,
+                Number(
+                  totals.shippingOnlyInclusive != null
+                    ? totals.shippingOnlyInclusive
+                    : gst.shipping && gst.shipping.shippingCharge != null
+                      ? gst.shipping.shippingCharge
+                      : Math.max(0, Number(totals.deliveryInclusive || 0) - packAmt)
+                ) || 0
+              );
+              const shipRateDisp = escapeHtml(gst.shipping && gst.shipping.gstRate != null ? gst.shipping.gstRate : 5);
+              if (packAmt > 0) {
+                return (
+                  '<tr><td>Shipping Charge</td><td class="num">₹' +
+                  formatInrTwo(shipOnlyAmt) +
+                  '</td></tr>' +
+                  '<tr><td>Packaging Charge</td><td class="num">₹' +
+                  formatInrTwo(packAmt) +
+                  '</td></tr>' +
+                  '<tr><td>Shipping &amp; Packaging (Incl. ' +
+                  shipRateDisp +
+                  '% GST)</td><td class="num">₹' +
+                  formatInrTwo(totals.deliveryInclusive) +
+                  '</td></tr>'
+                );
+              }
+              return (
+                '<tr><td>Shipping &amp; Packaging (Incl. ' +
+                shipRateDisp +
+                '% GST)</td><td class="num">₹' +
+                formatInrTwo(totals.deliveryInclusive) +
+                '</td></tr>'
+              );
+            })() +
             '<tr class="grand"><td>' +
             (isCreditNote ? 'Total Credit Value' : 'Grand Total Paid') +
             '</td><td class="num">' +
@@ -1404,7 +1404,12 @@
                 customerGstin: matched.customerGstin || '',
                 customerBusinessName: matched.customerBusinessName || '',
                 customerBillingAddress: matched.customerBillingAddress || '',
-                deliveryCharge: Number(matched.deliveryCharge || 0),
+                deliveryCharge: Number(
+                  matched.shippingCharge != null
+                    ? matched.shippingCharge
+                    : Math.max(0, Number(matched.deliveryCharge || 0) - Number(matched.packagingCharge || 0))
+                ),
+                packagingCharge: Number(matched.packagingCharge || 0),
                 items: (Array.isArray(matched.items) ? matched.items : []).map(function (it) {
                   return {
                     id: it.productId || it.id || '',

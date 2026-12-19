@@ -1710,6 +1710,201 @@
     }
   }
 
+  var STORE_FOOTER_INFO_KEY = 'neydhal_store_footer_info_v1';
+
+  function escapeFooterHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function sanitizeFooterUrl(raw) {
+    var trimmed = String(raw || '').trim();
+    if (!trimmed) return '';
+    var candidate = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed) ? trimmed : 'https://' + trimmed;
+    try {
+      var parsed = new URL(candidate);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+      return parsed.toString();
+    } catch {
+      return '';
+    }
+  }
+
+  function sanitizeFooterEmail(raw) {
+    var cleaned = String(raw || '').trim().replace(/^mailto:/i, '').replace(/[\s<>'"]/g, '');
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned) ? cleaned.slice(0, 160) : '';
+  }
+
+  function sanitizeFooterPhone(raw) {
+    return String(raw || '')
+      .replace(/[\r\n]+/g, ' ')
+      .replace(/[^\d+\-()\s]/g, '')
+      .trim()
+      .slice(0, 40);
+  }
+
+  function normalizeFooterInfo(raw) {
+    var obj = raw && typeof raw === 'object' ? raw : {};
+    var gstRaw = String(obj.gstNumber || obj.gstin || '').trim().toUpperCase().replace(/\s+/g, '').slice(0, 15);
+    return {
+      address: String(obj.address || '').replace(/\r\n/g, '\n').trim().slice(0, 320),
+      phone: sanitizeFooterPhone(obj.phone),
+      supportEmail: sanitizeFooterEmail(obj.supportEmail || obj.email),
+      gstNumber: /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(gstRaw) ? gstRaw : '',
+      googleMapsUrl: sanitizeFooterUrl(obj.googleMapsUrl || obj.mapsUrl),
+    };
+  }
+
+  function readLocalFooterInfo() {
+    var raw = safeReadStorage(STORE_FOOTER_INFO_KEY);
+    if (!raw) return normalizeFooterInfo({});
+    try {
+      return normalizeFooterInfo(JSON.parse(raw));
+    } catch {
+      return normalizeFooterInfo({});
+    }
+  }
+
+  function ensureFooterStoreInfoElement() {
+    var existing = document.getElementById('footer-store-info');
+    if (existing) return existing;
+    var socialLinks = document.getElementById('footer-social-links');
+    var anchorCol = socialLinks && socialLinks.parentElement;
+    if (!anchorCol) {
+      var footer = document.querySelector('footer');
+      if (!footer) return null;
+      anchorCol = footer.querySelector('div > div:first-child') || footer;
+    }
+    var box = document.createElement('div');
+    box.id = 'footer-store-info';
+    box.setAttribute('aria-label', 'Store Address & Contact Information');
+    anchorCol.appendChild(box);
+    return box;
+  }
+
+  function renderStoreFooterInfo(overrideInfo) {
+    var container = ensureFooterStoreInfoElement();
+    if (!container) return;
+    var info = overrideInfo ? normalizeFooterInfo(overrideInfo) : readLocalFooterInfo();
+    var hasAny = Boolean(info.address || info.phone || info.supportEmail || info.gstNumber || info.googleMapsUrl);
+    if (!hasAny) {
+      container.className = 'hidden';
+      container.innerHTML = '';
+      return;
+    }
+
+    container.className =
+      'mt-2 pt-3 border-t border-white/20 sm:ml-[68px] md:ml-0 md:mt-0 md:pt-0.5 md:pb-0.5 md:border-t-0 md:border-l md:border-white/25 md:pl-7 lg:pl-8 md:col-start-2 md:row-start-1 md:row-span-2 flex flex-col items-center sm:items-start gap-2 text-xs text-ivory/90 max-w-sm';
+
+    var htmlParts = [];
+    if (info.address) {
+      htmlParts.push(
+        '<p class="inline-flex items-start justify-center sm:justify-start gap-2 leading-relaxed text-ivory/95">' +
+          '<i class="fa-solid fa-location-dot text-gold-soft mt-0.5 shrink-0" aria-hidden="true"></i>' +
+          '<span>' + escapeFooterHtml(info.address).replace(/\n/g, '<br />') + '</span>' +
+          '</p>'
+      );
+    }
+
+    if (info.phone) {
+      var telHref = info.phone.replace(/[^\d+]/g, '');
+      htmlParts.push(
+        '<a href="tel:' +
+          escapeFooterHtml(telHref || info.phone) +
+          '" class="inline-flex items-center gap-2 text-ivory/95 hover:text-gold-soft transition-colors">' +
+          '<i class="fa-solid fa-phone text-gold-soft text-[11px] shrink-0" aria-hidden="true"></i>' +
+          '<span>' + escapeFooterHtml(info.phone) + '</span>' +
+          '</a>'
+      );
+    }
+    if (info.supportEmail) {
+      htmlParts.push(
+        '<a href="mailto:' +
+          escapeFooterHtml(info.supportEmail) +
+          '" class="inline-flex items-center gap-2 text-ivory/95 hover:text-gold-soft transition-colors break-all">' +
+          '<i class="fa-solid fa-envelope text-gold-soft text-[11px] shrink-0" aria-hidden="true"></i>' +
+          '<span>' + escapeFooterHtml(info.supportEmail) + '</span>' +
+          '</a>'
+      );
+    }
+    if (info.gstNumber) {
+      htmlParts.push(
+        '<span class="inline-flex items-center gap-1.5 font-mono text-[11px] text-ivory/95 bg-white/10 border border-white/20 px-2 py-0.5 rounded w-fit">' +
+          '<i class="fa-solid fa-file-invoice text-gold-soft text-[10px] shrink-0" aria-hidden="true"></i>' +
+          '<span>GSTIN: ' + escapeFooterHtml(info.gstNumber) + '</span>' +
+          '</span>'
+      );
+    }
+
+    if (info.googleMapsUrl) {
+      htmlParts.push(
+        '<div class="pt-0.5">' +
+          '<a href="' +
+          escapeFooterHtml(info.googleMapsUrl) +
+          '" target="_blank" rel="noopener noreferrer" class="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-gold-soft text-white hover:text-[#2F094B] border border-gold-soft/45 font-semibold text-[11px] transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft">' +
+          '<i class="fa-solid fa-map-location-dot text-gold-soft group-hover:text-[#2F094B] transition-colors" aria-hidden="true"></i>' +
+          '<span>View Store on Google Maps</span>' +
+          '<i class="fa-solid fa-arrow-up-right-from-square text-[9px] opacity-80" aria-hidden="true"></i>' +
+          '</a>' +
+          '</div>'
+      );
+    }
+
+    container.innerHTML = htmlParts.join('');
+  }
+
+  function setAndRenderFooterInfo(rawInfo) {
+    var normalized = normalizeFooterInfo(rawInfo);
+    safeWriteStorage(STORE_FOOTER_INFO_KEY, JSON.stringify(normalized));
+    renderStoreFooterInfo(normalized);
+    return normalized;
+  }
+
+  var footerInfoFetchInFlight = null;
+  function refreshFooterInfoFromServer() {
+    if (!document.querySelector('footer')) return Promise.resolve();
+    if (footerInfoFetchInFlight) return footerInfoFetchInFlight;
+    footerInfoFetchInFlight = fetch('/api/store/footer-info', { cache: 'no-cache' })
+      .then(function (resp) {
+        if (!resp || !resp.ok) return null;
+        return resp.json();
+      })
+      .then(function (data) {
+        if (data && data.storeFooterInfo) {
+          setAndRenderFooterInfo(data.storeFooterInfo);
+        }
+      })
+      .catch(function () {})
+      .finally(function () {
+        footerInfoFetchInFlight = null;
+      });
+    return footerInfoFetchInFlight;
+  }
+
+  if (syncBc) {
+    syncBc.addEventListener('message', function (ev) {
+      if (ev && ev.data && ev.data.type === 'CATALOG_UPDATED') {
+        refreshFooterInfoFromServer();
+      }
+    });
+  }
+  window.addEventListener('storage', function (ev) {
+    if (ev && ev.key === STORE_FOOTER_INFO_KEY) {
+      renderStoreFooterInfo();
+    }
+  });
+
+  window.NeydhalFooterInfo = {
+    getInfo: readLocalFooterInfo,
+    setInfo: setAndRenderFooterInfo,
+    render: renderStoreFooterInfo,
+    refresh: refreshFooterInfoFromServer,
+  };
+
   window.NeydhalAccountBag = {
     syncAccountBag: syncAccountBag,
     syncFromStatus: applyAuthenticatedStatusAndSyncBag,
@@ -1739,9 +1934,13 @@
     document.addEventListener('DOMContentLoaded', function () {
       syncAccountBag();
       initBagOpenCelebrationObserver();
+      renderStoreFooterInfo();
+      refreshFooterInfoFromServer();
     });
   } else {
     syncAccountBag();
     initBagOpenCelebrationObserver();
+    renderStoreFooterInfo();
+    refreshFooterInfoFromServer();
   }
 })();

@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#431067" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Neydhal" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>Store Terms &amp; Policies — Neydhal Clothing</title>
+    <meta
+      name="description"
+      content="Read Neydhal Clothing's Terms & Conditions, Return & Refund Policy, Shipping & Delivery Policy, and Privacy Policy for handloom sarees and tailored silk blouses."
+    />
+    <meta property="og:site_name" content="Neydhal Clothing" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="/policies.html" />
+    <meta property="og:title" content="Store Terms &amp; Policies — Neydhal Clothing" />
+    <meta
+      property="og:description"
+      content="Terms & Conditions, Return & Refund Policy, Shipping Policy, and Privacy Policy at Neydhal Clothing."
+    />
+    <meta property="og:image" content="/assets/aistudio/neydhal-whatsapp-thumb-v3.png" />
+    <meta property="og:image:secure_url" content="/assets/aistudio/neydhal-whatsapp-thumb-v3.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="256" />
+    <meta property="og:image:height" content="256" />
+    <meta property="og:image:alt" content="Neydhal Clothing Store Logo" />
+
+    <!-- Google Fonts: Playfair Display & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- FontAwesome Icons CDN -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              ivory: '#FAF7FC',
+              'ivory-warm': '#FDFBF7',
+              sand: '#F3ECF8',
+              stonewarm: '#E2D6EC',
+              champagne: {
+                DEFAULT: '#FAF4E8',
+                soft: '#F6EBD8',
+                border: '#E6D3B3',
+              },
+              rosewood: {
+                DEFAULT: '#431067',
+                dark: '#2F094B',
+                light: '#5D1B8C',
+              },
+              gold: {
+                DEFAULT: '#B8863B',
+                soft: '#E3C17D',
+                deep: '#8F621E',
+                muted: '#FAF4E8',
+              },
+            },
+            fontFamily: {
+              serif: ['"Playfair Display"', 'Georgia', 'serif'],
+              sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            },
+          },
+        },
+      };
+    </script>
+
+    <style>
+      body {
+        background-color: #FAF7FC;
+        color: #1B1224;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .font-display {
+        font-family: 'Playfair Display', Georgia, serif;
+      }
+
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+    <script src="/storefront-wishlist.js?v=1"></script>
+    <script src="/storefront-nav-drawer.js?v=1" defer></script>
+  </head>
+
+  <body class="min-h-screen flex flex-col selection:bg-[#431067] selection:text-white">
+    <!-- Top Bar Navigation -->
+    <header class="sticky top-0 z-40 bg-[#431067]/95 backdrop-blur-md border-b border-[#5D1B8C] text-white">
+      <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-2.5 sm:px-5 lg:px-8 h-[72px] sm:h-20 lg:h-[88px] flex items-center justify-between gap-2 sm:gap-4 lg:gap-4 xl:gap-8">
+        <!-- Zone 1: Menu Button + Logo (left) + Brand Wordmark -->
+        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <button
+            id="nc-header-menu-btn"
+            type="button"
+            aria-label="Open navigation menu"
+            aria-expanded="false"
+            aria-controls="nc-nav-drawer"
+            title="Menu — All Pages"
+            class="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-lg text-white bg-[#561883] hover:bg-[#67219A] border border-gold-soft/40 shadow-sm transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+          >
+            <i class="fa-solid fa-bars text-xs sm:text-sm text-gold-soft" aria-hidden="true"></i>
+          </button>
+          <a
+            href="index.html"
+            class="inline-flex items-center gap-2 sm:gap-3 font-display font-semibold tracking-tight text-white whitespace-nowrap shrink-0 p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft rounded"
+          >
+            <img
+              src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
+              alt="Neydhal Clothing logo"
+              class="w-10 h-10 min-[375px]:w-11 min-[375px]:h-11 sm:w-12 sm:h-12 lg:w-12 lg:h-12 xl:w-14 xl:h-14 rounded-full bg-white p-1 object-contain shrink-0 ring-2 ring-gold-soft/85 shadow-md"
+            />
+            <span class="whitespace-nowrap leading-tight text-[length:clamp(14px,9.5vw_-_17px,25px)] sm:text-[26px] md:text-[30px] lg:text-[25px] xl:text-[32px]">Neydhal Clothing</span>
+          </a>
+        </div>
+
+        <!-- Zone 2: Clean Single-Line Nav Links -->
+        <nav aria-label="Primary Navigation" class="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-medium text-white/85">
+          <a
+            href="index.html"
+            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            Home
+          </a>
+          <a
+            href="category.html"
+            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            Category
+          </a>
+          <a
+            href="search.html"
+            aria-label="Search Products &amp; SKU"
+            title="Search Sarees, Blouses &amp; SKUs"
+            class="inline-flex items-center gap-1.5 hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            <i class="fa-solid fa-magnifying-glass text-gold-soft text-xs" aria-hidden="true"></i>
+            <span>Search</span>
+          </a>
+          <a
+            href="wishlist.html"
+            aria-label="Open Wishlist"
+            title="Saved Wishlist"
+            class="inline-flex items-center gap-1.5 hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            <i class="fa-solid fa-heart text-gold-soft text-xs" aria-hidden="true"></i>
+            <span>Wishlist</span>
+            <span
+              id="header-wishlist-count"
+              class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[18px] text-center tabular-nums"
+            >0</span>
+          </a>
+          <a
+            href="my-orders.html"
+            class="hover:text-white hover:underline underline-offset-4 decoration-gold-soft transition-colors whitespace-nowrap shrink-0"
+          >
+            My Orders
+          </a>
+        </nav>
+
+        <!-- Zone 3: Search (mobile/tablet), Updates, Bag & My Account -->
+        <div class="flex items-center gap-1 sm:gap-1.5 md:gap-2 shrink-0">
+          <a
+            href="search.html"
+            id="header-search-btn"
+            aria-label="Search Products &amp; SKU"
+            title="Search Sarees, Blouses &amp; SKUs"
+            class="inline-flex lg:hidden items-center justify-center w-8 h-8 sm:w-9 sm:h-9 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-magnifying-glass text-gold-soft text-xs" aria-hidden="true"></i>
+          </a>
+          <button
+            id="nc-header-notif-btn"
+            type="button"
+            aria-label="Store Updates &amp; Alerts"
+            title="New Stock, Restock &amp; Notice Board Alerts"
+            class="relative inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 md:w-auto md:px-3 md:py-2 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft cursor-pointer"
+          >
+            <span class="relative inline-flex items-center justify-center">
+              <i class="fa-solid fa-bell text-gold-soft text-xs" aria-hidden="true"></i>
+              <span
+                id="nc-header-notif-badge"
+                class="hidden absolute -top-2 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[16px] text-center tabular-nums shadow-sm ring-1 ring-[#431067] pointer-events-none"
+              >0</span>
+            </span>
+            <span class="hidden md:inline ml-2.5">Updates</span>
+          </button>
+          <a
+            href="place-order.html"
+            id="header-bag-link"
+            aria-label="Open Checkout &amp; Bag"
+            title="Checkout"
+            class="relative hidden sm:inline-flex items-center justify-center gap-1.5 h-9 px-2.5 md:px-3 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-bag-shopping text-gold-soft text-xs" aria-hidden="true"></i>
+            <span>My Bag</span>
+            <span
+              id="header-bag-count"
+              class="min-w-[18px] h-[18px] px-1 rounded-full bg-gold-soft text-[#2F094B] text-[10px] font-bold leading-[18px] text-center tabular-nums"
+            >0</span>
+          </a>
+          <a
+            href="customer-login.html"
+            id="header-account-btn"
+            aria-label="Login"
+            title="Login"
+            class="inline-flex items-center justify-center gap-1.5 w-8 h-8 sm:w-auto sm:h-9 sm:px-2.5 md:px-3 text-xs font-semibold text-white bg-[#561883] hover:bg-[#67219A] rounded-lg border border-gold-soft/40 shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+          >
+            <i class="fa-solid fa-user text-gold-soft text-xs" aria-hidden="true"></i>
+            <span class="hidden sm:inline" data-nc-header-account-label="1">Login</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <!-- Policy Hero Header -->
+      <section class="bg-gradient-to-br from-[#431067] via-[#3A0C5A] to-[#2F094B] text-white border-b border-[#5D1B8C]">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-gold-soft">
+                Customer Care &amp; Legal Information
+              </p>
+              <h1 class="font-display text-2xl sm:text-4xl font-semibold text-white mt-1.5">
+                Store Terms &amp; Policies
+              </h1>
+              <p class="text-xs sm:text-sm text-ivory/80 mt-2 max-w-2xl leading-relaxed">
+                Clear guidelines on handloom saree care, returns, pan-India shipping, GST billing, and customer privacy at Neydhal Clothing.
+              </p>
+            </div>
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-gold-soft/35 text-xs text-ivory/90 self-start sm:self-auto shrink-0">
+              <i class="fa-regular fa-calendar-check text-gold-soft" aria-hidden="true"></i>
+              <span>Last Updated: <strong id="policies-last-updated" class="font-semibold text-white tabular-nums">—</strong></span>
+            </div>
+          </div>
+
+          <!-- Key Highlights Strip -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 mt-6">
+            <div class="rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5">
+              <p class="text-[10px] uppercase tracking-wider text-gold-soft font-semibold">Return Window</p>
+              <p class="text-xs font-medium text-white mt-0.5">48h Delivery Claim + Unboxing Video</p>
+            </div>
+            <div class="rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5">
+              <p class="text-[10px] uppercase tracking-wider text-gold-soft font-semibold">Refund Timeline</p>
+              <p class="text-xs font-medium text-white mt-0.5">5–7 Business Days via Razorpay</p>
+            </div>
+            <div class="rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5">
+              <p class="text-[10px] uppercase tracking-wider text-gold-soft font-semibold">Dispatch &amp; Delivery</p>
+              <p class="text-xs font-medium text-white mt-0.5">1–2d Dispatch · 3–7d Pan-India</p>
+            </div>
+            <div class="rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5">
+              <p class="text-[10px] uppercase tracking-wider text-gold-soft font-semibold">GST &amp; Privacy</p>
+              <p class="text-xs font-medium text-white mt-0.5">Itemized GST Invoice &amp; Safe Pay</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Policy Tabs & Content -->
+      <section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-10 space-y-6">
+        <!-- Tab Selector -->
+        <div
+          role="tablist"
+          aria-label="Store Policy Sections"
+          class="flex flex-wrap items-center gap-2 bg-white border border-stonewarm rounded-xl p-2 shadow-sm"
+        >
+          <button
+            id="policy-tab-terms"
+            type="button"
+            role="tab"
+            data-policy-tab="terms"
+            aria-selected="true"
+            class="policy-tab-btn inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-colors cursor-pointer bg-[#431067] text-white shadow-sm"
+          >
+            <i class="fa-solid fa-file-contract text-xs text-gold-soft" aria-hidden="true"></i>
+            <span>Terms &amp; Conditions</span>
+          </button>
+          <button
+            id="policy-tab-returns"
+            type="button"
+            role="tab"
+            data-policy-tab="returns"
+            aria-selected="false"
+            class="policy-tab-btn inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-colors cursor-pointer bg-ivory text-stone-700 hover:bg-sand"
+          >
+            <i class="fa-solid fa-rotate-left text-xs text-[#431067]" aria-hidden="true"></i>
+            <span>Return &amp; Refund Policy</span>
+          </button>
+          <button
+            id="policy-tab-shipping"
+            type="button"
+            role="tab"
+            data-policy-tab="shipping"
+            aria-selected="false"
+            class="policy-tab-btn inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-colors cursor-pointer bg-ivory text-stone-700 hover:bg-sand"
+          >
+            <i class="fa-solid fa-truck-fast text-xs text-[#431067]" aria-hidden="true"></i>
+            <span>Shipping Policy</span>
+          </button>
+          <button
+            id="policy-tab-privacy"
+            type="button"
+            role="tab"
+            data-policy-tab="privacy"
+            aria-selected="false"
+            class="policy-tab-btn inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-colors cursor-pointer bg-ivory text-stone-700 hover:bg-sand"
+          >
+            <i class="fa-solid fa-user-shield text-xs text-[#431067]" aria-hidden="true"></i>
+            <span>Privacy Policy</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+          <!-- Main Policy Document Card -->
+          <article class="lg:col-span-2 bg-white border border-stonewarm rounded-2xl p-5 sm:p-8 shadow-sm space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-stonewarm">
+              <div>
+                <p id="policy-doc-kicker" class="text-[11px] font-bold uppercase tracking-[0.14em] text-gold-deep">
+                  Store Terms
+                </p>
+                <h2 id="policy-doc-title" class="font-display text-xl sm:text-2xl font-semibold text-stone-900 mt-0.5">
+                  Terms &amp; Conditions
+                </h2>
+              </div>
+              <button
+                type="button"
+                onclick="window.print()"
+                class="print:hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/60 border border-[#431067]/20 rounded-lg transition-colors cursor-pointer"
+              >
+                <i class="fa-solid fa-print text-[11px]" aria-hidden="true"></i>
+                <span>Print</span>
+              </button>
+            </div>
+
+            <div id="policy-doc-body" class="space-y-4 text-sm text-stone-700 leading-relaxed">
+              <p class="text-xs text-stone-500">Loading store policy…</p>
+            </div>
+          </article>
+
+          <!-- Support & Grievance Contact Sidebar -->
+          <aside class="bg-white border border-stonewarm rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="pb-3 border-b border-stonewarm">
+              <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-gold-deep">Need Assistance?</p>
+              <h3 class="font-display text-lg font-semibold text-stone-900 mt-0.5">Store &amp; Support Contact</h3>
+            </div>
+            <div id="policies-store-contact" class="space-y-2.5 text-xs text-stone-700 leading-relaxed">
+              <p class="text-stone-500">
+                For order support, return claims, or privacy inquiries, reach out via our official support handles in the footer below.
+              </p>
+            </div>
+            <div class="pt-3 border-t border-stonewarm flex flex-col gap-2">
+              <a
+                href="customer-login.html?tab=register"
+                class="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors"
+              >
+                <i class="fa-solid fa-user-plus text-[11px] text-gold-soft" aria-hidden="true"></i>
+                <span>Customer Sign In / Register</span>
+              </a>
+              <a
+                href="index.html"
+                class="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/60 border border-stonewarm rounded-lg transition-colors"
+              >
+                <i class="fa-solid fa-arrow-left text-[11px]" aria-hidden="true"></i>
+                <span>Back to Collection</span>
+              </a>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <!-- Quiet Editorial Footer -->
+    <footer class="border-t border-[#5D1B8C] bg-[#431067] text-ivory">
+      <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex flex-col items-center sm:items-start md:grid md:grid-cols-[auto_auto] md:grid-rows-[auto_1fr] md:items-start md:gap-x-7 lg:gap-x-9 md:gap-y-0 gap-3 text-center sm:text-left">
+          <div class="inline-flex items-center gap-3 md:col-start-1 md:row-start-1">
+            <img
+              src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
+              alt="Neydhal Clothing logo"
+              class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white p-1 object-contain shrink-0 ring-2 ring-gold-soft/85 shadow-md"
+            />
+            <span class="font-display text-xl sm:text-2xl font-semibold text-white whitespace-nowrap">Neydhal Clothing</span>
+          </div>
+          <div id="footer-social-links" class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 sm:pl-[68px] sm:-mt-2 md:col-start-1 md:row-start-2" aria-label="Social Media &amp; Contact Handles"></div>
+        </div>
+        <div class="flex flex-col items-center sm:items-end gap-3 text-xs text-ivory/85">
+          <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2.5">
+            <button
+              id="nc-footer-pwa-install-btn"
+              type="button"
+              aria-label="Install Neydhal Clothing App"
+              class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#2F094B] bg-gold-soft hover:bg-[#EDD090] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+            >
+              <i class="fa-solid fa-mobile-screen-button text-[11px]" aria-hidden="true"></i>
+              <span>Install App</span>
+            </button>
+            <button
+              type="button"
+              aria-label="Scroll back to top"
+              class="back-to-top-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft"
+            >
+              <i class="fa-solid fa-arrow-up text-[11px]" aria-hidden="true"></i>
+              <span>Back to Top</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="border-t border-white/15 bg-[#370B56]/60">
+        <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-8 pt-3.5 pb-24 lg:pb-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-ivory/80">
+          <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-0.5 text-center sm:text-left">
+            <span>&copy; 2026 Neydhal Clothing. All rights reserved.</span>
+            <span class="hidden sm:inline text-white/30" aria-hidden="true">&middot;</span>
+            <span class="text-ivory/80">Developed by <strong class="font-bold text-white text-sm sm:text-[15px] tracking-wide">Neydhal Clothing IT Team</strong></span>
+          </div>
+          <nav aria-label="Store Policies" class="flex flex-wrap items-center justify-center sm:justify-end gap-x-2.5 gap-y-1">
+            <a href="/policies.html?tab=terms" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors">Terms &amp; Conditions</a>
+            <span class="text-white/30" aria-hidden="true">&middot;</span>
+            <a href="/policies.html?tab=returns" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors">Return &amp; Refund Policy</a>
+            <span class="text-white/30" aria-hidden="true">&middot;</span>
+            <a href="/policies.html?tab=shipping" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors">Shipping Policy</a>
+            <span class="text-white/30" aria-hidden="true">&middot;</span>
+            <a href="/policies.html?tab=privacy" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors">Privacy Policy</a>
+          </nav>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Mobile Fixed Bottom App Navigation Bar (< lg) -->
+    <nav
+      id="mobile-bottom-nav"
+      aria-label="Mobile Quick Navigation"
+      class="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-gold-soft/50 bg-[#E3C17D] shadow-[0_-4px_18px_rgba(47,9,75,0.16)]"
+    >
+      <div class="grid grid-cols-5 h-16 max-w-md mx-auto">
+        <a
+          href="index.html"
+          class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-[#2F094B]/80 hover:text-[#431067] transition-colors"
+        >
+          <i class="fa-solid fa-house text-base" aria-hidden="true"></i>
+          <span>Home</span>
+        </a>
+        <a
+          href="category.html"
+          class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-[#2F094B]/80 hover:text-[#431067] transition-colors"
+        >
+          <i class="fa-solid fa-layer-group text-base" aria-hidden="true"></i>
+          <span>Category</span>
+        </a>
+        <a
+          href="search.html"
+          class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-[#2F094B]/80 hover:text-[#431067] transition-colors"
+        >
+          <i class="fa-solid fa-magnifying-glass text-base" aria-hidden="true"></i>
+          <span>Search</span>
+        </a>
+        <a
+          href="place-order.html"
+          class="relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-[#2F094B]/80 hover:text-[#431067] transition-colors"
+        >
+          <span class="relative inline-flex">
+            <i class="fa-solid fa-bag-shopping text-base" aria-hidden="true"></i>
+            <span
+              id="bottom-nav-bag-count"
+              class="hidden absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#431067] text-white text-[9px] font-bold leading-[16px] text-center tabular-nums"
+            >0</span>
+          </span>
+          <span>Bag</span>
+        </a>
+        <a
+          href="my-orders.html"
+          class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-[#2F094B]/80 hover:text-[#431067] transition-colors"
+        >
+          <i class="fa-solid fa-box text-base" aria-hidden="true"></i>
+          <span>Orders</span>
+        </a>
+      </div>
+    </nav>
+
+    <script>
+      (function () {
+        const TAB_META = {
+          terms: {
+            kicker: 'Agreement & Store Guidelines',
+            title: 'Terms & Conditions',
+            field: 'termsAndConditions',
+          },
+          returns: {
+            kicker: 'Claims, Cancellations & Refunds',
+            title: 'Return, Exchange & Refund Policy',
+            field: 'returnAndRefund',
+          },
+          shipping: {
+            kicker: 'Dispatch & Courier Timelines',
+            title: 'Shipping & Delivery Policy',
+            field: 'shippingAndDelivery',
+          },
+          privacy: {
+            kicker: 'Customer Data & Payment Security',
+            title: 'Privacy Policy',
+            field: 'privacyPolicy',
+          },
+        };
+
+        const DEFAULT_POLICIES = {
+          lastUpdated: '2026-12-18',
+          termsAndConditions:
+            '## 1. Overview & Acceptance\nWelcome to Neydhal Clothing. By creating a customer account, browsing our catalog, or placing an order on our storefront, you agree to comply with these Terms & Conditions and all published store policies.',
+          returnAndRefund:
+            '## 1. Return & Exchange Eligibility (48-Hour Window)\n- Returns or exchanges are accepted only for genuinely damaged, defective, or wrong items received within 48 hours of delivery with a continuous 360-degree parcel-opening video.\n- Sarees with detached/cut blouse pieces, custom-tailored blouses, and washed/altered garments are non-returnable.',
+          shippingAndDelivery:
+            '## 1. Dispatch & Delivery\n- Ready-to-ship sarees and blouses typically dispatch within 1–2 business days and arrive in 3–7 business days pan-India.',
+          privacyPolicy:
+            '## 1. Data & Payment Security\n- Customer contact and address details are used strictly for order fulfillment and GST invoicing. All payments are processed securely by Razorpay.',
+        };
+
+        let activePolicies = { ...DEFAULT_POLICIES };
+        let activeTab = 'terms';
+
+        function escapeHtml(str) {
+          return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
+
+        function sanitizeSafeHttpUrl(rawUrl) {
+          const text = String(rawUrl || '').trim();
+          if (!text) return '';
+          try {
+            const parsed = new URL(text);
+            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+              return parsed.toString();
+            }
+          } catch {}
+          return '';
+        }
+
+        function resolveInitialTab() {
+          const params = new URLSearchParams(window.location.search);
+          const requested = (params.get('tab') || window.location.hash.replace(/^#/, '') || 'terms').toLowerCase();
+          if (TAB_META[requested]) return requested;
+          if (requested === 'return' || requested === 'refund' || requested === 'refunds') return 'returns';
+          if (requested === 'ship' || requested === 'delivery') return 'shipping';
+          return 'terms';
+        }
+
+        function renderFormattedPolicyText(rawText) {
+          const bodyEl = document.getElementById('policy-doc-body');
+          if (!bodyEl) return;
+          const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+          const htmlBlocks = [];
+          let bulletBuffer = [];
+
+          function flushBullets() {
+            if (bulletBuffer.length === 0) return;
+            htmlBlocks.push(
+              '<ul class="list-disc pl-5 space-y-1.5 text-stone-700">' +
+                bulletBuffer.map((item) => `<li>${escapeHtml(item)}</li>`).join('') +
+                '</ul>'
+            );
+            bulletBuffer = [];
+          }
+
+          lines.forEach((rawLine) => {
+            const line = rawLine.trim();
+            if (!line) {
+              flushBullets();
+              return;
+            }
+            if (line.startsWith('## ')) {
+              flushBullets();
+              htmlBlocks.push(
+                `<h3 class="font-display text-base sm:text-lg font-semibold text-[#431067] pt-2">${escapeHtml(line.slice(3).trim())}</h3>`
+              );
+              return;
+            }
+            if (line.startsWith('# ')) {
+              flushBullets();
+              htmlBlocks.push(
+                `<h3 class="font-display text-base sm:text-lg font-semibold text-[#431067] pt-2">${escapeHtml(line.slice(2).trim())}</h3>`
+              );
+              return;
+            }
+            if (/^[-*•]\s+/.test(line)) {
+              bulletBuffer.push(line.replace(/^[-*•]\s+/, '').trim());
+              return;
+            }
+            flushBullets();
+            htmlBlocks.push(`<p class="text-stone-700 leading-relaxed">${escapeHtml(line)}</p>`);
+          });
+          flushBullets();
+
+          bodyEl.innerHTML =
+            htmlBlocks.length > 0
+              ? htmlBlocks.join('')
+              : '<p class="text-stone-500">Policy details are being updated.</p>';
+        }
+
+        function renderActivePolicyTab(tabKey, updateUrl) {
+          const safeKey = TAB_META[tabKey] ? tabKey : 'terms';
+          activeTab = safeKey;
+          const meta = TAB_META[safeKey];
+
+          document.querySelectorAll('.policy-tab-btn').forEach((btn) => {
+            const isSelected = btn.getAttribute('data-policy-tab') === safeKey;
+            btn.setAttribute('aria-selected', String(isSelected));
+            if (isSelected) {
+              btn.className =
+                'policy-tab-btn inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-colors cursor-pointer bg-[#431067] text-white shadow-sm';
+              const icon = btn.querySelector('i');
+              if (icon) {
+                icon.classList.remove('text-[#431067]');
+                icon.classList.add('text-gold-soft');
+              }
+            } else {
+              btn.className =
+                'policy-tab-btn inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-colors cursor-pointer bg-ivory text-stone-700 hover:bg-sand';
+              const icon = btn.querySelector('i');
+              if (icon) {
+                icon.classList.remove('text-gold-soft');
+                icon.classList.add('text-[#431067]');
+              }
+            }
+          });
+
+          const kickerEl = document.getElementById('policy-doc-kicker');
+          const titleEl = document.getElementById('policy-doc-title');
+          const updatedEl = document.getElementById('policies-last-updated');
+          if (kickerEl) kickerEl.textContent = meta.kicker;
+          if (titleEl) titleEl.textContent = meta.title;
+          if (updatedEl) updatedEl.textContent = activePolicies.lastUpdated || DEFAULT_POLICIES.lastUpdated;
+
+          renderFormattedPolicyText(activePolicies[meta.field] || DEFAULT_POLICIES[meta.field]);
+
+          if (updateUrl) {
+            try {
+              const url = new URL(window.location.href);
+              url.searchParams.set('tab', safeKey);
+              window.history.replaceState({}, '', url.toString());
+            } catch {}
+          }
+        }
+
+        function renderStoreContactSidebar(footerInfo) {
+          const box = document.getElementById('policies-store-contact');
+          if (!box) return;
+          const info = footerInfo && typeof footerInfo === 'object' ? footerInfo : {};
+          const parts = [];
+          if (info.address) {
+            parts.push(
+              `<p class="inline-flex items-start gap-2"><i class="fa-solid fa-location-dot text-[#431067] mt-0.5 shrink-0" aria-hidden="true"></i><span>${escapeHtml(info.address).replace(/\n/g, '<br />')}</span></p>`
+            );
+          }
+          if (info.phone) {
+            const telHref = String(info.phone).replace(/[^\d+]/g, '');
+            parts.push(
+              `<p><a href="tel:${escapeHtml(telHref || info.phone)}" class="inline-flex items-center gap-2 text-[#431067] font-medium hover:underline"><i class="fa-solid fa-phone text-xs shrink-0" aria-hidden="true"></i><span>${escapeHtml(info.phone)}</span></a></p>`
+            );
+          }
+          if (info.supportEmail) {
+            parts.push(
+              `<p><a href="mailto:${escapeHtml(info.supportEmail)}" class="inline-flex items-center gap-2 text-[#431067] font-medium hover:underline break-all"><i class="fa-solid fa-envelope text-xs shrink-0" aria-hidden="true"></i><span>${escapeHtml(info.supportEmail)}</span></a></p>`
+            );
+          }
+          if (info.gstNumber) {
+            parts.push(
+              `<p class="inline-flex items-center gap-2 font-mono text-[11px] bg-sand border border-stonewarm px-2.5 py-1 rounded"><i class="fa-solid fa-file-invoice text-[#431067]" aria-hidden="true"></i><span>GSTIN: ${escapeHtml(info.gstNumber)}</span></p>`
+            );
+          }
+          const safeMapUrl = sanitizeSafeHttpUrl(info.googleMapsUrl);
+          if (safeMapUrl) {
+            parts.push(
+              `<p><a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#431067] hover:underline"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i><span>Open Store Location on Google Maps</span></a></p>`
+            );
+          }
+          if (parts.length > 0) {
+            box.innerHTML = parts.join('');
+          }
+        }
+
+        async function loadStorePoliciesFromServer() {
+          try {
+            const resp = await fetch('/api/store/policies', { cache: 'no-cache' });
+            if (!resp || !resp.ok) return;
+            const data = await resp.json();
+            if (data && data.storePolicies) {
+              activePolicies = {
+                ...DEFAULT_POLICIES,
+                ...data.storePolicies,
+              };
+              renderActivePolicyTab(activeTab, false);
+            }
+            if (data && data.storeFooterInfo) {
+              renderStoreContactSidebar(data.storeFooterInfo);
+            }
+          } catch {}
+        }
+
+        function initFooterScrollTopAndBagBadge() {
+          document.querySelectorAll('.back-to-top-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+          });
+          try {
+            const raw = window.localStorage.getItem('ananta_couture_bag_v1');
+            const parsed = raw ? JSON.parse(raw) : [];
+            const count = Array.isArray(parsed)
+              ? parsed.reduce((sum, item) => sum + Math.max(0, parseInt(item && item.quantity, 10) || 0), 0)
+              : 0;
+            const hb = document.getElementById('header-bag-count');
+            const bb = document.getElementById('bottom-nav-bag-count');
+            if (hb) hb.textContent = String(count);
+            if (bb) {
+              bb.textContent = String(count);
+              bb.classList.toggle('hidden', count <= 0);
+            }
+          } catch {}
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+          initFooterScrollTopAndBagBadge();
+          const initialTab = resolveInitialTab();
+          renderActivePolicyTab(initialTab, false);
+
+          document.querySelectorAll('.policy-tab-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const tabKey = btn.getAttribute('data-policy-tab') || 'terms';
+              renderActivePolicyTab(tabKey, true);
+            });
+          });
+
+          if (window.NeydhalFooterInfo && typeof window.NeydhalFooterInfo.getInfo === 'function') {
+            renderStoreContactSidebar(window.NeydhalFooterInfo.getInfo());
+          }
+          loadStorePoliciesFromServer();
+
+          if (typeof BroadcastChannel !== 'undefined') {
+            try {
+              const bc = new BroadcastChannel('neydhal_store_sync_v1');
+              bc.addEventListener('message', (ev) => {
+                if (ev && ev.data && (ev.data.type === 'CATALOG_UPDATED' || ev.data.type === 'STORE_DATA_UPDATED')) {
+                  loadStorePoliciesFromServer();
+                }
+              });
+            } catch {}
+          }
+        });
+      })();
+    </script>
+    <script src="/storefront-pwa.js?v=3" defer></script>
+  </body>
+</html>

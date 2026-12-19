@@ -1267,14 +1267,25 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-              <button
-                id="flat-csv-current-btn"
-                type="button"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#431067] hover:bg-[#2F094B] text-white shadow-sm transition-colors"
-              >
-                <i class="fa-solid fa-file-csv text-xs" aria-hidden="true"></i>
-                <span>Download Filtered CSV</span>
-              </button>
+              <div class="inline-flex items-center rounded-lg shadow-sm overflow-hidden border border-[#431067]/25">
+                <button
+                  id="flat-csv-current-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[#431067] hover:bg-[#2F094B] text-white transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <i class="fa-solid fa-file-csv text-xs text-gold-soft" aria-hidden="true"></i>
+                  <span>Download Filtered CSV</span>
+                </button>
+                <button
+                  id="flat-pdf-current-btn"
+                  type="button"
+                  title="Download Category-Wise Stock & Pricing Report as PDF"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#431067] bg-ivory hover:bg-sand border-l border-[#431067]/25 transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <i class="fa-solid fa-file-pdf text-xs text-rose-700" aria-hidden="true"></i>
+                  <span>PDF</span>
+                </button>
+              </div>
               <button
                 id="flat-inv-reset-filters-btn"
                 type="button"
@@ -3102,14 +3113,25 @@
               </p>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                id="analytics-export-csv-btn"
-                type="button"
-                class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0"
-              >
-                <i class="fa-solid fa-download text-[11px] text-gold-soft" aria-hidden="true"></i>
-                <span>Export Purchase Reference CSV</span>
-              </button>
+              <div class="inline-flex items-center rounded-lg shadow-sm overflow-hidden border border-[#431067]/25">
+                <button
+                  id="analytics-export-csv-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <i class="fa-solid fa-file-csv text-[12px] text-gold-soft" aria-hidden="true"></i>
+                  <span>Export Purchase Reference CSV</span>
+                </button>
+                <button
+                  id="analytics-export-pdf-btn"
+                  type="button"
+                  title="Download Order Analytics & Stock Purchase Guide as PDF"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#431067] bg-ivory hover:bg-sand border-l border-[#431067]/25 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <i class="fa-solid fa-file-pdf text-[12px] text-rose-700" aria-hidden="true"></i>
+                  <span>PDF</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -3311,14 +3333,25 @@
                 </p>
               </div>
               <div class="flex flex-wrap items-center gap-2 shrink-0">
-                <button
-                  id="cust-analytics-export-csv-btn"
-                  type="button"
-                  class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <i class="fa-solid fa-download text-[11px] text-gold-soft" aria-hidden="true"></i>
-                  <span>Export Customer Analytics CSV</span>
-                </button>
+                <div class="inline-flex items-center rounded-lg shadow-sm overflow-hidden border border-[#431067]/25">
+                  <button
+                    id="cust-analytics-export-csv-btn"
+                    type="button"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <i class="fa-solid fa-file-csv text-[12px] text-gold-soft" aria-hidden="true"></i>
+                    <span>Export Customer Analytics CSV</span>
+                  </button>
+                  <button
+                    id="cust-analytics-export-pdf-btn"
+                    type="button"
+                    title="Download Customer Analytics & Repeat Buyer Report as PDF"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#431067] bg-ivory hover:bg-sand border-l border-[#431067]/25 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <i class="fa-solid fa-file-pdf text-[12px] text-rose-700" aria-hidden="true"></i>
+                    <span>PDF</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -4082,6 +4115,15 @@
             </button>
             <button
               type="button"
+              data-settings-filter="packaging-charges-settings"
+              data-permission-key="settings_delivery"
+              class="settings-section-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors"
+            >
+              <i class="fa-solid fa-box-open text-[11px]" aria-hidden="true"></i>
+              <span>Packaging Charges</span>
+            </button>
+            <button
+              type="button"
               data-settings-filter="seller-tax-settings"
               data-permission-key="settings_delivery"
               class="settings-section-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors"
@@ -4115,6 +4157,24 @@
             >
               <i class="fa-solid fa-share-nodes text-[11px]" aria-hidden="true"></i>
               <span>Social Media Updates</span>
+            </button>
+            <button
+              type="button"
+              data-settings-filter="store-footer-settings"
+              data-permission-key="settings_banners"
+              class="settings-section-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors"
+            >
+              <i class="fa-solid fa-location-dot text-[11px]" aria-hidden="true"></i>
+              <span>Store Address &amp; Footer</span>
+            </button>
+            <button
+              type="button"
+              data-settings-filter="store-policies-settings"
+              data-permission-key="settings_banners"
+              class="settings-section-filter-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-ivory text-stone-700 border border-stonewarm hover:border-[#431067] hover:text-[#431067] transition-colors"
+            >
+              <i class="fa-solid fa-file-contract text-[11px]" aria-hidden="true"></i>
+              <span>Store Terms &amp; Policies</span>
             </button>
             <button
               type="button"
@@ -4307,6 +4367,267 @@
                 >
                   <i class="fa-solid fa-floppy-disk text-xs text-gold-soft" aria-hidden="true"></i>
                   <span>Save Social Media Handles</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Store Address & Footer Contact Info Card -->
+          <div id="store-footer-settings" data-settings-card="store-footer-settings" data-permission-key="settings_banners" class="scroll-mt-20 lg:col-span-2 bg-white border border-stonewarm rounded-xl p-5 sm:p-6 shadow-sm space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stonewarm">
+              <div>
+                <h2 class="font-display text-xl font-semibold text-stone-900 flex items-center gap-2">
+                  <i class="fa-solid fa-location-dot text-[#431067] text-base" aria-hidden="true"></i>
+                  <span>Store Address &amp; Footer Contact Info</span>
+                </h2>
+                <p class="text-xs text-stone-500 mt-0.5">
+                  Configure your Store Address, Phone Number, Support Email, GST Number, and Google Maps Location link shown in the storefront footer across all pages.
+                </p>
+              </div>
+              <button
+                id="store-footer-fill-tax-btn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-[#431067]/25 rounded-lg transition-colors self-start sm:self-center whitespace-nowrap"
+              >
+                <i class="fa-solid fa-copy text-[11px]" aria-hidden="true"></i>
+                <span>Fill from GST Profile</span>
+              </button>
+            </div>
+
+            <form id="store-footer-info-form" class="space-y-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div class="md:col-span-2 lg:col-span-3">
+                  <label for="store-footer-address-input" class="block text-xs font-semibold text-stone-800 mb-1">
+                    Store Address
+                  </label>
+                  <div class="relative">
+                    <i class="fa-solid fa-store absolute left-3 top-3 text-[#431067] text-xs" aria-hidden="true"></i>
+                    <textarea
+                      id="store-footer-address-input"
+                      rows="2"
+                      maxlength="320"
+                      placeholder="No. 42, Silk Bazaar Street, T. Nagar, Chennai, Tamil Nadu - 600017"
+                      class="w-full pl-9 pr-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    ></textarea>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="store-footer-phone-input" class="block text-xs font-semibold text-stone-800 mb-1">
+                    Phone Number
+                  </label>
+                  <div class="relative">
+                    <i class="fa-solid fa-phone absolute left-3 top-1/2 -translate-y-1/2 text-[#431067] text-xs" aria-hidden="true"></i>
+                    <input
+                      id="store-footer-phone-input"
+                      type="tel"
+                      maxlength="40"
+                      placeholder="+91 98765 43210"
+                      class="w-full pl-9 pr-3 py-2 text-sm tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label for="store-footer-email-input" class="block text-xs font-semibold text-stone-800 mb-1">
+                    Support Email
+                  </label>
+                  <div class="relative">
+                    <i class="fa-solid fa-envelope absolute left-3 top-1/2 -translate-y-1/2 text-[#431067] text-xs" aria-hidden="true"></i>
+                    <input
+                      id="store-footer-email-input"
+                      type="email"
+                      maxlength="160"
+                      placeholder="support@neydhalclothing.com"
+                      class="w-full pl-9 pr-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label for="store-footer-gst-input" class="block text-xs font-semibold text-stone-800 mb-1">
+                    GST Number (15-Char GSTIN)
+                  </label>
+                  <div class="relative">
+                    <i class="fa-solid fa-file-invoice absolute left-3 top-1/2 -translate-y-1/2 text-[#431067] text-xs" aria-hidden="true"></i>
+                    <input
+                      id="store-footer-gst-input"
+                      type="text"
+                      maxlength="15"
+                      placeholder="33AABCN1234D1Z5"
+                      class="w-full pl-9 pr-3 py-2 text-sm uppercase font-mono bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    />
+                  </div>
+                </div>
+
+                <div class="md:col-span-2 lg:col-span-3">
+                  <label for="store-footer-maps-input" class="block text-xs font-semibold text-stone-800 mb-1">
+                    Location (Google Maps Link)
+                  </label>
+                  <div class="relative">
+                    <i class="fa-solid fa-map-location-dot absolute left-3 top-1/2 -translate-y-1/2 text-[#431067] text-xs" aria-hidden="true"></i>
+                    <input
+                      id="store-footer-maps-input"
+                      type="url"
+                      maxlength="500"
+                      placeholder="https://maps.google.com/?q=Neydhal+Clothing+Chennai"
+                      class="w-full pl-9 pr-3 py-2 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded-xl bg-[#431067] text-ivory px-4 py-3.5 border border-[#5D1B8C]">
+                <p class="text-[10px] uppercase tracking-[0.14em] text-gold-soft font-semibold mb-1.5">
+                  Storefront Footer Preview
+                </p>
+                <div id="store-footer-preview" class="text-xs text-ivory/90 space-y-1.5"></div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-stonewarm/70">
+                <p class="text-[11px] text-stone-500">
+                  Leave any field empty to omit it from the customer storefront footer.
+                </p>
+                <button
+                  id="save-store-footer-info-btn"
+                  type="submit"
+                  class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap"
+                >
+                  <i class="fa-solid fa-floppy-disk text-xs text-gold-soft" aria-hidden="true"></i>
+                  <span>Save Store Footer Info</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Store Terms & Policies Editor Card -->
+          <div id="store-policies-settings" data-settings-card="store-policies-settings" data-permission-key="settings_banners" class="scroll-mt-20 lg:col-span-2 bg-white border border-stonewarm rounded-xl p-5 sm:p-6 shadow-sm space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stonewarm">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 class="font-display text-xl font-semibold text-stone-900 flex items-center gap-2">
+                    <i class="fa-solid fa-file-contract text-[#431067] text-base" aria-hidden="true"></i>
+                    <span>Store Terms &amp; Policies</span>
+                  </h2>
+                  <span id="store-policies-updated-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sand text-[#431067] border border-[#431067]/20 tabular-nums">
+                    Updated: —
+                  </span>
+                </div>
+                <p class="text-xs text-stone-500 mt-0.5">
+                  Edit your customer Terms &amp; Conditions, Return &amp; Refund Policy, Shipping Policy, and Privacy Policy shown during customer registration, checkout, and in the storefront footer.
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
+                <a
+                  href="/policies.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#431067] bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap"
+                >
+                  <i class="fa-solid fa-arrow-up-right-from-square text-[10px]" aria-hidden="true"></i>
+                  <span>View Live Page</span>
+                </a>
+                <button
+                  id="store-policies-reset-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#431067] bg-sand hover:bg-stonewarm/70 border border-[#431067]/25 rounded-lg transition-colors whitespace-nowrap"
+                >
+                  <i class="fa-solid fa-rotate-left text-[11px]" aria-hidden="true"></i>
+                  <span>Load Default Template</span>
+                </button>
+              </div>
+            </div>
+
+            <form id="store-policies-form" class="space-y-4">
+              <div class="flex flex-wrap items-center gap-2 bg-ivory border border-stonewarm rounded-lg p-1.5" role="tablist" aria-label="Edit Store Policy Section">
+                <button type="button" data-admin-policy-tab="terms" class="admin-policy-tab-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-[#431067] text-white shadow-xs transition-colors">
+                  Terms &amp; Conditions
+                </button>
+                <button type="button" data-admin-policy-tab="returns" class="admin-policy-tab-btn px-3 py-1.5 text-xs font-semibold rounded-md text-stone-700 hover:bg-sand transition-colors">
+                  Return &amp; Refund Policy
+                </button>
+                <button type="button" data-admin-policy-tab="shipping" class="admin-policy-tab-btn px-3 py-1.5 text-xs font-semibold rounded-md text-stone-700 hover:bg-sand transition-colors">
+                  Shipping &amp; Delivery Policy
+                </button>
+                <button type="button" data-admin-policy-tab="privacy" class="admin-policy-tab-btn px-3 py-1.5 text-xs font-semibold rounded-md text-stone-700 hover:bg-sand transition-colors">
+                  Privacy Policy
+                </button>
+              </div>
+
+              <div data-admin-policy-panel="terms">
+                <label for="store-policy-terms-input" class="block text-xs font-semibold text-stone-800 mb-1">
+                  Terms &amp; Conditions
+                </label>
+                <textarea
+                  id="store-policy-terms-input"
+                  rows="9"
+                  maxlength="12000"
+                  placeholder="Enter your Store Terms &amp; Conditions..."
+                  class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] leading-relaxed"
+                ></textarea>
+              </div>
+
+              <div data-admin-policy-panel="returns" class="hidden">
+                <label for="store-policy-returns-input" class="block text-xs font-semibold text-stone-800 mb-1">
+                  Return, Exchange &amp; Refund Policy
+                </label>
+                <textarea
+                  id="store-policy-returns-input"
+                  rows="9"
+                  maxlength="12000"
+                  placeholder="Enter your Return, Exchange &amp; Refund Policy..."
+                  class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] leading-relaxed"
+                ></textarea>
+              </div>
+
+              <div data-admin-policy-panel="shipping" class="hidden">
+                <label for="store-policy-shipping-input" class="block text-xs font-semibold text-stone-800 mb-1">
+                  Shipping &amp; Delivery Policy
+                </label>
+                <textarea
+                  id="store-policy-shipping-input"
+                  rows="9"
+                  maxlength="12000"
+                  placeholder="Enter your Shipping &amp; Delivery Policy..."
+                  class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] leading-relaxed"
+                ></textarea>
+              </div>
+
+              <div data-admin-policy-panel="privacy" class="hidden">
+                <label for="store-policy-privacy-input" class="block text-xs font-semibold text-stone-800 mb-1">
+                  Privacy Policy
+                </label>
+                <textarea
+                  id="store-policy-privacy-input"
+                  rows="9"
+                  maxlength="12000"
+                  placeholder="Enter your Privacy Policy..."
+                  class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] leading-relaxed"
+                ></textarea>
+              </div>
+
+              <p class="text-[11px] text-stone-500">
+                Formatting tip: Start a line with <code class="px-1 py-0.5 bg-sand rounded text-stone-800">## Heading</code> for section titles and <code class="px-1 py-0.5 bg-sand rounded text-stone-800">- Item</code> for bullet points.
+              </p>
+
+              <div class="rounded-xl bg-ivory border border-stonewarm p-4 space-y-2 max-h-56 overflow-y-auto">
+                <p class="text-[10px] uppercase tracking-[0.14em] text-[#431067] font-semibold">
+                  Formatted Customer Preview
+                </p>
+                <div id="store-policies-preview" class="text-xs text-stone-700 space-y-2 leading-relaxed"></div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-stonewarm/70">
+                <p class="text-[11px] text-stone-500">
+                  Updates publish immediately to the customer registration popup, checkout notice, and Store Policies page.
+                </p>
+                <button
+                  id="save-store-policies-btn"
+                  type="submit"
+                  class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap"
+                >
+                  <i class="fa-solid fa-floppy-disk text-xs text-gold-soft" aria-hidden="true"></i>
+                  <span>Save Store Policies</span>
                 </button>
               </div>
             </form>
@@ -4703,26 +5024,6 @@
                   />
                 </div>
 
-                <div>
-                  <label for="courier-sac-select" class="block text-xs font-semibold text-stone-800 mb-1">
-                    GST Service Accounting Code (SAC) *
-                  </label>
-                  <select
-                    id="courier-sac-select"
-                    required
-                    class="w-full px-3.5 py-2 text-sm bg-white border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                  >
-                    <option value="996812" selected>996812 — Courier services (18% GST)</option>
-                    <option value="996811">996811 — Postal services (18% GST)</option>
-                    <option value="996813">996813 — Local delivery services (18% GST)</option>
-                    <option value="996819">996819 — Other delivery services, not elsewhere classified (18% GST)</option>
-                    <option value="9968">9968 — Postal and courier services — Parent heading (18% GST)</option>
-                  </select>
-                  <p id="courier-sac-hint" class="mt-1 text-[11px] text-stone-500">
-                    SAC 996812 · Courier services (18% GST) — Recommended specific classification for courier partners.
-                  </p>
-                </div>
-
                 <div class="sm:col-span-2">
                   <label for="courier-tracking-url-input" class="block text-xs font-semibold text-stone-800 mb-1">
                     Courier Portal Tracking Link *
@@ -4764,16 +5065,16 @@
               </div>
             </form>
 
-            <!-- Shipping & Handling Charges (SAC 9968) GST Rule -->
+            <!-- Shipping & Packaging Charges (SAC 9968) GST Rule -->
             <form id="shipping-gst-rule-form" class="border border-stonewarm rounded-xl p-4 sm:p-5 bg-ivory/60 space-y-4">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-stonewarm/70">
                 <div>
                   <h3 class="text-sm font-semibold text-stone-900 flex items-center gap-2">
                     <i class="fa-solid fa-receipt text-[#431067] text-xs" aria-hidden="true"></i>
-                    <span>Shipping &amp; Handling Charges (SAC 9968) GST Rule</span>
+                    <span>Shipping &amp; Packaging Charges (SAC 9968) GST Rule</span>
                   </h3>
                   <p class="text-xs text-stone-500 mt-0.5">
-                    Choose whether delivery charges inherit the highest cart item GST % or apply a customized fixed GST %.
+                    Choose whether combined Shipping &amp; Packaging Charges inherit the highest cart item GST % or apply a customized fixed GST %.
                   </p>
                 </div>
                 <span
@@ -4821,7 +5122,7 @@
                   <div class="min-w-0">
                     <span class="block text-sm font-semibold text-stone-900">Customized GST (%)</span>
                     <span class="block text-xs text-stone-500 mt-0.5 leading-relaxed">
-                      Define a fixed custom GST percentage applied to Shipping &amp; Handling Charges on all future invoices.
+                      Define a fixed custom GST percentage applied to combined Shipping &amp; Packaging Charges on all future invoices.
                     </span>
                   </div>
                 </label>
@@ -4859,7 +5160,7 @@
 
               <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <p id="shipping-gst-preview" class="text-[11px] font-medium text-stone-600 tabular-nums">
-                  Preview: Shipping &amp; Handling (SAC 9968) inherits the highest product GST % in each cart.
+                  Preview: Shipping &amp; Packaging Charges (SAC 9968) inherit the highest product GST % in each cart.
                 </p>
                 <button
                   id="save-shipping-gst-rule-btn"
@@ -5052,6 +5353,136 @@
               id="delivery-states-list"
               class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 max-h-[30rem] overflow-y-auto custom-scroll pr-1"
             ></div>
+          </div>
+
+          <!-- Packaging Charges Card -->
+          <div id="packaging-charges-settings" data-settings-card="packaging-charges-settings" data-permission-key="settings_delivery" class="scroll-mt-20 lg:col-span-2 bg-white border border-stonewarm rounded-xl p-5 sm:p-6 shadow-sm space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stonewarm">
+              <div>
+                <h2 class="font-display text-xl font-semibold text-stone-900 flex items-center gap-2">
+                  <i class="fa-solid fa-box-open text-[#431067] text-base" aria-hidden="true"></i>
+                  <span>Packaging Charges</span>
+                </h2>
+                <p class="text-xs text-stone-500 mt-0.5">
+                  Add packaging fees at checkout and on tax invoices. For GST collection, packaging is combined with delivery as &ldquo;Shipping &amp; Packaging Charges&rdquo; (SAC 9968) using your active Shipping GST rule.
+                </p>
+              </div>
+              <span
+                id="packaging-charges-current-status"
+                class="text-xs font-semibold text-[#431067] tabular-nums whitespace-nowrap shrink-0"
+              >
+                Status: Disabled (₹0)
+              </span>
+            </div>
+
+            <form id="packaging-charges-form" class="border border-stonewarm rounded-xl p-4 sm:p-5 bg-ivory/60 space-y-4">
+              <label
+                for="packaging-enabled-toggle"
+                class="flex items-start gap-3 p-3.5 rounded-xl border border-stonewarm bg-white cursor-pointer transition-colors hover:border-[#431067]/50"
+              >
+                <input
+                  id="packaging-enabled-toggle"
+                  type="checkbox"
+                  class="mt-0.5 w-4 h-4 rounded text-[#431067] border-stone-300 focus:ring-[#431067] shrink-0"
+                />
+                <div class="min-w-0">
+                  <span class="block text-sm font-semibold text-stone-900">Enable Packaging Charges</span>
+                  <span class="block text-xs text-stone-500 mt-0.5 leading-relaxed">
+                    When enabled, packaging charges are automatically added at checkout and combined with shipping under &ldquo;Shipping &amp; Packaging Charges&rdquo; for GST calculation and invoices.
+                  </span>
+                </div>
+              </label>
+
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                <div class="md:col-span-4">
+                  <label for="packaging-amount-input" class="block text-xs font-semibold text-stone-800 mb-1">
+                    Packaging Charge Amount (₹) *
+                  </label>
+                  <div class="relative">
+                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-stone-500 pointer-events-none">₹</span>
+                    <input
+                      id="packaging-amount-input"
+                      type="number"
+                      min="0"
+                      max="50000"
+                      step="0.01"
+                      value="0"
+                      class="w-full pl-7 pr-3 py-2 text-sm tabular-nums bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    />
+                  </div>
+                </div>
+                <div class="md:col-span-8 space-y-1">
+                  <span class="block text-[11px] font-medium text-stone-600">Quick Amounts</span>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" data-amount="10" class="packaging-amount-preset-btn px-3 py-1.5 text-xs font-semibold tabular-nums rounded-lg border border-stonewarm bg-white text-stone-700 hover:bg-sand transition-colors whitespace-nowrap shrink-0 cursor-pointer">₹10</button>
+                    <button type="button" data-amount="20" class="packaging-amount-preset-btn px-3 py-1.5 text-xs font-semibold tabular-nums rounded-lg border border-stonewarm bg-white text-stone-700 hover:bg-sand transition-colors whitespace-nowrap shrink-0 cursor-pointer">₹20</button>
+                    <button type="button" data-amount="30" class="packaging-amount-preset-btn px-3 py-1.5 text-xs font-semibold tabular-nums rounded-lg border border-stonewarm bg-white text-stone-700 hover:bg-sand transition-colors whitespace-nowrap shrink-0 cursor-pointer">₹30</button>
+                    <button type="button" data-amount="50" class="packaging-amount-preset-btn px-3 py-1.5 text-xs font-semibold tabular-nums rounded-lg border border-stonewarm bg-white text-stone-700 hover:bg-sand transition-colors whitespace-nowrap shrink-0 cursor-pointer">₹50</button>
+                    <button type="button" data-amount="100" class="packaging-amount-preset-btn px-3 py-1.5 text-xs font-semibold tabular-nums rounded-lg border border-stonewarm bg-white text-stone-700 hover:bg-sand transition-colors whitespace-nowrap shrink-0 cursor-pointer">₹100</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <span class="block text-xs font-semibold text-stone-800">Charge Application Mode</span>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  <label
+                    id="packaging-mode-order-card"
+                    for="packaging-mode-per-order"
+                    class="flex items-start gap-3 p-3.5 min-h-[44px] rounded-xl border border-stonewarm bg-white cursor-pointer transition-colors hover:border-[#431067]/50"
+                  >
+                    <input
+                      id="packaging-mode-per-order"
+                      name="packaging-charge-mode"
+                      type="radio"
+                      value="per_order"
+                      checked
+                      class="mt-0.5 w-4 h-4 text-[#431067] border-stone-300 focus:ring-[#431067] shrink-0"
+                    />
+                    <div class="min-w-0">
+                      <span class="block text-sm font-semibold text-stone-900">Per Order (Flat)</span>
+                      <span class="block text-xs text-stone-500 mt-0.5 leading-relaxed">
+                        Apply a single flat packaging charge per order regardless of the number of items.
+                      </span>
+                    </div>
+                  </label>
+
+                  <label
+                    id="packaging-mode-item-card"
+                    for="packaging-mode-per-item"
+                    class="flex items-start gap-3 p-3.5 min-h-[44px] rounded-xl border border-stonewarm bg-white cursor-pointer transition-colors hover:border-[#431067]/50"
+                  >
+                    <input
+                      id="packaging-mode-per-item"
+                      name="packaging-charge-mode"
+                      type="radio"
+                      value="per_item"
+                      class="mt-0.5 w-4 h-4 text-[#431067] border-stone-300 focus:ring-[#431067] shrink-0"
+                    />
+                    <div class="min-w-0">
+                      <span class="block text-sm font-semibold text-stone-900">Per Item (Per Unit)</span>
+                      <span class="block text-xs text-stone-500 mt-0.5 leading-relaxed">
+                        Multiply the packaging charge by the total quantity of items in the customer&apos;s order.
+                      </span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-stonewarm/70">
+                <p id="packaging-charges-preview" class="text-[11px] font-medium text-stone-600 tabular-nums">
+                  Preview: Packaging charges are currently disabled. Only delivery charges are billed under &ldquo;Shipping &amp; Packaging Charges&rdquo;.
+                </p>
+                <button
+                  id="save-packaging-charges-btn"
+                  type="submit"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <i class="fa-solid fa-floppy-disk text-xs text-gold-soft" aria-hidden="true"></i>
+                  <span>Save Packaging Charges</span>
+                </button>
+              </div>
+            </form>
           </div>
 
           <!-- Seller Tax & GST Profile Card -->
@@ -6457,7 +6888,7 @@
     </main>
 
     <footer id="admin-footer" class="hidden border-t border-[#5D1B8C] bg-[#431067] text-ivory mt-10">
-      <div class="w-full lg:max-w-[97%] 2xl:max-w-[95%] mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+      <div class="w-full lg:max-w-[97%] 2xl:max-w-[95%] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
         <span class="inline-flex items-center gap-3 font-display text-lg sm:text-2xl font-semibold text-white">
           <img
             src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
@@ -6475,6 +6906,12 @@
             <i class="fa-solid fa-arrow-up text-[11px]" aria-hidden="true"></i>
             <span>Back to Top</span>
           </button>
+        </div>
+      </div>
+      <div class="border-t border-white/15 bg-[#370B56]/60">
+        <div class="w-full lg:max-w-[97%] 2xl:max-w-[95%] mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-24 lg:pb-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-ivory/80">
+          <span>&copy; 2026 Neydhal Clothing. All rights reserved.</span>
+          <span class="text-ivory/80">Developed by <strong class="font-bold text-white text-sm sm:text-[15px] tracking-wide">Neydhal Clothing IT Team</strong></span>
         </div>
       </div>
     </footer>
@@ -6856,21 +7293,6 @@
                     class="w-full px-3 py-1.5 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
                   />
                 </div>
-                <div>
-                  <label for="dispatch-courier-sac" class="block text-[11px] font-medium text-stone-600 mb-1">
-                    GST SAC Code (18% GST)
-                  </label>
-                  <select
-                    id="dispatch-courier-sac"
-                    class="w-full px-3 py-1.5 text-xs bg-white border border-stonewarm rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
-                  >
-                    <option value="996812" selected>996812 — Courier services (18% GST)</option>
-                    <option value="996811">996811 — Postal services (18% GST)</option>
-                    <option value="996813">996813 — Local delivery services (18% GST)</option>
-                    <option value="996819">996819 — Other delivery services, n.e.c. (18% GST)</option>
-                    <option value="9968">9968 — Postal and courier services — Parent heading (18% GST)</option>
-                  </select>
-                </div>
                 <div class="sm:col-span-2">
                   <label for="dispatch-courier-address" class="block text-[11px] font-medium text-stone-600 mb-1">
                     Courier Address
@@ -6948,10 +7370,6 @@
                 <div class="flex items-start justify-between gap-2">
                   <span class="text-stone-500 shrink-0">Tracking Link</span>
                   <span id="dispatch-confirm-tracking" class="text-[#431067] text-right break-all"></span>
-                </div>
-                <div class="flex items-start justify-between gap-2">
-                  <span class="text-stone-500 shrink-0">SAC Code</span>
-                  <span id="dispatch-confirm-sac" class="font-mono font-semibold text-stone-800 text-right"></span>
                 </div>
                 <div class="flex items-start justify-between gap-2">
                   <span class="text-stone-500 shrink-0">Courier Address</span>
@@ -8318,6 +8736,8 @@
           NOTICES: 'ananta_couture_notices_v1',
           WHATSAPP: 'ananta_couture_whatsapp_v1',
           SOCIAL_LINKS: 'ananta_couture_social_links_v1',
+          STORE_FOOTER_INFO: 'neydhal_store_footer_info_v1',
+          STORE_POLICIES: 'neydhal_store_policies_v1',
           YOUTUBE_SHORTS: 'ananta_couture_youtube_shorts_v1',
           HOME_BANNERS: 'neydhal_home_banners_v1',
           ORDERS: 'ananta_couture_orders_v1',
@@ -8325,6 +8745,7 @@
           DELIVERY_CHARGES: 'ananta_couture_delivery_charges_v1',
           SELLER_TAX_PROFILE: 'neydhal_seller_tax_profile_v1',
           SHIPPING_GST_RULE: 'neydhal_shipping_gst_rule_v1',
+          PACKAGING_CHARGES: 'neydhal_packaging_charges_v1',
           GST_CATEGORIES: 'neydhal_gst_categories_v1',
           ORDER_DELETE_LOCK: 'ananta_couture_order_delete_lock_v1',
           ADMIN_NOTIFICATIONS: 'ananta_couture_admin_notifications_v1',
@@ -8363,9 +8784,32 @@
             '1. Goods once sold will be replaced only for manufacturing defects or transit damage.\n2. All disputes are subject to seller state jurisdiction.',
           signatureImageUrl: '',
         };
+        const DEFAULT_STORE_FOOTER_INFO = {
+          address: '',
+          phone: '',
+          supportEmail: '',
+          gstNumber: '',
+          googleMapsUrl: '',
+        };
+        const DEFAULT_STORE_POLICIES = {
+          lastUpdated: '2026-12-18',
+          termsAndConditions:
+            '## 1. Overview & Acceptance\nWelcome to Neydhal Clothing. By creating a customer account, browsing our catalog, or placing an order on our storefront, you agree to comply with these Terms & Conditions and all published store policies.\n\n## 2. Eligibility & Account Responsibility\n- You confirm that registration details submitted (full name, verified Google email, mobile/WhatsApp number, and UPI ID) are accurate and belong to you.\n- You are responsible for safeguarding your 6-digit Account Recovery PIN and signed-in devices.\n\n## 3. Handloom Craft & Product Representation\n- Our Kanjivaram, Banarasi, Paithani, Organza sarees and tailored silk blouses celebrate traditional weaving. Subtle weave irregularities, slubs, or slight zari variations are hallmarks of authentic craftsmanship rather than manufacturing defects.\n- Colors may vary marginally (5–10%) depending on studio lighting and mobile or desktop screen calibration.\n\n## 4. Pricing, GST Invoices & Payments\n- All listed prices are in Indian Rupees (INR). Applicable GST is calculated transparently at checkout and itemized on your downloadable PDF Tax Invoice.\n- Online payments are processed securely through Razorpay (UPI, cards, and netbanking). Orders are confirmed only upon verified payment settlement.\n\n## 5. Limitation of Liability & Governing Law\n- All orders and disputes are governed by the laws of India, subject to the jurisdiction of the courts at the store\'s registered city and state.',
+          returnAndRefund:
+            '## 1. Return & Exchange Eligibility (48-Hour Window)\n- Returns or exchanges are accepted only for genuinely damaged, defective, or wrong items received.\n- You must report the issue within 48 hours of delivery with your Order ID via our support email or WhatsApp listed in the footer.\n\n## 2. Mandatory 360-Degree Unboxing Video\n- To protect against transit tampering, claims require a continuous, unedited parcel-opening video recorded from all four sealed sides before opening through complete inspection of the saree/blouse and defect.\n- Photos alone or edited/paused clips cannot be approved for return claims.\n\n## 3. Non-Returnable Items\n- Sarees whose running blouse piece has been cut/detached, or where falls, pico, or edging have been stitched on customer request.\n- Custom-tailored or altered blouses, washed/worn garments, or items missing original folds, tags, and packaging.\n\n## 4. Order Cancellations\n- Cancellation requests are accepted only before the order is packed/dispatched. Once handed over to the courier partner, orders cannot be cancelled.\n\n## 5. Refund Timeline & GST Credit Notes\n- Approved refunds are initiated back to your original Razorpay payment method within 5–7 business days after quality verification.\n- Forward shipping charges are non-refundable unless an incorrect or damaged item was dispatched by us. A formal GST Credit Note is issued for every refunded tax invoice.',
+          shippingAndDelivery:
+            '## 1. Order Processing & Dispatch\n- Ready-to-ship sarees and blouses are typically packed and dispatched within 1–2 business days after payment confirmation (excluding Sundays and public holidays).\n- Custom finishing or bulk/bridal requests may require additional processing time, communicated prior to dispatch.\n\n## 2. Delivery Timelines Across India\n- Standard pan-India courier delivery takes 3–7 business days after dispatch depending on destination state and serviceable pin code.\n\n## 3. Delivery Charges & Tracking\n- State-wise shipping charges (and applicable GST) are calculated transparently before payment at checkout.\n- Once dispatched, courier name and live tracking details are updated in your My Orders section.\n\n## 4. Address Accuracy & Failed Delivery Attempts\n- Please ensure your full delivery address, landmark, pin code, and active phone number are entered accurately at checkout.\n- Parcels returned to origin (RTO) due to an incorrect address or repeated unavailability may incur re-dispatch shipping fees.',
+          privacyPolicy:
+            '## 1. Information We Collect\n- Account & Contact Details: Full name, verified Google email address, mobile/WhatsApp number, UPI ID, and saved shipping addresses.\n- Order & Tax Billing Data: Order history, GSTIN (if provided for B2B invoices), and delivery records.\n- Security Credentials: Your 6-digit Account Recovery PIN is stored in encrypted/salted form for automated account recovery only.\n\n## 2. How We Use Your Information\n- To verify customer accounts, process orders, generate GST-compliant Tax Invoices & Credit Notes, share courier tracking updates, and assist with returns or support queries.\n\n## 3. Payment Security\n- All online payments are handled securely by Razorpay. Neydhal Clothing does not store card numbers, CVVs, or UPI PINs on its servers.\n\n## 4. Data Sharing & Confidentiality\n- We never sell, rent, or trade your personal information. Order and shipping details are shared strictly with payment gateways and logistics partners to fulfill your delivery.\n\n## 5. Contact & Data Requests\n- To update your account profile or raise privacy questions, reach out anytime via the Support Email or phone listed in our storefront footer.',
+        };
         const DEFAULT_SHIPPING_GST_RULE = {
           mode: 'highest_item_rate',
           customRate: 18,
+        };
+        const DEFAULT_PACKAGING_CHARGES = {
+          enabled: false,
+          amount: 0,
+          mode: 'per_order',
         };
         const DEFAULT_GST_CATEGORIES = [
           {
@@ -8743,6 +9187,9 @@
             gmail: '',
             whatsapp: DEFAULT_WHATSAPP_NUMBER,
           },
+          storeFooterInfo: { ...DEFAULT_STORE_FOOTER_INFO },
+          storePolicies: { ...DEFAULT_STORE_POLICIES },
+          activeAdminPolicyTab: 'terms',
           youtubeShorts: [],
           editingShortId: null,
           shortSelectedProductIds: [],
@@ -8768,6 +9215,7 @@
           deliveryCharges: { defaultPrice: DEFAULT_DELIVERY_CHARGE, statePrices: {} },
           sellerTaxProfile: { ...DEFAULT_SELLER_TAX_PROFILE },
           shippingGstRule: { ...DEFAULT_SHIPPING_GST_RULE },
+          packagingCharges: { ...DEFAULT_PACKAGING_CHARGES },
           gstCategories: DEFAULT_GST_CATEGORIES.map((c) => ({ ...c })),
           editingGstCategoryId: null,
           confirmDeleteGstCategoryId: null,
@@ -9053,6 +9501,7 @@
           homeBannersList: document.getElementById('home-banners-list'),
           notificationsTabPanel: document.getElementById('notifications-tab-panel'),
           analyticsExportCsvBtn: document.getElementById('analytics-export-csv-btn'),
+          analyticsExportPdfBtn: document.getElementById('analytics-export-pdf-btn'),
           analyticsKpiTopTitle: document.getElementById('analytics-kpi-top-title'),
           analyticsKpiTopMeta: document.getElementById('analytics-kpi-top-meta'),
           analyticsKpiUnits: document.getElementById('analytics-kpi-units'),
@@ -9160,6 +9609,7 @@
           ordersGotoGstBtn: document.getElementById('orders-goto-gst-btn'),
           settingsGotoGstReportBtn: document.getElementById('settings-goto-gst-report-btn'),
           custAnalyticsExportCsvBtn: document.getElementById('cust-analytics-export-csv-btn'),
+          custAnalyticsExportPdfBtn: document.getElementById('cust-analytics-export-pdf-btn'),
           custAnalyticsKpiTotal: document.getElementById('cust-analytics-kpi-total'),
           custAnalyticsKpiTotalMeta: document.getElementById('cust-analytics-kpi-total-meta'),
           custAnalyticsKpiRepeat: document.getElementById('cust-analytics-kpi-repeat'),
@@ -9258,6 +9708,22 @@
           socialGmailInput: document.getElementById('social-gmail-input'),
           socialWhatsappInput: document.getElementById('social-whatsapp-input'),
           socialPreviewIcons: document.getElementById('social-preview-icons'),
+          storeFooterInfoForm: document.getElementById('store-footer-info-form'),
+          storeFooterAddressInput: document.getElementById('store-footer-address-input'),
+          storeFooterPhoneInput: document.getElementById('store-footer-phone-input'),
+          storeFooterEmailInput: document.getElementById('store-footer-email-input'),
+          storeFooterGstInput: document.getElementById('store-footer-gst-input'),
+          storeFooterMapsInput: document.getElementById('store-footer-maps-input'),
+          storeFooterFillTaxBtn: document.getElementById('store-footer-fill-tax-btn'),
+          storeFooterPreview: document.getElementById('store-footer-preview'),
+          storePoliciesForm: document.getElementById('store-policies-form'),
+          storePolicyTermsInput: document.getElementById('store-policy-terms-input'),
+          storePolicyReturnsInput: document.getElementById('store-policy-returns-input'),
+          storePolicyShippingInput: document.getElementById('store-policy-shipping-input'),
+          storePolicyPrivacyInput: document.getElementById('store-policy-privacy-input'),
+          storePoliciesUpdatedBadge: document.getElementById('store-policies-updated-badge'),
+          storePoliciesPreview: document.getElementById('store-policies-preview'),
+          storePoliciesResetBtn: document.getElementById('store-policies-reset-btn'),
           razorpayAdminBadge: document.getElementById('razorpay-admin-badge'),
           razorpayAdminMode: document.getElementById('razorpay-admin-mode'),
           razorpayAdminKeyId: document.getElementById('razorpay-admin-key-id'),
@@ -9277,8 +9743,6 @@
           courierPhoneInput: document.getElementById('courier-phone-input'),
           courierEmailInput: document.getElementById('courier-email-input'),
           courierTrackingUrlInput: document.getElementById('courier-tracking-url-input'),
-          courierSacSelect: document.getElementById('courier-sac-select'),
-          courierSacHint: document.getElementById('courier-sac-hint'),
           courierAddressInput: document.getElementById('courier-address-input'),
           courierFormSubmitBtn: document.getElementById('courier-form-submit-btn'),
           courierFormSubmitLabel: document.getElementById('courier-form-submit-label'),
@@ -9356,6 +9820,16 @@
           shippingGstCustomRate: document.getElementById('shipping-gst-custom-rate'),
           shippingGstPreview: document.getElementById('shipping-gst-preview'),
           saveShippingGstRuleBtn: document.getElementById('save-shipping-gst-rule-btn'),
+          packagingChargesForm: document.getElementById('packaging-charges-form'),
+          packagingChargesCurrentStatus: document.getElementById('packaging-charges-current-status'),
+          packagingEnabledToggle: document.getElementById('packaging-enabled-toggle'),
+          packagingAmountInput: document.getElementById('packaging-amount-input'),
+          packagingModeOrderCard: document.getElementById('packaging-mode-order-card'),
+          packagingModeItemCard: document.getElementById('packaging-mode-item-card'),
+          packagingModePerOrder: document.getElementById('packaging-mode-per-order'),
+          packagingModePerItem: document.getElementById('packaging-mode-per-item'),
+          packagingChargesPreview: document.getElementById('packaging-charges-preview'),
+          savePackagingChargesBtn: document.getElementById('save-packaging-charges-btn'),
           gstCategoriesCountBadge: document.getElementById('gst-categories-count-badge'),
           gstCategoryForm: document.getElementById('gst-category-form'),
           gstCatEditId: document.getElementById('gst-cat-edit-id'),
@@ -9412,7 +9886,6 @@
           dispatchCourierPhone: document.getElementById('dispatch-courier-phone'),
           dispatchCourierTracking: document.getElementById('dispatch-courier-tracking'),
           dispatchCourierEmail: document.getElementById('dispatch-courier-email'),
-          dispatchCourierSac: document.getElementById('dispatch-courier-sac'),
           dispatchCourierAddress: document.getElementById('dispatch-courier-address'),
           dispatchTrackingModeBadge: document.getElementById('dispatch-tracking-mode-badge'),
           dispatchTrackingModeNote: document.getElementById('dispatch-tracking-mode-note'),
@@ -9427,7 +9900,6 @@
           dispatchConfirmPhone: document.getElementById('dispatch-confirm-phone'),
           dispatchConfirmEmail: document.getElementById('dispatch-confirm-email'),
           dispatchConfirmTracking: document.getElementById('dispatch-confirm-tracking'),
-          dispatchConfirmSac: document.getElementById('dispatch-confirm-sac'),
           dispatchConfirmAddress: document.getElementById('dispatch-confirm-address'),
           dispatchConfirmEditBtn: document.getElementById('dispatch-confirm-edit-btn'),
           dispatchConfirmSubmitBtn: document.getElementById('dispatch-confirm-submit-btn'),
@@ -9648,6 +10120,7 @@
           flatInvDiscountFilter: document.getElementById('flat-inv-discount-filter'),
           flatInvResetFiltersBtn: document.getElementById('flat-inv-reset-filters-btn'),
           flatCsvCurrentBtn: document.getElementById('flat-csv-current-btn'),
+          flatPdfCurrentBtn: document.getElementById('flat-pdf-current-btn'),
           flatCsvSubcategoryBtn: document.getElementById('flat-csv-subcategory-btn'),
           flatCsvPresetBtns: document.querySelectorAll('.flat-csv-preset-btn'),
           adminSearchInput: document.getElementById('admin-search-input'),
@@ -14928,7 +15401,13 @@
               ? [
                   '',
                   `*Items Subtotal:* ₹${formatInr(order.itemsSubtotal)}`,
-                  `*Delivery Charge${order.deliveryState ? ` (${order.deliveryState})` : ''}:* ${Number(order.deliveryCharge) > 0 ? `₹${formatInr(order.deliveryCharge)}` : 'Free (₹0)'}`,
+                  ...(Number(order.packagingCharge) > 0
+                    ? [
+                        `*Shipping & Packaging${order.deliveryState ? ` (${order.deliveryState})` : ''}:* ₹${formatInr(order.deliveryCharge)} (Shipping ₹${formatInr(Math.max(0, Number(order.shippingCharge != null ? order.shippingCharge : (Number(order.deliveryCharge) || 0) - (Number(order.packagingCharge) || 0))))} + Packaging ₹${formatInr(order.packagingCharge)})`,
+                      ]
+                    : [
+                        `*Delivery Charge${order.deliveryState ? ` (${order.deliveryState})` : ''}:* ${Number(order.deliveryCharge) > 0 ? `₹${formatInr(order.deliveryCharge)}` : 'Free (₹0)'}`,
+                      ]),
                 ]
               : []),
             '',
@@ -15442,58 +15921,6 @@
 
         const ST_COURIER_DEFAULT_PORTAL_URL = 'https://stcourier.com/track/shipment';
 
-        const COURIER_SAC_CATALOG = {
-          '996812': {
-            code: '996812',
-            service: 'Courier services',
-            gstRate: '18%',
-            notes: 'Recommended specific classification for courier partners.',
-          },
-          '996811': {
-            code: '996811',
-            service: 'Postal services',
-            gstRate: '18%',
-            notes: 'Postal services (18% GST).',
-          },
-          '996813': {
-            code: '996813',
-            service: 'Local delivery services',
-            gstRate: '18%',
-            notes: 'Local delivery services (18% GST).',
-          },
-          '996819': {
-            code: '996819',
-            service: 'Other delivery services, not elsewhere classified',
-            gstRate: '18%',
-            notes: 'Other delivery services, not elsewhere classified (18% GST).',
-          },
-          '9968': {
-            code: '9968',
-            service: 'Postal and courier services',
-            gstRate: '18%',
-            notes: 'Parent heading (18% GST); specific service classification (such as 996812) should be used where applicable.',
-          },
-        };
-
-        function normalizeCourierSacCodeClient(raw, fallback = '996812') {
-          const cleaned = String(raw || '').trim().replace(/[^\d]/g, '');
-          if (cleaned && Object.prototype.hasOwnProperty.call(COURIER_SAC_CATALOG, cleaned)) {
-            return cleaned;
-          }
-          return fallback;
-        }
-
-        function getCourierSacMetaClient(raw) {
-          const code = normalizeCourierSacCodeClient(raw, '996812');
-          return COURIER_SAC_CATALOG[code] || COURIER_SAC_CATALOG['996812'];
-        }
-
-        function updateCourierSacHint() {
-          if (!els.courierSacHint || !els.courierSacSelect) return;
-          const meta = getCourierSacMetaClient(els.courierSacSelect.value);
-          els.courierSacHint.textContent = `SAC ${meta.code} · ${meta.service} (${meta.gstRate} GST) — ${meta.notes}`;
-        }
-
         function isStCourierPartner(courierOrName, trackingLink, courierCode, trackingMode) {
           if (courierOrName && typeof courierOrName === 'object') {
             const obj = courierOrName;
@@ -15544,12 +15971,10 @@
         function resetCourierForm() {
           if (els.courierEditId) els.courierEditId.value = '';
           if (els.courierForm) els.courierForm.reset();
-          if (els.courierSacSelect) els.courierSacSelect.value = '996812';
           if (els.courierFormTitle) els.courierFormTitle.textContent = 'Add New Delivery Partner';
           if (els.courierFormSubmitLabel) els.courierFormSubmitLabel.textContent = 'Add Courier';
           if (els.courierFormCancelBtn) els.courierFormCancelBtn.classList.add('hidden');
           updateCourierFormModeHint();
-          updateCourierSacHint();
         }
 
         function startEditCourier(courier) {
@@ -15559,15 +15984,11 @@
           if (els.courierPhoneInput) els.courierPhoneInput.value = courier.customerCarePhone || '';
           if (els.courierEmailInput) els.courierEmailInput.value = courier.supportEmail || '';
           if (els.courierTrackingUrlInput) els.courierTrackingUrlInput.value = courier.trackingLink || '';
-          if (els.courierSacSelect) {
-            els.courierSacSelect.value = normalizeCourierSacCodeClient(courier.sacCode, '996812');
-          }
           if (els.courierAddressInput) els.courierAddressInput.value = courier.address || '';
           if (els.courierFormTitle) els.courierFormTitle.textContent = `Edit Delivery Partner: ${courier.name || ''}`;
           if (els.courierFormSubmitLabel) els.courierFormSubmitLabel.textContent = 'Update Courier';
           if (els.courierFormCancelBtn) els.courierFormCancelBtn.classList.remove('hidden');
           updateCourierFormModeHint();
-          updateCourierSacHint();
           els.courierForm?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
           els.courierNameInput?.focus();
         }
@@ -15588,7 +16009,6 @@
 
           couriers.forEach((courier) => {
             const isSt = isStCourierPartner(courier);
-            const sacMeta = getCourierSacMetaClient(courier.sacCode);
             const displayLink = courier.trackingLink || (isSt ? ST_COURIER_DEFAULT_PORTAL_URL : '');
             const supportEmail = String(courier.supportEmail || '').trim();
             const modeBadge = isSt
@@ -15602,7 +16022,6 @@
                   <h4 class="font-semibold text-sm text-[#431067]">${escapeHtml(courier.name)}</h4>
                   ${modeBadge}
                 </div>
-                <p class="text-stone-700"><span class="font-medium text-stone-500">SAC Code:</span> <span class="font-mono font-semibold text-[#431067]">${escapeHtml(sacMeta.code)}</span> · ${escapeHtml(sacMeta.service)} (${escapeHtml(sacMeta.gstRate)} GST)</p>
                 <p class="text-stone-700"><span class="font-medium text-stone-500">Address:</span> ${escapeHtml(courier.address)}</p>
                 <p class="text-stone-700"><span class="font-medium text-stone-500">Customer Care:</span> <span class="font-mono">${escapeHtml(courier.customerCarePhone)}</span></p>
                 <p class="text-stone-700 break-all">
@@ -15719,6 +16138,215 @@
             state.socialLinks = normalizeSocialLinks({}, state.whatsappNumber);
           }
           syncSocialInputsFromState();
+        }
+
+        function sanitizeStoreFooterPhoneInput(raw) {
+          return String(raw || '')
+            .replace(/[\r\n]+/g, ' ')
+            .replace(/[^\d+\-()\s]/g, '')
+            .trim()
+            .slice(0, 40);
+        }
+
+        function normalizeStoreFooterInfo(raw) {
+          const obj = raw && typeof raw === 'object' ? raw : {};
+          const gstRaw = String(obj.gstNumber || obj.gstin || '').trim().toUpperCase().replace(/\s+/g, '').slice(0, 15);
+          return {
+            address: String(obj.address || '').replace(/\r\n/g, '\n').trim().slice(0, 320),
+            phone: sanitizeStoreFooterPhoneInput(obj.phone),
+            supportEmail: sanitizeAdminGmail(obj.supportEmail || obj.email),
+            gstNumber: gstRaw && GSTIN_REGEX.test(gstRaw) ? gstRaw : '',
+            googleMapsUrl: sanitizeAdminSocialUrl(obj.googleMapsUrl || obj.mapsUrl),
+          };
+        }
+
+        function renderStoreFooterInfoPreviewUI(overrideInfo) {
+          if (!els.storeFooterPreview) return;
+          const rawDraft = overrideInfo || {
+            address: els.storeFooterAddressInput ? els.storeFooterAddressInput.value : state.storeFooterInfo.address,
+            phone: els.storeFooterPhoneInput ? els.storeFooterPhoneInput.value : state.storeFooterInfo.phone,
+            supportEmail: els.storeFooterEmailInput ? els.storeFooterEmailInput.value : state.storeFooterInfo.supportEmail,
+            gstNumber: els.storeFooterGstInput ? els.storeFooterGstInput.value : state.storeFooterInfo.gstNumber,
+            googleMapsUrl: els.storeFooterMapsInput ? els.storeFooterMapsInput.value : state.storeFooterInfo.googleMapsUrl,
+          };
+          const address = String(rawDraft.address || '').trim();
+          const phone = sanitizeStoreFooterPhoneInput(rawDraft.phone);
+          const supportEmail = sanitizeAdminGmail(rawDraft.supportEmail);
+          const gstRaw = String(rawDraft.gstNumber || '').trim().toUpperCase().replace(/\s+/g, '');
+          const googleMapsUrl = sanitizeAdminSocialUrl(rawDraft.googleMapsUrl);
+
+          if (!address && !phone && !supportEmail && !gstRaw && !googleMapsUrl) {
+            els.storeFooterPreview.innerHTML =
+              '<p class="text-[11px] text-ivory/65 italic">No footer address or contact details configured yet. Fill in fields above to preview.</p>';
+            return;
+          }
+
+          const parts = [];
+          if (address) {
+            parts.push(
+              `<p class="inline-flex items-start gap-2 leading-relaxed"><i class="fa-solid fa-location-dot text-gold-soft mt-0.5 shrink-0" aria-hidden="true"></i><span>${escapeHtml(address).replace(/\n/g, '<br />')}</span></p>`
+            );
+          }
+          const metaItems = [];
+          if (phone) {
+            metaItems.push(
+              `<span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-phone text-gold-soft text-[11px]" aria-hidden="true"></i><span>${escapeHtml(phone)}</span></span>`
+            );
+          }
+          if (supportEmail) {
+            metaItems.push(
+              `<span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-envelope text-gold-soft text-[11px]" aria-hidden="true"></i><span>${escapeHtml(supportEmail)}</span></span>`
+            );
+          }
+          if (gstRaw) {
+            metaItems.push(
+              `<span class="inline-flex items-center gap-1.5 font-mono text-[11px] bg-white/10 border border-white/15 px-2 py-0.5 rounded"><i class="fa-solid fa-file-invoice text-gold-soft text-[10px]" aria-hidden="true"></i><span>GSTIN: ${escapeHtml(gstRaw)}</span></span>`
+            );
+          }
+          if (metaItems.length > 0) {
+            parts.push(`<div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">${metaItems.join('')}</div>`);
+          }
+          if (googleMapsUrl) {
+            parts.push(
+              `<div class="pt-0.5"><span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 border border-gold-soft/45 text-[11px] font-semibold text-white"><i class="fa-solid fa-map-location-dot text-gold-soft" aria-hidden="true"></i><span>View Store on Google Maps</span></span></div>`
+            );
+          }
+          els.storeFooterPreview.innerHTML = parts.join('');
+        }
+
+        function syncStoreFooterInputsFromState() {
+          const info = normalizeStoreFooterInfo(state.storeFooterInfo);
+          state.storeFooterInfo = info;
+          if (els.storeFooterAddressInput && !isElementFocused(els.storeFooterAddressInput)) {
+            els.storeFooterAddressInput.value = info.address;
+          }
+          if (els.storeFooterPhoneInput && !isElementFocused(els.storeFooterPhoneInput)) {
+            els.storeFooterPhoneInput.value = info.phone;
+          }
+          if (els.storeFooterEmailInput && !isElementFocused(els.storeFooterEmailInput)) {
+            els.storeFooterEmailInput.value = info.supportEmail;
+          }
+          if (els.storeFooterGstInput && !isElementFocused(els.storeFooterGstInput)) {
+            els.storeFooterGstInput.value = info.gstNumber;
+          }
+          if (els.storeFooterMapsInput && !isElementFocused(els.storeFooterMapsInput)) {
+            els.storeFooterMapsInput.value = info.googleMapsUrl;
+          }
+          renderStoreFooterInfoPreviewUI(info);
+        }
+
+        function loadStoreFooterInfoFromStorage() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.STORE_FOOTER_INFO);
+            const parsed = raw ? JSON.parse(raw) : {};
+            state.storeFooterInfo = normalizeStoreFooterInfo(parsed);
+          } catch {
+            state.storeFooterInfo = { ...DEFAULT_STORE_FOOTER_INFO };
+          }
+          syncStoreFooterInputsFromState();
+        }
+
+        function normalizeStorePolicies(raw) {
+          const obj = raw && typeof raw === 'object' ? raw : {};
+          const rawDate = String(obj.lastUpdated || '').trim().slice(0, 32);
+          const pickText = (val, fallback) => {
+            const s = val !== undefined && val !== null ? String(val).replace(/\r\n/g, '\n').trim().slice(0, 12000) : '';
+            return s || fallback;
+          };
+          return {
+            lastUpdated: /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : DEFAULT_STORE_POLICIES.lastUpdated,
+            termsAndConditions: pickText(obj.termsAndConditions, DEFAULT_STORE_POLICIES.termsAndConditions),
+            returnAndRefund: pickText(obj.returnAndRefund, DEFAULT_STORE_POLICIES.returnAndRefund),
+            shippingAndDelivery: pickText(obj.shippingAndDelivery, DEFAULT_STORE_POLICIES.shippingAndDelivery),
+            privacyPolicy: pickText(obj.privacyPolicy, DEFAULT_STORE_POLICIES.privacyPolicy),
+          };
+        }
+
+        function getActiveAdminPolicyTextarea() {
+          const tab = state.activeAdminPolicyTab || 'terms';
+          if (tab === 'returns') return els.storePolicyReturnsInput;
+          if (tab === 'shipping') return els.storePolicyShippingInput;
+          if (tab === 'privacy') return els.storePolicyPrivacyInput;
+          return els.storePolicyTermsInput;
+        }
+
+        function renderStorePoliciesPreviewUI() {
+          if (!els.storePoliciesPreview) return;
+          const activeEl = getActiveAdminPolicyTextarea();
+          const rawText = activeEl ? activeEl.value : '';
+          const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+          const htmlBlocks = [];
+          let bullets = [];
+          const flush = () => {
+            if (!bullets.length) return;
+            htmlBlocks.push(`<ul class="list-disc pl-5 space-y-1">${bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>`);
+            bullets = [];
+          };
+          lines.forEach((rawLine) => {
+            const line = rawLine.trim();
+            if (!line) { flush(); return; }
+            if (line.startsWith('## ') || line.startsWith('# ')) {
+              flush();
+              htmlBlocks.push(`<h4 class="font-display text-sm font-semibold text-[#431067] pt-1">${escapeHtml(line.replace(/^#+\s*/, ''))}</h4>`);
+              return;
+            }
+            if (/^[-*•]\s+/.test(line)) {
+              bullets.push(line.replace(/^[-*•]\s+/, '').trim());
+              return;
+            }
+            flush();
+            htmlBlocks.push(`<p>${escapeHtml(line)}</p>`);
+          });
+          flush();
+          els.storePoliciesPreview.innerHTML =
+            htmlBlocks.join('') || '<p class="text-stone-400 italic">Enter policy text above to preview formatting.</p>';
+        }
+
+        function switchAdminPolicyTab(tabKey) {
+          const safeTab = ['terms', 'returns', 'shipping', 'privacy'].includes(tabKey) ? tabKey : 'terms';
+          state.activeAdminPolicyTab = safeTab;
+          document.querySelectorAll('.admin-policy-tab-btn').forEach((btn) => {
+            const active = btn.getAttribute('data-admin-policy-tab') === safeTab;
+            btn.className = active
+              ? 'admin-policy-tab-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-[#431067] text-white shadow-xs transition-colors'
+              : 'admin-policy-tab-btn px-3 py-1.5 text-xs font-semibold rounded-md text-stone-700 hover:bg-sand transition-colors';
+          });
+          document.querySelectorAll('[data-admin-policy-panel]').forEach((panel) => {
+            panel.classList.toggle('hidden', panel.getAttribute('data-admin-policy-panel') !== safeTab);
+          });
+          renderStorePoliciesPreviewUI();
+        }
+
+        function syncStorePoliciesInputsFromState() {
+          const policies = normalizeStorePolicies(state.storePolicies);
+          state.storePolicies = policies;
+          if (els.storePolicyTermsInput && !isElementFocused(els.storePolicyTermsInput)) {
+            els.storePolicyTermsInput.value = policies.termsAndConditions;
+          }
+          if (els.storePolicyReturnsInput && !isElementFocused(els.storePolicyReturnsInput)) {
+            els.storePolicyReturnsInput.value = policies.returnAndRefund;
+          }
+          if (els.storePolicyShippingInput && !isElementFocused(els.storePolicyShippingInput)) {
+            els.storePolicyShippingInput.value = policies.shippingAndDelivery;
+          }
+          if (els.storePolicyPrivacyInput && !isElementFocused(els.storePolicyPrivacyInput)) {
+            els.storePolicyPrivacyInput.value = policies.privacyPolicy;
+          }
+          if (els.storePoliciesUpdatedBadge) {
+            els.storePoliciesUpdatedBadge.textContent = `Updated: ${policies.lastUpdated || '—'}`;
+          }
+          renderStorePoliciesPreviewUI();
+        }
+
+        function loadStorePoliciesFromStorage() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.STORE_POLICIES);
+            const parsed = raw ? JSON.parse(raw) : {};
+            state.storePolicies = normalizeStorePolicies(parsed);
+          } catch {
+            state.storePolicies = { ...DEFAULT_STORE_POLICIES };
+          }
+          syncStorePoliciesInputsFromState();
         }
 
         function extractAdminYoutubeVideoId(rawUrl) {
@@ -17540,14 +18168,14 @@
           if (els.shippingGstPreview) {
             if (!isCustom) {
               els.shippingGstPreview.textContent =
-                'Preview: Shipping & Handling (SAC 9968) inherits the highest product GST % in each customer cart.';
+                'Preview: Shipping & Packaging Charges (SAC 9968) inherit the highest product GST % in each customer cart.';
             } else if (!validRate) {
               els.shippingGstPreview.textContent = 'Enter a custom GST rate between 0% and 100%.';
             } else {
               const exTaxable = Number((100 / (1 + rate / 100)).toFixed(2));
               const exTax = Number((100 - exTaxable).toFixed(2));
               els.shippingGstPreview.textContent =
-                `Preview: Shipping (SAC 9968) applies ${rate}% GST (e.g., ₹100 delivery = ₹${exTaxable.toFixed(2)} taxable + ₹${exTax.toFixed(2)} GST).`;
+                `Preview: Shipping & Packaging (SAC 9968) applies ${rate}% GST (e.g., ₹100 combined = ₹${exTaxable.toFixed(2)} taxable + ₹${exTax.toFixed(2)} GST).`;
             }
           }
         }
@@ -17564,11 +18192,124 @@
               : 'Active: Highest Cart Item Rate';
           }
           updateShippingGstRulePreviewUI();
+          updatePackagingChargesPreviewUI();
         }
 
         function loadShippingGstRuleFromStorage() {
           state.shippingGstRule = loadLocalShippingGstRule();
           renderShippingGstRuleUI();
+        }
+
+        function normalizePackagingChargesClient(raw) {
+          const src = raw && typeof raw === 'object' ? raw : {};
+          const enabled = Boolean(src.enabled);
+          const amountNum = Number(src.amount);
+          const amount =
+            Number.isFinite(amountNum) && amountNum >= 0
+              ? Number(Math.min(50000, amountNum).toFixed(2))
+              : 0;
+          const mode = src.mode === 'per_item' ? 'per_item' : 'per_order';
+          return { enabled, amount, mode };
+        }
+
+        function loadLocalPackagingCharges() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEYS.PACKAGING_CHARGES);
+            if (raw) return normalizePackagingChargesClient(JSON.parse(raw));
+          } catch (_) {}
+          return { ...DEFAULT_PACKAGING_CHARGES };
+        }
+
+        function saveLocalPackagingCharges(cfg) {
+          const normalized = normalizePackagingChargesClient(cfg);
+          state.packagingCharges = normalized;
+          try {
+            localStorage.setItem(STORAGE_KEYS.PACKAGING_CHARGES, JSON.stringify(normalized));
+          } catch (_) {}
+          return normalized;
+        }
+
+        function updatePackagingChargesPreviewUI() {
+          const enabled = Boolean(els.packagingEnabledToggle && els.packagingEnabledToggle.checked);
+          const rawAmount = els.packagingAmountInput ? Number(els.packagingAmountInput.value) : 0;
+          const validAmount = Number.isFinite(rawAmount) && rawAmount >= 0 && rawAmount <= 50000;
+          const amount = validAmount ? Number(rawAmount.toFixed(2)) : 0;
+          const isPerItem = Boolean(els.packagingModePerItem && els.packagingModePerItem.checked);
+
+          if (els.packagingModeOrderCard) {
+            els.packagingModeOrderCard.classList.toggle('border-[#431067]', !isPerItem);
+            els.packagingModeOrderCard.classList.toggle('bg-sand/40', !isPerItem);
+            els.packagingModeOrderCard.classList.toggle('bg-white', isPerItem);
+          }
+          if (els.packagingModeItemCard) {
+            els.packagingModeItemCard.classList.toggle('border-[#431067]', isPerItem);
+            els.packagingModeItemCard.classList.toggle('bg-sand/40', isPerItem);
+            els.packagingModeItemCard.classList.toggle('bg-white', !isPerItem);
+          }
+
+          document.querySelectorAll('.packaging-amount-preset-btn').forEach((btn) => {
+            const presetAmt = Number(btn.getAttribute('data-amount'));
+            const isMatch = validAmount && Math.abs(presetAmt - amount) < 0.001;
+            btn.classList.toggle('bg-[#431067]', isMatch);
+            btn.classList.toggle('text-white', isMatch);
+            btn.classList.toggle('border-[#431067]', isMatch);
+            btn.classList.toggle('bg-white', !isMatch);
+            btn.classList.toggle('text-stone-700', !isMatch);
+            btn.classList.toggle('border-stonewarm', !isMatch);
+          });
+
+          if (els.packagingChargesPreview) {
+            if (!enabled) {
+              els.packagingChargesPreview.textContent =
+                amount > 0
+                  ? `Warning: Packaging charges are DISABLED — turn on "Enable Packaging Charges" above to include ₹${amount.toFixed(2)} in checkout and invoices.`
+                  : 'Preview: Packaging charges are disabled. Only delivery charges are billed under "Shipping & Packaging Charges" (SAC 9968).';
+            } else if (!validAmount) {
+              els.packagingChargesPreview.textContent = 'Enter a packaging charge amount between ₹0 and ₹50,000.';
+            } else if (amount <= 0) {
+              els.packagingChargesPreview.textContent =
+                'Preview: Enabled with ₹0.00 amount — no packaging fee will be added until amount is above ₹0.';
+            } else {
+              const modeLabel = isPerItem ? 'per unit' : 'per order';
+              const shipRule = normalizeShippingGstRuleClient(state.shippingGstRule);
+              const sampleShip = 100;
+              const combined = Number((sampleShip + amount).toFixed(2));
+              if (shipRule.mode === 'custom') {
+                const rate = shipRule.customRate;
+                const exTaxable = Number((combined / (1 + rate / 100)).toFixed(2));
+                const exTax = Number((combined - exTaxable).toFixed(2));
+                els.packagingChargesPreview.textContent =
+                  `Preview: ₹${amount.toFixed(2)} ${modeLabel}. Combined with ₹${sampleShip} shipping = ₹${combined.toFixed(2)} under "Shipping & Packaging Charges" (${rate}% GST: ₹${exTaxable.toFixed(2)} taxable + ₹${exTax.toFixed(2)} GST).`;
+              } else {
+                els.packagingChargesPreview.textContent =
+                  `Preview: ₹${amount.toFixed(2)} ${modeLabel}. Combined with shipping (e.g., ₹${sampleShip} + ₹${amount.toFixed(2)} = ₹${combined.toFixed(2)}) under "Shipping & Packaging Charges" at highest cart item GST %.`;
+              }
+            }
+          }
+        }
+
+        function renderPackagingChargesUI() {
+          const cfg = normalizePackagingChargesClient(state.packagingCharges);
+          const isPerItem = cfg.mode === 'per_item';
+          if (els.packagingEnabledToggle) els.packagingEnabledToggle.checked = cfg.enabled;
+          if (els.packagingAmountInput) els.packagingAmountInput.value = String(cfg.amount);
+          if (els.packagingModePerOrder) els.packagingModePerOrder.checked = !isPerItem;
+          if (els.packagingModePerItem) els.packagingModePerItem.checked = isPerItem;
+          if (els.packagingChargesCurrentStatus) {
+            if (!cfg.enabled || cfg.amount <= 0) {
+              els.packagingChargesCurrentStatus.textContent = cfg.enabled
+                ? 'Active: ₹0 (No Fee)'
+                : `Status: Disabled (₹${cfg.amount.toFixed(2)})`;
+            } else {
+              els.packagingChargesCurrentStatus.textContent = `Active: ₹${cfg.amount.toFixed(2)} (${isPerItem ? 'Per Item' : 'Per Order'})`;
+            }
+          }
+          updatePackagingChargesPreviewUI();
+        }
+
+        function loadPackagingChargesFromStorage() {
+          state.packagingCharges = loadLocalPackagingCharges();
+          renderPackagingChargesUI();
         }
 
         function populateSellerTaxStateSelect(selectedState) {
@@ -18116,7 +18857,6 @@
             if (els.dispatchCourierPhone) els.dispatchCourierPhone.value = '';
             if (els.dispatchCourierEmail) els.dispatchCourierEmail.value = '';
             if (els.dispatchCourierTracking) els.dispatchCourierTracking.value = '';
-            if (els.dispatchCourierSac) els.dispatchCourierSac.value = '996812';
             if (els.dispatchCourierAddress) els.dispatchCourierAddress.value = '';
             updateDispatchTrackingModeUI();
             els.dispatchCourierName?.focus();
@@ -18128,7 +18868,6 @@
             if (els.dispatchCourierPhone) els.dispatchCourierPhone.value = '';
             if (els.dispatchCourierEmail) els.dispatchCourierEmail.value = '';
             if (els.dispatchCourierTracking) els.dispatchCourierTracking.value = '';
-            if (els.dispatchCourierSac) els.dispatchCourierSac.value = '996812';
             if (els.dispatchCourierAddress) els.dispatchCourierAddress.value = '';
             updateDispatchTrackingModeUI();
             return;
@@ -18139,9 +18878,6 @@
           if (els.dispatchCourierTracking) {
             els.dispatchCourierTracking.value =
               courier.trackingLink || (isStCourierPartner(courier) ? ST_COURIER_DEFAULT_PORTAL_URL : '');
-          }
-          if (els.dispatchCourierSac) {
-            els.dispatchCourierSac.value = normalizeCourierSacCodeClient(courier.sacCode, '996812');
           }
           if (els.dispatchCourierAddress) els.dispatchCourierAddress.value = courier.address || '';
           updateDispatchTrackingModeUI();
@@ -18161,10 +18897,9 @@
           couriers.forEach((c) => {
             const opt = document.createElement('option');
             opt.value = c.id;
-            const sacTag = normalizeCourierSacCodeClient(c.sacCode, '996812');
             opt.textContent = isStCourierPartner(c)
-              ? `${c.name} (Auto Live Timeline · SAC ${sacTag})`
-              : `${c.name} (Portal Link · SAC ${sacTag})`;
+              ? `${c.name} (Auto Live Timeline)`
+              : `${c.name} (Portal Link)`;
             if (
               (preferredId && c.id === preferredId && (!preferredName || c.name === preferredName)) ||
               (!preferredId && preferredName && c.name === preferredName)
@@ -18207,21 +18942,12 @@
             if (existing.customerCarePhone && els.dispatchCourierPhone) els.dispatchCourierPhone.value = existing.customerCarePhone;
             if (els.dispatchCourierEmail) els.dispatchCourierEmail.value = existing.supportEmail || selectedSaved.supportEmail || '';
             if (existing.trackingLink && els.dispatchCourierTracking) els.dispatchCourierTracking.value = existing.trackingLink;
-            if (els.dispatchCourierSac) {
-              els.dispatchCourierSac.value = normalizeCourierSacCodeClient(
-                existing.courierSacCode || selectedSaved.sacCode,
-                '996812'
-              );
-            }
             if (existing.courierAddress && els.dispatchCourierAddress) els.dispatchCourierAddress.value = existing.courierAddress;
           } else {
             if (els.dispatchCourierName) els.dispatchCourierName.value = existing.courierName || '';
             if (els.dispatchCourierPhone) els.dispatchCourierPhone.value = existing.customerCarePhone || '';
             if (els.dispatchCourierEmail) els.dispatchCourierEmail.value = existing.supportEmail || '';
             if (els.dispatchCourierTracking) els.dispatchCourierTracking.value = existing.trackingLink || '';
-            if (els.dispatchCourierSac) {
-              els.dispatchCourierSac.value = normalizeCourierSacCodeClient(existing.courierSacCode, '996812');
-            }
             if (els.dispatchCourierAddress) els.dispatchCourierAddress.value = existing.courierAddress || '';
           }
           if (els.dispatchAwbInput) els.dispatchAwbInput.value = existing.awbNumber || '';
@@ -19908,7 +20634,9 @@
                   <span class="text-lg font-bold text-[#431067] tabular-nums">₹${formatInr(order.subtotal)}</span>
                   ${
                     order.deliveryCharge != null && order.itemsSubtotal != null
-                      ? `<span class="block text-[11px] text-stone-500 tabular-nums">Items ₹${formatInr(order.itemsSubtotal)} + Delivery ${Number(order.deliveryCharge) > 0 ? `₹${formatInr(order.deliveryCharge)}` : 'Free'}</span>`
+                      ? Number(order.packagingCharge) > 0
+                        ? `<span class="block text-[11px] text-stone-500 tabular-nums">Items ₹${formatInr(order.itemsSubtotal)} + Ship &amp; Pack ₹${formatInr(order.deliveryCharge)} (₹${formatInr(Math.max(0, Number(order.shippingCharge != null ? order.shippingCharge : (Number(order.deliveryCharge) || 0) - (Number(order.packagingCharge) || 0))))} + ₹${formatInr(order.packagingCharge)})</span>`
+                        : `<span class="block text-[11px] text-stone-500 tabular-nums">Items ₹${formatInr(order.itemsSubtotal)} + Delivery ${Number(order.deliveryCharge) > 0 ? `₹${formatInr(order.deliveryCharge)}` : 'Free'}</span>`
                       : ''
                   }
                   ${
@@ -21392,6 +22120,261 @@
           showToast(`Exported ${data.rankedItems.length} ranked products for purchase reference`);
         }
 
+        function pickProductImageUrl(src) {
+          if (!src) return '';
+          if (typeof src === 'string') return src.trim();
+          const direct = String(src.image_url || src.imageUrl || src.image || '').trim();
+          if (direct) return direct;
+          if (Array.isArray(src.images) && src.images.length > 0) {
+            const first = src.images[0];
+            if (typeof first === 'string') return first.trim();
+            if (first && typeof first.url === 'string') return first.url.trim();
+          }
+          return '';
+        }
+
+        function encodeSinglePdfThumbnail(rawUrl) {
+          return new Promise((resolve) => {
+            const url = String(rawUrl || '').trim();
+            if (!url || (!/^https?:\/\//i.test(url) && !url.startsWith('/') && !url.startsWith('data:image/'))) {
+              resolve('');
+              return;
+            }
+            let done = false;
+            const finish = (val) => {
+              if (done) return;
+              done = true;
+              clearTimeout(timer);
+              resolve(val);
+            };
+            const timer = setTimeout(() => finish(''), 4000);
+            const img = new Image();
+            if (!url.startsWith('data:') && !url.startsWith('/')) {
+              img.crossOrigin = 'anonymous';
+            }
+            img.decoding = 'async';
+            img.onload = () => {
+              try {
+                const nw = img.naturalWidth || 0;
+                const nh = img.naturalHeight || 0;
+                if (nw <= 0 || nh <= 0) {
+                  finish('');
+                  return;
+                }
+                const targetW = 320;
+                const targetH = 400;
+                const canvas = document.createElement('canvas');
+                canvas.width = targetW;
+                canvas.height = targetH;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) {
+                  finish('');
+                  return;
+                }
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, targetW, targetH);
+                const imgRatio = nw / nh;
+                const targetRatio = targetW / targetH;
+                const useContain = imgRatio > targetRatio * 1.45 || imgRatio < targetRatio / 1.45;
+                const scale = useContain
+                  ? Math.min(targetW / nw, targetH / nh)
+                  : Math.max(targetW / nw, targetH / nh);
+                const dw = nw * scale;
+                const dh = nh * scale;
+                const dx = (targetW - dw) / 2;
+                const dy = (targetH - dh) / 2;
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(img, dx, dy, dw, dh);
+                let dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+                if (dataUrl.length > 118000) {
+                  dataUrl = canvas.toDataURL('image/jpeg', 0.66);
+                }
+                if (dataUrl.length > 128000) {
+                  dataUrl = canvas.toDataURL('image/jpeg', 0.52);
+                }
+                finish(dataUrl.length <= 130000 ? dataUrl : '');
+              } catch {
+                finish('');
+              }
+            };
+            img.onerror = () => finish('');
+            img.src = url;
+          });
+        }
+
+        async function buildPdfThumbnailMap(urls, btnEl) {
+          const uniqueUrls = [];
+          const seen = new Set();
+          (urls || []).forEach((raw) => {
+            const u = String(raw || '').trim();
+            if (!u || seen.has(u)) return;
+            seen.add(u);
+            uniqueUrls.push(u);
+          });
+          const capped = uniqueUrls.slice(0, 280);
+          const map = {};
+          if (capped.length === 0) return map;
+          if (btnEl) {
+            btnEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-[11px]" aria-hidden="true"></i><span>Images (0/${capped.length})…</span>`;
+          }
+          let cursor = 0;
+          let completed = 0;
+          const concurrency = Math.min(8, capped.length);
+          const worker = async () => {
+            while (cursor < capped.length) {
+              const idx = cursor++;
+              const url = capped[idx];
+              const encoded = await encodeSinglePdfThumbnail(url);
+              if (encoded) map[url] = encoded;
+              completed += 1;
+              if (btnEl && (completed === capped.length || completed % 8 === 0)) {
+                btnEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-[11px]" aria-hidden="true"></i><span>Images (${completed}/${capped.length})…</span>`;
+              }
+            }
+          };
+          await Promise.all(Array.from({ length: concurrency }, () => worker()));
+          if (btnEl) {
+            btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[11px]" aria-hidden="true"></i><span>PDF…</span>';
+          }
+          return map;
+        }
+
+        async function downloadAdminAnalyticsPdf(payload, fileName, btnEl, imageUrls) {
+          if (btnEl && btnEl.dataset.downloading === '1') return;
+          const prevHtml = btnEl ? btnEl.innerHTML : '';
+          if (btnEl) {
+            btnEl.dataset.downloading = '1';
+            btnEl.classList.add('opacity-60', 'pointer-events-none');
+            btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[11px]" aria-hidden="true"></i><span>PDF…</span>';
+          }
+          try {
+            const thumbnails = Array.isArray(imageUrls) && imageUrls.length
+              ? await buildPdfThumbnailMap(imageUrls, btnEl)
+              : {};
+            const finalPayload = { ...payload, thumbnails };
+            const headers = {
+              'Content-Type': 'application/json',
+              'X-Requested-With': 'XMLHttpRequest',
+            };
+            const bearerToken = readConsoleBearerToken();
+            if (bearerToken) {
+              headers.Authorization = `Bearer ${bearerToken}`;
+            }
+            const res = await fetch('/api/admin/analytics/pdf', {
+              method: 'POST',
+              credentials: 'include',
+              cache: 'no-store',
+              headers,
+              body: JSON.stringify(finalPayload),
+            });
+            if (!res.ok) {
+              const errBody = await res.json().catch(() => ({}));
+              throw new Error((errBody && errBody.error) || 'Could not generate analytics PDF.');
+            }
+            const contentType = String(res.headers.get('content-type') || '').toLowerCase();
+            if (!contentType.includes('application/pdf')) {
+              throw new Error('Server did not return a PDF document.');
+            }
+            const blob = await res.blob();
+            const blobUrl = URL.createObjectURL(blob);
+            const tmp = document.createElement('a');
+            tmp.href = blobUrl;
+            tmp.download = fileName;
+            document.body.appendChild(tmp);
+            tmp.click();
+            document.body.removeChild(tmp);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+            showToast(`Downloaded ${fileName}`);
+          } catch (err) {
+            showToast((err && err.message) || 'Could not download analytics PDF.');
+          } finally {
+            if (btnEl) {
+              delete btnEl.dataset.downloading;
+              btnEl.classList.remove('opacity-60', 'pointer-events-none');
+              btnEl.innerHTML = prevHtml;
+            }
+          }
+        }
+
+        async function exportOrderAnalyticsPdf() {
+          const data = computeOrderAnalyticsData();
+          if (!data.rankedItems || data.rankedItems.length === 0) {
+            showToast('No ranked product sales to export as PDF');
+            return;
+          }
+          const topItem = data.rankedItems[0];
+          const tfMap = { '7d': 'Last 7 Days', '30d': 'Last 30 Days', '90d': 'Last 90 Days', month: 'This Month', all: 'All Time' };
+          const scopeLabel =
+            els.analyticsScopeSelect && els.analyticsScopeSelect.selectedOptions[0]
+              ? els.analyticsScopeSelect.selectedOptions[0].textContent.trim()
+              : state.analyticsScope || 'active';
+          const catLabel =
+            state.analyticsCategory === 'saree'
+              ? 'Sarees'
+              : state.analyticsCategory === 'blouse'
+                ? 'Blouses'
+                : 'All Categories';
+          const filterParts = [tfMap[state.analyticsTimeframe] || 'All Time', catLabel, scopeLabel];
+          if (state.analyticsSubcategory && state.analyticsSubcategory !== 'ALL') {
+            filterParts.push(state.analyticsSubcategory);
+          }
+
+          const slicedRanked = data.rankedItems.slice(0, 500);
+          const imageUrls = slicedRanked.map((item) => pickProductImageUrl(item)).filter(Boolean);
+          const dateStamp = new Date().toISOString().slice(0, 10);
+          await downloadAdminAnalyticsPdf(
+            {
+              reportType: 'orders',
+              filterSummary: filterParts.join(' · '),
+              kpis: {
+                topProductTitle: topItem ? topItem.title : '—',
+                topProductMeta: topItem ? `${topItem.unitsSold} units sold · ${topItem.sku}` : 'No orders in scope',
+                totalUnits: data.totalUnits || 0,
+                sareeUnits: data.sareeUnits || 0,
+                blouseUnits: data.blouseUnits || 0,
+                totalRevenue: Math.round(data.totalRevenue || 0),
+                orderCount: data.orderCount || 0,
+                restockCount: data.restockCount || 0,
+              },
+              categories: (data.topCategories || []).slice(0, 8).map((c) => ({
+                label: c.label,
+                units: c.units,
+                revenue: Math.round(c.revenue || 0),
+                products: c.products,
+              })),
+              blouseSizes: (data.blouseSizes || []).slice(0, 8).map((s) => ({
+                size: s.size,
+                units: s.units,
+              })),
+              orderRows: slicedRanked.map((item, idx) => {
+                const imgUrl = pickProductImageUrl(item);
+                return {
+                  rank: idx + 1,
+                  sku: item.sku || '',
+                  title: item.title || '',
+                  categoryLabel: item.category === 'saree' ? 'Saree' : 'Blouse',
+                  subcategory: item.subcategory || '',
+                  unitsSold: item.unitsSold || 0,
+                  sharePct: data.totalUnits > 0 ? Math.round((item.unitsSold / data.totalUnits) * 100) : 0,
+                  sizeMix: formatAnalyticsSizeMix(item),
+                  orderCount: item.orderCount || 0,
+                  revenue: Math.round(item.revenue || 0),
+                  stockLeft: item.inCatalog ? String(item.currentStock) : 'Unlisted',
+                  restockLabel: item.restockLabel || '',
+                  restockPriority: Number.isFinite(item.restockPriority) ? item.restockPriority : 4,
+                  lastSold: item.lastSoldTs ? new Date(item.lastSoldTs).toLocaleDateString('en-IN') : '',
+                  imageKey: imgUrl,
+                  imageUrl: imgUrl,
+                };
+              }),
+            },
+            `neydhal-order-analytics-${dateStamp}.pdf`,
+            els.analyticsExportPdfBtn,
+            imageUrls
+          );
+        }
+
         function syncAnalyticsLoadAllOrdersBtn() {
           if (!els.analyticsLoadAllOrdersBtn) return;
           const hasMore = Boolean(state.isServerSupabase && state.ordersPagination && state.ordersPagination.hasMore);
@@ -21583,32 +22566,8 @@
           return num < -0.004 ? `-₹${absFormatted}` : `₹${absFormatted}`;
         }
 
-        function resolveOrderShippingSacClient(order, fallback = '9968') {
-          if (!order || typeof order !== 'object') return fallback;
-          const d = order.dispatchDetails && typeof order.dispatchDetails === 'object' ? order.dispatchDetails : null;
-          const isDispatched = Boolean(
-            order.orderStatus === 'Dispatched' ||
-              order.dispatchedAt ||
-              (d && (d.dispatchedAt || d.awbNumber || d.courierName))
-          );
-          if (!isDispatched || !d) return fallback;
-          const rawSac = d.courierSacCode || d.sacCode;
-          if (!String(rawSac || '').trim()) return fallback;
-          return normalizeCourierSacCodeClient(rawSac, fallback);
-        }
-
         function computeClientFallbackGstBreakdown(order) {
           if (order && order.gstBreakdown && typeof order.gstBreakdown === 'object' && order.gstBreakdown.totals) {
-            const dispatchedSac = resolveOrderShippingSacClient(order, '');
-            if (dispatchedSac && order.gstBreakdown.shipping && order.gstBreakdown.shipping.hsnCode !== dispatchedSac) {
-              return {
-                ...order.gstBreakdown,
-                shipping: {
-                  ...order.gstBreakdown.shipping,
-                  hsnCode: dispatchedSac,
-                },
-              };
-            }
             return order.gstBreakdown;
           }
           const profile = normalizeSellerTaxProfile(state.sellerTaxProfile);
@@ -21669,24 +22628,37 @@
           const highestRate = Number.isFinite(maxRate) && maxRate >= 0 ? maxRate : 5;
           const isCustomShip = shippingRule.mode === 'custom';
           const shipRate = isCustomShip ? shippingRule.customRate : highestRate;
-          const delCharge = Math.max(0, Number(Number((order && order.deliveryCharge) || 0).toFixed(2)));
+          const delChargeRaw = Math.max(0, Number(Number((order && order.deliveryCharge) || 0).toFixed(2)));
+          const packChargeRaw = Math.max(0, Number(Number((order && order.packagingCharge) || (order && order.gstBreakdown && order.gstBreakdown.totals && order.gstBreakdown.totals.packagingInclusive) || 0).toFixed(2)));
+          const shipOnlyCharge =
+            order && order.shippingCharge !== undefined && order.shippingCharge !== null
+              ? Math.max(0, Number(Number(order.shippingCharge).toFixed(2)))
+              : Math.max(0, Number((delChargeRaw - (packChargeRaw > 0 && delChargeRaw >= packChargeRaw ? packChargeRaw : 0)).toFixed(2)));
+          const delCharge = Number((shipOnlyCharge + (delChargeRaw >= shipOnlyCharge + packChargeRaw ? packChargeRaw : Math.max(0, delChargeRaw - shipOnlyCharge))).toFixed(2));
+          const resolvedPackCharge = packChargeRaw > 0 ? packChargeRaw : Math.max(0, Number((delCharge - shipOnlyCharge).toFixed(2)));
+          const resolvedShipOnly = Math.max(0, Number((delCharge - resolvedPackCharge).toFixed(2)));
           const shipTaxable = delCharge > 0 ? Number((delCharge / (1 + shipRate / 100)).toFixed(2)) : 0;
           const shipTax = delCharge > 0 ? Number((delCharge - shipTaxable).toFixed(2)) : 0;
           const shipCgst = isIntra ? Number((shipTax / 2).toFixed(2)) : 0;
           const shipSgst = isIntra ? Number((shipTax - shipCgst).toFixed(2)) : 0;
           const shipIgst = isIntra ? 0 : shipTax;
+          const baseShipRule = isCustomShip ? `${shipRate}% (Custom Shipping Rule)` : `${shipRate}% (Highest Cart Item Rate)`;
           const shipping = {
             lineType: 'shipping',
-            title: 'Shipping & Handling Charges',
-            hsnCode: resolveOrderShippingSacClient(order, '9968'),
+            title: 'Shipping & Packaging Charges',
+            hsnCode: '9968',
             gstCategoryId: 'shipping',
-            gstCategoryName: isCustomShip ? `Custom Shipping GST (${shipRate}%)` : `Highest Cart GST Rate (${shipRate}%)`,
+            gstCategoryName: isCustomShip ? `Custom Shipping & Packaging GST (${shipRate}%)` : `Highest Cart GST Rate (${shipRate}%)`,
             ruleApplied: delCharge > 0
-              ? (isCustomShip ? `${shipRate}% (Custom Shipping Rule)` : `${shipRate}% (Highest Cart Item Rate)`)
+              ? (resolvedPackCharge > 0
+                  ? `Shipping ₹${resolvedShipOnly.toFixed(2)} + Packaging ₹${resolvedPackCharge.toFixed(2)} · ${baseShipRule}`
+                  : baseShipRule)
               : `${shipRate}% (Free Shipping)`,
             quantity: 1,
             inclusiveUnitPrice: delCharge,
             totalInclusive: delCharge,
+            shippingCharge: resolvedShipOnly,
+            packagingCharge: resolvedPackCharge,
             gstRate: shipRate,
             taxableValue: shipTaxable,
             totalTax: shipTax,
@@ -21752,6 +22724,8 @@
             totals: {
               itemsInclusive: fromGstPaise(itemsInclP),
               deliveryInclusive: fromGstPaise(delInclP),
+              shippingOnlyInclusive: fromGstPaise(toGstPaise(resolvedShipOnly)),
+              packagingInclusive: fromGstPaise(toGstPaise(resolvedPackCharge)),
               grandTotal: fromGstPaise(itemsInclP + delInclP),
               taxableTotal: fromGstPaise(taxableP),
               cgstTotal: fromGstPaise(cgstP),
@@ -21885,7 +22859,7 @@
                 hsnCode: hsn || 'OTHER',
                 description:
                   line.lineType === 'shipping'
-                    ? `Shipping & Handling Charges (SAC ${hsn || '9968'})`
+                    ? `Shipping & Packaging Charges (SAC ${hsn || '9968'})`
                     : String(line.gstCategoryName || 'Apparel & Handloom Goods'),
                 uqc: line.lineType === 'shipping' ? 'OTH' : 'PCS',
                 gstRate: Number.isFinite(rNum) ? rNum : 0,
@@ -24575,6 +25549,106 @@
           showToast(`Exported ${data.customers.length} customer profiles`);
         }
 
+        async function exportCustomerAnalyticsPdf() {
+          const data = computeCustomerAnalyticsData();
+          if (!data.customers || data.customers.length === 0) {
+            showToast('No customer analytics data to export as PDF');
+            return;
+          }
+          const tfMap = { '30d': 'Last 30 Days', '90d': 'Last 90 Days', month: 'This Month', all: 'All Time' };
+          const segMap = { all: 'All Buyers', repeat: 'Repeated (2+)', vip: 'VIP (3+)', single: '1-Time Buyers' };
+          const scopeLabel =
+            els.custAnalyticsScopeSelect && els.custAnalyticsScopeSelect.selectedOptions[0]
+              ? els.custAnalyticsScopeSelect.selectedOptions[0].textContent.trim()
+              : state.custAnalyticsScope || 'active';
+          const filterParts = [
+            tfMap[state.custAnalyticsTimeframe] || 'All Time',
+            segMap[state.custAnalyticsSegment] || 'All Buyers',
+            scopeLabel,
+          ];
+          if (state.custAnalyticsCategory && state.custAnalyticsCategory !== 'ALL') {
+            filterParts.push(state.custAnalyticsCategory === 'saree' ? 'Saree Buyers' : 'Blouse Buyers');
+          }
+          if (state.custAnalyticsSubcategory && state.custAnalyticsSubcategory !== 'ALL') {
+            filterParts.push(state.custAnalyticsSubcategory);
+          }
+
+          const slicedWishes = (data.productWishRanking || []).slice(0, 6);
+          const slicedCustomers = data.customers.slice(0, 500);
+          const imageUrls = [
+            ...slicedWishes.map((w) => pickProductImageUrl(w)),
+            ...slicedCustomers.map((c) => pickProductImageUrl(c.topWishedProduct)),
+          ].filter(Boolean);
+          const dateStamp = new Date().toISOString().slice(0, 10);
+          await downloadAdminAnalyticsPdf(
+            {
+              reportType: 'customers',
+              filterSummary: filterParts.join(' · '),
+              kpis: {
+                totalCustomers: data.totalCustomers || 0,
+                registeredCount: data.registeredCount || 0,
+                guestCount: data.guestCount || 0,
+                repeatedCount: data.repeatedCount || 0,
+                repeatRatePct: data.repeatRatePct || 0,
+                repeatOrdersTotal: data.repeatOrdersTotal || 0,
+                totalRevenue: Math.round(data.totalRevenue || 0),
+                avgSpend: Math.round(data.avgSpend || 0),
+                avgOrders: Number(data.avgOrders || 0),
+                avgUnits: Number(data.avgUnits || 0),
+              },
+              repeatTiers: (data.repeatTiers || []).map((t) => ({
+                label: t.label,
+                count: t.count,
+                revenue: Math.round(t.revenue || 0),
+              })),
+              topWishes: slicedWishes.map((w) => {
+                const imgUrl = pickProductImageUrl(w);
+                return {
+                  title: w.title || '',
+                  buyers: w.buyersCount || w.uniqueBuyers || 0,
+                  repeatBuyers: w.repeatBuyersCount || w.repeatBuyers || 0,
+                  units: w.unitsBought || w.totalUnits || 0,
+                  imageKey: imgUrl,
+                  imageUrl: imgUrl,
+                };
+              }),
+              customerRows: slicedCustomers.map((c, idx) => {
+                const repeatLabel =
+                  c.orderCount >= 3 ? 'VIP Repeat (3+)' : c.orderCount >= 2 ? 'Repeated (2)' : 'First-Time';
+                const wishMapText = (c.mostBoughtProducts || [])
+                  .slice(0, 4)
+                  .map((p) => `${p.title} x${p.unitsBought}`)
+                  .join(', ');
+                const locationText = [c.city, c.state].filter(Boolean).join(', ');
+                const topImgUrl = pickProductImageUrl(c.topWishedProduct);
+                return {
+                  rank: idx + 1,
+                  name: c.name || 'Customer',
+                  accountType: c.isRegistered ? 'Registered' : 'Guest',
+                  phone: c.phone || '',
+                  email: c.email || '',
+                  location: locationText,
+                  tierLabel: repeatLabel,
+                  orderCount: c.orderCount || 0,
+                  totalUnits: c.totalUnits || 0,
+                  sareeUnits: c.sareeUnits || 0,
+                  blouseUnits: c.blouseUnits || 0,
+                  topProducts: wishMapText,
+                  prefCollection: c.topSubcategory || '',
+                  prefSize: c.preferredBlouseSize || '',
+                  totalSpend: Math.round(c.totalSpend || 0),
+                  lastOrder: c.lastOrderTs ? new Date(c.lastOrderTs).toLocaleDateString('en-IN') : '',
+                  topImageKey: topImgUrl,
+                  topImageUrl: topImgUrl,
+                };
+              }),
+            },
+            `neydhal-customer-analytics-${dateStamp}.pdf`,
+            els.custAnalyticsExportPdfBtn,
+            imageUrls
+          );
+        }
+
         function isAnyEditingModalOpen() {
           const modals = [
             els.editProductModal,
@@ -24825,6 +25899,26 @@
                     renderSocialMediaPreviewUI();
                   }
 
+                  if (boot.settings.storeFooterInfo) {
+                    state.storeFooterInfo = normalizeStoreFooterInfo(boot.settings.storeFooterInfo);
+                    const footerSectionEl = document.getElementById('store-footer-settings');
+                    const editingFooter = Boolean(footerSectionEl && footerSectionEl.contains(document.activeElement));
+                    if (!editingFooter) {
+                      syncStoreFooterInputsFromState();
+                    } else {
+                      renderStoreFooterInfoPreviewUI(state.storeFooterInfo);
+                    }
+                  }
+
+                  if (boot.settings.storePolicies) {
+                    state.storePolicies = normalizeStorePolicies(boot.settings.storePolicies);
+                    const policySectionEl = document.getElementById('store-policies-settings');
+                    const editingPolicies = Boolean(policySectionEl && policySectionEl.contains(document.activeElement));
+                    if (!editingPolicies) {
+                      syncStorePoliciesInputsFromState();
+                    }
+                  }
+
                   if (boot.settings.deliveryCharges) {
                     state.deliveryCharges = normalizeDeliveryCharges(boot.settings.deliveryCharges);
                     try {
@@ -24839,6 +25933,9 @@
                   }
                   if (boot.settings.shippingGstRule) {
                     saveLocalShippingGstRule(boot.settings.shippingGstRule);
+                  }
+                  if (boot.settings.packagingCharges) {
+                    saveLocalPackagingCharges(boot.settings.packagingCharges);
                   }
                   if (Array.isArray(boot.gstCategories) && boot.gstCategories.length > 0) {
                     saveLocalGstCategories(boot.gstCategories);
@@ -24863,6 +25960,8 @@
                   localStorage.setItem(STORAGE_KEYS.NOTICES, JSON.stringify(state.notices));
                   localStorage.setItem(STORAGE_KEYS.WHATSAPP, state.whatsappNumber);
                   localStorage.setItem(STORAGE_KEYS.SOCIAL_LINKS, JSON.stringify(state.socialLinks));
+                  localStorage.setItem(STORAGE_KEYS.STORE_FOOTER_INFO, JSON.stringify(state.storeFooterInfo));
+                  localStorage.setItem(STORAGE_KEYS.STORE_POLICIES, JSON.stringify(state.storePolicies));
                   localStorage.setItem(STORAGE_KEYS.YOUTUBE_SHORTS, JSON.stringify(state.youtubeShorts || []));
                   localStorage.setItem(STORAGE_KEYS.HOME_BANNERS, JSON.stringify(state.homeBanners || []));
                 } catch (_) {}
@@ -24917,6 +26016,12 @@
                 if (!editingGstCat) {
                   renderShippingGstRuleUI();
                   renderGstCategoriesSettingsUI();
+                }
+
+                const packagingSection = document.getElementById('packaging-charges-settings');
+                const editingPackaging = Boolean(packagingSection && packagingSection.contains(document.activeElement));
+                if (!editingPackaging) {
+                  renderPackagingChargesUI();
                 }
 
                 if (boot && boot.actorRole) {
@@ -27463,6 +28568,137 @@
           showToast(`Downloaded ${items.length} item(s) for "${label}" as CSV`);
         }
 
+        async function exportFlatInventoryPdf() {
+          const btnEl = els.flatPdfCurrentBtn;
+          if (btnEl && btnEl.dataset.downloading === '1') return;
+
+          const items = getFlatInventoryFilteredProducts();
+          const labelParts = [];
+          if (state.adminCategoryFilter !== 'ALL') {
+            labelParts.push(state.adminCategoryFilter === 'saree' ? 'Sarees' : 'Blouses');
+          }
+          if (state.adminVisibilityFilter !== 'ALL') {
+            labelParts.push(state.adminVisibilityFilter === 'visible' ? 'Published' : 'Unpublished');
+          }
+          if (state.adminSubcategoryFilter !== 'ALL') labelParts.push(state.adminSubcategoryFilter);
+          if (state.adminStockFilter !== 'ALL') labelParts.push(state.adminStockFilter.replace(/_/g, ' '));
+          if (state.adminDiscountFilter !== 'ALL') labelParts.push(state.adminDiscountFilter.replace(/_/g, ' '));
+          if (state.adminSearch && state.adminSearch.trim()) labelParts.push(`Search: ${state.adminSearch.trim()}`);
+          const filterSummary = labelParts.length ? labelParts.join(' · ') : 'All Inventory';
+          const slug = labelParts.length ? labelParts.join('-').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : 'all';
+
+          if (!items || items.length === 0) {
+            showToast(`No products match "${filterSummary}" to download as PDF`);
+            return;
+          }
+
+          const payloadItems = items.slice(0, 1000).map((p) => {
+            const oos = isProductOutOfStock(p);
+            const units = oos ? 0 : (Number(p.stock_quantity) || 0);
+            const regPrice = Number(p.price) || 0;
+            const discPct = calcDiscountPercent(regPrice, p.discount_price);
+            const sellingPrice = discPct > 0 ? Number(p.discount_price) : regPrice;
+            const pm = computeProductGstProfitMetrics({
+              regularPrice: regPrice,
+              discountPrice: p.discount_price,
+              costPrice: p.cost_price,
+              costGstMode: p.cost_gst_mode,
+              gstCategoryId: p.gst_category_id,
+              category: p.category,
+            });
+            const statusText = oos ? 'Out of Stock' : units <= 3 ? 'Low Stock' : 'In Stock';
+            const sizes = Array.isArray(p.sizes) && p.sizes.length ? p.sizes : ['Standard'];
+            const sizeStockStr =
+              p.category === 'saree'
+                ? `${p.saree_length || '6.2m'} (${p.with_blouse === false ? 'No Blouse' : 'With Blouse'}): ${Number(p.size_stock && p.size_stock[sizes[0]]) || units}`
+                : sizes.map((sz) => `${sz}: ${Number(p.size_stock && p.size_stock[sz]) || 0}`).join(', ');
+            const sizePriceEntries = Object.entries(p.size_prices || {}).filter(([, val]) => Number(val) > 0);
+            const sizePricesStr = sizePriceEntries.length
+              ? sizePriceEntries.map(([sz, val]) => `${sz}: Rs.${Number(val)}`).join(', ')
+              : '';
+            const isHidden = p.is_visible === false || p.is_hidden === true || p.visible === false;
+            const imgUrl = pickProductImageUrl(p);
+            return {
+              sku: p.sku || '',
+              type: p.category === 'blouse' ? 'Blouse' : 'Saree',
+              category: p.subcategory || 'Uncategorized',
+              title: p.title || '',
+              fabric: p.fabric || '',
+              visibility: isHidden ? 'Hidden' : 'Published',
+              status: statusText,
+              stockUnits: units,
+              sizeStock: sizeStockStr,
+              sizePrices: sizePricesStr,
+              regularPrice: regPrice,
+              sellingPrice,
+              discountPct: discPct,
+              gstRate: Number(pm.rate) || 0,
+              costPrice: pm.hasCost ? Number(pm.costPrice) || null : null,
+              imageKey: imgUrl,
+              imageUrl: imgUrl,
+            };
+          });
+
+          const dateStamp = new Date().toISOString().slice(0, 10);
+          const fileName = `neydhal-flat-inventory-${slug || 'all'}-${dateStamp}.pdf`;
+          const prevHtml = btnEl ? btnEl.innerHTML : '';
+          if (btnEl) {
+            btnEl.dataset.downloading = '1';
+            btnEl.classList.add('opacity-60', 'pointer-events-none');
+            btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[11px]" aria-hidden="true"></i><span>PDF…</span>';
+          }
+          try {
+            const imageUrls = payloadItems.map((it) => it.imageUrl).filter(Boolean);
+            const thumbnails = imageUrls.length ? await buildPdfThumbnailMap(imageUrls, btnEl) : {};
+            const headers = {
+              'Content-Type': 'application/json',
+              'X-Requested-With': 'XMLHttpRequest',
+            };
+            const bearerToken = readConsoleBearerToken();
+            if (bearerToken) {
+              headers.Authorization = `Bearer ${bearerToken}`;
+            }
+            const res = await fetch('/api/admin/inventory/pdf', {
+              method: 'POST',
+              credentials: 'include',
+              cache: 'no-store',
+              headers,
+              body: JSON.stringify({
+                filterSummary,
+                slug,
+                items: payloadItems,
+                thumbnails,
+              }),
+            });
+            if (!res.ok) {
+              const errBody = await res.json().catch(() => ({}));
+              throw new Error((errBody && errBody.error) || 'Could not generate inventory PDF.');
+            }
+            const contentType = String(res.headers.get('content-type') || '').toLowerCase();
+            if (!contentType.includes('application/pdf')) {
+              throw new Error('Server did not return a PDF document.');
+            }
+            const blob = await res.blob();
+            const blobUrl = URL.createObjectURL(blob);
+            const tmp = document.createElement('a');
+            tmp.href = blobUrl;
+            tmp.download = fileName;
+            document.body.appendChild(tmp);
+            tmp.click();
+            document.body.removeChild(tmp);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+            showToast(`Downloaded ${fileName}`);
+          } catch (err) {
+            showToast((err && err.message) || 'Could not download inventory PDF.');
+          } finally {
+            if (btnEl) {
+              delete btnEl.dataset.downloading;
+              btnEl.classList.remove('opacity-60', 'pointer-events-none');
+              btnEl.innerHTML = prevHtml;
+            }
+          }
+        }
+
         function renderAdminUI() {
           renderCategoryManagers();
           renderNotificationsUI();
@@ -27931,6 +29167,10 @@
             });
           }
 
+          if (els.flatPdfCurrentBtn) {
+            els.flatPdfCurrentBtn.addEventListener('click', exportFlatInventoryPdf);
+          }
+
           if (els.flatCsvSubcategoryBtn) {
             els.flatCsvSubcategoryBtn.addEventListener('click', () => {
               exportFlatInventoryCsv('subcategory');
@@ -28014,6 +29254,157 @@
               });
               notifyCustomerStorefront();
               showToast('Social media handles saved & synced to storefront');
+            });
+          }
+
+          if (els.storeFooterInfoForm) {
+            [
+              els.storeFooterAddressInput,
+              els.storeFooterPhoneInput,
+              els.storeFooterEmailInput,
+              els.storeFooterGstInput,
+              els.storeFooterMapsInput,
+            ].forEach((inputEl) => {
+              if (inputEl) {
+                inputEl.addEventListener('input', () => renderStoreFooterInfoPreviewUI());
+              }
+            });
+
+            if (els.storeFooterFillTaxBtn) {
+              els.storeFooterFillTaxBtn.addEventListener('click', () => {
+                const profile = normalizeSellerTaxProfile(state.sellerTaxProfile);
+                if (els.storeFooterAddressInput && profile.address) {
+                  els.storeFooterAddressInput.value = profile.address;
+                }
+                if (els.storeFooterPhoneInput && profile.phone) {
+                  els.storeFooterPhoneInput.value = profile.phone;
+                }
+                if (els.storeFooterEmailInput && profile.email) {
+                  els.storeFooterEmailInput.value = profile.email;
+                }
+                if (els.storeFooterGstInput && profile.gstin) {
+                  els.storeFooterGstInput.value = profile.gstin;
+                }
+                renderStoreFooterInfoPreviewUI();
+                showToast('Copied address, phone, email & GSTIN from GST Profile (click Save to publish)');
+              });
+            }
+
+            els.storeFooterInfoForm.addEventListener('submit', async (e) => {
+              e.preventDefault();
+              const rawAddress = els.storeFooterAddressInput ? els.storeFooterAddressInput.value.trim() : '';
+              const rawPhone = els.storeFooterPhoneInput ? els.storeFooterPhoneInput.value.trim() : '';
+              const rawEmail = els.storeFooterEmailInput ? els.storeFooterEmailInput.value.trim() : '';
+              const rawGst = els.storeFooterGstInput ? els.storeFooterGstInput.value.trim().toUpperCase().replace(/\s+/g, '') : '';
+              const rawMaps = els.storeFooterMapsInput ? els.storeFooterMapsInput.value.trim() : '';
+
+              const supportEmail = sanitizeAdminGmail(rawEmail);
+              const googleMapsUrl = sanitizeAdminSocialUrl(rawMaps);
+
+              if (rawEmail && !supportEmail) {
+                showToast('Please enter a valid Support Email address');
+                els.storeFooterEmailInput?.focus();
+                return;
+              }
+              if (rawGst && !GSTIN_REGEX.test(rawGst)) {
+                showToast('Please enter a valid 15-character GSTIN (or leave blank)');
+                els.storeFooterGstInput?.focus();
+                return;
+              }
+              if (rawMaps && !googleMapsUrl) {
+                showToast('Please enter a valid Google Maps Location URL (https://...)');
+                els.storeFooterMapsInput?.focus();
+                return;
+              }
+
+              const nextInfo = {
+                address: rawAddress.replace(/\r\n/g, '\n').slice(0, 320),
+                phone: sanitizeStoreFooterPhoneInput(rawPhone),
+                supportEmail,
+                gstNumber: rawGst,
+                googleMapsUrl,
+              };
+              state.storeFooterInfo = nextInfo;
+              syncStoreFooterInputsFromState();
+
+              try {
+                localStorage.setItem(STORAGE_KEYS.STORE_FOOTER_INFO, JSON.stringify(nextInfo));
+              } catch (_) {}
+
+              const syncResp = await syncAdminSettingsToServer({
+                storeFooterInfo: nextInfo,
+              });
+              if (syncResp && syncResp.ok === false) return;
+              notifyCustomerStorefront();
+              showToast('Store footer address & contact info saved to storefront');
+            });
+          }
+
+          if (els.storePoliciesForm) {
+            document.querySelectorAll('.admin-policy-tab-btn').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                switchAdminPolicyTab(btn.getAttribute('data-admin-policy-tab') || 'terms');
+              });
+            });
+
+            [
+              els.storePolicyTermsInput,
+              els.storePolicyReturnsInput,
+              els.storePolicyShippingInput,
+              els.storePolicyPrivacyInput,
+            ].forEach((ta) => {
+              if (ta) {
+                ta.addEventListener('input', renderStorePoliciesPreviewUI);
+              }
+            });
+
+            if (els.storePoliciesResetBtn) {
+              els.storePoliciesResetBtn.addEventListener('click', () => {
+                if (els.storePolicyTermsInput) els.storePolicyTermsInput.value = DEFAULT_STORE_POLICIES.termsAndConditions;
+                if (els.storePolicyReturnsInput) els.storePolicyReturnsInput.value = DEFAULT_STORE_POLICIES.returnAndRefund;
+                if (els.storePolicyShippingInput) els.storePolicyShippingInput.value = DEFAULT_STORE_POLICIES.shippingAndDelivery;
+                if (els.storePolicyPrivacyInput) els.storePolicyPrivacyInput.value = DEFAULT_STORE_POLICIES.privacyPolicy;
+                renderStorePoliciesPreviewUI();
+                showToast('Loaded default policy templates (click Save Store Policies to publish)');
+              });
+            }
+
+            els.storePoliciesForm.addEventListener('submit', async (e) => {
+              e.preventDefault();
+              const termsAndConditions = els.storePolicyTermsInput ? els.storePolicyTermsInput.value.trim() : '';
+              const returnAndRefund = els.storePolicyReturnsInput ? els.storePolicyReturnsInput.value.trim() : '';
+              const shippingAndDelivery = els.storePolicyShippingInput ? els.storePolicyShippingInput.value.trim() : '';
+              const privacyPolicy = els.storePolicyPrivacyInput ? els.storePolicyPrivacyInput.value.trim() : '';
+
+              if (!termsAndConditions || !returnAndRefund || !shippingAndDelivery || !privacyPolicy) {
+                showToast('Please ensure all 4 policy sections contain text before saving');
+                return;
+              }
+
+              const nextPolicies = normalizeStorePolicies({
+                lastUpdated: new Date().toISOString().slice(0, 10),
+                termsAndConditions,
+                returnAndRefund,
+                shippingAndDelivery,
+                privacyPolicy,
+              });
+              state.storePolicies = nextPolicies;
+              syncStorePoliciesInputsFromState();
+
+              try {
+                localStorage.setItem(STORAGE_KEYS.STORE_POLICIES, JSON.stringify(nextPolicies));
+              } catch (_) {}
+
+              const syncResp = await syncAdminSettingsToServer({
+                storePolicies: nextPolicies,
+              });
+              if (syncResp && syncResp.ok === false) return;
+              if (syncResp && syncResp.storePolicies) {
+                state.storePolicies = normalizeStorePolicies(syncResp.storePolicies);
+                syncStorePoliciesInputsFromState();
+              }
+              notifyCustomerStorefront();
+              showToast('Store Terms & Policies saved and published to storefront');
             });
           }
 
@@ -28384,15 +29775,12 @@
               if (els.courierTrackingUrlInput && !els.courierTrackingUrlInput.value.trim()) {
                 els.courierTrackingUrlInput.value = ST_COURIER_DEFAULT_PORTAL_URL;
               }
-              if (els.courierSacSelect) els.courierSacSelect.value = '996812';
               updateCourierFormModeHint();
-              updateCourierSacHint();
               els.courierPhoneInput?.focus();
             });
           }
           els.courierNameInput?.addEventListener('input', updateCourierFormModeHint);
           els.courierTrackingUrlInput?.addEventListener('input', updateCourierFormModeHint);
-          els.courierSacSelect?.addEventListener('change', updateCourierSacHint);
           if (els.courierFormCancelBtn) {
             els.courierFormCancelBtn.addEventListener('click', resetCourierForm);
           }
@@ -28404,7 +29792,6 @@
               const customerCarePhone = els.courierPhoneInput ? els.courierPhoneInput.value.trim() : '';
               const supportEmail = els.courierEmailInput ? els.courierEmailInput.value.trim() : '';
               const rawTrackingLink = els.courierTrackingUrlInput ? els.courierTrackingUrlInput.value.trim() : '';
-              const sacCode = normalizeCourierSacCodeClient(els.courierSacSelect ? els.courierSacSelect.value : '', '996812');
               const address = els.courierAddressInput ? els.courierAddressInput.value.trim() : '';
               const isSt = isStCourierPartner(name, rawTrackingLink);
               const trackingLink = rawTrackingLink || (isSt ? ST_COURIER_DEFAULT_PORTAL_URL : '');
@@ -28432,7 +29819,6 @@
                 customerCarePhone,
                 supportEmail,
                 trackingLink,
-                sacCode,
                 address,
               };
 
@@ -28453,13 +29839,13 @@
                 saveLocalCouriers(state.couriers);
                 renderCourierSettingsUI();
                 resetCourierForm();
-                showToast(`Updated delivery partner "${name}" (SAC ${sacCode})`);
+                showToast(`Updated delivery partner "${name}"`);
               } else {
                 state.couriers = [...(state.couriers || []), entry];
                 saveLocalCouriers(state.couriers);
                 renderCourierSettingsUI();
                 resetCourierForm();
-                showToast(`Added delivery partner "${name}" (SAC ${sacCode})`);
+                showToast(`Added delivery partner "${name}"`);
               }
             });
           }
@@ -29172,6 +30558,77 @@
             });
           }
 
+          if (els.packagingEnabledToggle) {
+            els.packagingEnabledToggle.addEventListener('change', updatePackagingChargesPreviewUI);
+          }
+          if (els.packagingAmountInput) {
+            let lastPkgAmt = Number(els.packagingAmountInput.value) || 0;
+            els.packagingAmountInput.addEventListener('input', () => {
+              const curAmt = Number(els.packagingAmountInput.value);
+              if (Number.isFinite(curAmt) && curAmt > 0 && lastPkgAmt <= 0 && els.packagingEnabledToggle && !els.packagingEnabledToggle.checked) {
+                els.packagingEnabledToggle.checked = true;
+              }
+              lastPkgAmt = Number.isFinite(curAmt) ? curAmt : 0;
+              updatePackagingChargesPreviewUI();
+            });
+          }
+          [els.packagingModePerOrder, els.packagingModePerItem].forEach((radio) => {
+            if (radio) radio.addEventListener('change', updatePackagingChargesPreviewUI);
+          });
+          document.querySelectorAll('.packaging-amount-preset-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const preset = btn.getAttribute('data-amount');
+              if (els.packagingAmountInput && preset !== null) {
+                els.packagingAmountInput.value = preset;
+                if (els.packagingEnabledToggle && !els.packagingEnabledToggle.checked) {
+                  els.packagingEnabledToggle.checked = true;
+                }
+                updatePackagingChargesPreviewUI();
+              }
+            });
+          });
+          if (els.packagingChargesForm) {
+            els.packagingChargesForm.addEventListener('submit', async (e) => {
+              e.preventDefault();
+              if (!hasPermission('settings_delivery')) {
+                showToast('You do not have permission to edit packaging charges');
+                return;
+              }
+              const enabled = Boolean(els.packagingEnabledToggle && els.packagingEnabledToggle.checked);
+              const parsedAmount = Number(els.packagingAmountInput ? els.packagingAmountInput.value : 0);
+              if (!Number.isFinite(parsedAmount) || parsedAmount < 0 || parsedAmount > 50000) {
+                showToast('Packaging charge amount must be between ₹0 and ₹50,000');
+                els.packagingAmountInput?.focus();
+                return;
+              }
+              const mode = els.packagingModePerItem && els.packagingModePerItem.checked ? 'per_item' : 'per_order';
+              const nextConfig = {
+                enabled,
+                amount: Number(parsedAmount.toFixed(2)),
+                mode,
+              };
+              const btn = els.savePackagingChargesBtn;
+              if (btn) btn.disabled = true;
+              try {
+                const saved = saveLocalPackagingCharges(nextConfig);
+                const syncRes = await syncAdminSettingsToServer({ packagingCharges: saved });
+                if (syncRes && syncRes.ok === false) return;
+                if (syncRes && syncRes.packagingCharges) {
+                  saveLocalPackagingCharges(syncRes.packagingCharges);
+                }
+                renderPackagingChargesUI();
+                notifyCustomerStorefront();
+                showToast(
+                  saved.enabled && saved.amount > 0
+                    ? `Packaging charges saved: ₹${saved.amount.toFixed(2)} (${saved.mode === 'per_item' ? 'per item' : 'per order'})`
+                    : 'Packaging charges disabled'
+                );
+              } finally {
+                if (btn) btn.disabled = false;
+              }
+            });
+          }
+
           if (els.gstCatHsn) {
             els.gstCatHsn.addEventListener('input', () => {
               els.gstCatHsn.value = els.gstCatHsn.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
@@ -29454,11 +30911,6 @@
               const supportEmail = els.dispatchCourierEmail ? els.dispatchCourierEmail.value.trim() : '';
               const rawTrackingLink = els.dispatchCourierTracking ? els.dispatchCourierTracking.value.trim() : '';
               const courierAddress = els.dispatchCourierAddress ? els.dispatchCourierAddress.value.trim() : '';
-              const courierSacCode = normalizeCourierSacCodeClient(
-                (els.dispatchCourierSac ? els.dispatchCourierSac.value : '') || (selectedCourier ? selectedCourier.sacCode : ''),
-                '996812'
-              );
-              const sacMeta = getCourierSacMetaClient(courierSacCode);
               const awbNumber = els.dispatchAwbInput ? els.dispatchAwbInput.value.trim() : '';
               const isSt = isStCourierPartner(courierName, rawTrackingLink);
               const trackingLink = rawTrackingLink || (isSt ? ST_COURIER_DEFAULT_PORTAL_URL : '');
@@ -29510,9 +30962,6 @@
                 els.dispatchConfirmTracking.textContent =
                   resolveCourierPortalTrackingUrl(trackingLink, awbNumber) || '-';
               }
-              if (els.dispatchConfirmSac) {
-                els.dispatchConfirmSac.textContent = `${sacMeta.code} · ${sacMeta.service} (${sacMeta.gstRate} GST)`;
-              }
               if (els.dispatchConfirmAddress) els.dispatchConfirmAddress.textContent = courierAddress || '-';
 
               if (els.dispatchModalFormStep) els.dispatchModalFormStep.classList.add('hidden');
@@ -29543,10 +30992,6 @@
               const supportEmail = els.dispatchCourierEmail ? els.dispatchCourierEmail.value.trim() : '';
               const rawTrackingLink = els.dispatchCourierTracking ? els.dispatchCourierTracking.value.trim() : '';
               const courierAddress = els.dispatchCourierAddress ? els.dispatchCourierAddress.value.trim() : '';
-              const courierSacCode = normalizeCourierSacCodeClient(
-                (els.dispatchCourierSac ? els.dispatchCourierSac.value : '') || (selectedCourier ? selectedCourier.sacCode : ''),
-                '996812'
-              );
               const awbNumber = els.dispatchAwbInput ? els.dispatchAwbInput.value.trim() : '';
               const isSt = isStCourierPartner(courierName, rawTrackingLink);
               const trackingLink = rawTrackingLink || (isSt ? ST_COURIER_DEFAULT_PORTAL_URL : '');
@@ -29565,7 +31010,6 @@
                     courierName,
                     courierCode: isSt ? 'ST_COURIER' : 'PORTAL_LINK',
                     trackingMode: isSt ? 'ST_COURIER' : 'PORTAL_LINK',
-                    courierSacCode,
                     customerCarePhone,
                     supportEmail,
                     trackingLink,
@@ -29578,7 +31022,7 @@
                 `${order.orderNumber} dispatched via ${courierName} (AWB: ${awbNumber})`,
                 {
                   action: isEdit ? 'Dispatch Details Edited' : 'Order Marked as Dispatched',
-                  details: `Courier: ${courierName} (${isSt ? 'ST_COURIER Live Tracking' : 'Courier Portal Link'}) · SAC: ${courierSacCode} · AWB: ${awbNumber}${customerCarePhone ? ` · Care: ${customerCarePhone}` : ''}${supportEmail ? ` · Email: ${supportEmail}` : ''}`,
+                  details: `Courier: ${courierName} (${isSt ? 'ST_COURIER Live Tracking' : 'Courier Portal Link'}) · AWB: ${awbNumber}${customerCarePhone ? ` · Care: ${customerCarePhone}` : ''}${supportEmail ? ` · Email: ${supportEmail}` : ''}`,
                 }
               );
               closeDispatchModal();
@@ -30222,6 +31666,9 @@
           if (els.analyticsExportCsvBtn) {
             els.analyticsExportCsvBtn.addEventListener('click', exportOrderAnalyticsCsv);
           }
+          if (els.analyticsExportPdfBtn) {
+            els.analyticsExportPdfBtn.addEventListener('click', exportOrderAnalyticsPdf);
+          }
 
           if (els.analyticsSubtabOrders) {
             els.analyticsSubtabOrders.addEventListener('click', () => switchAnalyticsSubtab('orders'));
@@ -30461,6 +31908,9 @@
           }
           if (els.custAnalyticsExportCsvBtn) {
             els.custAnalyticsExportCsvBtn.addEventListener('click', exportCustomerAnalyticsCsv);
+          }
+          if (els.custAnalyticsExportPdfBtn) {
+            els.custAnalyticsExportPdfBtn.addEventListener('click', exportCustomerAnalyticsPdf);
           }
           if (els.custDetailModalBackdrop) {
             els.custDetailModalBackdrop.addEventListener('click', closeCustomerAnalyticsDetailModal);
@@ -31724,6 +33174,8 @@
               loadDeliveryChargesFromStorage();
             } else if (e.key === STORAGE_KEYS.SHIPPING_GST_RULE) {
               loadShippingGstRuleFromStorage();
+            } else if (e.key === STORAGE_KEYS.PACKAGING_CHARGES) {
+              loadPackagingChargesFromStorage();
             } else if (e.key === STORAGE_KEYS.ORDER_DELETE_LOCK) {
               loadOrderDeleteLockFromStorage();
               renderOrdersUI();
@@ -33004,6 +34456,8 @@
           registerAlertServiceWorker();
           loadNotificationsFromStorage();
           loadSocialLinksFromStorage();
+          loadStoreFooterInfoFromStorage();
+          loadStorePoliciesFromStorage();
           loadYoutubeShortsFromStorage();
           loadHomeBannersFromStorage();
           renderRazorpayAdminStatusUI();
@@ -33011,6 +34465,7 @@
           loadDeliveryChargesFromStorage();
           loadSellerTaxProfileFromStorage();
           loadShippingGstRuleFromStorage();
+          loadPackagingChargesFromStorage();
           loadGstCategoriesFromStorage();
           loadOrderDeleteLockFromStorage();
           applySettingsSectionFilter('ALL', false);
@@ -33029,6 +34484,8 @@
           } else if (
             window.location.hash === '#settings' ||
             window.location.hash === '#social-media-settings' ||
+            window.location.hash === '#store-footer-settings' ||
+            window.location.hash === '#store-policies-settings' ||
             window.location.hash === '#youtube-shorts-settings' ||
             window.location.hash === '#home-banners-settings' ||
             window.location.hash === '#supabase-settings' ||
