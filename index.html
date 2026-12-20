@@ -13,7 +13,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Neydhal" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <title>Neydhal Clothing -- Retail Sarees and Blouses</title>
+    <title>Neydhal Clothing — Retail Sarees and Blouses</title>
     <meta
       name="description"
       content="Discover curated Kanjivaram, Banarasi, Paithani, and Organza sarees and tailored silk blouses at Neydhal Clothing. Watch styling shorts, explore featured categories, new arrivals, and best sellers."
@@ -21,7 +21,7 @@
     <meta property="og:site_name" content="Neydhal Clothing" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="/" />
-    <meta property="og:title" content="Neydhal Clothing -- Retail Sarees and Blouses" />
+    <meta property="og:title" content="Neydhal Clothing — Retail Sarees and Blouses" />
     <meta
       property="og:description"
       content="Discover curated Kanjivaram, Banarasi, Paithani, and Organza saree and blouse collections at Neydhal Clothing."
@@ -33,7 +33,7 @@
     <meta property="og:image:height" content="256" />
     <meta property="og:image:alt" content="Neydhal Clothing Store Logo" />
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Neydhal Clothing -- Retail Sarees and Blouses" />
+    <meta name="twitter:title" content="Neydhal Clothing — Retail Sarees and Blouses" />
     <meta
       name="twitter:description"
       content="Discover curated Kanjivaram, Banarasi, Paithani, and Organza saree and blouse collections at Neydhal Clothing."
@@ -47,25 +47,56 @@
         "url": "https://www.neydhalclothing.in/",
         "description": "Curated Kanjivaram, Banarasi, Paithani, and Organza handloom sarees and tailored silk blouses.",
         "logo": "/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png",
-        "image": "/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
+        "image": "/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png",
+        "telephone": "+91-8807392520",
+        "email": "support@neydhalclothing.in",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "36/A/4, VOC Nagar, Omalur",
+          "addressLocality": "Salem",
+          "addressRegion": "Tamil Nadu",
+          "postalCode": "636455",
+          "addressCountry": "IN"
+        }
       }
     </script>
 
-    <!-- Google Fonts: Playfair Display & Inter -->
+    <!-- Preconnect media CDN for faster LCP image fetch -->
+    <link rel="preconnect" href="https://media.neydhalclothing.in" crossorigin />
+
+    <!-- Google Fonts: Playfair Display & Inter (non-render-blocking) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
 
-    <!-- FontAwesome Icons CDN -->
+    <!-- FontAwesome Icons CDN (non-render-blocking) -->
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
       crossorigin="anonymous"
       referrerpolicy="no-referrer"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+        crossorigin="anonymous"
+        referrerpolicy="no-referrer"
+      />
+    </noscript>
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
@@ -355,6 +386,7 @@
       <!-- Running Notice Board -->
       <section
         id="running-notice-board"
+        data-nosnippet
         aria-label="Store Notice Board"
         class="border-b border-[#5D1B8C] bg-[#431067] text-white"
       >
@@ -838,9 +870,9 @@
 
     <!-- Quiet Editorial Footer -->
     <footer class="border-t border-[#5D1B8C] bg-[#431067] text-ivory">
-      <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row items-center justify-between gap-6 lg:gap-4">
-        <div class="flex flex-col items-center sm:items-start md:grid md:grid-cols-[auto_auto_auto] md:grid-rows-[auto_auto] md:content-start md:items-start md:gap-x-6 lg:gap-x-8 md:gap-y-0 gap-3 text-center sm:text-left">
-          <div class="inline-flex items-center gap-3 md:col-start-1 md:row-start-1">
+      <div class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-7 md:grid md:grid-cols-2 md:gap-x-8 md:gap-y-6 lg:flex lg:flex-row lg:items-start lg:justify-between lg:gap-8 xl:gap-12">
+        <div class="flex flex-col items-center md:items-start gap-3.5 text-center md:text-left shrink-0">
+          <div class="inline-flex items-center gap-3">
             <img
               src="/assets/aistudio/Polished_Gold_Celtic_Knot_Emblem__1__f63ff82e.png"
               alt="Neydhal Clothing logo"
@@ -848,27 +880,28 @@
             />
             <span class="font-display text-xl sm:text-2xl font-semibold text-white whitespace-nowrap">Neydhal Clothing</span>
           </div>
-          <div id="footer-social-links" class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 md:col-start-1 md:row-start-2 md:self-start md:mt-2" aria-label="Social Media &amp; Contact Handles"></div>
-          <nav aria-label="Store Policies" class="order-4 md:order-none mt-2 pt-3 border-t border-white/20 sm:ml-[68px] md:ml-0 md:mt-0 md:pt-0.5 md:pb-0.5 md:border-t-0 md:border-l md:border-white/25 md:pl-6 lg:pl-8 md:col-start-3 md:row-start-1 md:row-span-2 md:self-stretch flex flex-col items-center sm:items-start gap-1.5 text-xs text-ivory/85">
-            <h3 class="text-[11px] font-semibold uppercase tracking-[0.14em] text-gold-soft mb-0.5">Help</h3>
-            <a href="/policies.html?tab=terms" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors whitespace-nowrap">Terms &amp; Conditions</a>
-            <a href="/policies.html?tab=returns" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors whitespace-nowrap">Return &amp; Refund Policy</a>
-            <a href="/policies.html?tab=shipping" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors whitespace-nowrap">Shipping Policy</a>
-            <a href="/policies.html?tab=privacy" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors whitespace-nowrap">Privacy Policy</a>
-          </nav>
+          <div id="footer-social-links" role="group" class="flex flex-wrap items-center justify-center md:justify-start gap-2.5" aria-label="Social Media &amp; Contact Handles"></div>
         </div>
-        <div class="flex flex-col items-center sm:items-end gap-3 text-xs text-ivory/85">
-          <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2.5">
-            <button
-              id="nc-footer-pwa-install-btn"
-              type="button"
-              aria-label="Install Neydhal Clothing App"
-              class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#2F094B] bg-gold-soft hover:bg-[#EDD090] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
-            >
-              <i class="fa-solid fa-mobile-screen-button text-[11px]" aria-hidden="true"></i>
-              <span>Install App</span>
-            </button>
-          </div>
+        <div id="footer-store-info" data-footer-slot="inline" aria-label="Store Address &amp; Contact Information" class="hidden"></div>
+        <div class="w-full md:col-span-2 lg:col-span-1 lg:w-auto flex flex-col items-center md:items-start gap-4 pt-5 md:pt-5 lg:pt-0 border-t border-white/20 lg:border-t-0 lg:border-l lg:border-white/20 lg:pl-8 xl:pl-12 shrink-0">
+          <nav aria-label="Store Policies" class="w-full max-w-[340px] md:max-w-none flex flex-col items-center md:items-start gap-2 text-xs text-ivory/90">
+            <h3 class="text-[11px] font-semibold uppercase tracking-[0.14em] text-gold-soft">Help</h3>
+            <div class="grid grid-cols-1 min-[360px]:grid-cols-2 md:flex md:flex-wrap lg:flex-col gap-x-6 gap-y-1.5 md:gap-x-7 lg:gap-y-1.5 text-center md:text-left">
+              <a href="/policies.html?tab=terms" class="py-0.5 hover:text-gold-soft underline-offset-4 hover:underline transition-colors whitespace-nowrap">Terms &amp; Conditions</a>
+              <a href="/policies.html?tab=returns" class="py-0.5 hover:text-gold-soft underline-offset-4 hover:underline transition-colors whitespace-nowrap">Return &amp; Refund Policy</a>
+              <a href="/policies.html?tab=shipping" class="py-0.5 hover:text-gold-soft underline-offset-4 hover:underline transition-colors whitespace-nowrap">Shipping Policy</a>
+              <a href="/policies.html?tab=privacy" class="py-0.5 hover:text-gold-soft underline-offset-4 hover:underline transition-colors whitespace-nowrap">Privacy Policy</a>
+            </div>
+          </nav>
+          <button
+            id="nc-footer-pwa-install-btn"
+            type="button"
+            aria-label="Install Neydhal Clothing App"
+            class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#2F094B] bg-gold-soft hover:bg-[#EDD090] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+          >
+            <i class="fa-solid fa-mobile-screen-button text-[11px]" aria-hidden="true"></i>
+            <span>Install App</span>
+          </button>
         </div>
       </div>
       <div class="border-t border-white/15 bg-[#370B56]/60">
@@ -2183,7 +2216,7 @@
           const card = document.createElement('article');
           card.className = [
             'w-[47vw] sm:w-[37%] md:w-[32%] lg:w-[calc(25%-12px)] xl:w-[calc(20%-12.8px)] 2xl:w-[calc(16.666%-13.33px)] min-[2100px]:w-[calc(14.285%-13.7px)] min-[2700px]:w-[calc(12.5%-14px)] shrink-0 group flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm transition-all duration-200',
-            isProductOutOfStock ? 'grayscale opacity-80 bg-stone-50' : 'hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067]/50',
+            isProductOutOfStock ? 'grayscale bg-stone-50' : 'hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067]/50',
           ].join(' ');
 
           const mediaWrap = document.createElement('div');
@@ -2199,6 +2232,7 @@
             img.alt = `${product.title} — ${product.fabric}`;
             img.setAttribute('referrerpolicy', 'no-referrer');
             img.loading = 'lazy';
+            img.decoding = 'async';
             img.className = 'w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300';
             img.addEventListener('error', () => {
               img.remove();
@@ -2244,8 +2278,8 @@
           body.className = 'p-2.5 sm:p-3.5 md:p-4 flex flex-col flex-1 justify-between gap-2 sm:gap-2.5 min-w-0';
 
           const priceHtml = pricing.hasDiscount
-            ? `<div class="flex flex-col"><div class="flex items-baseline gap-1 sm:gap-1.5 flex-wrap"><span class="text-sm sm:text-lg font-bold text-[#431067] tabular-nums">₹${formatInr(pricing.finalPrice)}</span><span class="text-[10px] sm:text-[11px] text-stone-400 line-through tabular-nums">₹${formatInr(pricing.originalPrice)}</span></div><span class="text-[9px] sm:text-[10px] text-stone-500 font-medium leading-tight">Inclusive of all taxes</span></div>`
-            : `<div class="flex flex-col"><div class="flex items-baseline gap-1 sm:gap-1.5 flex-wrap"><span class="text-sm sm:text-lg font-bold text-stone-900 tabular-nums">₹${formatInr(pricing.finalPrice)}</span></div><span class="text-[9px] sm:text-[10px] text-stone-500 font-medium leading-tight">Inclusive of all taxes</span></div>`;
+            ? `<div class="flex flex-col"><div class="flex items-baseline gap-1 sm:gap-1.5 flex-wrap"><span class="text-sm sm:text-lg font-bold text-[#431067] tabular-nums">₹${formatInr(pricing.finalPrice)}</span><span class="text-[10px] sm:text-[11px] text-stone-600 line-through tabular-nums">₹${formatInr(pricing.originalPrice)}</span></div><span class="text-[9px] sm:text-[10px] text-stone-600 font-medium leading-tight">Inclusive of all taxes</span></div>`
+            : `<div class="flex flex-col"><div class="flex items-baseline gap-1 sm:gap-1.5 flex-wrap"><span class="text-sm sm:text-lg font-bold text-stone-900 tabular-nums">₹${formatInr(pricing.finalPrice)}</span></div><span class="text-[9px] sm:text-[10px] text-stone-600 font-medium leading-tight">Inclusive of all taxes</span></div>`;
 
           const infoDiv = document.createElement('div');
           infoDiv.className = 'space-y-1.5 sm:space-y-2 min-w-0';
@@ -2266,7 +2300,7 @@
           const sizeHeader = document.createElement('div');
           sizeHeader.className = 'flex items-center justify-between gap-1.5 text-[10px] sm:text-[11px]';
           sizeHeader.innerHTML = `
-            <span class="text-stone-400 shrink-0">${isSaree ? 'Length' : 'Select Size'}</span>
+            <span class="text-stone-600 shrink-0">${isSaree ? 'Length' : 'Select Size'}</span>
             <span class="font-semibold tabular-nums ${!isSelectedSizeOut ? 'text-emerald-700' : 'text-rose-700'}">
               ${isSelectedSizeOut ? 'Out of stock' : `${selectedSizeQty} in stock`}
             </span>
@@ -2281,6 +2315,7 @@
             const withBlouse = product.with_blouse !== false;
             const blouseLabel = withBlouse ? 'With Blouse' : 'Without Blouse';
             const stockCount = isProductOutOfStock ? 0 : selectedSizeQty;
+            pillsWrap.setAttribute('role', 'group');
             pillsWrap.setAttribute(
               'aria-label',
               `Saree length ${sareeLength}, ${blouseLabel}, ${stockCount > 0 ? `${stockCount} in stock` : 'Out of stock'}`
@@ -2288,14 +2323,14 @@
 
             const lenChip = document.createElement('span');
             lenChip.className = isProductOutOfStock
-              ? 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-md border border-stone-200 bg-stone-100 text-stone-400 whitespace-nowrap'
+              ? 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-md border border-stone-300 bg-stone-100 text-stone-600 whitespace-nowrap'
               : 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold rounded-md border border-[#431067] bg-[#431067] text-white shadow-sm whitespace-nowrap';
-            lenChip.innerHTML = `<span>${escapeHtml(sareeLength)}</span><span class="text-[8px] sm:text-[9px] tabular-nums opacity-85">(${stockCount})</span>`;
+            lenChip.innerHTML = `<span>${escapeHtml(sareeLength)}</span><span class="text-[8px] sm:text-[9px] tabular-nums">(${stockCount})</span>`;
             pillsWrap.appendChild(lenChip);
 
             const blouseBadge = document.createElement('span');
             blouseBadge.className = isProductOutOfStock
-              ? 'inline-flex items-center px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-md border border-stone-200 bg-stone-100 text-stone-400 whitespace-nowrap'
+              ? 'inline-flex items-center px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-md border border-stone-300 bg-stone-100 text-stone-600 whitespace-nowrap'
               : withBlouse
                 ? 'inline-flex items-center px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold rounded-md border border-emerald-200 bg-emerald-50 text-emerald-800 whitespace-nowrap'
                 : 'inline-flex items-center px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold rounded-md border border-amber-200 bg-amber-50 text-amber-800 whitespace-nowrap';
@@ -2324,16 +2359,16 @@
                 szPricing.finalPrice > 0
                   ? `${sz}: ₹${formatInr(szPricing.finalPrice)} (${szAvailable ? `${szQty} in stock` : 'Out of stock'})`
                   : `${sz}: ${szAvailable ? `${szQty} in stock` : 'Out of stock'}`;
-              pill.innerHTML = `<span>${escapeHtml(sz)}</span><span class="text-[8px] sm:text-[9px] tabular-nums opacity-80">(${szQty})</span>`;
+              pill.innerHTML = `<span>${escapeHtml(sz)}</span><span class="text-[8px] sm:text-[9px] tabular-nums">(${szQty})</span>`;
 
               pill.className = isProductOutOfStock
-                ? 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-md border border-stone-200 bg-stone-100 text-stone-400 cursor-not-allowed whitespace-nowrap'
+                ? 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-md border border-stone-300 bg-stone-100 text-stone-600 cursor-not-allowed whitespace-nowrap'
                 : isSelected
                   ? szQty <= 0
-                    ? 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold rounded-md border border-stone-400 bg-stone-600 text-white line-through cursor-pointer whitespace-nowrap'
+                    ? 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold rounded-md border border-stone-500 bg-stone-700 text-white line-through cursor-pointer whitespace-nowrap'
                     : 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold rounded-md border border-[#431067] bg-[#431067] text-white shadow-sm cursor-pointer whitespace-nowrap'
                   : szQty <= 0
-                    ? 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-md border border-stone-200 bg-stone-100 text-stone-400 line-through cursor-pointer whitespace-nowrap'
+                    ? 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-md border border-stone-300 bg-stone-100 text-stone-600 line-through cursor-pointer whitespace-nowrap'
                     : 'inline-flex items-center gap-0.5 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-md border border-stonewarm bg-ivory text-stone-700 hover:border-[#431067] hover:text-[#431067] cursor-pointer whitespace-nowrap';
 
               if (!isProductOutOfStock) {
@@ -2362,10 +2397,11 @@
           priceStockRow.innerHTML = `
             ${priceHtml}
             <span
-              class="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold ${reviewCount > 0 ? 'text-stone-800' : 'text-stone-400'} tabular-nums"
+              role="img"
+              class="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold ${reviewCount > 0 ? 'text-stone-800' : 'text-stone-600'} tabular-nums"
               aria-label="${reviewCount > 0 ? `Rated ${reviewAverage.toFixed(1)} out of 5 from ${reviewCount} reviews` : 'No reviews yet'}"
             >
-              <i class="${reviewCount > 0 ? 'fa-solid text-amber-500' : 'fa-regular text-stone-300'} fa-star text-[10px]" aria-hidden="true"></i>
+              <i class="${reviewCount > 0 ? 'fa-solid text-amber-500' : 'fa-regular text-stone-500'} fa-star text-[10px]" aria-hidden="true"></i>
               <span>${reviewCount > 0 ? `${reviewAverage.toFixed(1)} (${reviewCount})` : '0.0 (0)'}</span>
             </span>
           `;
@@ -2839,6 +2875,7 @@
             const link = document.createElement('a');
             link.href = `banner.html?id=${encodeURIComponent(banner.id)}`;
             link.draggable = false;
+            link.tabIndex = idx === 0 ? 0 : -1;
             link.setAttribute('data-hero-card-inner', '');
             const resolvedCtaLabel = banner.ctaLabel || getDefaultBannerCtaLabel(idx);
             link.setAttribute('aria-label', `${banner.title || banner.eyebrow || `Banner ${idx + 1}`} — ${resolvedCtaLabel}`);
@@ -2871,6 +2908,7 @@
               img.draggable = false;
               img.setAttribute('referrerpolicy', 'no-referrer');
               img.loading = idx === 0 ? 'eager' : 'lazy';
+              img.setAttribute('fetchpriority', idx === 0 ? 'high' : 'auto');
               img.decoding = 'async';
               img.className = 'hero-swiper-img w-full h-full object-cover object-center pointer-events-none';
               img.addEventListener('error', () => {
@@ -3374,8 +3412,11 @@
             domSlides.forEach((slideEl, domIdx) => {
               const isClone = slideEl.hasAttribute('data-hero-clone');
               const isCurrentDom = domIdx === trackPos;
-              slideEl.setAttribute('aria-hidden', isClone || !isCurrentDom ? 'true' : 'false');
+              const isHiddenSlide = isClone || !isCurrentDom;
+              slideEl.setAttribute('aria-hidden', isHiddenSlide ? 'true' : 'false');
               slideEl.setAttribute('data-hero-active', isCurrentDom ? 'true' : 'false');
+              const slideLinkEl = slideEl.querySelector('a');
+              if (slideLinkEl) slideLinkEl.setAttribute('tabindex', isHiddenSlide ? '-1' : '0');
               slideEl.style.width = `${slideW}px`;
               slideEl.style.flex = `0 0 ${slideW}px`;
               slideEl.style.transition = 'none';

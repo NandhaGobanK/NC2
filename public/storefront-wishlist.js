@@ -1797,15 +1797,19 @@
       return;
     }
 
-    container.className =
-      'order-3 md:order-none mt-2 pt-3 border-t border-white/20 sm:ml-[68px] md:ml-0 md:mt-0 md:pt-0.5 md:pb-0.5 md:border-t-0 md:border-l md:border-white/25 md:pl-6 lg:pl-8 md:col-start-2 md:row-start-1 md:row-span-2 md:self-stretch flex flex-col items-center sm:items-start gap-2 text-xs text-ivory/90 max-w-sm';
+    var isInlineSlot = container.getAttribute('data-footer-slot') === 'inline';
+    container.className = isInlineSlot
+      ? 'w-full min-w-0 max-w-sm md:max-w-md pt-5 md:pt-0 border-t border-white/20 md:border-t-0 md:border-l md:border-white/20 md:pl-8 xl:pl-12 flex flex-col items-center md:items-start gap-2 text-xs text-ivory/90 text-center md:text-left break-words'
+      : 'order-3 md:order-none mt-2 pt-3 border-t border-white/20 sm:ml-[68px] md:ml-0 md:mt-0 md:pt-0.5 md:pb-0.5 md:border-t-0 md:border-l md:border-white/25 md:pl-6 lg:pl-8 md:col-start-2 md:row-start-1 md:row-span-2 md:self-stretch flex flex-col items-center sm:items-start gap-2 text-xs text-ivory/90 max-w-sm';
 
     var htmlParts = [
       '<h3 class="text-[11px] font-semibold uppercase tracking-[0.14em] text-gold-soft mb-0.5">Address Info</h3>',
     ];
     if (info.address) {
       htmlParts.push(
-        '<p class="inline-flex items-start justify-center sm:justify-start gap-2 leading-relaxed text-ivory/95">' +
+        '<p class="inline-flex items-start justify-center ' +
+          (isInlineSlot ? 'md:justify-start' : 'sm:justify-start') +
+          ' gap-2 leading-relaxed text-ivory/95">' +
           '<i class="fa-solid fa-location-dot text-gold-soft mt-0.5 shrink-0" aria-hidden="true"></i>' +
           '<span>' + escapeFooterHtml(info.address).replace(/\n/g, '<br />') + '</span>' +
           '</p>'

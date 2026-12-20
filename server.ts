@@ -33435,18 +33435,21 @@ export function createApiApp(): express.Express {
       ? `&#8377;${Math.round(finalPrice).toLocaleString('en-IN')}`
       : '';
     return (
-      `<article class="w-[47vw] sm:w-[37%] md:w-[32%] lg:w-[calc(25%-12px)] xl:w-[calc(20%-12.8px)] 2xl:w-[calc(16.666%-13.33px)] shrink-0 flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm">` +
-      `<a href="${safeHref}" class="block relative aspect-[3/4] w-full shrink-0 bg-[#FAF7F2] overflow-hidden border-b border-stonewarm/60">` +
+      `<article class="w-[47vw] sm:w-[37%] md:w-[32%] lg:w-[calc(25%-12px)] xl:w-[calc(20%-12.8px)] 2xl:w-[calc(16.666%-13.33px)] min-[2100px]:w-[calc(14.285%-13.7px)] min-[2700px]:w-[calc(12.5%-14px)] shrink-0 flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm">` +
+      `<div class="relative aspect-square w-full shrink-0 bg-[#FAF7F2] overflow-hidden border-b border-stonewarm/70">` +
+      `<a href="${safeHref}" class="w-full h-full flex items-center justify-center">` +
       (safeImg
         ? `<img src="${safeImg}" alt="${safeTitle}" referrerpolicy="no-referrer" loading="${loadingAttr}" decoding="async" class="w-full h-full object-cover object-center" />`
         : '') +
-      `</a>` +
-      `<div class="p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between gap-2">` +
-      `<div><p class="text-[9px] sm:text-[11px] font-semibold uppercase tracking-[0.08em] text-[#431067] truncate">${safeSub}</p>` +
-      `<h3 class="mt-0.5 font-display text-sm sm:text-base font-semibold text-stone-900 leading-snug line-clamp-2"><a href="${safeHref}">${safeTitle}</a></h3></div>` +
-      `<div class="flex items-center justify-between gap-2">` +
-      `<span class="text-sm sm:text-base font-bold text-[#431067]">${priceFormatted}</span>` +
-      `<span class="text-[11px] font-medium ${isOut ? 'text-stone-500' : 'text-emerald-700'}">${isOut ? 'Sold Out' : 'In Stock'}</span>` +
+      `</a></div>` +
+      `<div class="p-2.5 sm:p-3.5 md:p-4 flex flex-col flex-1 justify-between gap-2 sm:gap-2.5 min-w-0">` +
+      `<div class="space-y-1.5 sm:space-y-2 min-w-0">` +
+      `<div><p class="text-[9px] sm:text-[11px] font-semibold uppercase tracking-[0.06em] sm:tracking-[0.1em] text-[#431067] truncate">${safeSub}</p>` +
+      `<h3 class="mt-0.5 sm:mt-1 font-display text-xs sm:text-sm md:text-base font-semibold text-stone-900 leading-snug line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem]"><a href="${safeHref}">${safeTitle}</a></h3></div>` +
+      `<div class="pt-1.5 border-t border-stonewarm/50 space-y-1"><div class="flex items-center justify-between gap-1.5 text-[10px] sm:text-[11px]"><span class="text-stone-600 shrink-0">${p.category === 'saree' ? 'Length' : 'Select Size'}</span><span class="font-semibold ${isOut ? 'text-rose-700' : 'text-emerald-700'}">${isOut ? 'Out of stock' : 'In stock'}</span></div><div class="min-h-[22px]"></div></div></div>` +
+      `<div class="pt-2 sm:pt-2.5 border-t border-stonewarm/60 space-y-2 shrink-0">` +
+      `<div class="flex items-center justify-between gap-1 sm:gap-2 flex-wrap"><div class="flex flex-col"><span class="text-sm sm:text-lg font-bold text-[#431067] tabular-nums">${priceFormatted}</span><span class="text-[9px] sm:text-[10px] text-stone-600 font-medium leading-tight">Inclusive of all taxes</span></div></div>` +
+      `<div class="w-full min-h-[34px] sm:min-h-[36px] inline-flex items-center justify-center rounded-lg ${isOut ? 'bg-stone-200 text-stone-600 border border-stone-300' : 'bg-[#F3ECF8] text-[#431067] border border-[#431067]/25'} text-[11px] sm:text-xs font-semibold">${isOut ? 'Sold Out' : 'View &amp; Order'}</div>` +
       `</div></div></article>`
     );
   };
@@ -33507,7 +33510,7 @@ export function createApiApp(): express.Express {
               : '';
           return (
             `<article data-hero-card-slide data-hero-active="${idx === 0 ? 'true' : 'false'}" aria-hidden="${idx === 0 ? 'false' : 'true'}" class="shrink-0 overflow-hidden bg-transparent rounded-2xl sm:rounded-3xl lg:rounded-[30px] shadow-md ring-1 ring-black/5">` +
-            `<a href="${safeHref}" draggable="false" data-hero-card-inner aria-label="${safeTitle}" class="group relative block w-full aspect-[16/15] md:aspect-[1024/450] xl:aspect-[1920/650] 2xl:aspect-[16/5] md:max-h-[78vh] overflow-hidden bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft">` +
+            `<a href="${safeHref}" draggable="false" tabindex="${idx === 0 ? '0' : '-1'}" data-hero-card-inner aria-label="${safeTitle}" class="group relative block w-full aspect-[16/15] md:aspect-[1024/450] xl:aspect-[1920/650] 2xl:aspect-[16/5] md:max-h-[78vh] overflow-hidden bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft">` +
             imgHtml + captionHtml + `</a></article>`
           );
         })
