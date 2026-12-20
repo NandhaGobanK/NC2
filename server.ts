@@ -11076,24 +11076,63 @@ interface StorePolicies {
 }
 
 const DEFAULT_STORE_POLICIES: StorePolicies = {
-  lastUpdated: '2026-12-18',
-  termsAndConditions: `## 1. Overview & Acceptance
-Welcome to Neydhal Clothing. By creating a customer account, browsing our catalog, or placing an order on our storefront, you agree to comply with these Terms & Conditions and all published store policies.
+  lastUpdated: '2026-12-20',
+  termsAndConditions: `## 1. Welcome to Neydhal Clothing
+These Terms and Conditions govern your use of https://www.neydhalclothing.in and our installable web app (PWA). By accessing or using our website or placing an order, you agree to be bound by these terms. If you do not agree with any part of these terms, please do not use our website.
 
-## 2. Eligibility & Account Responsibility
-- You confirm that registration details submitted (full name, verified Google email, mobile/WhatsApp number, and UPI ID) are accurate and belong to you.
-- You are responsible for safeguarding your 6-digit Account Recovery PIN and signed-in devices.
+## 2. Definitions
+- You / Your / Customer: Refers to any individual visiting, browsing, or purchasing through our website or app.
+- We / Us / Our / The Store: Refers to Neydhal Clothing, the operator of this website and app.
+- Parties: Refers to both you and Neydhal Clothing.
 
-## 3. Handloom Craft & Product Representation
-- Our Kanjivaram, Banarasi, Paithani, Organza sarees and tailored silk blouses celebrate traditional weaving. Subtle weave irregularities, slubs, or slight zari variations are hallmarks of authentic craftsmanship rather than manufacturing defects.
-- Colors may vary marginally (5–10%) depending on studio lighting and mobile or desktop screen calibration.
+## 3. Using Our Website and App
+- Use the website and app only for lawful purposes and in accordance with these Terms.
+- Provide accurate, current contact and delivery information when registering or placing an order.
+- Do not misuse, disrupt, or attempt to gain unauthorized access to our website, APIs, customer data, or servers.
+- Do not send automated, scraped, or excessive requests. To protect service availability, repeated actions (such as OTP requests, sign-in attempts, or order-tracking lookups) may be temporarily rate-limited.
 
-## 4. Pricing, GST Invoices & Payments
-- All listed prices are in Indian Rupees (INR). Applicable GST is calculated transparently at checkout and itemized on your downloadable PDF Tax Invoice.
-- Online payments are processed securely through Razorpay (UPI, cards, and netbanking). Orders are confirmed only upon verified payment settlement.
+## 4. Retail (B2C) Orders, B2B Inquiries & Payments
+- Online checkout on https://www.neydhalclothing.in is solely for B2C retail orders.
+- For wholesale, bulk, B2B, or reseller inquiries, please contact our Store Manager directly via WhatsApp or phone at +91 88073 92520.
+- All listed prices are in Indian Rupees (INR). Online payments are processed securely through Razorpay (UPI, cards, and netbanking), and orders are confirmed only after payment verification is completed.
+- Subtle weave irregularities, slubs, or slight zari variations are hallmarks of authentic craftsmanship. Minor color variations (5-10%) may occur due to lighting, photography, or screen calibration.
 
-## 5. Limitation of Liability & Governing Law
-- All orders and disputes are governed by the laws of India, subject to the jurisdiction of the courts at the store's registered city and state.`,
+## 5. Order Updates, Tracking & GST Billing
+- By providing your WhatsApp mobile number during sign-in or checkout, you consent to receive transactional messages such as login OTPs and order updates (Confirmed and Paid, Dispatched, Cancelled, Refund Initiated, and Partial Refund Initiated).
+- Customers can view live order status and courier tracking using the order link shared on WhatsApp or via My Orders. Full delivery address and GST invoice downloads require signing in to your account.
+- Eligible B2C GST Tax Invoices are generated for paid orders, and GST Credit Notes are issued for applicable full or partial refunds.
+
+## 6. Intellectual Property
+- All content on https://www.neydhalclothing.in — including product photographs, descriptions, graphics, branding, logos, layout, and text — is owned by Neydhal Clothing or its licensors and is protected by intellectual property laws.
+- You may view content for personal, non-commercial shopping use only. You may not republish, sell, rent, sublicense, copy, duplicate, or redistribute our material without prior written permission.
+
+## 7. User Comments, Reviews, and Content
+- You are responsible for ensuring any review, comment, or content you share is accurate, lawful, and does not infringe third-party rights.
+- We reserve the right to monitor, hide, or remove content that is offensive, defamatory, misleading, unlawful, or violates these terms.
+- By posting reviews or comments, you grant Neydhal Clothing a non-exclusive, worldwide, royalty-free license to display, reproduce, and share that feedback across our store and marketing channels.
+- Comments reflect the views of the posting user, not Neydhal Clothing.
+
+## 8. Linking to Our Website & iFrames
+- Government agencies, search engines, news organizations, online business directories, and accredited businesses may link to our website provided the link is fair and not misleading.
+- Other organizations may request linking permission by emailing support@neydhalclothing.in with organization details and intended URLs (responses typically within 2-3 weeks). You may not use our logo or artwork without written permission.
+- You may not frame or embed our website inside an iFrame without our prior written permission.
+
+## 9. Content Liability & Reservation of Rights
+- We are not responsible for content on external websites that link to ours. We reserve the right to request removal of any link to our website at any time, and you agree to comply promptly.
+
+## 10. Disclaimer, Limitation of Liability & Governing Law
+- Our website and app are provided "as is" and "as available." To the fullest extent permitted by law, we do not guarantee uninterrupted availability or error-free operation of external courier feeds, payment gateways, or telecom services.
+- All orders and disputes are governed by the laws of India, subject to the jurisdiction of the courts at Salem, Tamil Nadu.
+
+## 11. Changes to These Terms
+We may update these Terms and Conditions at any time by publishing the revised version on this page with an updated Last Updated date. Continued use of the website or app means you accept the updated terms.
+
+## 12. Contact Us
+- Store Name: Neydhal Clothing
+- Website: https://www.neydhalclothing.in
+- Email: support@neydhalclothing.in
+- Phone / WhatsApp: +91 88073 92520
+- Address: 36/A/4, VOC Nagar, Omalur, Salem, Tamil Nadu - 636455`,
   returnAndRefund: `## 1. Return & Exchange Eligibility (48-Hour Window)
 - Returns or exchanges are accepted only for genuinely damaged, defective, or wrong items received.
 - You must report the issue within 48 hours of delivery with your Order ID via our support email or WhatsApp listed in the footer.
@@ -11126,22 +11165,57 @@ Welcome to Neydhal Clothing. By creating a customer account, browsing our catalo
 ## 4. Address Accuracy & Failed Delivery Attempts
 - Please ensure your full delivery address, landmark, pin code, and active phone number are entered accurately at checkout.
 - Parcels returned to origin (RTO) due to an incorrect address or repeated unavailability may incur re-dispatch shipping fees.`,
-  privacyPolicy: `## 1. Information We Collect
-- Account & Contact Details: Full name, verified Google email address, mobile/WhatsApp number, UPI ID, and saved shipping addresses.
-- Order & Tax Billing Data: Order history, GSTIN (if provided for B2B invoices), and delivery records.
-- Security Credentials: Your 6-digit Account Recovery PIN is stored in encrypted/salted form for automated account recovery only.
+  privacyPolicy: `## 1. Introduction
+Neydhal Clothing ("we," "our," or "us") respects your privacy and is committed to protecting your personal information. This Privacy Policy explains how we collect, use, store, and share information when you visit or place orders through https://www.neydhalclothing.in and our installable web app (PWA).
 
-## 2. How We Use Your Information
-- To verify customer accounts, process orders, generate GST-compliant Tax Invoices & Credit Notes, share courier tracking updates, and assist with returns or support queries.
+## 2. Information We Collect
+- Account & Contact Information: Full name, email address, mobile/WhatsApp number, sign-in details (such as Google Sign-In basic profile or WhatsApp OTP authentication), delivery and shipping addresses, and support inquiry details.
+- Order, Payment & Invoice Information: Purchased items, order status, GST tax invoices, shipment tracking, cancellations, refunds, and credit notes. Online payments are processed by Razorpay; we do not store your full card number, CVV, or UPI PIN.
+- Device, Usage & Security Logs: IP address, browser/device type, access logs, and diagnostic data used to keep the store reliable and rate-limit repeated OTP, sign-in, and tracking requests.
+- Cookies & Local Storage: Essential cookies and local storage used to keep you signed in securely and remember your shopping bag, wishlist, and checkout preferences.
 
-## 3. Payment Security
-- All online payments are handled securely by Razorpay. Neydhal Clothing does not store card numbers, CVVs, or UPI PINs on its servers.
+## 3. How We Use Information
+- Create, authenticate, and manage customer accounts.
+- Display products, wishlist items, and shopping bag features.
+- Process orders, online payments, GST tax invoices, dispatches, cancellations, refunds, and credit notes.
+- Send transactional WhatsApp notifications (login OTPs and order updates for Confirmed and Paid, Dispatched, Cancelled, Refund Initiated, and Partial Refund Initiated).
+- Respond to customer inquiries, return requests, and support messages.
+- Detect fraud, unauthorized activity, and automated abuse, and comply with tax (GST), accounting, and legal obligations.
 
-## 4. Data Sharing & Confidentiality
-- We never sell, rent, or trade your personal information. Order and shipping details are shared strictly with payment gateways and logistics partners to fulfill your delivery.
+## 4. How We Share Information
+We do not sell your personal information. We share only the information reasonably necessary with trusted service providers:
+- Hosting, database, and storage providers: To operate our website, APIs, database, and invoice/media storage.
+- Payment gateway (Razorpay): To process online payments, refunds, and payment verification.
+- Courier and logistics partners (e.g., ST Courier): To ship orders and provide tracking updates.
+- Messaging provider (Meta WhatsApp Cloud API): To deliver OTP codes and transactional order updates.
+- Legal or regulatory authorities: Where disclosure is required by law or necessary to protect legal rights, safety, or security.
 
-## 5. Contact & Data Requests
-- To update your account profile or raise privacy questions, reach out anytime via the Support Email or phone listed in our storefront footer.`,
+## 5. Google Sign-In Data
+- If you sign in with Google, we only access basic profile information (name, email address, and profile photo) to create or identify your account.
+- We do not sell Google user data, use it for advertising, or use it to train generalized AI/ML models. Our handling of Google API data adheres to the Google API Services User Data Policy, including Limited Use requirements.
+- You can revoke access anytime at https://security.google.com/settings/security/permissions.
+
+## 6. Data Storage and Security
+- We apply reasonable technical and organizational safeguards — including HTTPS encryption, server-side verification, access controls, hashed OTP storage with short expiry, and request rate limiting — to protect personal information.
+- No electronic storage or transmission can be guaranteed 100% secure. Please protect your login credentials and OTP codes and contact us if you suspect unauthorized access.
+
+## 7. Data Retention & Account Deletion
+- We retain personal information only as long as reasonably necessary to fulfill orders, manage accounts, resolve disputes, prevent fraud, and meet statutory tax/GST and accounting obligations.
+- You may request access, correction, or deletion of your account and personal information by contacting support@neydhalclothing.in. Records required for tax/GST invoices, credit notes, payment audits, or legal compliance will be retained strictly as required by law.
+
+## 8. Children's Privacy & Third-Party Links
+- Our website is not intended for children where prohibited by applicable law. If you believe a child has submitted personal data improperly, please contact us so we can review and delete it.
+- External websites linked from our store (such as courier portals or social media pages) operate under their own privacy policies.
+
+## 9. Changes to This Privacy Policy
+We may update this Privacy Policy periodically to reflect changes to our services, data practices, or legal requirements. Updated versions will be published on this page with a revised Last Updated date.
+
+## 10. Contact Us
+- Store Name: Neydhal Clothing
+- Website: https://www.neydhalclothing.in
+- Email: support@neydhalclothing.in
+- Phone / WhatsApp: +91 88073 92520
+- Address: 36/A/4, VOC Nagar, Omalur, Salem, Tamil Nadu - 636455`,
 };
 
 const STORE_POLICIES_FILE = path.resolve(DATA_DIR, 'store-policies.json');
@@ -33253,6 +33327,379 @@ export function createApiApp(): express.Express {
     res.status(status).json({ error: message });
   });
 
+  const replaceDivInnerHtmlById = (html: string, divId: string, newInnerHtml: string): string => {
+    const openMatch = new RegExp(`<div\\b[^>]*\\bid="${divId}"[^>]*>`, 'i').exec(html);
+    if (!openMatch) return html;
+    const contentStart = openMatch.index + openMatch[0].length;
+    const tagRe = /<\/?div\b[^>]*>/gi;
+    tagRe.lastIndex = contentStart;
+    let depth = 1;
+    let match: RegExpExecArray | null;
+    while ((match = tagRe.exec(html)) !== null) {
+      if (match[0].startsWith('</')) {
+        depth -= 1;
+        if (depth === 0) {
+          return html.slice(0, contentStart) + newInnerHtml + html.slice(match.index);
+        }
+      } else if (!match[0].endsWith('/>')) {
+        depth += 1;
+      }
+    }
+    return html;
+  };
+
+  const safeJsonForInlineScript = (value: unknown): string =>
+    JSON.stringify(value)
+      .replace(/</g, '\\u003c')
+      .replace(/>/g, '\\u003e')
+      .replace(/\u2028/g, '\\u2028')
+      .replace(/\u2029/g, '\\u2029');
+
+  const resolvePublicSsrImageUrl = (rawUrl: unknown, origin: string, fallbackProductId = ''): string => {
+    const clean = String(rawUrl || '').trim();
+    const siteOrigin = origin.replace(/\/+$/, '');
+    if (!clean) return '';
+    if (/^https?:\/\//i.test(clean)) return clean;
+    if (clean.startsWith('/') && !clean.startsWith('//')) {
+      return siteOrigin ? `${siteOrigin}${clean}` : clean;
+    }
+    if (clean.startsWith('data:image/') && fallbackProductId) {
+      const rel = `/api/store/products/${encodeURIComponent(fallbackProductId)}/image`;
+      return siteOrigin ? `${siteOrigin}${rel}` : rel;
+    }
+    return '';
+  };
+
+  const buildHomepageSsrProductCardHtml = (
+    p: StoreListProduct,
+    origin: string,
+    index: number
+  ): string => {
+    const href = `product.html?id=${encodeURIComponent(p.id)}`;
+    const imgUrl = resolvePublicSsrImageUrl(p.image_url, origin, p.id);
+    const price = Number(p.price || 0);
+    const discPrice =
+      p.discount_price !== null && p.discount_price !== undefined ? Number(p.discount_price) : NaN;
+    const finalPrice = Number.isFinite(discPrice) && discPrice > 0 && discPrice < price ? discPrice : price;
+    const isOut = Boolean(p.out_of_stock) || Number(p.stock_quantity || 0) <= 0;
+    const safeTitle = escapeHtmlAttrValue(p.title || 'Neydhal Handloom Piece');
+    const safeSub = escapeHtmlAttrValue(p.subcategory || (p.category === 'saree' ? 'Saree' : 'Blouse'));
+    const safeHref = escapeHtmlAttrValue(href);
+    const safeImg = escapeHtmlAttrValue(imgUrl);
+    const loadingAttr = index < 4 ? 'eager' : 'lazy';
+    const priceFormatted = Number.isFinite(finalPrice) && finalPrice > 0
+      ? `&#8377;${Math.round(finalPrice).toLocaleString('en-IN')}`
+      : '';
+    return (
+      `<article class="w-[47vw] sm:w-[37%] md:w-[32%] lg:w-[calc(25%-12px)] xl:w-[calc(20%-12.8px)] 2xl:w-[calc(16.666%-13.33px)] shrink-0 flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm">` +
+      `<a href="${safeHref}" class="block relative aspect-[3/4] w-full shrink-0 bg-[#FAF7F2] overflow-hidden border-b border-stonewarm/60">` +
+      (safeImg
+        ? `<img src="${safeImg}" alt="${safeTitle}" referrerpolicy="no-referrer" loading="${loadingAttr}" decoding="async" class="w-full h-full object-cover object-center" />`
+        : '') +
+      `</a>` +
+      `<div class="p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between gap-2">` +
+      `<div><p class="text-[9px] sm:text-[11px] font-semibold uppercase tracking-[0.08em] text-[#431067] truncate">${safeSub}</p>` +
+      `<h3 class="mt-0.5 font-display text-sm sm:text-base font-semibold text-stone-900 leading-snug line-clamp-2"><a href="${safeHref}">${safeTitle}</a></h3></div>` +
+      `<div class="flex items-center justify-between gap-2">` +
+      `<span class="text-sm sm:text-base font-bold text-[#431067]">${priceFormatted}</span>` +
+      `<span class="text-[11px] font-medium ${isOut ? 'text-stone-500' : 'text-emerald-700'}">${isOut ? 'Sold Out' : 'In Stock'}</span>` +
+      `</div></div></article>`
+    );
+  };
+
+  const injectLiveHomepageHtml = async (html: string, origin: string): Promise<string> => {
+    if (!supabaseAdmin) return html;
+    let entry: StoreBootstrapCacheEntry | null = null;
+    try {
+      entry = await Promise.race([
+        fetchAndBuildStoreBootstrap(false),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+      ]);
+    } catch {
+      return html;
+    }
+    if (!entry || !entry.data || !entry.data.supabaseConfigured) return html;
+
+    const data = entry.data;
+    const siteOrigin = (origin || 'https://www.neydhalclothing.in').replace(/\/+$/, '');
+    const hiddenCats = new Set(data.hiddenCategories || []);
+    const isHiddenProduct = (p: StoreListProduct) =>
+      Boolean(p.hidden) || hiddenCats.has(`${p.category}::${p.subcategory || ''}`);
+    const visibleProducts = (data.products || []).filter((p) => !isHiddenProduct(p));
+
+    let out = html;
+
+    // 1. Live Hero Banners (replaces baked-in placeholder hero images)
+    const liveBanners = (data.settings?.homeBanners || []).filter((b) => {
+      const dImg = resolvePublicSsrImageUrl(b.imageUrl, siteOrigin);
+      const mImg = resolvePublicSsrImageUrl(b.mobileImageUrl, siteOrigin);
+      return Boolean(dImg || mImg || b.title);
+    });
+    if (liveBanners.length > 0) {
+      const slidesHtml = liveBanners
+        .map((banner, idx) => {
+          const dSrc = resolvePublicSsrImageUrl(banner.imageUrl, siteOrigin);
+          const mSrc = resolvePublicSsrImageUrl(banner.mobileImageUrl, siteOrigin) || dSrc;
+          const safeHref = escapeHtmlAttrValue(`banner.html?id=${encodeURIComponent(banner.id)}`);
+          const safeTitle = escapeHtmlAttrValue(banner.title || banner.eyebrow || `Banner ${idx + 1}`);
+          const safeEyebrow = escapeHtmlAttrValue(banner.eyebrow || '');
+          const safeSubtitle = escapeHtmlAttrValue(banner.subtitle || '');
+          const titleTag = idx === 0 ? 'h1' : 'p';
+          const imgHtml =
+            dSrc || mSrc
+              ? `<picture class="hero-swiper-picture block">` +
+                (dSrc ? `<source media="(min-width: 768px)" srcset="${escapeHtmlAttrValue(dSrc)}" />` : '') +
+                (mSrc ? `<source media="(max-width: 767px)" srcset="${escapeHtmlAttrValue(mSrc)}" />` : '') +
+                `<img src="${escapeHtmlAttrValue(dSrc || mSrc)}" alt="${safeTitle}" draggable="false" referrerpolicy="no-referrer" loading="${idx === 0 ? 'eager' : 'lazy'}" fetchpriority="${idx === 0 ? 'high' : 'auto'}" decoding="async" class="hero-swiper-img w-full h-full object-cover object-center pointer-events-none" /></picture>`
+              : `<div class="absolute inset-0 bg-gradient-to-br from-[#2F094B] via-[#431067] to-[#5D1B8C]"></div>`;
+          const captionHtml =
+            safeEyebrow || banner.title || safeSubtitle
+              ? `<div data-hero-caption class="pointer-events-none absolute inset-x-0 bottom-0 p-5 pb-10 md:px-8 md:pt-6 md:pb-11 lg:px-12 lg:pt-8 lg:pb-12 2xl:px-16 2xl:pt-10 2xl:pb-14 bg-transparent flex flex-col md:flex-row md:items-end justify-between gap-2.5 md:gap-4">` +
+                `<div class="min-w-0 max-w-2xl drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]">` +
+                (safeEyebrow ? `<span class="inline-block text-[10px] md:text-xs font-semibold uppercase tracking-[0.18em] text-gold-soft">${safeEyebrow}</span>` : '') +
+                (banner.title ? `<${titleTag} class="mt-1 font-display text-2xl md:text-3xl lg:text-4xl 2xl:text-5xl font-semibold text-white leading-tight text-balance">${escapeHtmlAttrValue(banner.title)}</${titleTag}>` : '') +
+                (safeSubtitle ? `<p class="mt-1.5 text-xs md:text-sm 2xl:text-base text-white/95 max-w-xl leading-relaxed line-clamp-2">${safeSubtitle}</p>` : '') +
+                `</div></div>`
+              : '';
+          return (
+            `<article data-hero-card-slide data-hero-active="${idx === 0 ? 'true' : 'false'}" aria-hidden="${idx === 0 ? 'false' : 'true'}" class="shrink-0 overflow-hidden bg-transparent rounded-2xl sm:rounded-3xl lg:rounded-[30px] shadow-md ring-1 ring-black/5">` +
+            `<a href="${safeHref}" draggable="false" data-hero-card-inner aria-label="${safeTitle}" class="group relative block w-full aspect-[16/15] md:aspect-[1024/450] xl:aspect-[1920/650] 2xl:aspect-[16/5] md:max-h-[78vh] overflow-hidden bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft">` +
+            imgHtml + captionHtml + `</a></article>`
+          );
+        })
+        .join('');
+      const dotsHtml =
+        liveBanners.length > 1
+          ? liveBanners
+              .map(
+                (b, i) =>
+                  `<button type="button" role="tab" aria-selected="${i === 0 ? 'true' : 'false'}" data-hero-dot="${i}" aria-label="Show slide ${i + 1}: ${escapeHtmlAttrValue(b.title || 'Banner')}" class="${
+                    i === 0
+                      ? 'w-6 h-1.5 rounded-full bg-[#1B1224] shadow-sm transition-all duration-300'
+                      : 'w-2.5 h-1.5 rounded-full bg-white/95 hover:bg-white shadow-sm transition-all duration-300'
+                  }"></button>`
+              )
+              .join('')
+          : '';
+      out = replaceDivInnerHtmlById(out, 'hero-carousel-track', slidesHtml);
+      out = replaceDivInnerHtmlById(out, 'hero-dots', dotsHtml);
+    }
+
+    // 2. Live Notice Board
+    const liveNotices = (data.notices || []).map((n) => String(n || '').trim()).filter(Boolean);
+    if (liveNotices.length > 0) {
+      const renderNoticeGroup = (ariaHidden: boolean) =>
+        `<div class="flex items-center gap-8 pr-8 whitespace-nowrap"${ariaHidden ? ' aria-hidden="true"' : ''}>` +
+        liveNotices
+          .map(
+            (n) =>
+              `<span>${escapeHtmlAttrValue(n)}</span><span class="text-gold-soft" aria-hidden="true">&#10022;</span>`
+          )
+          .join('') +
+        `</div>`;
+      out = replaceDivInnerHtmlById(out, 'notice-marquee-track', renderNoticeGroup(false) + renderNoticeGroup(true));
+    }
+
+    // 3. Live Featured Categories
+    const catCards: string[] = [];
+    (['saree', 'blouse'] as const).forEach((type) => {
+      const cats = [...(data.categories?.[type] || [])];
+      visibleProducts
+        .filter((p) => p.category === type)
+        .forEach((p) => {
+          if (p.subcategory && !cats.includes(p.subcategory)) cats.push(p.subcategory);
+        });
+      cats.forEach((catName) => {
+        if (hiddenCats.has(`${type}::${catName}`)) return;
+        const items = visibleProducts.filter((p) => p.category === type && p.subcategory === catName);
+        const preview =
+          items.find((p) => p.image_url && !p.out_of_stock && Number(p.stock_quantity || 0) > 0) ||
+          items.find((p) => p.image_url) ||
+          null;
+        const rawCatImg = data.categoryImages?.[`${type}::${catName}`] || '';
+        const imgUrl =
+          resolvePublicSsrImageUrl(rawCatImg, siteOrigin) ||
+          (preview ? resolvePublicSsrImageUrl(preview.image_url, siteOrigin, preview.id) : '');
+        const href = escapeHtmlAttrValue(
+          `products.html?type=${encodeURIComponent(type)}&category=${encodeURIComponent(catName)}`
+        );
+        const safeCat = escapeHtmlAttrValue(catName);
+        catCards.push(
+          `<article class="w-[47vw] sm:w-[37%] md:w-[32%] lg:w-[calc(25%-12px)] xl:w-[calc(20%-12.8px)] 2xl:w-[calc(16.666%-13.33px)] shrink-0 flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm">` +
+            `<a href="${href}" class="block aspect-square w-full shrink-0 bg-[#FAF7F2] overflow-hidden border-b border-stonewarm/60">` +
+            (imgUrl
+              ? `<img src="${escapeHtmlAttrValue(imgUrl)}" alt="${safeCat} ${type} category" referrerpolicy="no-referrer" loading="lazy" class="w-full h-full object-cover object-center" />`
+              : '') +
+            `</a>` +
+            `<div class="p-2.5 sm:p-3.5"><p class="text-[9px] sm:text-[11px] font-semibold uppercase tracking-[0.08em] text-[#431067] truncate">${type === 'saree' ? 'Saree' : 'Blouse'} Collection</p>` +
+            `<h3 class="mt-0.5 font-display text-sm sm:text-base font-semibold text-stone-900 leading-snug line-clamp-2"><a href="${href}">${safeCat}</a></h3></div></article>`
+        );
+      });
+    });
+    if (catCards.length > 0) {
+      out = replaceDivInnerHtmlById(out, 'categories-carousel-track', catCards.join(''));
+    }
+
+    // 4. Live Offer Zone
+    const offerProducts = visibleProducts.filter((p) => Boolean(p.offer_zone)).slice(0, 12);
+    if (offerProducts.length > 0) {
+      out = out.replace(
+        /(<section\s+id="offer-zone-section"[^>]*class=")\bhidden\s+/,
+        '$1'
+      );
+      out = replaceDivInnerHtmlById(
+        out,
+        'offer-zone-carousel-track',
+        offerProducts.map((p, i) => buildHomepageSsrProductCardHtml(p, siteOrigin, i)).join('')
+      );
+    }
+
+    // 5. Live New Arrivals (sorted newest first)
+    const newArrivals = visibleProducts
+      .slice()
+      .sort((a, b) => (Date.parse(String(b.createdAt || '')) || 0) - (Date.parse(String(a.createdAt || '')) || 0))
+      .slice(0, 12);
+    if (newArrivals.length > 0) {
+      out = replaceDivInnerHtmlById(
+        out,
+        'new-arrivals-carousel-track',
+        newArrivals.map((p, i) => buildHomepageSsrProductCardHtml(p, siteOrigin, i)).join('')
+      );
+    }
+
+    // 6. Live Best Sellers
+    const byId = new Map(visibleProducts.map((p) => [p.id, p]));
+    const pickedBest: StoreListProduct[] = [];
+    const usedBest = new Set<string>();
+    (data.bestSellerIds || []).forEach((id) => {
+      const prod = byId.get(id);
+      if (prod && !usedBest.has(prod.id) && !prod.out_of_stock && Number(prod.stock_quantity || 0) > 0) {
+        pickedBest.push(prod);
+        usedBest.add(prod.id);
+      }
+    });
+    visibleProducts.forEach((p) => {
+      if (pickedBest.length < 12 && !usedBest.has(p.id) && !p.out_of_stock && Number(p.stock_quantity || 0) > 0) {
+        pickedBest.push(p);
+        usedBest.add(p.id);
+      }
+    });
+    visibleProducts.forEach((p) => {
+      if (pickedBest.length < 12 && !usedBest.has(p.id)) {
+        pickedBest.push(p);
+        usedBest.add(p.id);
+      }
+    });
+    if (pickedBest.length > 0) {
+      out = replaceDivInnerHtmlById(
+        out,
+        'best-sellers-carousel-track',
+        pickedBest.slice(0, 12).map((p, i) => buildHomepageSsrProductCardHtml(p, siteOrigin, i)).join('')
+      );
+    }
+
+    // 7. Live JSON-LD (ClothingStore + ItemList of latest products)
+    const liveItemListLd = {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: 'Neydhal Clothing Latest Arrivals',
+      itemListElement: newArrivals.slice(0, 12).map((p, idx) => {
+        const price = Number(p.price || 0);
+        const disc = p.discount_price !== null && p.discount_price !== undefined ? Number(p.discount_price) : NaN;
+        const finalPrice = Number.isFinite(disc) && disc > 0 && disc < price ? disc : price;
+        const imgUrl = resolvePublicSsrImageUrl(p.image_url, siteOrigin, p.id);
+        return {
+          '@type': 'ListItem',
+          position: idx + 1,
+          item: {
+            '@type': 'Product',
+            name: p.title,
+            sku: p.sku || undefined,
+            url: `${siteOrigin}/product.html?id=${encodeURIComponent(p.id)}`,
+            ...(imgUrl ? { image: imgUrl } : {}),
+            ...(finalPrice > 0
+              ? {
+                  offers: {
+                    '@type': 'Offer',
+                    price: String(Math.round(finalPrice)),
+                    priceCurrency: 'INR',
+                    availability:
+                      p.out_of_stock || Number(p.stock_quantity || 0) <= 0
+                        ? 'https://schema.org/OutOfStock'
+                        : 'https://schema.org/InStock',
+                  },
+                }
+              : {}),
+          },
+        };
+      }),
+    };
+
+    // 8. Sanitize & inject compact SSR bootstrap payload so client hydrates immediately with zero mock flash
+    const compactProducts = visibleProducts.map((p) => {
+      const publicImg = resolvePublicSsrImageUrl(p.image_url, siteOrigin, p.id);
+      const safeImgs = Array.isArray(p.images)
+        ? p.images
+            .map((u) => resolvePublicSsrImageUrl(u, siteOrigin, p.id))
+            .filter(Boolean)
+        : publicImg
+          ? [publicImg]
+          : [];
+      return { ...p, image_url: publicImg || safeImgs[0] || '', images: safeImgs };
+    });
+    const compactCategoryImages: Record<string, string> = {};
+    Object.entries(data.categoryImages || {}).forEach(([k, v]) => {
+      const u = resolvePublicSsrImageUrl(v, siteOrigin);
+      if (u) compactCategoryImages[k] = u;
+    });
+    const ssrBootstrapPayload = {
+      ...data,
+      products: compactProducts,
+      categoryImages: compactCategoryImages,
+    };
+
+    const injectedHeadScripts =
+      `<script type="application/ld+json">${safeJsonForInlineScript(liveItemListLd)}</script>\n` +
+      `    <script>window.__ncSsrStoreBootstrap=${safeJsonForInlineScript(ssrBootstrapPayload)};</script>\n  `;
+    out = out.replace(/<\/head>/i, `${injectedHeadScripts}</head>`);
+    return out;
+  };
+
+  app.locals.injectLiveHomepageHtml = injectLiveHomepageHtml;
+
+  // Vercel Serverless SSR handler for / and /index.html (uses ssr-templates/index.html when present)
+  if (isVercel) {
+    app.get(['/', '/index.html', '/__vercel_ssr/index.html'], async (req, res, next) => {
+      const candidatePaths = [
+        path.resolve(__dirname, 'ssr-templates', 'index.html'),
+        path.resolve(process.cwd(), 'ssr-templates', 'index.html'),
+        path.resolve(__dirname, 'dist', 'index.html'),
+        path.resolve(process.cwd(), 'dist', 'index.html'),
+        path.resolve(__dirname, 'index.html'),
+      ];
+      const templatePath = candidatePaths.find((p) => fs.existsSync(p));
+      if (!templatePath) {
+        next();
+        return;
+      }
+      try {
+        const origin = resolveOriginFromRequest(req) || 'https://www.neydhalclothing.in';
+        const rawHtml = fs.readFileSync(templatePath, 'utf8');
+        const withSocialUrls = rewriteHtmlSocialUrls(rawHtml, origin);
+        const finalHtml = await injectLiveHomepageHtml(withSocialUrls, origin);
+        res
+          .status(200)
+          .set({
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'public, max-age=0, must-revalidate, s-maxage=10, stale-while-revalidate=60',
+          })
+          .end(finalHtml);
+      } catch {
+        next();
+      }
+    });
+  }
+
   return app;
 }
 
@@ -33414,12 +33861,18 @@ async function startServer(): Promise<void> {
         const origin = resolveOriginFromRequest(req);
         const rawHtml = fs.readFileSync(filePath, 'utf8');
         const withSocialUrls = rewriteHtmlSocialUrls(rawHtml, origin);
-        const finalHtml = await maybeInjectProductSocialMeta(withSocialUrls, req, origin);
+        let finalHtml = await maybeInjectProductSocialMeta(withSocialUrls, req, origin);
+        if (fileName === 'index.html' && typeof app.locals.injectLiveHomepageHtml === 'function') {
+          finalHtml = await app.locals.injectLiveHomepageHtml(finalHtml, origin);
+        }
         res
           .status(200)
           .set({
             'Content-Type': 'text/html; charset=utf-8',
-            'Cache-Control': 'public, max-age=0, must-revalidate',
+            'Cache-Control':
+              fileName === 'index.html'
+                ? 'public, max-age=0, must-revalidate, s-maxage=10, stale-while-revalidate=60'
+                : 'public, max-age=0, must-revalidate',
           })
           .end(finalHtml);
       } catch {
@@ -33461,7 +33914,10 @@ async function startServer(): Promise<void> {
         const rawHtml = fs.readFileSync(filePath, 'utf8');
         const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
         const withSocialUrls = rewriteHtmlSocialUrls(transformed, origin);
-        const finalHtml = await maybeInjectProductSocialMeta(withSocialUrls, req, origin);
+        let finalHtml = await maybeInjectProductSocialMeta(withSocialUrls, req, origin);
+        if (fileName === 'index.html' && typeof app.locals.injectLiveHomepageHtml === 'function') {
+          finalHtml = await app.locals.injectLiveHomepageHtml(finalHtml, origin);
+        }
         res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(finalHtml);
       } catch (err) {
         vite.ssrFixStacktrace(err as Error);

@@ -850,6 +850,7 @@
           </div>
           <div id="footer-social-links" class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 md:col-start-1 md:row-start-2 md:self-start md:mt-2" aria-label="Social Media &amp; Contact Handles"></div>
           <nav aria-label="Store Policies" class="order-4 md:order-none mt-2 pt-3 border-t border-white/20 sm:ml-[68px] md:ml-0 md:mt-0 md:pt-0.5 md:pb-0.5 md:border-t-0 md:border-l md:border-white/25 md:pl-6 lg:pl-8 md:col-start-3 md:row-start-1 md:row-span-2 md:self-stretch flex flex-col items-center sm:items-start gap-1.5 text-xs text-ivory/85">
+            <h3 class="text-[11px] font-semibold uppercase tracking-[0.14em] text-gold-soft mb-0.5">Help</h3>
             <a href="/policies.html?tab=terms" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors whitespace-nowrap">Terms &amp; Conditions</a>
             <a href="/policies.html?tab=returns" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors whitespace-nowrap">Return &amp; Refund Policy</a>
             <a href="/policies.html?tab=shipping" class="hover:text-gold-soft underline-offset-4 hover:underline transition-colors whitespace-nowrap">Shipping Policy</a>
@@ -1674,11 +1675,7 @@
               if (Array.isArray(parsed)) return parsed.map(normalizeProduct);
             }
           } catch (_) {}
-          const initial = INITIAL_MOCK_PRODUCTS.map(normalizeProduct);
-          try {
-            localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(initial));
-          } catch (_) {}
-          return initial;
+          return [];
         }
 
         function loadLocalYoutubeShorts() {
@@ -2819,6 +2816,10 @@
           if (!els.heroCarouselTrack) return;
           const banners = Array.isArray(state.homeBanners) ? state.homeBanners : [];
           if (banners.length === 0) {
+            if (!state.hasLoadedNetworkBootstrap && els.heroCarouselTrack.children.length > 0) {
+              if (heroCarouselController) heroCarouselController.refresh();
+              return;
+            }
             els.heroCarouselTrack.innerHTML = DEFAULT_HERO_SLIDES_HTML;
             if (els.heroDots) els.heroDots.innerHTML = DEFAULT_HERO_DOTS_HTML;
             if (heroCarouselController) heroCarouselController.refresh();
@@ -2973,17 +2974,130 @@
           state.hasInitialRender = true;
         }
 
+        function applyStoreBootstrapPayload(boot) {
+          if (!boot || typeof boot !== 'object') return false;
+          window.__ncStoreBootstrap = boot;
+          try {
+            window.dispatchEvent(new CustomEvent('nc:store-bootstrap', { detail: boot }));
+          } catch (_) {}
+          if (boot.supabaseConfigured) {
+            state.hasLoadedNetworkBootstrap = true;
+            state.isSupabaseActive = true;
+          }
+          if (boot.version !== undefined) state.lastKnownStoreVersion = boot.version;
+
+          const nextProducts = Array.isArray(boot.products) ? boot.products.map(normalizeProduct) : state.products;
+          const nextCategories =
+            boot.categories && typeof boot.categories === 'object'
+              ? {
+                  saree: Array.isArray(boot.categories.saree) ? boot.categories.saree : [...DEFAULT_CATEGORIES.saree],
+                  blouse: Array.isArray(boot.categories.blouse) ? boot.categories.blouse : [...DEFAULT_CATEGORIES.blouse],
+                }
+              : loadLocalCategories();
+          const nextCategoryImages =
+            boot.categoryImages && typeof boot.categoryImages === 'object' ? boot.categoryImages : {};
+          const nextHiddenCategories = Array.isArray(boot.hiddenCategories)
+            ? boot.hiddenCategories
+            : boot.settings && Array.isArray(boot.settings.hiddenCategories)
+              ? boot.settings.hiddenCategories
+              : [];
+          const nextYoutubeShorts =
+            boot.settings && Array.isArray(boot.settings.youtubeShorts)
+              ? boot.settings.youtubeShorts.map(normalizeShortItem).filter(Boolean)
+              : loadLocalYoutubeShorts();
+          const nextHomeBanners =
+            boot.settings && Array.isArray(boot.settings.homeBanners)
+              ? boot.settings.homeBanners.map((b, idx) => normalizeHomeBanner(b, idx)).filter(Boolean)
+              : loadLocalHomeBanners();
+          const nextBestSellerIds = Array.isArray(boot.bestSellerIds)
+            ? boot.bestSellerIds.map((v) => String(v || '').trim()).filter(Boolean)
+            : loadLocalBestSellerIds();
+          const nextNotices =
+            Array.isArray(boot.notices) && boot.notices.length > 0 ? boot.notices : loadLocalNotices();
+          const nextWhatsapp =
+            boot.settings && boot.settings.whatsappNumber
+              ? sanitizePhone(boot.settings.whatsappNumber)
+              : state.whatsappNumber;
+          const nextSocialLinks = normalizeStoreSocialLinks(
+            (boot.settings && boot.settings.socialLinks) || state.socialLinks,
+            nextWhatsapp
+          );
+
+          writeStoreCacheTimestamp(Date.now());
+
+          const sig = JSON.stringify({
+            products: nextProducts,
+            categories: nextCategories,
+            categoryImages: nextCategoryImages,
+            hiddenCategories: nextHiddenCategories,
+            youtubeShorts: nextYoutubeShorts,
+            homeBanners: nextHomeBanners,
+            bestSellerIds: nextBestSellerIds,
+            notices: nextNotices,
+            whatsapp: nextWhatsapp,
+            socialLinks: nextSocialLinks,
+          });
+
+          if (sig !== state.lastBootstrapSignature || !state.hasInitialRender) {
+            state.lastBootstrapSignature = sig;
+            state.products = nextProducts;
+            state.categories = nextCategories;
+            state.categoryImages = nextCategoryImages;
+            state.hiddenCategories = nextHiddenCategories;
+            state.youtubeShorts = nextYoutubeShorts;
+            state.homeBanners = nextHomeBanners;
+            state.bestSellerIds = nextBestSellerIds;
+            state.whatsappNumber = nextWhatsapp;
+            state.socialLinks = nextSocialLinks;
+
+            try {
+              localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(state.products));
+              localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(state.categories));
+              localStorage.setItem(STORAGE_KEYS.CATEGORY_IMAGES, JSON.stringify(state.categoryImages));
+              localStorage.setItem(STORAGE_KEYS.HIDDEN_CATEGORIES, JSON.stringify(state.hiddenCategories));
+              localStorage.setItem(STORAGE_KEYS.YOUTUBE_SHORTS, JSON.stringify(state.youtubeShorts));
+              localStorage.setItem(STORAGE_KEYS.HOME_BANNERS, JSON.stringify(state.homeBanners));
+              localStorage.setItem(STORAGE_KEYS.BEST_SELLER_IDS, JSON.stringify(state.bestSellerIds));
+              localStorage.setItem(STORAGE_KEYS.NOTICES, JSON.stringify(nextNotices));
+              localStorage.setItem(STORAGE_KEYS.WHATSAPP, state.whatsappNumber);
+              localStorage.setItem(STORAGE_KEYS.SOCIAL_LINKS, JSON.stringify(state.socialLinks));
+            } catch (_) {}
+
+            renderNoticeBoard(nextNotices);
+            renderFooterSocialLinks();
+            if (boot.settings && boot.settings.storeFooterInfo && window.NeydhalFooterInfo) {
+              window.NeydhalFooterInfo.setInfo(boot.settings.storeFooterInfo);
+            }
+            renderAllSections();
+          }
+          return true;
+        }
+
         function hydrateImmediateFromLocal() {
           if (state.hasInitialRender) return;
+          if (window.__ncSsrStoreBootstrap && window.__ncSsrStoreBootstrap.supabaseConfigured) {
+            const ssrBoot = window.__ncSsrStoreBootstrap;
+            window.__ncSsrStoreBootstrap = null;
+            applyStoreBootstrapPayload(ssrBoot);
+            return;
+          }
           refreshWhatsappFromStorage();
+          const localProducts = loadLocalProducts();
+          const hasCachedCatalog = localProducts.length > 0;
+          if (!hasCachedCatalog && els.newArrivalsTrack && els.newArrivalsTrack.children.length > 0) {
+            // Preserve server-rendered catalog markup until live API finishes
+            return;
+          }
           state.categories = loadLocalCategories();
           state.categoryImages = loadLocalCategoryImages();
           state.hiddenCategories = loadLocalHiddenCategories();
-          state.products = loadLocalProducts();
+          state.products = localProducts;
           state.youtubeShorts = loadLocalYoutubeShorts();
           state.homeBanners = loadLocalHomeBanners();
           state.bestSellerIds = loadLocalBestSellerIds();
-          renderAllSections();
+          if (hasCachedCatalog) {
+            renderAllSections();
+          }
         }
 
         function readStoreCacheTimestamp() {
@@ -3021,100 +3135,7 @@
               if (resp.ok) {
                 const boot = await resp.json();
                 if (boot) {
-                  window.__ncStoreBootstrap = boot;
-                  try {
-                    window.dispatchEvent(new CustomEvent('nc:store-bootstrap', { detail: boot }));
-                  } catch (_) {}
-                  if (boot.supabaseConfigured) {
-                    state.hasLoadedNetworkBootstrap = true;
-                    state.isSupabaseActive = true;
-                  }
-                  if (boot.version !== undefined) state.lastKnownStoreVersion = boot.version;
-
-                  const nextProducts = Array.isArray(boot.products) ? boot.products.map(normalizeProduct) : state.products;
-                  const nextCategories =
-                    boot.categories && typeof boot.categories === 'object'
-                      ? {
-                          saree: Array.isArray(boot.categories.saree) ? boot.categories.saree : [...DEFAULT_CATEGORIES.saree],
-                          blouse: Array.isArray(boot.categories.blouse) ? boot.categories.blouse : [...DEFAULT_CATEGORIES.blouse],
-                        }
-                      : loadLocalCategories();
-                  const nextCategoryImages =
-                    boot.categoryImages && typeof boot.categoryImages === 'object' ? boot.categoryImages : {};
-                  const nextHiddenCategories = Array.isArray(boot.hiddenCategories)
-                    ? boot.hiddenCategories
-                    : boot.settings && Array.isArray(boot.settings.hiddenCategories)
-                      ? boot.settings.hiddenCategories
-                      : [];
-                  const nextYoutubeShorts =
-                    boot.settings && Array.isArray(boot.settings.youtubeShorts)
-                      ? boot.settings.youtubeShorts.map(normalizeShortItem).filter(Boolean)
-                      : loadLocalYoutubeShorts();
-                  const nextHomeBanners =
-                    boot.settings && Array.isArray(boot.settings.homeBanners)
-                      ? boot.settings.homeBanners.map((b, idx) => normalizeHomeBanner(b, idx)).filter(Boolean)
-                      : loadLocalHomeBanners();
-                  const nextBestSellerIds = Array.isArray(boot.bestSellerIds)
-                    ? boot.bestSellerIds.map((v) => String(v || '').trim()).filter(Boolean)
-                    : loadLocalBestSellerIds();
-                  const nextNotices =
-                    Array.isArray(boot.notices) && boot.notices.length > 0 ? boot.notices : loadLocalNotices();
-                  const nextWhatsapp =
-                    boot.settings && boot.settings.whatsappNumber
-                      ? sanitizePhone(boot.settings.whatsappNumber)
-                      : state.whatsappNumber;
-                  const nextSocialLinks = normalizeStoreSocialLinks(
-                    (boot.settings && boot.settings.socialLinks) || state.socialLinks,
-                    nextWhatsapp
-                  );
-
-                  writeStoreCacheTimestamp(Date.now());
-
-                  const sig = JSON.stringify({
-                    products: nextProducts,
-                    categories: nextCategories,
-                    categoryImages: nextCategoryImages,
-                    hiddenCategories: nextHiddenCategories,
-                    youtubeShorts: nextYoutubeShorts,
-                    homeBanners: nextHomeBanners,
-                    bestSellerIds: nextBestSellerIds,
-                    notices: nextNotices,
-                    whatsapp: nextWhatsapp,
-                    socialLinks: nextSocialLinks,
-                  });
-
-                  if (sig !== state.lastBootstrapSignature || !state.hasInitialRender) {
-                    state.lastBootstrapSignature = sig;
-                    state.products = nextProducts;
-                    state.categories = nextCategories;
-                    state.categoryImages = nextCategoryImages;
-                    state.hiddenCategories = nextHiddenCategories;
-                    state.youtubeShorts = nextYoutubeShorts;
-                    state.homeBanners = nextHomeBanners;
-                    state.bestSellerIds = nextBestSellerIds;
-                    state.whatsappNumber = nextWhatsapp;
-                    state.socialLinks = nextSocialLinks;
-
-                    try {
-                      localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(state.products));
-                      localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(state.categories));
-                      localStorage.setItem(STORAGE_KEYS.CATEGORY_IMAGES, JSON.stringify(state.categoryImages));
-                      localStorage.setItem(STORAGE_KEYS.HIDDEN_CATEGORIES, JSON.stringify(state.hiddenCategories));
-                      localStorage.setItem(STORAGE_KEYS.YOUTUBE_SHORTS, JSON.stringify(state.youtubeShorts));
-                      localStorage.setItem(STORAGE_KEYS.HOME_BANNERS, JSON.stringify(state.homeBanners));
-                      localStorage.setItem(STORAGE_KEYS.BEST_SELLER_IDS, JSON.stringify(state.bestSellerIds));
-                      localStorage.setItem(STORAGE_KEYS.NOTICES, JSON.stringify(nextNotices));
-                      localStorage.setItem(STORAGE_KEYS.WHATSAPP, state.whatsappNumber);
-                      localStorage.setItem(STORAGE_KEYS.SOCIAL_LINKS, JSON.stringify(state.socialLinks));
-                    } catch (_) {}
-
-                    renderNoticeBoard(nextNotices);
-                    renderFooterSocialLinks();
-                    if (boot.settings && boot.settings.storeFooterInfo && window.NeydhalFooterInfo) {
-                      window.NeydhalFooterInfo.setInfo(boot.settings.storeFooterInfo);
-                    }
-                    renderAllSections();
-                  }
+                  applyStoreBootstrapPayload(boot);
                 }
               }
             } catch (err) {
@@ -4298,10 +4319,14 @@
 
         function init() {
           state.bag = loadBagFromStorage();
-          renderNoticeBoard();
+          if (!(window.__ncSsrStoreBootstrap && window.__ncSsrStoreBootstrap.supabaseConfigured)) {
+            renderNoticeBoard();
+          }
           hydrateImmediateFromLocal();
           bindEvents();
-          loadProducts();
+          if (!state.hasLoadedNetworkBootstrap) {
+            loadProducts();
+          }
         }
 
         document.addEventListener('DOMContentLoaded', init);

@@ -16,8 +16,14 @@ async function getVercelApp(): Promise<express.Express> {
 
     if (search) {
       const params = new URLSearchParams(search);
+      const ssrPage = params.get('__vercel_page');
       const rewrittenPath = params.get('__vercel_path');
-      if (rewrittenPath !== null) {
+      if (ssrPage !== null) {
+        params.delete('__vercel_page');
+        const cleanPage = ssrPage.replace(/^\/+/, '');
+        const remainingQuery = params.toString();
+        req.url = `/__vercel_ssr/${cleanPage}${remainingQuery ? `?${remainingQuery}` : ''}`;
+      } else if (rewrittenPath !== null) {
         params.delete('__vercel_path');
         const cleanSubpath = rewrittenPath.replace(/^\/+/, '');
         const remainingQuery = params.toString();

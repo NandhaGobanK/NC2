@@ -1,10 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run build",
+  "buildCommand": "npm run build && node -e \"const fs=require('fs'); if(fs.existsSync('dist/index.html')){fs.mkdirSync('ssr-templates',{recursive:true}); fs.copyFileSync('dist/index.html','ssr-templates/index.html'); fs.unlinkSync('dist/index.html');}\"",
   "outputDirectory": "dist",
   "functions": {
     "api/index.ts": {
-      "includeFiles": "supabase/schema.sql"
+      "includeFiles": "{supabase/schema.sql,ssr-templates/index.html}"
     }
   },
   "redirects": [
@@ -15,6 +15,14 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/index?__vercel_page=index.html"
+    },
+    {
+      "source": "/index.html",
+      "destination": "/api/index?__vercel_page=index.html"
+    },
     {
       "source": "/robots.txt",
       "destination": "/api/index?__vercel_path=robots.txt"

@@ -1800,7 +1800,9 @@
     container.className =
       'order-3 md:order-none mt-2 pt-3 border-t border-white/20 sm:ml-[68px] md:ml-0 md:mt-0 md:pt-0.5 md:pb-0.5 md:border-t-0 md:border-l md:border-white/25 md:pl-6 lg:pl-8 md:col-start-2 md:row-start-1 md:row-span-2 md:self-stretch flex flex-col items-center sm:items-start gap-2 text-xs text-ivory/90 max-w-sm';
 
-    var htmlParts = [];
+    var htmlParts = [
+      '<h3 class="text-[11px] font-semibold uppercase tracking-[0.14em] text-gold-soft mb-0.5">Address Info</h3>',
+    ];
     if (info.address) {
       htmlParts.push(
         '<p class="inline-flex items-start justify-center sm:justify-start gap-2 leading-relaxed text-ivory/95">' +
