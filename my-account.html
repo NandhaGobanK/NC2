@@ -507,6 +507,26 @@
           <div id="acct-address-list" class="hidden space-y-3"></div>
 
           <form id="acct-address-form" class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl bg-[#FAF5FF] border border-[#431067]/15">
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-[#2F094B]">Auto-fill using your current location</p>
+                <p class="text-[11px] text-stone-600">
+                  Uses device GPS &amp;
+                  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" class="underline hover:text-[#431067]">OpenStreetMap</a>
+                  — please verify your door number.
+                </p>
+              </div>
+              <button
+                id="addr-detect-location-btn"
+                type="button"
+                class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#5D1B8C] disabled:opacity-60 disabled:cursor-not-allowed rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <i id="addr-detect-location-icon" class="fa-solid fa-location-crosshairs text-[11px]" aria-hidden="true"></i>
+                <span id="addr-detect-location-label">Detect My Location</span>
+              </button>
+            </div>
+            <p id="addr-location-status" class="hidden text-xs rounded-lg px-3 py-2 border" role="status" aria-live="polite"></p>
+
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label for="addr-label" class="block text-xs font-semibold text-stone-800 mb-1">
@@ -861,6 +881,10 @@
         const addrCancelBtn = document.getElementById('addr-cancel-btn');
         const addrErr = document.getElementById('addr-error-msg');
         const addrOk = document.getElementById('addr-success-msg');
+        const addrDetectLocationBtn = document.getElementById('addr-detect-location-btn');
+        const addrDetectLocationIcon = document.getElementById('addr-detect-location-icon');
+        const addrDetectLocationLabel = document.getElementById('addr-detect-location-label');
+        const addrLocationStatus = document.getElementById('addr-location-status');
 
         let currentCustomer = null;
         let editingAddressId = null;
@@ -1497,6 +1521,135 @@
             addrSaveBtn.disabled = false;
           }
         });
+
+        if (addrDetectLocationBtn) {
+          const setAddrLocationStatus = (msg, tone) => {
+            if (!addrLocationStatus) return;
+            if (!msg || tone === 'hidden') {
+              addrLocationStatus.textContent = '';
+              addrLocationStatus.className = 'hidden';
+              return;
+            }
+            const tones = {
+              info: 'bg-[#FAF5FF] border-[#431067]/20 text-[#2F094B]',
+              success: 'bg-emerald-50 border-emerald-200 text-emerald-900',
+              warn: 'bg-amber-50 border-amber-200 text-amber-900',
+              error: 'bg-rose-50 border-rose-200 text-rose-800',
+            };
+            addrLocationStatus.textContent = msg;
+            addrLocationStatus.className = `text-xs rounded-lg px-3 py-2 border ${tones[tone] || tones.info}`;
+          };
+
+          addrDetectLocationBtn.addEventListener('click', () => {
+            if (!navigator.geolocation) {
+              setAddrLocationStatus(
+                'Location detection is not supported in this browser. Please enter your address manually.',
+                'warn'
+              );
+              return;
+            }
+            addrDetectLocationBtn.disabled = true;
+            if (addrDetectLocationIcon) {
+              addrDetectLocationIcon.className = 'fa-solid fa-spinner fa-spin text-[11px]';
+            }
+            if (addrDetectLocationLabel) {
+              addrDetectLocationLabel.textContent = 'Detecting…';
+            }
+            setAddrLocationStatus('Requesting device GPS location…', 'info');
+
+            const restoreBtn = () => {
+              addrDetectLocationBtn.disabled = false;
+              if (addrDetectLocationIcon) {
+                addrDetectLocationIcon.className = 'fa-solid fa-location-crosshairs text-[11px]';
+              }
+              if (addrDetectLocationLabel) {
+                addrDetectLocationLabel.textContent = 'Detect My Location';
+              }
+            };
+
+            navigator.geolocation.getCurrentPosition(
+              async (pos) => {
+                try {
+                  const lat = pos.coords.latitude;
+                  const lon = pos.coords.longitude;
+                  const resp = await fetch(
+                    `/api/store/postal/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`
+                  );
+                  const data = await resp.json().catch(() => null);
+                  if (!resp.ok || !data || !data.ok || !data.address) {
+                    setAddrLocationStatus(
+                      (data && data.error) || 'Could not match your location to an address. Please enter it manually.',
+                      data && data.outsideIndia ? 'warn' : 'error'
+                    );
+                    return;
+                  }
+                  const a = data.address;
+                  if (addrDoor && !addrDoor.value.trim() && a.doorNumber) {
+                    addrDoor.value = a.doorNumber;
+                  }
+                  if (addrStreet && a.fullStreet) {
+                    addrStreet.value = a.fullStreet;
+                  } else if (addrStreet && a.streetName) {
+                    addrStreet.value = a.streetName;
+                  }
+                  if (addrTown && a.townVillage) {
+                    addrTown.value = a.townVillage;
+                  }
+                  if (addrCity && a.district) {
+                    addrCity.value = a.district;
+                  }
+                  if (addrState && a.state) {
+                    const targetState = String(a.state).toLowerCase();
+                    for (const opt of addrState.options) {
+                      if (opt.value.toLowerCase() === targetState || opt.text.toLowerCase() === targetState) {
+                        addrState.value = opt.value;
+                        break;
+                      }
+                    }
+                  }
+                  if (addrPincode && a.pincode && a.pincode.length === 6) {
+                    addrPincode.value = a.pincode;
+                  }
+                  const parts = [a.streetName, a.townVillage, a.district, a.state].filter(Boolean);
+                  setAddrLocationStatus(
+                    `Detected: ${parts.join(', ')}${a.pincode ? ` - ${a.pincode}` : ''}. Please verify your Door / Flat No.`,
+                    'success'
+                  );
+                  if (addrDoor && !addrDoor.value.trim()) {
+                    addrDoor.focus();
+                  }
+                } catch {
+                  setAddrLocationStatus(
+                    'Could not reach the address lookup service. Please enter your address manually.',
+                    'error'
+                  );
+                } finally {
+                  restoreBtn();
+                }
+              },
+              (geoErr) => {
+                restoreBtn();
+                if (geoErr && geoErr.code === 1) {
+                  setAddrLocationStatus(
+                    'Location permission denied. Allow location access in your browser or enter your address manually.',
+                    'warn'
+                  );
+                } else if (geoErr && geoErr.code === 3) {
+                  setAddrLocationStatus(
+                    'Location detection timed out. Please try again or enter your address manually.',
+                    'warn'
+                  );
+                } else {
+                  setAddrLocationStatus(
+                    'Unable to detect your location right now. Please enter your address manually.',
+                    'warn'
+                  );
+                }
+              },
+              { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+            );
+          });
+        }
 
         signoutBtn.addEventListener('click', async () => {
           await fetch('/api/customer/auth/logout', {

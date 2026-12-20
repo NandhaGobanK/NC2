@@ -95,4 +95,4 @@ For questions regarding these Terms and Conditions, please contact:
 - **Website:** https://www.neydhalclothing.in
 - **Email:** support@neydhalclothing.in
 - **Phone / WhatsApp:** +91 88073 92520
-- **Address:** 36/A/4, VOC Nagar, Omalur, Salem, Tamil Nadu - 636455
+- **Address:** 36/A/4 15TH WARD ST-1, VOC Nagar, Omalur, Salem, Tamil Nadu - 636455
