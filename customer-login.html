@@ -105,7 +105,7 @@
         <div class="px-6 py-5 bg-[#431067] text-white">
           <p class="text-[11px] uppercase tracking-[0.16em] text-gold-soft font-semibold">Neydhal Clothing</p>
           <h1 class="font-display text-2xl font-semibold mt-0.5">Customer Account</h1>
-          <p class="text-xs text-ivory/80 mt-1">Sign in or register for My Account and faster WhatsApp &amp; UPI checkout.</p>
+          <p class="text-xs text-ivory/80 mt-1">Sign in or register for My Account and faster WhatsApp updates.</p>
         </div>
 
         <!-- Tabs: Sign In | Register -->
@@ -300,28 +300,6 @@
               </div>
 
               <div>
-                <label for="reg-upi-number" class="block text-xs font-semibold text-stone-800 mb-1">UPI Number / UPI ID *</label>
-                <input
-                  id="reg-upi-number"
-                  type="text"
-                  required
-                  placeholder="10-digit UPI number or name@upi"
-                  class="w-full px-3.5 py-2.5 text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
-                />
-              </div>
-
-              <div class="rounded-xl border border-stonewarm bg-sand/50 p-3">
-                <label class="flex items-start gap-2.5 text-xs text-stone-800 cursor-pointer select-none">
-                  <input
-                    id="reg-same-upi"
-                    type="checkbox"
-                    class="mt-0.5 w-4 h-4 rounded border-stonewarm text-[#431067] focus:ring-[#431067]"
-                  />
-                  <span>UPI number is the same as my Mobile / WhatsApp number</span>
-                </label>
-              </div>
-
-              <div>
                 <label for="reg-recovery-pin" class="block text-xs font-semibold text-stone-800 mb-1">6-Digit Account Recovery PIN *</label>
                 <div class="relative">
                   <input
@@ -382,7 +360,7 @@
                 <span id="google-signup-btn-label">Sign up with Google</span>
               </button>
               <p id="reg-google-gate-hint" class="text-[11px] text-stone-500 text-center">
-                Fill in your Full Name, Mobile Number, UPI Number, 6-digit Recovery PIN, and accept the Store Policies above to enable Google Sign-Up.
+                Fill in your Full Name, Mobile Number, 6-digit Recovery PIN, and accept the Store Policies above to enable Google Sign-Up.
               </p>
             </form>
 
@@ -585,8 +563,6 @@
           registerForm: document.getElementById('customer-register-form'),
           regFullName: document.getElementById('reg-full-name'),
           regWhatsapp: document.getElementById('reg-whatsapp-number'),
-          regUpi: document.getElementById('reg-upi-number'),
-          regSameUpi: document.getElementById('reg-same-upi'),
           regRecoveryPin: document.getElementById('reg-recovery-pin'),
           regRecoveryPinToggle: document.getElementById('reg-recovery-pin-toggle'),
           regAcceptPolicies: document.getElementById('reg-accept-policies'),
@@ -727,7 +703,6 @@
         function getRegistrationValidationError() {
           const fullName = els.regFullName.value.trim();
           const whatsappDigits = els.regWhatsapp.value.replace(/\D+/g, '');
-          const upiVal = (els.regSameUpi.checked ? els.regWhatsapp.value : els.regUpi.value).trim();
           const recoveryPin = els.regRecoveryPin ? els.regRecoveryPin.value.trim() : '';
 
           if (fullName.length < 2) {
@@ -740,12 +715,6 @@
             return {
               message: 'Please enter a valid 10-digit mobile number before signing up with Google.',
               field: els.regWhatsapp,
-            };
-          }
-          if (upiVal.length < 5) {
-            return {
-              message: 'Please enter a valid UPI number or UPI ID before signing up with Google.',
-              field: els.regSameUpi.checked ? els.regWhatsapp : els.regUpi,
             };
           }
           if (!/^\d{6}$/.test(recoveryPin)) {
@@ -774,7 +743,7 @@
               ? 'Creating Your Account...'
               : 'Complete Registration with Google';
             els.regGoogleGateHint.textContent = incomplete
-              ? 'Complete your Full Name, Mobile Number, UPI Number, 6-digit Recovery PIN, and accept the Store Policies above to finish registration.'
+              ? 'Complete your Full Name, Mobile Number, 6-digit Recovery PIN, and accept the Store Policies above to finish registration.'
               : 'Google account verified. Click above to open My Account.';
             els.regGoogleGateHint.className = incomplete
               ? 'text-[11px] text-stone-500 text-center'
@@ -784,7 +753,7 @@
               ? 'Connecting Google...'
               : 'Sign up with Google';
             els.regGoogleGateHint.textContent = incomplete
-              ? 'Fill in your Full Name, Mobile Number, UPI Number, 6-digit Recovery PIN, and accept the Store Policies above to enable Google Sign-Up.'
+              ? 'Fill in your Full Name, Mobile Number, 6-digit Recovery PIN, and accept the Store Policies above to enable Google Sign-Up.'
               : 'Registration details complete. Click above to sign up with your Google account.';
             els.regGoogleGateHint.className = incomplete
               ? 'text-[11px] text-stone-500 text-center'
@@ -1129,7 +1098,7 @@
 
           const fullName = els.regFullName.value.trim();
           const whatsappNumber = els.regWhatsapp.value.trim();
-          const upiNumber = els.regSameUpi.checked ? whatsappNumber : els.regUpi.value.trim();
+          const upiNumber = '';
           const recoveryPin = els.regRecoveryPin ? els.regRecoveryPin.value.trim() : '';
           const usePendingGoogle = Boolean(state.pendingGoogle);
 
@@ -1273,7 +1242,7 @@
               }
               switchTab('register', { keepMessages: true });
               syncPendingGoogleUi(msg.profile || null);
-              showInfo('No customer account was found for that Google email. Please enter your WhatsApp and UPI numbers below to register.');
+              showInfo('No customer account was found for that Google email. Please enter your WhatsApp number below to register.');
               els.regWhatsapp.focus();
               return;
             }
@@ -1288,7 +1257,7 @@
               if (!getRegistrationValidationError()) {
                 await submitRegistrationForm();
               } else {
-                showInfo('Google account verified. Please complete your Full Name, Mobile Number, and UPI Number to finish.');
+                showInfo('Google account verified. Please complete your Full Name and Mobile Number to finish.');
               }
               return;
             }
@@ -1357,7 +1326,7 @@
                 if (!getRegistrationValidationError()) {
                   await submitRegistrationForm();
                 } else {
-                  showInfo('Google account verified. Please complete your Full Name, WhatsApp Number, and UPI Number to finish registration.');
+                  showInfo('Google account verified. Please complete your Full Name and WhatsApp Number to finish registration.');
                 }
               }
             } catch (_) {}
@@ -1369,30 +1338,13 @@
         els.switchToRegisterLink.addEventListener('click', () => switchTab('register'));
         els.switchToSigninLink.addEventListener('click', () => switchTab('signin'));
 
-        els.regSameUpi.addEventListener('change', () => {
-          if (els.regSameUpi.checked) {
-            els.regUpi.value = els.regWhatsapp.value.trim();
-            els.regUpi.readOnly = true;
-            els.regUpi.classList.add('bg-sand/60');
-          } else {
-            els.regUpi.readOnly = false;
-            els.regUpi.classList.remove('bg-sand/60');
-          }
-          updateRegisterGoogleGate();
-        });
-
         els.regFullName.addEventListener('input', updateRegisterGoogleGate);
 
         els.regWhatsapp.addEventListener('input', () => {
           state.ownerVerifyToken = '';
           hidePhoneOwnerVerifyBox();
-          if (els.regSameUpi.checked) {
-            els.regUpi.value = els.regWhatsapp.value.trim();
-          }
           updateRegisterGoogleGate();
         });
-
-        els.regUpi.addEventListener('input', updateRegisterGoogleGate);
 
         els.regRecoveryPin?.addEventListener('input', () => {
           const digits = els.regRecoveryPin.value.replace(/\D+/g, '').slice(0, 6);

@@ -183,6 +183,10 @@ alter table public.orders add column if not exists credit_note_number text not n
 alter table public.orders add column if not exists credit_note_date timestamptz null;
 alter table public.orders add column if not exists credit_note_reason text not null default '';
 alter table public.orders add column if not exists credit_note_breakdown jsonb null;
+alter table public.orders add column if not exists whatsapp_message_id text not null default '';
+alter table public.orders add column if not exists whatsapp_delivery_status text not null default '';
+alter table public.orders add column if not exists whatsapp_delivery_error text not null default '';
+alter table public.orders add column if not exists whatsapp_delivery_updated_at timestamptz null;
 alter table public.orders alter column items_subtotal type numeric(12,2) using items_subtotal::numeric(12,2);
 alter table public.orders alter column delivery_charge type numeric(12,2) using delivery_charge::numeric(12,2);
 alter table public.orders alter column subtotal type numeric(12,2) using subtotal::numeric(12,2);
@@ -198,6 +202,8 @@ create index if not exists idx_orders_razorpay_order_id
   on public.orders (razorpay_order_id) where razorpay_order_id <> '';
 create index if not exists idx_orders_assigned_staff_id
   on public.orders (assigned_staff_id) where assigned_staff_id <> '';
+create index if not exists idx_orders_whatsapp_message_id
+  on public.orders (whatsapp_message_id) where whatsapp_message_id <> '';
 create index if not exists idx_orders_dispatch_awb
   on public.orders ((dispatch_details->>'awbNumber'))
   where dispatch_details is not null and coalesce(dispatch_details->>'awbNumber', '') <> '';
@@ -1019,3 +1025,62 @@ alter table public.invoice_archives drop constraint if exists invoice_archives_d
 alter table public.invoice_archives add constraint invoice_archives_doc_type_check
   check (doc_type in ('tax_invoice', 'credit_note', 'cumulative_summary_pdf', 'cumulative_summary_csv', 'cumulative_register_pdf', 'cumulative_register_csv'));
 
+-- 12. MANUAL GST INVOICES (Admin-Entered B2C, B2B & Credit Note Records)
+create table if not exists public.manual_gst_invoices (
+  id text primary key,
+  doc_type text not null check (doc_type in ('b2c', 'b2b', 'credit_note')),
+  invoice_number text not null,
+  invoice_date date not null default current_date,
+  order_reference text not null default '',
+  original_invoice_number text not null default '',
+  original_invoice_date text not null default '',
+  customer_name text not null default '',
+  customer_business_name text not null default '',
+  customer_gstin text not null default '',
+  customer_phone text not null default '',
+  customer_email text not null default '',
+  delivery_state text not null default 'Tamil Nadu',
+  grand_total numeric(12,2) not null default 0,
+  total_gst numeric(12,2) not null default 0,
+  payload jsonb not null default '{}'::jsonb,
+  created_by text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_manual_gst_invoices_created_at
+  on public.manual_gst_invoices (created_at desc);
+create index if not exists idx_manual_gst_invoices_doc_type
+  on public.manual_gst_invoices (doc_type, created_at desc);
+create index if not exists idx_manual_gst_invoices_invoice_number
+  on public.manual_gst_invoices (invoice_number);
+
+drop trigger if exists trg_manual_gst_invoices_updated_at on public.manual_gst_invoices;
+create trigger trg_manual_gst_invoices_updated_at
+  before update on public.manual_gst_invoices
+  for each row execute function public.set_updated_at();
+
+alter table public.manual_gst_invoices enable row level security;
+grant all on table public.manual_gst_invoices to service_role;
+
+-- 13. WHATSAPP OTP AUTHENTICATION RECORDS
+create table if not exists public.whatsapp_otps (
+  id text primary key,
+  phone text not null,
+  otp_hash text not null,
+  otp_salt text not null,
+  purpose text not null default 'login' check (purpose in ('login', 'recovery', 'link')),
+  expires_at timestamptz not null,
+  attempts integer not null default 0 check (attempts >= 0),
+  used_at timestamptz null,
+  request_ip text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_whatsapp_otps_phone_created
+  on public.whatsapp_otps (phone, created_at desc);
+create index if not exists idx_whatsapp_otps_expires_at
+  on public.whatsapp_otps (expires_at);
+
+alter table public.whatsapp_otps enable row level security;
+grant all on table public.whatsapp_otps to service_role;

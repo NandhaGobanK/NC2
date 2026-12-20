@@ -9,6 +9,17 @@ import * as webpush from 'web-push';
 import PDFDocument from 'pdfkit';
 import JSZip from 'jszip';
 import { trackStCourierAwb, type StCourierTrackingResult } from './lib/tracking/stcourier.ts';
+import {
+  buildOrderStatusWhatsAppDetails,
+  hashOtpCode,
+  mapOrderStatusToWhatsAppLabel,
+  normalizeWhatsAppPhone,
+  sanitizeWhatsAppParam,
+  sendOrderStatusWhatsApp,
+  sendWhatsAppLoginOtp,
+  verifyOtpCode,
+  verifyWhatsAppWebhookToken,
+} from './lib/whatsapp.ts';
 
 dotenv.config();
 
@@ -59,6 +70,8 @@ const CUSTOMER_SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_PENDING_OAUTH_STATES = 1000;
 const ST_TRACKING_STORE_FILE = path.resolve(DATA_DIR, 'st-tracking-cache.json');
+const MANUAL_INVOICES_STORE_FILE = path.resolve(DATA_DIR, 'manual-invoices.json');
+const WHATSAPP_OTPS_STORE_FILE = path.resolve(DATA_DIR, 'whatsapp-otps.json');
 const ST_TRACKING_CACHE_TTL_MS = 45 * 60 * 1000; // 45 minutes
 const ST_COURIER_FALLBACK_URL = 'https://stcourier.com/track/shipment';
 const ST_AWB_REGEX = /^\d{8,15}$/;
@@ -5604,6 +5617,12 @@ function mapOrderRowToClient(row: Record<string, unknown>) {
     assignedAt: row.assigned_at
       ? String(row.assigned_at)
       : cachedOrderAssignmentsFallback[String(row.id)]?.assignedAt || null,
+    whatsappMessageId: String(row.whatsapp_message_id || ''),
+    whatsappDeliveryStatus: String(row.whatsapp_delivery_status || ''),
+    whatsappDeliveryError: String(row.whatsapp_delivery_error || ''),
+    whatsappDeliveryUpdatedAt: row.whatsapp_delivery_updated_at
+      ? String(row.whatsapp_delivery_updated_at)
+      : null,
     activityLog,
   };
 }
@@ -14946,6 +14965,7 @@ let ordersGstColumnsSupported = true;
 let ordersCreditNoteColumnsSupported = true;
 let ordersPackingColumnsSupported = true;
 let ordersPackedReadyColumnsSupported = true;
+let ordersWhatsappColumnsSupported = true;
 function getOrderAdminColumns(): string {
   const cols = [ORDER_ADMIN_COLUMNS_BASE];
   if (ordersCustomerColumnsSupported) {
@@ -14972,6 +14992,11 @@ function getOrderAdminColumns(): string {
   }
   if (ordersPackedReadyColumnsSupported) {
     cols.push('packed_ready, packed_ready_at');
+  }
+  if (ordersWhatsappColumnsSupported) {
+    cols.push(
+      'whatsapp_message_id, whatsapp_delivery_status, whatsapp_delivery_error, whatsapp_delivery_updated_at'
+    );
   }
   return cols.join(', ');
 }
@@ -15042,6 +15067,16 @@ function detectAndDisableUnsupportedOrderColumn(err: unknown): boolean {
       isMissingColumnNamedError(err, 'packed_ready_at'))
   ) {
     ordersPackedReadyColumnsSupported = false;
+    changed = true;
+  }
+  if (
+    ordersWhatsappColumnsSupported &&
+    (isMissingColumnNamedError(err, 'whatsapp_message_id') ||
+      isMissingColumnNamedError(err, 'whatsapp_delivery_status') ||
+      isMissingColumnNamedError(err, 'whatsapp_delivery_error') ||
+      isMissingColumnNamedError(err, 'whatsapp_delivery_updated_at'))
+  ) {
+    ordersWhatsappColumnsSupported = false;
     changed = true;
   }
   return changed;
@@ -22732,7 +22767,81 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      const clientOrder = mapOrderRowToClient(updated as Record<string, unknown>);
+      let clientOrder = mapOrderRowToClient(updated as Record<string, unknown>);
+      const prevStatus = String(existingRow.order_status || '').trim();
+      const statusChanged = prevStatus !== nextStatus;
+      let whatsappNotification: {
+        sent: boolean;
+        warning?: string;
+        messageId?: string;
+        errorCode?: string;
+      } | null = null;
+
+      if (statusChanged && req.body?.notifyCustomerWhatsApp === true) {
+        const waStatusLabel = mapOrderStatusToWhatsAppLabel(
+          typeof req.body?.whatsappStatusLabel === 'string' && req.body.whatsappStatusLabel.trim()
+            ? req.body.whatsappStatusLabel.trim()
+            : nextStatus
+        );
+        const dispatchObj =
+          clientOrder.dispatchDetails && typeof clientOrder.dispatchDetails === 'object'
+            ? (clientOrder.dispatchDetails as Record<string, unknown>)
+            : {};
+        const waDetails = buildOrderStatusWhatsAppDetails({
+          statusLabel: waStatusLabel,
+          courierName: String(dispatchObj.courierName || ''),
+          awbNumber: String(dispatchObj.awbNumber || ''),
+          cancellationReason: String(clientOrder.cancellationReason || ''),
+          paymentMode: String(clientOrder.paymentMode || ''),
+          customDetails:
+            typeof req.body?.whatsappDetails === 'string' ? req.body.whatsappDetails : '',
+        });
+        const recipientPhone = clientOrder.customerPhoneWa || clientOrder.customerPhone || '';
+        const waResult = await sendOrderStatusWhatsApp({
+          phone: recipientPhone,
+          customerName: clientOrder.customerName || 'Customer',
+          orderId: clientOrder.orderNumber || clientOrder.id,
+          status: waStatusLabel,
+          details: waDetails,
+        });
+        if (waResult.ok) {
+          const waTs = new Date().toISOString();
+          if (ordersWhatsappColumnsSupported && waResult.messageId) {
+            const { error: waSaveErr } = await supabaseAdmin
+              .from('orders')
+              .update({
+                whatsapp_message_id: waResult.messageId,
+                whatsapp_delivery_status: 'sent',
+                whatsapp_delivery_error: '',
+                whatsapp_delivery_updated_at: waTs,
+              })
+              .eq('id', orderId);
+            if (waSaveErr) {
+              detectAndDisableUnsupportedOrderColumn(waSaveErr);
+            }
+          }
+          clientOrder = {
+            ...clientOrder,
+            whatsappMessageId: waResult.messageId,
+            whatsappDeliveryStatus: 'sent',
+            whatsappDeliveryError: '',
+            whatsappDeliveryUpdatedAt: waTs,
+          };
+          whatsappNotification = { sent: true, messageId: waResult.messageId };
+        } else {
+          console.error('[WhatsApp Order Update] Staff update notification failed', {
+            orderId,
+            errorCode: waResult.errorCode,
+            errorMessage: waResult.errorMessage,
+          });
+          whatsappNotification = {
+            sent: false,
+            warning: 'Order status updated, but WhatsApp notification failed',
+            errorCode: waResult.errorCode,
+          };
+        }
+      }
+
       adminVersion += 1;
       if (adminBootstrapCache) {
         const nextOrders = adminBootstrapCache.data.orders.map((o) =>
@@ -22748,7 +22857,11 @@ export function createApiApp(): express.Express {
         order: clientOrder,
       });
 
-      res.json({ ok: true, order: clientOrder });
+      res.json({
+        ok: true,
+        order: clientOrder,
+        ...(whatsappNotification ? { whatsappNotification } : {}),
+      });
     } catch (err) {
       console.error('Staff order update failed:', err);
       res.status(500).json({ error: 'Could not update order status.' });
@@ -23379,10 +23492,7 @@ export function createApiApp(): express.Express {
         res.status(400).json({ error: 'Please enter a valid 10-digit mobile number.' });
         return;
       }
-      if (!upiNumber || upiNumber.length < 5) {
-        res.status(400).json({ error: 'Please enter a valid UPI number or UPI ID.' });
-        return;
-      }
+      // UPI number is optional on registration (entry removed from registration page)
       if (!isValidRecoveryPin(recoveryPin)) {
         res.status(400).json({
           error: 'Please set a 6-digit Account Recovery PIN (numbers only) for future account recovery.',
@@ -24135,6 +24245,542 @@ export function createApiApp(): express.Express {
   app.delete('/api/customer/auth/google-pending', (req, res) => {
     clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
     res.json({ ok: true });
+  });
+
+  // =========================================================================
+  // WHATSAPP CLOUD API (GRAPH API v27.0) WEBHOOK & OTP AUTHENTICATION
+  // =========================================================================
+  interface LocalWhatsAppOtpRecord {
+    id: string;
+    phone: string;
+    otp_hash: string;
+    otp_salt: string;
+    purpose: 'login' | 'recovery' | 'link';
+    expires_at: string;
+    attempts: number;
+    used_at: string | null;
+    request_ip: string;
+    created_at: string;
+  }
+
+  let whatsappOtpsTableSupported = true;
+  const WHATSAPP_OTP_TTL_MS = 5 * 60 * 1000;
+  const WHATSAPP_OTP_MAX_ATTEMPTS = 5;
+
+  function readLocalWhatsAppOtps(): LocalWhatsAppOtpRecord[] {
+    try {
+      ensureDataDir();
+      if (!fs.existsSync(WHATSAPP_OTPS_STORE_FILE)) return [];
+      const parsed = JSON.parse(fs.readFileSync(WHATSAPP_OTPS_STORE_FILE, 'utf8'));
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function writeLocalWhatsAppOtps(rows: LocalWhatsAppOtpRecord[]): void {
+    try {
+      ensureDataDir();
+      const tmp = `${WHATSAPP_OTPS_STORE_FILE}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(rows.slice(-200), null, 2), { encoding: 'utf8', mode: 0o600 });
+      fs.renameSync(tmp, WHATSAPP_OTPS_STORE_FILE);
+    } catch (err) {
+      console.error('Failed to write local WhatsApp OTP fallback store:', err);
+    }
+  }
+
+  function findCustomerByNormalizedPhone(
+    customers: CustomerUserRecord[],
+    normalizedWaPhone: string
+  ): CustomerUserRecord | undefined {
+    const clean10 =
+      normalizedWaPhone.length === 12 && normalizedWaPhone.startsWith('91')
+        ? normalizedWaPhone.slice(2)
+        : normalizedWaPhone;
+    return customers.find((c) => {
+      const storedDigits = String(c.whatsappNumber || '').replace(/\D+/g, '');
+      if (!storedDigits) return false;
+      const storedNorm = normalizeWhatsAppPhone(storedDigits);
+      return storedNorm === normalizedWaPhone || storedDigits === clean10 || storedDigits === normalizedWaPhone;
+    });
+  }
+
+  app.get('/api/whatsapp/webhook', (req, res) => {
+    const mode = String(req.query['hub.mode'] || '').trim();
+    const verifyToken = String(req.query['hub.verify_token'] || '').trim();
+    const challenge = String(req.query['hub.challenge'] || '');
+    if (mode === 'subscribe' && verifyWhatsAppWebhookToken(verifyToken)) {
+      res.status(200).type('text/plain').send(challenge);
+      return;
+    }
+    res.sendStatus(403);
+  });
+
+  app.post('/api/whatsapp/webhook', (req, res) => {
+    // Always acknowledge receipt immediately with HTTP 200 per Meta Cloud API spec
+    res.status(200).type('text/plain').send('EVENT_RECEIVED');
+
+    const payload = (req.body || {}) as {
+      entry?: Array<{
+        changes?: Array<{
+          value?: {
+            statuses?: Array<{
+              id?: string;
+              status?: string;
+              timestamp?: string;
+              errors?: Array<{ code?: number | string; title?: string; message?: string }>;
+            }>;
+          };
+        }>;
+      }>;
+    };
+
+    const statuses = payload.entry?.[0]?.changes?.[0]?.value?.statuses;
+    if (!Array.isArray(statuses) || statuses.length === 0) return;
+
+    void (async () => {
+      if (!supabaseAdmin || !ordersWhatsappColumnsSupported) return;
+      const allowedDeliveryStatuses = new Set(['sent', 'delivered', 'read', 'failed']);
+      for (const st of statuses) {
+        try {
+          const messageId = String(st?.id || '').trim();
+          const rawDelivery = String(st?.status || '').trim().toLowerCase();
+          if (!messageId || !allowedDeliveryStatuses.has(rawDelivery)) continue;
+
+          const errArr = Array.isArray(st?.errors) ? st.errors : [];
+          const errText =
+            rawDelivery === 'failed' && errArr[0]
+              ? sanitizeWhatsAppParam(
+                  `${errArr[0].code ? `[${errArr[0].code}] ` : ''}${errArr[0].title || errArr[0].message || 'Delivery failed'}`,
+                  'Delivery failed',
+                  240
+                )
+              : '';
+          const tsSec = Number(st?.timestamp);
+          const updatedAtIso =
+            Number.isFinite(tsSec) && tsSec > 0
+              ? new Date(tsSec * 1000).toISOString()
+              : new Date().toISOString();
+
+          const { data: updatedRows, error: updErr } = await supabaseAdmin
+            .from('orders')
+            .update({
+              whatsapp_delivery_status: rawDelivery,
+              whatsapp_delivery_error: errText,
+              whatsapp_delivery_updated_at: updatedAtIso,
+            })
+            .eq('whatsapp_message_id', messageId)
+            .select(getOrderAdminColumns() as '*');
+
+          if (updErr) {
+            detectAndDisableUnsupportedOrderColumn(updErr);
+            console.error('[WhatsApp Webhook] Order status update failed:', updErr.message);
+            continue;
+          }
+
+          if (Array.isArray(updatedRows) && updatedRows.length > 0) {
+            const clientOrder = mapOrderRowToClient(updatedRows[0] as Record<string, unknown>);
+            adminVersion += 1;
+            if (adminBootstrapCache) {
+              const nextOrders = adminBootstrapCache.data.orders.map((o) =>
+                o.id === clientOrder.id ? clientOrder : o
+              );
+              rebuildAdminCacheFromData({ ...adminBootstrapCache.data, orders: nextOrders });
+            }
+            adminFpNeedsReseed = true;
+            broadcastSse(adminSseClients, {
+              type: 'orders-updated',
+              storeVersion,
+              adminVersion,
+              order: clientOrder,
+            });
+          }
+        } catch (err) {
+          console.error('[WhatsApp Webhook] Processing error:', err instanceof Error ? err.message : err);
+        }
+      }
+    })();
+  });
+
+  app.post('/api/auth/send-otp', async (req, res) => {
+    try {
+      if (!isSameOriginStateChange(req)) {
+        res.status(403).json({ error: 'Cross-origin OTP requests are not allowed.' });
+        return;
+      }
+
+      const clientIp = req.ip || 'unknown';
+      if (!checkRateLimit(`wa-otp-ip:${clientIp}`, 10, 15 * 60 * 1000)) {
+        res.status(429).json({ error: 'Too many OTP requests from this network. Please try again later.' });
+        return;
+      }
+
+      const normalizedPhone = normalizeWhatsAppPhone(req.body?.phone ?? req.body?.whatsappNumber ?? req.body?.phoneNumber);
+      if (!normalizedPhone) {
+        res.status(400).json({ error: 'Please enter a valid 10-digit WhatsApp mobile number.' });
+        return;
+      }
+
+      if (!checkRateLimit(`wa-otp-cooldown:${normalizedPhone}`, 1, 30 * 1000)) {
+        res.status(429).json({ error: 'Please wait 30 seconds before requesting another OTP.' });
+        return;
+      }
+      if (!checkRateLimit(`wa-otp-phone:${normalizedPhone}`, 5, 15 * 60 * 1000)) {
+        res.status(429).json({ error: 'Too many OTP requests for this phone number. Please try again in 15 minutes.' });
+        return;
+      }
+
+      const rawPurpose = String(req.body?.purpose || 'login').trim().toLowerCase();
+      const purpose: 'login' | 'recovery' | 'link' =
+        rawPurpose === 'recovery' ? 'recovery' : rawPurpose === 'link' ? 'link' : 'login';
+
+      const otp = String(crypto.randomInt(100000, 1000000));
+      const { hash, salt } = hashOtpCode(otp);
+      const now = new Date();
+      const expiresAt = new Date(now.getTime() + WHATSAPP_OTP_TTL_MS);
+      const otpRecord: LocalWhatsAppOtpRecord = {
+        id: `otp-${now.getTime()}-${crypto.randomBytes(6).toString('hex')}`,
+        phone: normalizedPhone,
+        otp_hash: hash,
+        otp_salt: salt,
+        purpose,
+        expires_at: expiresAt.toISOString(),
+        attempts: 0,
+        used_at: null,
+        request_ip: clientIp.slice(0, 64),
+        created_at: now.toISOString(),
+      };
+
+      if (supabaseAdmin && whatsappOtpsTableSupported) {
+        const fifteenMinAgo = new Date(now.getTime() - 15 * 60 * 1000).toISOString();
+        const { count: recentCount, error: countErr } = await supabaseAdmin
+          .from('whatsapp_otps')
+          .select('id', { count: 'exact', head: true })
+          .eq('phone', normalizedPhone)
+          .gte('created_at', fifteenMinAgo);
+        if (countErr) {
+          if (isMissingTableNamedError(countErr, 'whatsapp_otps')) {
+            whatsappOtpsTableSupported = false;
+          } else {
+            throw countErr;
+          }
+        } else if ((recentCount || 0) >= 5) {
+          res.status(429).json({ error: 'Too many OTP requests for this phone number. Please try again in 15 minutes.' });
+          return;
+        }
+      }
+
+      if (supabaseAdmin && whatsappOtpsTableSupported) {
+        const { error: insErr } = await supabaseAdmin.from('whatsapp_otps').insert([otpRecord]);
+        if (insErr) {
+          if (isMissingTableNamedError(insErr, 'whatsapp_otps')) {
+            whatsappOtpsTableSupported = false;
+            const rows = readLocalWhatsAppOtps().filter((r) => new Date(r.expires_at).getTime() > now.getTime() - 60000);
+            rows.push(otpRecord);
+            writeLocalWhatsAppOtps(rows);
+          } else {
+            throw insErr;
+          }
+        }
+      } else {
+        const rows = readLocalWhatsAppOtps().filter((r) => new Date(r.expires_at).getTime() > now.getTime() - 60000);
+        rows.push(otpRecord);
+        writeLocalWhatsAppOtps(rows);
+      }
+
+      const sendResult = await sendWhatsAppLoginOtp({ phone: normalizedPhone, otp });
+      if (!sendResult.ok) {
+        // Mark failed OTP record as used so it cannot linger unused
+        if (supabaseAdmin && whatsappOtpsTableSupported) {
+          await supabaseAdmin
+            .from('whatsapp_otps')
+            .update({ used_at: new Date().toISOString() })
+            .eq('id', otpRecord.id);
+        }
+        res.status(sendResult.skipped ? 503 : 502).json({
+          error: sendResult.skipped
+            ? 'WhatsApp OTP service is not configured yet. Please use Google Sign-In.'
+            : 'Could not send WhatsApp OTP right now. Please try again shortly.',
+          errorCode: sendResult.errorCode,
+        });
+        return;
+      }
+
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        phone: normalizedPhone,
+        expiresInSeconds: Math.floor(WHATSAPP_OTP_TTL_MS / 1000),
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Send WhatsApp OTP failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not send OTP. Please try again.' });
+    }
+  });
+
+  app.post('/api/auth/verify-otp', async (req, res) => {
+    try {
+      if (!isSameOriginStateChange(req)) {
+        res.status(403).json({ error: 'Cross-origin OTP verification requests are not allowed.' });
+        return;
+      }
+
+      const clientIp = req.ip || 'unknown';
+      if (!checkRateLimit(`wa-otp-verify-ip:${clientIp}`, 20, 15 * 60 * 1000)) {
+        res.status(429).json({ error: 'Too many verification attempts. Please wait 15 minutes.' });
+        return;
+      }
+
+      const normalizedPhone = normalizeWhatsAppPhone(req.body?.phone ?? req.body?.whatsappNumber ?? req.body?.phoneNumber);
+      const otpInput = String(req.body?.otp || '').replace(/\D+/g, '');
+      if (!normalizedPhone || !/^\d{6}$/.test(otpInput)) {
+        res.status(400).json({ error: 'Please enter a valid phone number and 6-digit OTP.' });
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      let matchedRecord: LocalWhatsAppOtpRecord | null = null;
+      let usingSupabaseOtp = false;
+
+      if (supabaseAdmin && whatsappOtpsTableSupported) {
+        const { data: rows, error: fetchErr } = await supabaseAdmin
+          .from('whatsapp_otps')
+          .select('*')
+          .eq('phone', normalizedPhone)
+          .is('used_at', null)
+          .gt('expires_at', nowIso)
+          .order('created_at', { ascending: false })
+          .limit(1);
+        if (fetchErr) {
+          if (isMissingTableNamedError(fetchErr, 'whatsapp_otps')) {
+            whatsappOtpsTableSupported = false;
+          } else {
+            throw fetchErr;
+          }
+        } else {
+          usingSupabaseOtp = true;
+          matchedRecord = Array.isArray(rows) && rows[0] ? (rows[0] as LocalWhatsAppOtpRecord) : null;
+        }
+      }
+
+      if (!usingSupabaseOtp) {
+        const nowMs = Date.now();
+        const localRows = readLocalWhatsAppOtps();
+        const candidates = localRows
+          .filter((r) => r.phone === normalizedPhone && !r.used_at && new Date(r.expires_at).getTime() > nowMs)
+          .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+        matchedRecord = candidates[0] || null;
+      }
+
+      if (!matchedRecord) {
+        res.status(400).json({ error: 'OTP expired or not found. Please request a new OTP.' });
+        return;
+      }
+
+      if ((matchedRecord.attempts || 0) >= WHATSAPP_OTP_MAX_ATTEMPTS) {
+        res.status(429).json({ error: 'Maximum OTP attempts exceeded. Please request a new OTP.' });
+        return;
+      }
+
+      const isValid = verifyOtpCode(otpInput, matchedRecord.otp_hash, matchedRecord.otp_salt);
+      if (!isValid) {
+        const nextAttempts = (matchedRecord.attempts || 0) + 1;
+        if (usingSupabaseOtp && supabaseAdmin) {
+          await supabaseAdmin
+            .from('whatsapp_otps')
+            .update({
+              attempts: nextAttempts,
+              ...(nextAttempts >= WHATSAPP_OTP_MAX_ATTEMPTS ? { used_at: nowIso } : {}),
+            })
+            .eq('id', matchedRecord.id);
+        } else {
+          const updatedLocal = readLocalWhatsAppOtps().map((r) =>
+            r.id === matchedRecord!.id
+              ? {
+                  ...r,
+                  attempts: nextAttempts,
+                  ...(nextAttempts >= WHATSAPP_OTP_MAX_ATTEMPTS ? { used_at: nowIso } : {}),
+                }
+              : r
+          );
+          writeLocalWhatsAppOtps(updatedLocal);
+        }
+        res.status(401).json({ error: 'Incorrect OTP code. Please check and try again.' });
+        return;
+      }
+
+      // Mark OTP as used
+      if (usingSupabaseOtp && supabaseAdmin) {
+        await supabaseAdmin
+          .from('whatsapp_otps')
+          .update({ used_at: nowIso, attempts: (matchedRecord.attempts || 0) + 1 })
+          .eq('id', matchedRecord.id);
+      } else {
+        const updatedLocal = readLocalWhatsAppOtps().map((r) =>
+          r.id === matchedRecord!.id ? { ...r, used_at: nowIso, attempts: (r.attempts || 0) + 1 } : r
+        );
+        writeLocalWhatsAppOtps(updatedLocal);
+      }
+
+      const directIdToken =
+        typeof req.body?.googleIdToken === 'string'
+          ? req.body.googleIdToken.trim()
+          : typeof req.body?.credential === 'string'
+            ? req.body.credential.trim()
+            : '';
+
+      let pendingGoogle = directIdToken ? null : getPendingGoogleCustomerProfile(req);
+      if (directIdToken) {
+        const verifiedDirect = await verifyGoogleIdToken(directIdToken);
+        if (!verifiedDirect) {
+          res.status(401).json({ error: 'Your Google ID token is invalid or expired. Please sign in with Google again.' });
+          return;
+        }
+        pendingGoogle = {
+          sub: verifiedDirect.sub,
+          email: verifiedDirect.email,
+          name: verifiedDirect.name,
+          picture: verifiedDirect.picture,
+        };
+      }
+
+      const store = await readCustomerAuthStore({ forceRefresh: true });
+      const existingByPhone = findCustomerByNormalizedPhone(store.customers, normalizedPhone);
+      const isRecoveryOrLink =
+        matchedRecord.purpose === 'recovery' ||
+        matchedRecord.purpose === 'link' ||
+        req.body?.linkGoogle === true ||
+        Boolean(pendingGoogle);
+
+      // Account recovery / re-linking flow: map the new Google OAuth identity onto the existing user record
+      if (existingByPhone && pendingGoogle && isRecoveryOrLink) {
+        const newGoogleEmail = normalizeGoogleEmail(pendingGoogle.email);
+        const duplicateByNewGoogle = store.customers.find(
+          (c) => c.id !== existingByPhone.id && c.googleSub && c.googleSub === pendingGoogle!.sub
+        );
+        const nextSessionVersion = (existingByPhone.sessionVersion || 1) + 1;
+        const linkedCustomer: CustomerUserRecord = {
+          ...existingByPhone,
+          email: newGoogleEmail || existingByPhone.email,
+          googleSub: pendingGoogle.sub,
+          googleEmail: newGoogleEmail || existingByPhone.googleEmail,
+          avatarUrl: pendingGoogle.picture || existingByPhone.avatarUrl || '',
+          sessionVersion: nextSessionVersion,
+          updatedAt: nowIso,
+        };
+
+        if (supabaseAdmin && store.source === 'supabase') {
+          if (duplicateByNewGoogle) {
+            if (ordersCustomerColumnsSupported) {
+              await supabaseAdmin
+                .from('orders')
+                .update({
+                  customer_id: existingByPhone.id,
+                  customer_email: linkedCustomer.email,
+                })
+                .eq('customer_id', duplicateByNewGoogle.id);
+            }
+            if (productReviewsTableSupported) {
+              await supabaseAdmin
+                .from('product_reviews')
+                .update({ customer_id: existingByPhone.id })
+                .eq('customer_id', duplicateByNewGoogle.id);
+            }
+            const { error: delDupErr } = await supabaseAdmin
+              .from('customer_users')
+              .delete()
+              .eq('id', duplicateByNewGoogle.id);
+            if (delDupErr) throw delDupErr;
+          }
+
+          const { error: updCustErr } = await supabaseAdmin
+            .from('customer_users')
+            .update({
+              email: linkedCustomer.email,
+              google_sub: linkedCustomer.googleSub,
+              google_email: linkedCustomer.googleEmail,
+              avatar_url: linkedCustomer.avatarUrl,
+              ...(customerSessionVersionColSupported ? { session_version: nextSessionVersion } : {}),
+              updated_at: nowIso,
+            })
+            .eq('id', existingByPhone.id);
+          if (updCustErr) throw updCustErr;
+          invalidateCustomerStoreCache();
+        } else {
+          store.customers = store.customers
+            .filter((c) => !duplicateByNewGoogle || c.id !== duplicateByNewGoogle.id)
+            .map((c) => (c.id === existingByPhone.id ? linkedCustomer : c));
+          writeLocalCustomerAuthStore(store);
+        }
+
+        clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
+        const ownerVerifyToken = signPayloadToken(
+          {
+            purpose: 'customer_owner_recovery_verify',
+            nonce: crypto.randomBytes(16).toString('hex'),
+            customerId: linkedCustomer.id,
+            whatsappNumber: existingByPhone.whatsappNumber,
+            forGoogleSub: pendingGoogle.sub,
+            verifiedBy: 'whatsapp_otp',
+          },
+          300
+        );
+        const token = await issueCustomerSession(req, res, linkedCustomer);
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({
+          ok: true,
+          authenticated: true,
+          linked: true,
+          verifiedBy: 'whatsapp_otp',
+          ownerVerifyToken,
+          customer: sanitizeCustomerForClient(linkedCustomer),
+          token,
+        });
+        return;
+      }
+
+      if (existingByPhone) {
+        clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
+        const token = await issueCustomerSession(req, res, existingByPhone);
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({
+          ok: true,
+          authenticated: true,
+          customer: sanitizeCustomerForClient(existingByPhone),
+          token,
+        });
+        return;
+      }
+
+      // No account exists yet for this phone number — return a short-lived verified phone token
+      const clean10 =
+        normalizedPhone.length === 12 && normalizedPhone.startsWith('91')
+          ? normalizedPhone.slice(2)
+          : normalizedPhone;
+      const phoneVerifyToken = signPayloadToken(
+        {
+          purpose: 'customer_whatsapp_otp_verified',
+          nonce: crypto.randomBytes(16).toString('hex'),
+          phone: normalizedPhone,
+          phone10: clean10,
+        },
+        600
+      );
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        authenticated: false,
+        verified: true,
+        needsRegister: true,
+        phone: normalizedPhone,
+        phoneVerifyToken,
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Verify WhatsApp OTP failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not verify OTP. Please try again.' });
+    }
   });
 
   async function requireCustomer(
@@ -28404,6 +29050,12 @@ export function createApiApp(): express.Express {
           delete candidate.gst_breakdown;
           delete candidate.invoice_number;
         }
+        if (!ordersWhatsappColumnsSupported) {
+          delete candidate.whatsapp_message_id;
+          delete candidate.whatsapp_delivery_status;
+          delete candidate.whatsapp_delivery_error;
+          delete candidate.whatsapp_delivery_updated_at;
+        }
         continue;
       }
 
@@ -28844,7 +29496,110 @@ export function createApiApp(): express.Express {
           : {}),
       };
 
-      const clientOrder = mapOrderRowToClient(mergedRow);
+      let clientOrder = mapOrderRowToClient(mergedRow);
+
+      // Determine whether order status actually changed and optionally notify customer via WhatsApp
+      const prevWaLabel = mapOrderStatusToWhatsAppLabel(
+        String(existingMappedOrder?.orderStatus || existingOrderStatus || ''),
+        {
+          toBePacked: Boolean(existingMappedOrder?.toBePacked),
+          packedReady: Boolean(existingMappedOrder?.packedReady),
+          paymentStatus: String(existingMappedOrder?.paymentStatus || existingPaymentStatus || ''),
+        }
+      );
+      const nextWaLabel =
+        typeof patch.whatsappStatusLabel === 'string' && patch.whatsappStatusLabel.trim()
+          ? sanitizeWhatsAppParam(patch.whatsappStatusLabel.trim(), 'Confirmed', 40)
+          : mapOrderStatusToWhatsAppLabel(String(clientOrder.orderStatus || ''), {
+              toBePacked: Boolean(clientOrder.toBePacked),
+              packedReady: Boolean(clientOrder.packedReady),
+              paymentStatus: String(clientOrder.paymentStatus || ''),
+            });
+      const prevRawOrderStatus = String(existingMappedOrder?.orderStatus || existingOrderStatus || '').trim();
+      const prevRawPayStatus = String(existingMappedOrder?.paymentStatus || existingPaymentStatus || '').trim();
+      const orderStatusChanged =
+        prevRawOrderStatus !== String(clientOrder.orderStatus || '').trim() ||
+        prevRawPayStatus !== String(clientOrder.paymentStatus || '').trim() ||
+        Boolean(existingMappedOrder?.toBePacked) !== Boolean(clientOrder.toBePacked) ||
+        Boolean(existingMappedOrder?.packedReady) !== Boolean(clientOrder.packedReady) ||
+        prevWaLabel !== nextWaLabel;
+
+      let whatsappNotification: {
+        sent: boolean;
+        warning?: string;
+        messageId?: string;
+        errorCode?: string;
+      } | null = null;
+
+      if (orderStatusChanged && patch.notifyCustomerWhatsApp === true) {
+        const dispatchObj =
+          clientOrder.dispatchDetails && typeof clientOrder.dispatchDetails === 'object'
+            ? (clientOrder.dispatchDetails as Record<string, unknown>)
+            : {};
+        const refundObj =
+          clientOrder.refundDetails && typeof clientOrder.refundDetails === 'object'
+            ? (clientOrder.refundDetails as Record<string, unknown>)
+            : {};
+        const waDetails = buildOrderStatusWhatsAppDetails({
+          statusLabel: nextWaLabel,
+          courierName: String(dispatchObj.courierName || ''),
+          awbNumber: String(dispatchObj.awbNumber || ''),
+          cancellationReason: String(clientOrder.cancellationReason || ''),
+          refundRef: String(refundObj.razorpayRefundId || refundObj.refNumber || ''),
+          refundAmount: refundObj.amount as number | string | undefined,
+          refundMode: String(refundObj.mode || ''),
+          paymentMode: String(clientOrder.paymentMode || ''),
+          customDetails:
+            typeof patch.whatsappDetails === 'string' ? patch.whatsappDetails : '',
+        });
+        const recipientPhone = clientOrder.customerPhoneWa || clientOrder.customerPhone || '';
+        const waResult = await sendOrderStatusWhatsApp({
+          phone: recipientPhone,
+          customerName: clientOrder.customerName || 'Customer',
+          orderId: clientOrder.orderNumber || clientOrder.id,
+          status: nextWaLabel,
+          details: waDetails,
+        });
+
+        if (waResult.ok) {
+          const waTs = new Date().toISOString();
+          if (ordersWhatsappColumnsSupported && waResult.messageId) {
+            const { error: waSaveErr } = await supabaseAdmin
+              .from('orders')
+              .update({
+                whatsapp_message_id: waResult.messageId,
+                whatsapp_delivery_status: 'sent',
+                whatsapp_delivery_error: '',
+                whatsapp_delivery_updated_at: waTs,
+              })
+              .eq('id', orderId);
+            if (waSaveErr) {
+              detectAndDisableUnsupportedOrderColumn(waSaveErr);
+            }
+          }
+          clientOrder = {
+            ...clientOrder,
+            whatsappMessageId: waResult.messageId,
+            whatsappDeliveryStatus: 'sent',
+            whatsappDeliveryError: '',
+            whatsappDeliveryUpdatedAt: waTs,
+          };
+          whatsappNotification = { sent: true, messageId: waResult.messageId };
+        } else {
+          // Do NOT roll back the order status update on WhatsApp failure
+          console.error('[WhatsApp Order Update] Admin update notification failed', {
+            orderId,
+            errorCode: waResult.errorCode,
+            errorMessage: waResult.errorMessage,
+          });
+          whatsappNotification = {
+            sent: false,
+            warning: 'Order status updated, but WhatsApp notification failed',
+            errorCode: waResult.errorCode,
+          };
+        }
+      }
+
       adminVersion += 1;
       if (adminBootstrapCache) {
         const nextOrders = adminBootstrapCache.data.orders.map((o) =>
@@ -28893,7 +29648,12 @@ export function createApiApp(): express.Express {
         })();
       }
 
-      res.json({ ok: true, order: clientOrder, adminVersion });
+      res.json({
+        ok: true,
+        order: clientOrder,
+        adminVersion,
+        ...(whatsappNotification ? { whatsappNotification } : {}),
+      });
     } catch (err) {
       console.error('Update order failed:', err);
       res.status(500).json({ error: 'Could not update order in Supabase.' });
@@ -29204,7 +29964,70 @@ export function createApiApp(): express.Express {
           activity_log: existingLog,
         };
 
-        const clientOrder = mapOrderRowToClient(mergedRow);
+        let clientOrder = mapOrderRowToClient(mergedRow);
+        const prevOrderStatusBeforeRefund = String(existingRow.order_status || '').trim();
+        let whatsappNotification: {
+          sent: boolean;
+          warning?: string;
+          messageId?: string;
+          errorCode?: string;
+        } | null = null;
+
+        if (prevOrderStatusBeforeRefund !== 'Refunded' && req.body?.notifyCustomerWhatsApp === true) {
+          const waDetails = buildOrderStatusWhatsAppDetails({
+            statusLabel: 'Refund Initiated',
+            refundRef: String(refundDetails.razorpayRefundId || refundDetails.refNumber || ''),
+            refundAmount: refundAmountInr,
+            refundMode: modeLabel,
+            customDetails:
+              typeof req.body?.whatsappDetails === 'string' ? req.body.whatsappDetails : '',
+          });
+          const recipientPhone = clientOrder.customerPhoneWa || clientOrder.customerPhone || '';
+          const waResult = await sendOrderStatusWhatsApp({
+            phone: recipientPhone,
+            customerName: clientOrder.customerName || 'Customer',
+            orderId: clientOrder.orderNumber || clientOrder.id,
+            status: 'Refund Initiated',
+            details: waDetails,
+          });
+          if (waResult.ok) {
+            const waTs = new Date().toISOString();
+            if (ordersWhatsappColumnsSupported && waResult.messageId) {
+              const { error: waSaveErr } = await supabaseAdmin
+                .from('orders')
+                .update({
+                  whatsapp_message_id: waResult.messageId,
+                  whatsapp_delivery_status: 'sent',
+                  whatsapp_delivery_error: '',
+                  whatsapp_delivery_updated_at: waTs,
+                })
+                .eq('id', orderId);
+              if (waSaveErr) {
+                detectAndDisableUnsupportedOrderColumn(waSaveErr);
+              }
+            }
+            clientOrder = {
+              ...clientOrder,
+              whatsappMessageId: waResult.messageId,
+              whatsappDeliveryStatus: 'sent',
+              whatsappDeliveryError: '',
+              whatsappDeliveryUpdatedAt: waTs,
+            };
+            whatsappNotification = { sent: true, messageId: waResult.messageId };
+          } else {
+            console.error('[WhatsApp Order Update] Razorpay refund notification failed', {
+              orderId,
+              errorCode: waResult.errorCode,
+              errorMessage: waResult.errorMessage,
+            });
+            whatsappNotification = {
+              sent: false,
+              warning: 'Order status updated, but WhatsApp notification failed',
+              errorCode: waResult.errorCode,
+            };
+          }
+        }
+
         adminVersion += 1;
         if (adminBootstrapCache) {
           const nextOrders = adminBootstrapCache.data.orders.map((o) =>
@@ -29266,6 +30089,7 @@ export function createApiApp(): express.Express {
             deliveryChargeRefunded,
           },
           adminVersion,
+          ...(whatsappNotification ? { whatsappNotification } : {}),
         });
       } catch (err) {
         const msg = err instanceof Error && err.message ? err.message : 'Could not initiate Razorpay refund.';
@@ -30403,6 +31227,711 @@ export function createApiApp(): express.Express {
     } catch (err) {
       console.error('Delete GST category failed:', err);
       res.status(500).json({ error: 'Could not delete GST tax category.' });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Manual GST Invoices (B2C, B2B & Credit Notes) — Admin Entry, Save & PDF
+  // ---------------------------------------------------------------------------
+  interface ManualInvoiceLineInput {
+    title?: string;
+    sku?: string;
+    size?: string;
+    hsnCode?: string;
+    quantity?: number;
+    unitPrice?: number;
+    mrp?: number;
+    gstRate?: number;
+  }
+
+  interface ManualGstInvoiceRecord {
+    id: string;
+    docType: 'b2c' | 'b2b' | 'credit_note';
+    invoiceNumber: string;
+    invoiceDate: string;
+    orderReference: string;
+    paymentMode: string;
+    paymentStatus: string;
+    paymentUtr: string;
+    courierName: string;
+    awbNumber: string;
+    pricingMode: 'inclusive' | 'exclusive';
+    notes: string;
+    customerName: string;
+    customerBusinessName: string;
+    customerGstin: string;
+    customerPhone: string;
+    customerEmail: string;
+    customerBillingAddress: string;
+    deliveryAddress: string;
+    deliveryState: string;
+    pincode: string;
+    sameAsBilling: boolean;
+    shippingCharge: number;
+    packagingCharge: number;
+    shippingHsn: string;
+    shippingGstRate: number;
+    items: Array<{
+      title: string;
+      sku: string;
+      size: string;
+      hsnCode: string;
+      quantity: number;
+      unitPrice: number;
+      mrp: number;
+      gstRate: number;
+    }>;
+    creditNoteMeta: {
+      originalInvoiceNumber: string;
+      originalInvoiceDate: string;
+      reason: string;
+      isDamagedReturn: boolean;
+      isPartialRefund: boolean;
+      originalInvoiceTotal: number;
+      refundRef: string;
+    } | null;
+    sellerOverride: Partial<SellerTaxProfile> | null;
+    gstBreakdown: GstOrderBreakdownResult;
+    creditNote: OrderCreditNoteData | null;
+    createdBy: string;
+    createdAt: string;
+    updatedAt: string;
+  }
+
+  let manualInvoicesTableMissing = false;
+
+  const readLocalManualInvoices = (): ManualGstInvoiceRecord[] => {
+    try {
+      if (!fs.existsSync(MANUAL_INVOICES_STORE_FILE)) return [];
+      const parsed = JSON.parse(fs.readFileSync(MANUAL_INVOICES_STORE_FILE, 'utf8'));
+      return Array.isArray(parsed) ? (parsed as ManualGstInvoiceRecord[]) : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const writeLocalManualInvoices = (list: ManualGstInvoiceRecord[]): void => {
+    try {
+      ensureDataDir();
+      const tmp = `${MANUAL_INVOICES_STORE_FILE}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(list, null, 2), 'utf8');
+      fs.renameSync(tmp, MANUAL_INVOICES_STORE_FILE);
+    } catch (err) {
+      console.warn('[Manual GST Invoices] Local JSON save failed:', err instanceof Error ? err.message : err);
+    }
+  };
+
+  const listManualInvoices = async (): Promise<{ records: ManualGstInvoiceRecord[]; source: 'supabase' | 'local' }> => {
+    if (supabaseAdmin && !manualInvoicesTableMissing) {
+      try {
+        const { data, error } = await supabaseAdmin
+          .from('manual_gst_invoices')
+          .select('id, payload, created_at, updated_at')
+          .order('created_at', { ascending: false })
+          .limit(300);
+        if (error) {
+          if (isMissingTableNamedError(error, 'manual_gst_invoices')) {
+            manualInvoicesTableMissing = true;
+          } else {
+            throw error;
+          }
+        } else if (Array.isArray(data)) {
+          const mapped = data
+            .map((row) => {
+              const rec = row as Record<string, unknown>;
+              const p = rec.payload && typeof rec.payload === 'object' ? (rec.payload as ManualGstInvoiceRecord) : null;
+              if (!p) return null;
+              return {
+                ...p,
+                id: String(rec.id || p.id || ''),
+                createdAt: String(p.createdAt || rec.created_at || new Date().toISOString()),
+                updatedAt: String(p.updatedAt || rec.updated_at || new Date().toISOString()),
+              };
+            })
+            .filter((x): x is ManualGstInvoiceRecord => Boolean(x && x.id));
+          return { records: mapped, source: 'supabase' };
+        }
+      } catch (err) {
+        console.warn('[Manual GST Invoices] Falling back to local store:', err instanceof Error ? err.message : err);
+      }
+    }
+    const localList = readLocalManualInvoices().sort((a, b) =>
+      String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+    );
+    return { records: localList, source: 'local' };
+  };
+
+  const resolveEffectiveSellerProfile = async (
+    overrideInput: unknown
+  ): Promise<SellerTaxProfile> => {
+    const settingsRow = supabaseAdmin
+      ? await fetchStoreSettingsRow(supabaseAdmin, 'public').catch(() => ({}))
+      : {};
+    const base = {
+      ...DEFAULT_SELLER_TAX_PROFILE,
+      ...extractSellerTaxProfileFromSettingsRow(settingsRow as Record<string, unknown>),
+    };
+    if (overrideInput && typeof overrideInput === 'object') {
+      const ov = overrideInput as Record<string, unknown>;
+      const str = (k: string, max: number) =>
+        typeof ov[k] === 'string' ? (ov[k] as string).trim().slice(0, max) : '';
+      if (str('legalName', 140)) base.legalName = str('legalName', 140);
+      if (str('tradeName', 140)) base.tradeName = str('tradeName', 140);
+      if (ov.gstin !== undefined) {
+        const rawG = String(ov.gstin || '').trim();
+        if (!rawG) {
+          base.gstin = '';
+        } else {
+          const check = sanitizeOptionalGstin(rawG);
+          if (check.valid) base.gstin = check.gstin;
+        }
+      }
+      if (ov.pan !== undefined) base.pan = str('pan', 10).toUpperCase();
+      if (ov.phone !== undefined) base.phone = str('phone', 40);
+      if (ov.email !== undefined) base.email = str('email', 120);
+      if (ov.address !== undefined && str('address', 300)) base.address = str('address', 300);
+      if (ov.shipFromAddress !== undefined) base.shipFromAddress = str('shipFromAddress', 300);
+      if (ov.state !== undefined && str('state', 80)) {
+        base.state = canonicalizeIndianStateName(str('state', 80)) || str('state', 80);
+      }
+      base.stateCode = getIndianStateGstCode(base.state, base.gstin);
+      if (ov.bankName !== undefined) base.bankName = str('bankName', 100);
+      if (ov.bankAccountNo !== undefined) base.bankAccountNo = str('bankAccountNo', 50);
+      if (ov.bankIfsc !== undefined) base.bankIfsc = str('bankIfsc', 20).toUpperCase();
+      if (ov.bankBranch !== undefined) base.bankBranch = str('bankBranch', 100);
+      if (ov.termsAndConditions !== undefined && str('termsAndConditions', 1200)) {
+        base.termsAndConditions = str('termsAndConditions', 1200);
+      }
+      if (ov.signatureImageUrl !== undefined) {
+        const cleanedSig = sanitizeSignatureImageUrl(ov.signatureImageUrl);
+        if (cleanedSig) base.signatureImageUrl = cleanedSig;
+      }
+    }
+    return base;
+  };
+
+  const buildManualInvoiceComputed = (
+    rawBody: Record<string, unknown>,
+    sellerProfile: SellerTaxProfile,
+    actorName: string
+  ): { record: ManualGstInvoiceRecord; error?: string } => {
+    const rawDocType = String(rawBody.docType || 'b2c').trim().toLowerCase();
+    const docType: 'b2c' | 'b2b' | 'credit_note' =
+      rawDocType === 'b2b'
+        ? 'b2b'
+        : rawDocType === 'credit_note' || rawDocType === 'credit-note' || rawDocType === 'cn'
+          ? 'credit_note'
+          : 'b2c';
+
+    const pricingMode: 'inclusive' | 'exclusive' =
+      String(rawBody.pricingMode || 'inclusive').trim().toLowerCase() === 'exclusive'
+        ? 'exclusive'
+        : 'inclusive';
+
+    const rawGstin = String(rawBody.customerGstin || '').trim().toUpperCase();
+    let cleanGstin = '';
+    if (rawGstin) {
+      const check = sanitizeOptionalGstin(rawGstin);
+      if (!check.valid) {
+        return {
+          record: null as unknown as ManualGstInvoiceRecord,
+          error: 'Enter a valid 15-character Buyer GSTIN (e.g. 33AABCU9603R1ZM).',
+        };
+      }
+      cleanGstin = check.gstin;
+    }
+    if (docType === 'b2b' && !cleanGstin) {
+      return {
+        record: null as unknown as ManualGstInvoiceRecord,
+        error: 'Buyer GSTIN is required for a B2B Tax Invoice.',
+      };
+    }
+
+    const customerName = String(rawBody.customerName || '').trim().slice(0, 120);
+    const customerBusinessName = String(rawBody.customerBusinessName || '').trim().slice(0, 160);
+    if (!customerName && !customerBusinessName) {
+      return {
+        record: null as unknown as ManualGstInvoiceRecord,
+        error: 'Enter the Customer Name (or Business Name for B2B).',
+      };
+    }
+
+    const invoiceNumber = String(rawBody.invoiceNumber || '').trim().slice(0, 64);
+    if (!invoiceNumber) {
+      return {
+        record: null as unknown as ManualGstInvoiceRecord,
+        error: docType === 'credit_note' ? 'Enter a Credit Note Number.' : 'Enter an Invoice Number.',
+      };
+    }
+
+    const todayIsoDate = new Date().toISOString().slice(0, 10);
+    const rawInvDate = String(rawBody.invoiceDate || todayIsoDate).trim();
+    const invoiceDate = /^\d{4}-\d{2}-\d{2}$/.test(rawInvDate) ? rawInvDate : todayIsoDate;
+
+    const sellerState = canonicalizeIndianStateName(sellerProfile.state) || sellerProfile.state || SELLER_DEFAULT_STATE;
+    const sellerStateCode = getIndianStateGstCode(sellerState, sellerProfile.gstin);
+    const rawDeliveryState = String(rawBody.deliveryState || '').trim();
+    const gstinDerivedState = cleanGstin ? getIndianStateFromGstinPrefix(cleanGstin) : '';
+    const deliveryState =
+      canonicalizeIndianStateName(rawDeliveryState) ||
+      rawDeliveryState ||
+      gstinDerivedState ||
+      sellerState;
+    const shippingStateCode = getIndianStateGstCode(deliveryState);
+    const isIntraState = sellerStateCode === shippingStateCode;
+
+    const rawItems = Array.isArray(rawBody.items) ? (rawBody.items as ManualInvoiceLineInput[]) : [];
+    const cleanedItems = rawItems
+      .map((it) => {
+        const title = String(it?.title || '').trim().slice(0, 200);
+        const qty = Math.max(1, Math.min(99999, Math.floor(Number(it?.quantity) || 1)));
+        const rawRate = Number(it?.unitPrice);
+        const unitPrice = Number.isFinite(rawRate) && rawRate >= 0 ? Number(rawRate.toFixed(2)) : 0;
+        const rawMrp = Number(it?.mrp);
+        const mrp = Number.isFinite(rawMrp) && rawMrp > 0 ? Number(rawMrp.toFixed(2)) : 0;
+        const rawGst = Number(it?.gstRate);
+        const gstRate = Number.isFinite(rawGst) && rawGst >= 0 && rawGst <= 40 ? Number(rawGst.toFixed(2)) : 5;
+        return {
+          title,
+          sku: String(it?.sku || '').trim().slice(0, 60),
+          size: String(it?.size || '').trim().slice(0, 40),
+          hsnCode: String(it?.hsnCode || '').trim().slice(0, 20) || '5007',
+          quantity: qty,
+          unitPrice,
+          mrp,
+          gstRate,
+        };
+      })
+      .filter((it) => it.title.length > 0 && it.unitPrice > 0);
+
+    if (cleanedItems.length === 0) {
+      return {
+        record: null as unknown as ManualGstInvoiceRecord,
+        error: 'Add at least one line item with a description and unit price greater than 0.',
+      };
+    }
+
+    const lineItemsBreakdown: GstBreakdownLine[] = cleanedItems.map((it) => {
+      const inclUnit =
+        pricingMode === 'exclusive'
+          ? Number((it.unitPrice * (1 + it.gstRate / 100)).toFixed(2))
+          : it.unitPrice;
+      const origInclUnit =
+        it.mrp > 0
+          ? pricingMode === 'exclusive'
+            ? Number((it.mrp * (1 + it.gstRate / 100)).toFixed(2))
+            : it.mrp
+          : undefined;
+      return computeExactGstLine({
+        lineType: 'item',
+        sku: it.sku || undefined,
+        title: it.title,
+        size: it.size || undefined,
+        hsnCode: it.hsnCode,
+        gstCategoryId: 'manual',
+        gstCategoryName: 'Manual GST Line',
+        ruleApplied: `${it.gstRate}% ${pricingMode === 'exclusive' ? 'Excl.' : 'Incl.'}`,
+        quantity: it.quantity,
+        inclusiveUnitPrice: inclUnit,
+        originalInclusiveUnitPrice: origInclUnit && origInclUnit > inclUnit ? origInclUnit : undefined,
+        gstRate: it.gstRate,
+        isIntraState,
+      });
+    });
+
+    const rawShip = Math.max(0, Number(rawBody.shippingCharge) || 0);
+    const rawPack = Math.max(0, Number(rawBody.packagingCharge) || 0);
+    const shippingGstRateRaw = Number(rawBody.shippingGstRate);
+    const shippingGstRate =
+      Number.isFinite(shippingGstRateRaw) && shippingGstRateRaw >= 0 && shippingGstRateRaw <= 40
+        ? Number(shippingGstRateRaw.toFixed(2))
+        : 5;
+    const shipOnlyIncl =
+      pricingMode === 'exclusive'
+        ? Number((rawShip * (1 + shippingGstRate / 100)).toFixed(2))
+        : Number(rawShip.toFixed(2));
+    const packIncl =
+      pricingMode === 'exclusive'
+        ? Number((rawPack * (1 + shippingGstRate / 100)).toFixed(2))
+        : Number(rawPack.toFixed(2));
+    const totalDeliveryIncl = Number((shipOnlyIncl + packIncl).toFixed(2));
+    const shippingHsn = String(rawBody.shippingHsn || '').trim().slice(0, 20) || '996812';
+    const shippingLabel =
+      shipOnlyIncl > 0 && packIncl > 0
+        ? 'Shipping & Packaging Charges'
+        : packIncl > 0
+          ? 'Packaging Charges'
+          : 'Shipping & Handling Charges';
+
+    const shippingLine = computeExactGstLine({
+      lineType: 'shipping',
+      title: shippingLabel,
+      hsnCode: shippingHsn,
+      gstCategoryId: 'shipping',
+      gstCategoryName: shippingLabel,
+      ruleApplied: `${shippingGstRate}% ${pricingMode === 'exclusive' ? 'Excl.' : 'Incl.'}`,
+      quantity: 1,
+      inclusiveUnitPrice: totalDeliveryIncl,
+      gstRate: shippingGstRate,
+      isIntraState,
+    });
+    shippingLine.shippingCharge = shipOnlyIncl;
+    shippingLine.packagingCharge = packIncl;
+
+    const activeLines = [...lineItemsBreakdown, ...(totalDeliveryIncl > 0 ? [shippingLine] : [])];
+    const rateGroups = buildRateGroupsFromActiveLines(activeLines);
+
+    let itemsInclP = 0;
+    let origItemsP = 0;
+    let savingsP = 0;
+    let taxableP = 0;
+    let cgstP = 0;
+    let sgstP = 0;
+    let igstP = 0;
+    lineItemsBreakdown.forEach((l) => {
+      itemsInclP += toPaiseInt(l.totalInclusive);
+      origItemsP += toPaiseInt((l.originalInclusiveUnitPrice ?? l.inclusiveUnitPrice) * l.quantity);
+      savingsP += toPaiseInt(l.discountAmount || 0);
+    });
+    activeLines.forEach((l) => {
+      taxableP += toPaiseInt(l.taxableValue);
+      cgstP += toPaiseInt(l.cgst);
+      sgstP += toPaiseInt(l.sgst);
+      igstP += toPaiseInt(l.igst);
+    });
+
+    const delivInclP = toPaiseInt(totalDeliveryIncl);
+    const grandTotalP = itemsInclP + delivInclP;
+    const customerBillingAddress = String(rawBody.customerBillingAddress || '').trim().slice(0, 400);
+    const sameAsBilling = rawBody.sameAsBilling !== false;
+    const deliveryAddress = sameAsBilling
+      ? customerBillingAddress
+      : String(rawBody.deliveryAddress || customerBillingAddress).trim().slice(0, 400);
+
+    const gstBreakdown: GstOrderBreakdownResult = {
+      sellerState,
+      sellerStateCode,
+      shippingState: deliveryState,
+      shippingStateCode,
+      isEstimate: false,
+      supplyType: isIntraState ? 'intra_state' : 'inter_state',
+      supplyClass: cleanGstin ? 'B2B' : 'B2C',
+      customerGstin: cleanGstin,
+      customerBusinessName,
+      customerBillingAddress,
+      buyerState: gstinDerivedState || deliveryState,
+      buyerStateCode: cleanGstin ? cleanGstin.slice(0, 2) : shippingStateCode,
+      items: lineItemsBreakdown,
+      shipping: shippingLine,
+      rateGroups,
+      totals: {
+        itemsInclusive: fromPaiseInt(itemsInclP),
+        deliveryInclusive: fromPaiseInt(delivInclP),
+        shippingOnlyInclusive: shipOnlyIncl,
+        packagingInclusive: packIncl,
+        grandTotal: fromPaiseInt(grandTotalP),
+        taxableTotal: fromPaiseInt(taxableP),
+        cgstTotal: fromPaiseInt(cgstP),
+        sgstTotal: fromPaiseInt(sgstP),
+        igstTotal: fromPaiseInt(igstP),
+        totalGst: fromPaiseInt(cgstP + sgstP + igstP),
+        originalItemsTotal: fromPaiseInt(origItemsP),
+        discountSavingsTotal: fromPaiseInt(savingsP),
+      },
+    };
+
+    let creditNoteMeta: ManualGstInvoiceRecord['creditNoteMeta'] = null;
+    let creditNote: OrderCreditNoteData | null = null;
+    if (docType === 'credit_note') {
+      const cnObj =
+        rawBody.creditNoteMeta && typeof rawBody.creditNoteMeta === 'object'
+          ? (rawBody.creditNoteMeta as Record<string, unknown>)
+          : rawBody;
+      const origInvNo = String(cnObj.originalInvoiceNumber || rawBody.orderReference || '').trim().slice(0, 80);
+      if (!origInvNo) {
+        return {
+          record: null as unknown as ManualGstInvoiceRecord,
+          error: 'Enter the Original Invoice Number for a GST Credit Note.',
+        };
+      }
+      const origInvDateRaw = String(cnObj.originalInvoiceDate || invoiceDate).trim();
+      const origInvDate = /^\d{4}-\d{2}-\d{2}$/.test(origInvDateRaw) ? origInvDateRaw : invoiceDate;
+      const reason = String(cnObj.reason || 'Sales Return / Refund').trim().slice(0, 240);
+      const isDamagedReturn = Boolean(cnObj.isDamagedReturn);
+      const isPartialRefund = Boolean(cnObj.isPartialRefund);
+      const origInvTotalRaw = Number(cnObj.originalInvoiceTotal);
+      const originalInvoiceTotal =
+        Number.isFinite(origInvTotalRaw) && origInvTotalRaw > 0
+          ? Number(origInvTotalRaw.toFixed(2))
+          : gstBreakdown.totals.grandTotal;
+      const refundRef = String(cnObj.refundRef || rawBody.paymentUtr || '').trim().slice(0, 80);
+
+      creditNoteMeta = {
+        originalInvoiceNumber: origInvNo,
+        originalInvoiceDate: origInvDate,
+        reason,
+        isDamagedReturn,
+        isPartialRefund,
+        originalInvoiceTotal,
+        refundRef,
+      };
+      creditNote = {
+        creditNoteNumber: invoiceNumber,
+        creditNoteDate: `${invoiceDate}T00:00:00.000Z`,
+        reason,
+        isDamagedReturn,
+        originalInvoiceNumber: origInvNo,
+        originalInvoiceDate: `${origInvDate}T00:00:00.000Z`,
+        refundAmount: gstBreakdown.totals.grandTotal,
+        itemsRefunded: gstBreakdown.totals.itemsInclusive,
+        deliveryChargeRefunded: gstBreakdown.totals.deliveryInclusive,
+        isPartialRefund: isPartialRefund || toPaiseInt(gstBreakdown.totals.grandTotal) < toPaiseInt(originalInvoiceTotal) - 1,
+        originalInvoiceTotal,
+        refundRef,
+        breakdown: gstBreakdown,
+      };
+    }
+
+    const nowIso = new Date().toISOString();
+    const existingId = String(rawBody.id || '').trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80);
+    const id = existingId || `minv-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+    const sellerOverride =
+      rawBody.sellerOverride && typeof rawBody.sellerOverride === 'object'
+        ? (rawBody.sellerOverride as Partial<SellerTaxProfile>)
+        : null;
+
+    const record: ManualGstInvoiceRecord = {
+      id,
+      docType,
+      invoiceNumber,
+      invoiceDate,
+      orderReference: String(rawBody.orderReference || '').trim().slice(0, 80),
+      paymentMode: String(rawBody.paymentMode || 'UPI').trim().slice(0, 60),
+      paymentStatus: String(rawBody.paymentStatus || (docType === 'credit_note' ? 'Refunded' : 'Paid')).trim().slice(0, 40),
+      paymentUtr: String(rawBody.paymentUtr || '').trim().slice(0, 80),
+      courierName: String(rawBody.courierName || '').trim().slice(0, 80),
+      awbNumber: String(rawBody.awbNumber || '').trim().slice(0, 60),
+      pricingMode,
+      notes: String(rawBody.notes || '').trim().slice(0, 500),
+      customerName: customerName || customerBusinessName,
+      customerBusinessName,
+      customerGstin: cleanGstin,
+      customerPhone: String(rawBody.customerPhone || '').trim().slice(0, 30),
+      customerEmail: String(rawBody.customerEmail || '').trim().slice(0, 120),
+      customerBillingAddress,
+      deliveryAddress,
+      deliveryState,
+      pincode: String(rawBody.pincode || '').trim().slice(0, 16),
+      sameAsBilling,
+      shippingCharge: Number(rawShip.toFixed(2)),
+      packagingCharge: Number(rawPack.toFixed(2)),
+      shippingHsn,
+      shippingGstRate,
+      items: cleanedItems,
+      creditNoteMeta,
+      sellerOverride,
+      gstBreakdown,
+      creditNote,
+      createdBy: actorName || 'admin',
+      createdAt: typeof rawBody.createdAt === 'string' && rawBody.createdAt ? rawBody.createdAt : nowIso,
+      updatedAt: nowIso,
+    };
+    return { record };
+  };
+
+  const toPdfOrderFromManualRecord = (rec: ManualGstInvoiceRecord, sellerProfile: SellerTaxProfile): InvoicePdfOrderInput => {
+    const issueIso = rec.invoiceDate ? `${rec.invoiceDate}T00:00:00.000Z` : rec.createdAt;
+    const origIso =
+      rec.docType === 'credit_note' && rec.creditNoteMeta?.originalInvoiceDate
+        ? `${rec.creditNoteMeta.originalInvoiceDate}T00:00:00.000Z`
+        : issueIso;
+    const fullAddr = [rec.deliveryAddress || rec.customerBillingAddress, rec.pincode ? `- ${rec.pincode}` : '']
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+    const billAddr = [rec.customerBillingAddress || rec.deliveryAddress, rec.pincode ? `- ${rec.pincode}` : '']
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+    return {
+      id: rec.id,
+      orderNumber: rec.orderReference || (rec.docType === 'credit_note' ? rec.creditNoteMeta?.originalInvoiceNumber || rec.invoiceNumber : rec.invoiceNumber),
+      invoiceNumber: rec.docType === 'credit_note' ? rec.creditNoteMeta?.originalInvoiceNumber || rec.invoiceNumber : rec.invoiceNumber,
+      createdAt: origIso,
+      paidAt: issueIso,
+      customerName: rec.customerName,
+      customerBusinessName: rec.customerBusinessName,
+      customerBillingAddress: billAddr,
+      customerEmail: rec.customerEmail,
+      customerPhone: rec.customerPhone,
+      customerGstin: rec.customerGstin,
+      sellerState: sellerProfile.state || SELLER_DEFAULT_STATE,
+      deliveryState: rec.deliveryState,
+      pincode: rec.pincode,
+      deliveryAddress: fullAddr,
+      totalSavings: Number(rec.gstBreakdown?.totals?.discountSavingsTotal || 0),
+      orderStatus: rec.docType === 'credit_note' ? 'Refunded' : 'Paid',
+      paymentStatus: rec.paymentStatus,
+      paymentMode: rec.paymentMode,
+      paymentUtr: rec.paymentUtr,
+      razorpayPaymentId: rec.paymentUtr,
+      dispatchDetails:
+        rec.courierName || rec.awbNumber
+          ? { courierName: rec.courierName, awbNumber: rec.awbNumber }
+          : null,
+      gstBreakdown: rec.gstBreakdown,
+      creditNote: rec.creditNote,
+    };
+  };
+
+  app.get('/api/admin/manual-invoices', requireConsoleAccess(['analytics', 'staff_buckets'], 'view'), async (_req, res) => {
+    try {
+      const { records, source } = await listManualInvoices();
+      res.json({ ok: true, invoices: records, source, schemaMissing: manualInvoicesTableMissing });
+    } catch (err) {
+      console.error('List manual GST invoices failed:', err);
+      res.status(500).json({ error: 'Could not load manual GST invoices.' });
+    }
+  });
+
+  app.post('/api/admin/manual-invoices', requireConsoleAccess(['analytics', 'staff_buckets'], 'write'), async (req, res) => {
+    if (!isSameOriginStateChange(req)) {
+      res.status(403).json({ error: 'Cross-origin request blocked.' });
+      return;
+    }
+    try {
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+      const sellerProfile = await resolveEffectiveSellerProfile(body.sellerOverride);
+      const actor = await getAuthenticatedConsoleActor(req).catch(() => null);
+      const { record, error } = buildManualInvoiceComputed(body, sellerProfile, actor?.username || 'admin');
+      if (error || !record) {
+        res.status(400).json({ error: error || 'Invalid manual GST invoice payload.' });
+        return;
+      }
+
+      let source: 'supabase' | 'local' = 'local';
+      if (supabaseAdmin && !manualInvoicesTableMissing) {
+        try {
+          const { error: upsertErr } = await supabaseAdmin.from('manual_gst_invoices').upsert(
+            {
+              id: record.id,
+              doc_type: record.docType,
+              invoice_number: record.invoiceNumber,
+              invoice_date: record.invoiceDate,
+              order_reference: record.orderReference,
+              original_invoice_number: record.creditNoteMeta?.originalInvoiceNumber || '',
+              original_invoice_date: record.creditNoteMeta?.originalInvoiceDate || '',
+              customer_name: record.customerName,
+              customer_business_name: record.customerBusinessName,
+              customer_gstin: record.customerGstin,
+              customer_phone: record.customerPhone,
+              customer_email: record.customerEmail,
+              delivery_state: record.deliveryState,
+              grand_total: record.gstBreakdown.totals.grandTotal,
+              total_gst: record.gstBreakdown.totals.totalGst,
+              payload: record,
+              created_by: record.createdBy,
+              updated_at: record.updatedAt,
+            },
+            { onConflict: 'id' }
+          );
+          if (upsertErr) {
+            if (isMissingTableNamedError(upsertErr, 'manual_gst_invoices')) {
+              manualInvoicesTableMissing = true;
+            } else {
+              throw upsertErr;
+            }
+          } else {
+            source = 'supabase';
+          }
+        } catch (err) {
+          console.warn('[Manual GST Invoices] Supabase upsert failed, saving locally:', err instanceof Error ? err.message : err);
+        }
+      }
+
+      if (source === 'local') {
+        const list = readLocalManualInvoices();
+        const idx = list.findIndex((item) => item.id === record.id);
+        if (idx >= 0) {
+          record.createdAt = list[idx].createdAt || record.createdAt;
+          list[idx] = record;
+        } else {
+          list.unshift(record);
+        }
+        writeLocalManualInvoices(list.slice(0, 500));
+      }
+
+      res.json({ ok: true, invoice: record, source, schemaMissing: manualInvoicesTableMissing });
+    } catch (err) {
+      console.error('Save manual GST invoice failed:', err);
+      res.status(500).json({ error: 'Could not save manual GST invoice.' });
+    }
+  });
+
+  app.delete('/api/admin/manual-invoices/:id', requireConsoleAccess(['analytics', 'staff_buckets'], 'write'), async (req, res) => {
+    if (!isSameOriginStateChange(req)) {
+      res.status(403).json({ error: 'Cross-origin request blocked.' });
+      return;
+    }
+    try {
+      const id = String(req.params.id || '').trim();
+      if (!id) {
+        res.status(400).json({ error: 'Missing invoice ID.' });
+        return;
+      }
+      if (supabaseAdmin && !manualInvoicesTableMissing) {
+        try {
+          const { error: delErr } = await supabaseAdmin.from('manual_gst_invoices').delete().eq('id', id);
+          if (delErr && isMissingTableNamedError(delErr, 'manual_gst_invoices')) {
+            manualInvoicesTableMissing = true;
+          } else if (delErr) {
+            throw delErr;
+          }
+        } catch (err) {
+          console.warn('[Manual GST Invoices] Supabase delete warning:', err instanceof Error ? err.message : err);
+        }
+      }
+      const list = readLocalManualInvoices();
+      const filtered = list.filter((item) => item.id !== id);
+      if (filtered.length !== list.length) {
+        writeLocalManualInvoices(filtered);
+      }
+      res.json({ ok: true, deletedId: id });
+    } catch (err) {
+      console.error('Delete manual GST invoice failed:', err);
+      res.status(500).json({ error: 'Could not delete manual GST invoice.' });
+    }
+  });
+
+  app.post('/api/admin/manual-invoices/pdf', requireConsoleAccess(['analytics', 'staff_buckets'], 'view'), async (req, res) => {
+    if (!isSameOriginStateChange(req)) {
+      res.status(403).json({ error: 'Cross-origin PDF request blocked.' });
+      return;
+    }
+    try {
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+      const sellerProfile = await resolveEffectiveSellerProfile(body.sellerOverride);
+      const actor = await getAuthenticatedConsoleActor(req).catch(() => null);
+      const { record, error } = buildManualInvoiceComputed(body, sellerProfile, actor?.username || 'admin');
+      if (error || !record) {
+        res.status(400).json({ error: error || 'Invalid manual GST invoice data.' });
+        return;
+      }
+      const pdfOrder = toPdfOrderFromManualRecord(record, sellerProfile);
+      const renderDocType: 'tax_invoice' | 'credit_note' =
+        record.docType === 'credit_note' ? 'credit_note' : 'tax_invoice';
+      const pdfBuffer = await renderTaxInvoicePdfBuffer(pdfOrder, sellerProfile, renderDocType);
+      const prefix = record.docType === 'credit_note' ? 'CN' : record.docType === 'b2b' ? 'B2B' : 'B2C';
+      const safeFileName = `${record.invoiceNumber.replace(/[^A-Za-z0-9_-]/g, '_') || `${prefix}_Invoice`}.pdf`;
+      const inline = String(req.query.inline || body.inline || '') === '1';
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename="${safeFileName}"`);
+      res.setHeader('Content-Length', String(pdfBuffer.length));
+      res.set('Cache-Control', 'no-store');
+      res.send(pdfBuffer);
+    } catch (err) {
+      console.error('Manual GST invoice PDF generation failed:', err);
+      res.status(500).json({ error: 'Could not generate GST invoice PDF right now.' });
     }
   });
 

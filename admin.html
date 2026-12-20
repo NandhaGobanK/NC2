@@ -278,7 +278,7 @@
               alt="Neydhal Clothing logo"
               class="w-11 h-11 sm:w-12 sm:h-12 lg:w-14 lg:h-14 rounded-full bg-white p-1 object-contain shrink-0 ring-2 ring-gold-soft/85 shadow-md"
             />
-            <span id="header-brand-title" class="break-words">Neydhal Clothing · Admin</span>
+            <span id="header-brand-title" class="break-words">Neydhal Clothing</span>
           </a>
         </div>
         <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
@@ -292,10 +292,11 @@
           <button
             id="admin-logout-btn"
             type="button"
-            class="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-[#431067] bg-white hover:bg-sand rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0"
+            title="Sign Out"
+            aria-label="Sign Out"
+            class="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 text-[#431067] bg-white hover:bg-sand rounded-lg shadow-sm transition-colors shrink-0"
           >
-            <i class="fa-solid fa-right-from-bracket text-[10px] sm:text-[11px]" aria-hidden="true"></i>
-            <span>Sign Out</span>
+            <i class="fa-solid fa-right-from-bracket text-xs sm:text-sm" aria-hidden="true"></i>
           </button>
         </div>
       </div>
@@ -429,6 +430,18 @@
             >
               <i class="fa-solid fa-chart-column text-xs" aria-hidden="true"></i>
               <span>Order Analytics</span>
+            </button>
+
+            <button
+              id="tab-btn-manual-invoices"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              data-admin-tab="manual-invoices"
+              class="admin-tab-btn inline-flex items-center gap-2 px-5 py-2 text-sm font-medium rounded-lg text-stone-700 hover:text-[#431067] transition-colors whitespace-nowrap shrink-0"
+            >
+              <i class="fa-solid fa-file-invoice-dollar text-xs" aria-hidden="true"></i>
+              <span>GST Invoice</span>
             </button>
 
             <button
@@ -3590,6 +3603,15 @@
               </div>
               <div class="flex flex-wrap items-center gap-2 shrink-0">
                 <button
+                  id="gst-goto-manual-invoice-btn"
+                  type="button"
+                  data-allow-readonly="true"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#2F094B] bg-gold-soft hover:bg-[#EDD090] border border-gold/50 rounded-lg shadow-sm transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <i class="fa-solid fa-file-circle-plus text-[11px]" aria-hidden="true"></i>
+                  <span>Create Manual Invoice</span>
+                </button>
+                <button
                   id="gst-report-refresh-btn"
                   type="button"
                   class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#431067] bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors whitespace-nowrap cursor-pointer"
@@ -4037,6 +4059,653 @@
             </div>
           </section>
         </div>
+      </div>
+
+      <!-- SECTION: MANUAL GST INVOICE GENERATOR (B2C, B2B & CREDIT NOTES) -->
+      <div id="manual-invoices-tab-panel" class="hidden space-y-6">
+        <!-- Header & Mode Switcher -->
+        <section class="bg-white border border-stonewarm rounded-xl p-4 sm:p-6 shadow-sm space-y-4">
+          <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-stonewarm pb-4">
+            <div>
+              <p id="minv-kicker" class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#431067]">
+                Manual Billing Studio
+              </p>
+              <h1 class="font-display text-2xl sm:text-3xl font-semibold text-stone-900">
+                GST Invoice &amp; Credit Note Generator
+              </h1>
+              <p class="mt-1 text-xs sm:text-sm text-stone-600">
+                Manually enter details to generate print-ready A4 PDF documents for <strong>B2C</strong>, <strong>B2B</strong>, and <strong>GST Credit Notes</strong>, save to history, and share directly with customers.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                id="minv-new-blank-btn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-stone-700 bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors cursor-pointer"
+              >
+                <i class="fa-solid fa-plus text-[11px]" aria-hidden="true"></i>
+                <span>New Blank</span>
+              </button>
+              <button
+                id="minv-auto-number-btn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#431067] bg-[#F3ECF8] hover:bg-[#E9DCF3] border border-[#431067]/20 rounded-lg transition-colors cursor-pointer"
+              >
+                <i class="fa-solid fa-wand-magic-sparkles text-[11px]" aria-hidden="true"></i>
+                <span>Auto Number</span>
+              </button>
+              <button
+                id="minv-save-top-btn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors cursor-pointer"
+              >
+                <i class="fa-solid fa-floppy-disk text-[11px]" aria-hidden="true"></i>
+                <span>Save Record</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <!-- Document Type Switcher -->
+            <div class="inline-flex flex-wrap p-1 bg-sand border border-stonewarm rounded-xl gap-1" role="tablist" aria-label="Document Type">
+              <button
+                type="button"
+                data-minv-doctype="b2c"
+                class="minv-doctype-btn inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-[#431067] text-white shadow-sm transition-colors cursor-pointer"
+              >
+                <i class="fa-solid fa-receipt text-xs" aria-hidden="true"></i>
+                <span>B2C Tax Invoice</span>
+              </button>
+              <button
+                type="button"
+                data-minv-doctype="b2b"
+                class="minv-doctype-btn inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-stone-700 hover:text-[#431067] transition-colors cursor-pointer"
+              >
+                <i class="fa-solid fa-building text-xs" aria-hidden="true"></i>
+                <span>B2B Tax Invoice</span>
+              </button>
+              <button
+                type="button"
+                data-minv-doctype="credit_note"
+                class="minv-doctype-btn inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-stone-700 hover:text-[#9F1239] transition-colors cursor-pointer"
+              >
+                <i class="fa-solid fa-rotate-left text-xs" aria-hidden="true"></i>
+                <span>GST Credit Note</span>
+              </button>
+            </div>
+
+            <!-- Pricing Mode & Pre-fill from Order -->
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex items-center p-1 bg-ivory border border-stonewarm rounded-lg text-xs">
+                <button
+                  type="button"
+                  data-minv-pricing="inclusive"
+                  class="minv-pricing-btn px-2.5 py-1 rounded-md font-semibold bg-[#431067] text-white transition-colors cursor-pointer"
+                >
+                  GST Inclusive
+                </button>
+                <button
+                  type="button"
+                  data-minv-pricing="exclusive"
+                  class="minv-pricing-btn px-2.5 py-1 rounded-md font-medium text-stone-700 hover:text-[#431067] transition-colors cursor-pointer"
+                >
+                  GST Exclusive
+                </button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <select
+                  id="minv-prefill-order-select"
+                  aria-label="Pre-fill from existing order"
+                  class="max-w-[230px] px-2.5 py-1.5 text-xs bg-white border border-stonewarm rounded-lg text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+                >
+                  <option value="">Pre-fill from Order…</option>
+                </select>
+                <button
+                  id="minv-prefill-order-btn"
+                  type="button"
+                  class="px-2.5 py-1.5 text-xs font-semibold bg-ivory hover:bg-sand border border-stonewarm text-[#431067] rounded-lg transition-colors cursor-pointer"
+                >
+                  Load
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="minv-editing-banner" class="hidden rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <i class="fa-solid fa-pen-to-square mr-1.5" aria-hidden="true"></i>
+              Editing saved document: <strong id="minv-editing-label" class="font-mono"></strong>
+            </span>
+            <button id="minv-cancel-edit-btn" type="button" class="font-semibold underline hover:text-amber-950 cursor-pointer">
+              Switch to New Document
+            </button>
+          </div>
+        </section>
+
+        <!-- Main Builder Layout (Form Left + Live Preview & Actions Right) -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          <!-- LEFT COLUMN: FORM BUILDER -->
+          <div class="xl:col-span-7 space-y-5">
+            <!-- 1. Document Metadata -->
+            <section class="bg-white border border-stonewarm rounded-xl p-4 sm:p-5 shadow-sm space-y-4">
+              <div class="flex items-center justify-between gap-2 border-b border-stonewarm/70 pb-2.5">
+                <h2 class="text-sm font-semibold text-stone-900 flex items-center gap-2">
+                  <i class="fa-solid fa-file-lines text-[#431067]" aria-hidden="true"></i>
+                  <span>Document Details</span>
+                </h2>
+                <span id="minv-doc-mode-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#F3EAF9] text-[#431067]">
+                  Tax Invoice · B2C
+                </span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                <div>
+                  <label for="minv-invoice-number" class="block text-[11px] font-semibold text-stone-700 mb-1">
+                    <span id="minv-number-label">Invoice Number *</span>
+                  </label>
+                  <input id="minv-invoice-number" type="text" placeholder="e.g. INV-2026-001" class="w-full px-3 py-2 text-xs font-mono bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30" />
+                </div>
+                <div>
+                  <label for="minv-invoice-date" class="block text-[11px] font-semibold text-stone-700 mb-1">
+                    <span id="minv-date-label">Invoice Date *</span>
+                  </label>
+                  <input id="minv-invoice-date" type="date" class="w-full px-3 py-2 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30" />
+                </div>
+                <div>
+                  <label for="minv-order-ref" class="block text-[11px] font-semibold text-stone-700 mb-1">
+                    Order / Ref No.
+                  </label>
+                  <input id="minv-order-ref" type="text" placeholder="e.g. NC-1042 or Walk-in" class="w-full px-3 py-2 text-xs font-mono bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30" />
+                </div>
+                <div>
+                  <label for="minv-payment-mode" class="block text-[11px] font-semibold text-stone-700 mb-1">
+                    Payment Mode
+                  </label>
+                  <select id="minv-payment-mode" class="w-full px-3 py-2 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30">
+                    <option value="UPI">UPI</option>
+                    <option value="Bank Transfer (NEFT/IMPS)">Bank Transfer (NEFT/IMPS)</option>
+                    <option value="Cash">Cash</option>
+                    <option value="Card">Card</option>
+                    <option value="Razorpay">Razorpay</option>
+                    <option value="Credit / Pending">Credit / Pending</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="minv-payment-status" class="block text-[11px] font-semibold text-stone-700 mb-1">
+                    Payment Status
+                  </label>
+                  <select id="minv-payment-status" class="w-full px-3 py-2 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30">
+                    <option value="Paid">Paid</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Partially Paid">Partially Paid</option>
+                    <option value="Refunded">Refunded</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="minv-payment-utr" class="block text-[11px] font-semibold text-stone-700 mb-1">
+                    Payment UTR / Ref ID
+                  </label>
+                  <input id="minv-payment-utr" type="text" placeholder="Optional UTR / Txn ID" class="w-full px-3 py-2 text-xs font-mono bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30" />
+                </div>
+                <div>
+                  <label for="minv-courier-name" class="block text-[11px] font-semibold text-stone-700 mb-1">
+                    Courier Name (optional)
+                  </label>
+                  <input id="minv-courier-name" type="text" placeholder="e.g. ST Courier / DTDC" class="w-full px-3 py-2 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30" />
+                </div>
+                <div class="sm:col-span-2 lg:col-span-2">
+                  <label for="minv-awb-number" class="block text-[11px] font-semibold text-stone-700 mb-1">
+                    AWB / Tracking No. (optional)
+                  </label>
+                  <input id="minv-awb-number" type="text" placeholder="Optional tracking number" class="w-full px-3 py-2 text-xs font-mono bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30" />
+                </div>
+              </div>
+            </section>
+
+            <!-- 1B. Credit Note Specific Section -->
+            <section id="minv-cn-section" class="hidden bg-rose-50/50 border border-rose-200 rounded-xl p-4 sm:p-5 shadow-sm space-y-4">
+              <div class="flex items-center justify-between gap-2 border-b border-rose-200 pb-2.5">
+                <h2 class="text-sm font-semibold text-rose-900 flex items-center gap-2">
+                  <i class="fa-solid fa-rotate-left text-rose-700" aria-hidden="true"></i>
+                  <span>Credit Note Reference (Section 34 CGST Act)</span>
+                </h2>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                <div>
+                  <label for="minv-cn-orig-no" class="block text-[11px] font-semibold text-rose-950 mb-1">
+                    Original Invoice No. *
+                  </label>
+                  <input id="minv-cn-orig-no" type="text" placeholder="e.g. INV-2026-001" class="w-full px-3 py-2 text-xs font-mono bg-white border border-rose-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-300" />
+                </div>
+                <div>
+                  <label for="minv-cn-orig-date" class="block text-[11px] font-semibold text-rose-950 mb-1">
+                    Original Invoice Date *
+                  </label>
+                  <input id="minv-cn-orig-date" type="date" class="w-full px-3 py-2 text-xs bg-white border border-rose-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-300" />
+                </div>
+                <div>
+                  <label for="minv-cn-orig-total" class="block text-[11px] font-semibold text-rose-950 mb-1">
+                    Original Invoice Total (₹)
+                  </label>
+                  <input id="minv-cn-orig-total" type="number" min="0" step="0.01" placeholder="Optional for partial flag" class="w-full px-3 py-2 text-xs bg-white border border-rose-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-300" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="minv-cn-reason" class="block text-[11px] font-semibold text-rose-950 mb-1">
+                    Return / Refund Reason *
+                  </label>
+                  <input id="minv-cn-reason" type="text" placeholder="e.g. Sales return / Size mismatch / Transit damage" value="Sales Return / Refund" class="w-full px-3 py-2 text-xs bg-white border border-rose-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-300" />
+                </div>
+                <div>
+                  <label for="minv-cn-refund-ref" class="block text-[11px] font-semibold text-rose-950 mb-1">
+                    Refund Ref / UTR ID
+                  </label>
+                  <input id="minv-cn-refund-ref" type="text" placeholder="e.g. rfnd_... or UTR" class="w-full px-3 py-2 text-xs font-mono bg-white border border-rose-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-300" />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-4 text-xs text-rose-950">
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input id="minv-cn-partial" type="checkbox" class="rounded border-rose-300 text-rose-700 focus:ring-rose-400" />
+                  <span>Mark as Partial Refund / Credit</span>
+                </label>
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input id="minv-cn-damaged" type="checkbox" class="rounded border-rose-300 text-rose-700 focus:ring-rose-400" />
+                  <span>Damaged Product Return</span>
+                </label>
+              </div>
+            </section>
+
+            <!-- 2. Customer / Buyer Details -->
+            <section class="bg-white border border-stonewarm rounded-xl p-4 sm:p-5 shadow-sm space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stonewarm/70 pb-2.5">
+                <h2 class="text-sm font-semibold text-stone-900 flex items-center gap-2">
+                  <i class="fa-solid fa-user text-[#431067]" aria-hidden="true"></i>
+                  <span id="minv-buyer-heading">Customer / Bill To Details</span>
+                </h2>
+                <span id="minv-supply-regime-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                  Intra-State (CGST + SGST)
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div id="minv-b2b-name-wrap" class="hidden">
+                  <label for="minv-business-name" class="block text-[11px] font-semibold text-stone-700 mb-1">
+                    Business / Company Name
+                  </label>
+                  <input id="minv-business-name" type="text" placeholder="e.g. Sri Lakshmi Silks Pvt Ltd" class="w-full px-3 py-2 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30" />
+                </div>
+                <div id="minv-gstin-wrap" class="hidden">
+                  <label for="minv-customer-gstin" class="block text-[11px] font-semibold text-stone-700 mb-1">
+                    Buyer GSTIN <span id="minv-gstin-req-star" class="text-rose-700">*</span>
+                  </label>
+                  <input id="minv-customer-gstin" type="text" maxlength="15" placeholder="e.g. 33AABCU9603R1ZM" class="w-full px-3 py-2 text-xs font-mono uppercase bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30" />
+                  <p id="minv-gstin-hint" class="text-[10px] text-stone-500 mt-1">15-character GSTIN; auto-detects Buyer State from first 2 digits.</p>
+                </div>
+                <div>
+                  <label for="minv-customer-name" class="block text-[11px] font-semibold text-stone-700 mb-1">
+                    Customer / Contact Name *
+                  </label>
+                  <input id="minv-customer-name" type="text" placeholder="Full Name" class="w-full px-3 py-2 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30" />
+                </div>
+                <div>
+                  <label for="minv-delivery-state" class="block text-[11px] font-semibold text-stone-700 mb-1">
+                    Place of Supply (State) *
+                  </label>
+                  <select id="minv-delivery-state" class="w-full px-3 py-2 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"></select>
+                </div>
+                <div>
+                  <label for="minv-customer-phone" class="block text-[11px] font-semibold text-stone-700 mb-1">
+                    Mobile / WhatsApp No.
+                  </label>
+                  <input id="minv-customer-phone" type="tel" placeholder="10-digit mobile for WhatsApp" class="w-full px-3 py-2 text-xs font-mono bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30" />
+                </div>
+                <div>
+                  <label for="minv-customer-email" class="block text-[11px] font-semibold text-stone-700 mb-1">
+                    Customer Email
+                  </label>
+                  <input id="minv-customer-email" type="email" placeholder="customer@example.com" class="w-full px-3 py-2 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30" />
+                </div>
+                <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-4 gap-3">
+                  <div class="sm:col-span-3">
+                    <label for="minv-billing-address" class="block text-[11px] font-semibold text-stone-700 mb-1">
+                      Billing Address
+                    </label>
+                    <textarea id="minv-billing-address" rows="2" placeholder="Door No., Street, Area, City" class="w-full px-3 py-2 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"></textarea>
+                  </div>
+                  <div>
+                    <label for="minv-pincode" class="block text-[11px] font-semibold text-stone-700 mb-1">
+                      Pincode
+                    </label>
+                    <input id="minv-pincode" type="text" maxlength="10" placeholder="600001" class="w-full px-3 py-2 text-xs font-mono bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30" />
+                  </div>
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="inline-flex items-center gap-2 text-xs text-stone-700 cursor-pointer">
+                    <input id="minv-same-as-billing" type="checkbox" checked class="rounded border-stonewarm text-[#431067] focus:ring-[#431067]/40" />
+                    <span>Delivery / Shipping Address same as Billing Address</span>
+                  </label>
+                </div>
+                <div id="minv-delivery-address-wrap" class="hidden sm:col-span-2">
+                  <label for="minv-delivery-address" class="block text-[11px] font-semibold text-stone-700 mb-1">
+                    Separate Delivery / Ship-To Address
+                  </label>
+                  <textarea id="minv-delivery-address" rows="2" placeholder="Ship-to street, locality, city" class="w-full px-3 py-2 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"></textarea>
+                </div>
+              </div>
+            </section>
+
+            <!-- 3. Line Items Builder -->
+            <section class="bg-white border border-stonewarm rounded-xl p-4 sm:p-5 shadow-sm space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stonewarm/70 pb-2.5">
+                <div>
+                  <h2 class="text-sm font-semibold text-stone-900 flex items-center gap-2">
+                    <i class="fa-solid fa-list-check text-[#431067]" aria-hidden="true"></i>
+                    <span>Line Items</span>
+                  </h2>
+                  <p id="minv-pricing-hint" class="text-[11px] text-stone-500 mt-0.5">
+                    Unit rates are treated as <strong>GST Inclusive</strong> (tax back-calculated automatically).
+                  </p>
+                </div>
+                <button
+                  id="minv-add-item-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg transition-colors cursor-pointer"
+                >
+                  <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
+                  <span>Add Item</span>
+                </button>
+              </div>
+
+              <div id="minv-items-container" class="space-y-3"></div>
+
+              <!-- Quick Shipping & Packaging -->
+              <div class="pt-3 border-t border-stonewarm/70 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div>
+                  <label for="minv-shipping-charge" class="block text-[11px] font-semibold text-stone-700 mb-1">
+                    Shipping (₹)
+                  </label>
+                  <input id="minv-shipping-charge" type="number" min="0" step="0.01" value="0" class="w-full px-3 py-2 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30" />
+                </div>
+                <div>
+                  <label for="minv-packaging-charge" class="block text-[11px] font-semibold text-stone-700 mb-1">
+                    Packaging (₹)
+                  </label>
+                  <input id="minv-packaging-charge" type="number" min="0" step="0.01" value="0" class="w-full px-3 py-2 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30" />
+                </div>
+                <div>
+                  <label for="minv-shipping-hsn" class="block text-[11px] font-semibold text-stone-700 mb-1">
+                    Ship HSN/SAC
+                  </label>
+                  <input id="minv-shipping-hsn" type="text" value="996812" class="w-full px-3 py-2 text-xs font-mono bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30" />
+                </div>
+                <div>
+                  <label for="minv-shipping-gst" class="block text-[11px] font-semibold text-stone-700 mb-1">
+                    Ship GST %
+                  </label>
+                  <select id="minv-shipping-gst" class="w-full px-3 py-2 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30">
+                    <option value="0">0%</option>
+                    <option value="5" selected>5%</option>
+                    <option value="12">12%</option>
+                    <option value="18">18%</option>
+                    <option value="28">28%</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            <!-- 4. Optional Seller Profile Override (Collapsible) -->
+            <details class="bg-white border border-stonewarm rounded-xl shadow-sm group">
+              <summary class="px-4 sm:px-5 py-3.5 cursor-pointer flex items-center justify-between text-sm font-semibold text-stone-900 list-none">
+                <span class="inline-flex items-center gap-2">
+                  <i class="fa-solid fa-store text-[#431067]" aria-hidden="true"></i>
+                  <span>Seller Details Override (optional — defaults to Store Settings)</span>
+                </span>
+                <i class="fa-solid fa-chevron-down text-xs text-stone-500 transition-transform group-open:rotate-180" aria-hidden="true"></i>
+              </summary>
+              <div class="px-4 sm:px-5 pb-4 pt-2 border-t border-stonewarm/60 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-500">
+                  <span>Leave unchanged to use your saved Store Settings Tax Profile.</span>
+                  <button id="minv-reset-seller-btn" type="button" class="text-[#431067] font-semibold underline cursor-pointer">
+                    Sync from Store Settings
+                  </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label for="minv-seller-name" class="block text-[11px] font-semibold text-stone-700 mb-1">Seller Legal Name</label>
+                    <input id="minv-seller-name" type="text" class="w-full px-3 py-2 text-xs bg-white border border-stonewarm rounded-lg" />
+                  </div>
+                  <div>
+                    <label for="minv-seller-gstin" class="block text-[11px] font-semibold text-stone-700 mb-1">Seller GSTIN</label>
+                    <input id="minv-seller-gstin" type="text" maxlength="15" class="w-full px-3 py-2 text-xs font-mono uppercase bg-white border border-stonewarm rounded-lg" />
+                  </div>
+                  <div>
+                    <label for="minv-seller-state" class="block text-[11px] font-semibold text-stone-700 mb-1">Seller Origin State</label>
+                    <select id="minv-seller-state" class="w-full px-3 py-2 text-xs bg-white border border-stonewarm rounded-lg"></select>
+                  </div>
+                  <div>
+                    <label for="minv-seller-phone" class="block text-[11px] font-semibold text-stone-700 mb-1">Seller Phone</label>
+                    <input id="minv-seller-phone" type="text" class="w-full px-3 py-2 text-xs bg-white border border-stonewarm rounded-lg" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label for="minv-seller-address" class="block text-[11px] font-semibold text-stone-700 mb-1">Seller Address</label>
+                    <input id="minv-seller-address" type="text" class="w-full px-3 py-2 text-xs bg-white border border-stonewarm rounded-lg" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label for="minv-notes" class="block text-[11px] font-semibold text-stone-700 mb-1">Internal / Customer Notes</label>
+                    <input id="minv-notes" type="text" placeholder="Optional note saved with this record" class="w-full px-3 py-2 text-xs bg-white border border-stonewarm rounded-lg" />
+                  </div>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <!-- RIGHT COLUMN: STICKY LIVE SUMMARY & ACTIONS -->
+          <div class="xl:col-span-5 xl:sticky xl:top-24 space-y-4">
+            <section id="minv-preview-card" class="bg-white border-2 border-[#431067]/25 rounded-xl p-4 sm:p-5 shadow-md space-y-4">
+              <div class="flex items-start justify-between gap-3 border-b-2 border-[#431067] pb-3" id="minv-preview-header">
+                <div class="min-w-0">
+                  <div id="minv-preview-badge" class="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-[#F3EAF9] text-[#431067] mb-1.5">
+                    TAX INVOICE · B2C
+                  </div>
+                  <h3 id="minv-preview-seller" class="font-display text-lg font-bold text-[#431067] truncate">
+                    Neydhal Clothing
+                  </h3>
+                  <p id="minv-preview-seller-meta" class="text-[11px] text-stone-500">Origin: Tamil Nadu (33)</p>
+                </div>
+                <div class="text-right shrink-0">
+                  <div id="minv-preview-number" class="font-mono text-xs font-bold text-stone-900">INV-DRAFT</div>
+                  <div id="minv-preview-date" class="text-[11px] text-stone-500">—</div>
+                  <div id="minv-preview-pos" class="text-[10px] font-semibold text-stone-600 mt-0.5">POS: Tamil Nadu</div>
+                </div>
+              </div>
+
+              <!-- Bill To Mini Box -->
+              <div class="rounded-lg bg-ivory border border-stonewarm p-3 text-xs space-y-0.5">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-stone-500">Bill To</div>
+                <div id="minv-preview-buyer" class="font-semibold text-stone-900">Customer Name</div>
+                <div id="minv-preview-buyer-gstin" class="hidden font-mono text-[11px] text-[#431067]"></div>
+                <div id="minv-preview-buyer-contact" class="text-[11px] text-stone-600"></div>
+              </div>
+
+              <!-- Live Tax Breakdown Summary Table -->
+              <div class="overflow-x-auto border border-stonewarm rounded-lg">
+                <table class="w-full text-[11px] border-collapse">
+                  <thead id="minv-preview-thead" class="bg-[#431067] text-white">
+                    <tr>
+                      <th class="py-1.5 px-2.5 text-left font-semibold">GST Slab</th>
+                      <th class="py-1.5 px-2 text-right font-semibold">Taxable</th>
+                      <th class="py-1.5 px-2.5 text-right font-semibold">Tax</th>
+                    </tr>
+                  </thead>
+                  <tbody id="minv-preview-slab-body" class="divide-y divide-stonewarm/60 tabular-nums">
+                    <tr><td colspan="3" class="py-3 text-center text-stone-400">Add items to see live GST breakup</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Totals -->
+              <div class="space-y-1.5 text-xs tabular-nums pt-1">
+                <div class="flex justify-between text-stone-600">
+                  <span>Items Total (Incl. GST)</span>
+                  <span id="minv-total-items">₹0.00</span>
+                </div>
+                <div class="flex justify-between text-stone-600">
+                  <span>Shipping &amp; Packaging</span>
+                  <span id="minv-total-shipping">₹0.00</span>
+                </div>
+                <div class="flex justify-between text-stone-600">
+                  <span>Taxable Value</span>
+                  <span id="minv-total-taxable">₹0.00</span>
+                </div>
+                <div id="minv-row-cgst" class="flex justify-between text-stone-600">
+                  <span>CGST</span>
+                  <span id="minv-total-cgst">₹0.00</span>
+                </div>
+                <div id="minv-row-sgst" class="flex justify-between text-stone-600">
+                  <span>SGST</span>
+                  <span id="minv-total-sgst">₹0.00</span>
+                </div>
+                <div id="minv-row-igst" class="hidden flex justify-between text-stone-600">
+                  <span>IGST</span>
+                  <span id="minv-total-igst">₹0.00</span>
+                </div>
+                <div class="flex justify-between font-bold text-base pt-2 border-t-2 border-[#431067] text-[#431067]" id="minv-grand-row">
+                  <span id="minv-grand-label">Grand Total</span>
+                  <span id="minv-total-grand">₹0.00</span>
+                </div>
+                <p id="minv-total-words" class="text-[10px] text-stone-500 italic leading-snug pt-0.5">Zero Rupees Only</p>
+              </div>
+
+              <!-- Primary PDF Actions -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-stonewarm">
+                <button
+                  id="minv-download-pdf-btn"
+                  type="button"
+                  class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors cursor-pointer"
+                >
+                  <i class="fa-solid fa-file-pdf text-sm text-gold-soft" aria-hidden="true"></i>
+                  <span>Download PDF</span>
+                </button>
+                <button
+                  id="minv-preview-pdf-btn"
+                  type="button"
+                  class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#431067] bg-[#F3ECF8] hover:bg-[#E9DCF3] border border-[#431067]/25 rounded-lg transition-colors cursor-pointer"
+                >
+                  <i class="fa-solid fa-eye text-xs" aria-hidden="true"></i>
+                  <span>Preview A4 PDF</span>
+                </button>
+                <button
+                  id="minv-save-btn"
+                  type="button"
+                  class="sm:col-span-2 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-stone-800 bg-ivory hover:bg-sand border border-stonewarm rounded-lg transition-colors cursor-pointer"
+                >
+                  <i class="fa-solid fa-floppy-disk text-xs" aria-hidden="true"></i>
+                  <span>Save to Invoice History</span>
+                </button>
+              </div>
+
+              <!-- Send to Customer Cluster -->
+              <div class="pt-3 border-t border-stonewarm/80 space-y-2">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-stone-500">Send to Customer</p>
+                <div class="grid grid-cols-2 gap-2">
+                  <button
+                    id="minv-share-pdf-btn"
+                    type="button"
+                    class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#2F094B] bg-gold-soft hover:bg-[#EDD090] border border-gold/50 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <i class="fa-solid fa-share-nodes text-xs" aria-hidden="true"></i>
+                    <span>Share PDF</span>
+                  </button>
+                  <button
+                    id="minv-whatsapp-btn"
+                    type="button"
+                    class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <i class="fa-brands fa-whatsapp text-sm" aria-hidden="true"></i>
+                    <span>WhatsApp</span>
+                  </button>
+                  <button
+                    id="minv-email-btn"
+                    type="button"
+                    class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <i class="fa-solid fa-envelope text-xs" aria-hidden="true"></i>
+                    <span>Email</span>
+                  </button>
+                  <button
+                    id="minv-copy-summary-btn"
+                    type="button"
+                    class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-stone-700 bg-white hover:bg-sand border border-stonewarm rounded-lg transition-colors cursor-pointer"
+                  >
+                    <i class="fa-regular fa-copy text-xs" aria-hidden="true"></i>
+                    <span>Copy Summary</span>
+                  </button>
+                </div>
+                <p class="text-[10px] text-stone-500">
+                  On mobile, <strong>Share PDF</strong> attaches the PDF directly. On desktop, download the PDF and attach it to the pre-filled WhatsApp or Email message.
+                </p>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- Saved Manual GST Invoices & Credit Notes History -->
+        <section id="minv-history-section" class="bg-white border border-stonewarm rounded-xl shadow-sm overflow-hidden">
+          <div class="px-4 sm:px-5 py-4 border-b border-stonewarm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-display text-lg font-semibold text-stone-900">
+                Saved Manual GST Invoices &amp; Credit Notes
+              </h2>
+              <p id="minv-history-summary" class="text-xs text-stone-500 mt-0.5 tabular-nums">
+                0 saved documents
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select
+                id="minv-history-filter"
+                aria-label="Filter saved documents by type"
+                class="px-2.5 py-1.5 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+              >
+                <option value="all">All Types</option>
+                <option value="b2c">B2C Invoices</option>
+                <option value="b2b">B2B Invoices</option>
+                <option value="credit_note">Credit Notes</option>
+              </select>
+              <input
+                id="minv-history-search"
+                type="search"
+                placeholder="Search invoice, buyer, GSTIN…"
+                class="w-full sm:w-56 px-3 py-1.5 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30"
+              />
+              <button
+                id="minv-history-refresh-btn"
+                type="button"
+                class="px-2.5 py-1.5 text-xs font-semibold text-[#431067] bg-ivory hover:bg-sand border border-stonewarm rounded-lg cursor-pointer"
+              >
+                <i class="fa-solid fa-arrows-rotate text-[11px]" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="minv-history-empty" class="px-5 py-10 text-center text-xs text-stone-500">
+            No manual GST invoices or credit notes saved yet. Fill the form above and click <strong>Save to Invoice History</strong>.
+          </div>
+
+          <div id="minv-history-table-wrap" class="hidden overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-ivory border-b border-stonewarm text-[11px] font-semibold uppercase tracking-wider text-stone-600">
+                  <th class="py-2.5 px-4">Doc No. &amp; Date</th>
+                  <th class="py-2.5 px-3">Type</th>
+                  <th class="py-2.5 px-3">Customer / Buyer</th>
+                  <th class="py-2.5 px-3">State / Tax</th>
+                  <th class="py-2.5 px-3 text-right">GST</th>
+                  <th class="py-2.5 px-3 text-right">Grand Total</th>
+                  <th class="py-2.5 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="minv-history-tbody" class="divide-y divide-stonewarm/60 text-xs tabular-nums"></tbody>
+            </table>
+          </div>
+        </section>
       </div>
 
       <!-- SECTION 3: SETTINGS TAB PANEL -->
@@ -6935,7 +7604,7 @@
       aria-label="Mobile Admin Navigation"
       class="hidden lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FDFBF7]/95 backdrop-blur-md border-t border-gold/35 shadow-[0_-4px_20px_rgba(47,9,75,0.06)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div id="admin-bottom-nav-grid" class="grid grid-cols-6 items-stretch max-w-xl mx-auto px-1 h-16" role="tablist" aria-label="Mobile Admin Sections">
+      <div id="admin-bottom-nav-grid" class="grid grid-cols-7 items-stretch max-w-2xl mx-auto px-1 h-16" role="tablist" aria-label="Mobile Admin Sections">
         <button
           id="mobile-tab-btn-staff-buckets"
           type="button"
@@ -6998,6 +7667,21 @@
             <i class="fa-solid fa-chart-column text-sm" aria-hidden="true"></i>
           </span>
           <span class="whitespace-nowrap leading-tight">Analytics</span>
+        </button>
+
+        <button
+          id="mobile-tab-btn-manual-invoices"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-admin-tab="manual-invoices"
+          title="GST Invoice"
+          class="admin-bottom-tab-btn group min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 text-[10px] font-medium text-stone-600 hover:text-rosewood rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rosewood"
+        >
+          <span class="admin-bottom-pill relative inline-flex items-center justify-center w-9 h-6 sm:w-10 sm:h-7 rounded-full bg-transparent text-stone-600 group-hover:bg-sand group-hover:text-rosewood transition-colors">
+            <i class="fa-solid fa-file-invoice-dollar text-sm" aria-hidden="true"></i>
+          </span>
+          <span class="whitespace-nowrap leading-tight">Invoice</span>
         </button>
 
         <button
@@ -7156,6 +7840,19 @@
                   <span id="paid-confirm-utr" class="font-mono font-semibold text-[#431067] text-right break-all"></span>
                 </div>
               </div>
+            </div>
+
+            <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 space-y-2 text-xs">
+              <label class="flex items-center gap-2 font-semibold text-emerald-950 cursor-pointer select-none">
+                <input
+                  id="paid-notify-wa-checkbox"
+                  type="checkbox"
+                  checked
+                  class="w-4 h-4 rounded border-emerald-400 text-emerald-700 focus:ring-emerald-600"
+                />
+                <span>Notify customer on WhatsApp</span>
+              </label>
+              <div id="paid-notify-wa-preview" class="text-[11px] leading-relaxed text-stone-700 bg-white border border-emerald-200/80 rounded-lg px-2.5 py-2 select-text"></div>
             </div>
 
             <div class="flex items-center justify-end gap-2.5">
@@ -7391,6 +8088,19 @@
               </div>
             </div>
 
+            <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 space-y-2 text-xs">
+              <label class="flex items-center gap-2 font-semibold text-emerald-950 cursor-pointer select-none">
+                <input
+                  id="dispatch-notify-wa-checkbox"
+                  type="checkbox"
+                  checked
+                  class="w-4 h-4 rounded border-emerald-400 text-emerald-700 focus:ring-emerald-600"
+                />
+                <span>Notify customer on WhatsApp</span>
+              </label>
+              <div id="dispatch-notify-wa-preview" class="text-[11px] leading-relaxed text-stone-700 bg-white border border-emerald-200/80 rounded-lg px-2.5 py-2 select-text"></div>
+            </div>
+
             <div class="flex items-center justify-end gap-2.5">
               <button
                 id="dispatch-confirm-edit-btn"
@@ -7531,6 +8241,19 @@
                 </div>
                 <p id="cancel-confirm-refund-note" class="text-[11px] font-medium text-stone-600 pt-1.5 border-t border-rose-100"></p>
               </div>
+            </div>
+
+            <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 space-y-2 text-xs">
+              <label class="flex items-center gap-2 font-semibold text-emerald-950 cursor-pointer select-none">
+                <input
+                  id="cancel-notify-wa-checkbox"
+                  type="checkbox"
+                  checked
+                  class="w-4 h-4 rounded border-emerald-400 text-emerald-700 focus:ring-emerald-600"
+                />
+                <span>Notify customer on WhatsApp</span>
+              </label>
+              <div id="cancel-notify-wa-preview" class="text-[11px] leading-relaxed text-stone-700 bg-white border border-emerald-200/80 rounded-lg px-2.5 py-2 select-text"></div>
             </div>
 
             <div class="flex items-center justify-end gap-2.5">
@@ -7947,6 +8670,19 @@
                   <span id="refund-confirm-gst-reversed" class="font-semibold text-rose-700 tabular-nums text-right"></span>
                 </div>
               </div>
+            </div>
+
+            <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 space-y-2 text-xs">
+              <label class="flex items-center gap-2 font-semibold text-emerald-950 cursor-pointer select-none">
+                <input
+                  id="refund-notify-wa-checkbox"
+                  type="checkbox"
+                  checked
+                  class="w-4 h-4 rounded border-emerald-400 text-emerald-700 focus:ring-emerald-600"
+                />
+                <span>Notify customer on WhatsApp</span>
+              </label>
+              <div id="refund-notify-wa-preview" class="text-[11px] leading-relaxed text-stone-700 bg-white border border-emerald-200/80 rounded-lg px-2.5 py-2 select-text"></div>
             </div>
 
             <div class="flex items-center justify-end gap-2.5">
@@ -9403,6 +10139,7 @@
           offersTabPanel: document.getElementById('offers-tab-panel'),
           ordersTabPanel: document.getElementById('orders-tab-panel'),
           analyticsTabPanel: document.getElementById('analytics-tab-panel'),
+          manualInvoicesTabPanel: document.getElementById('manual-invoices-tab-panel'),
           settingsTabPanel: document.getElementById('settings-tab-panel'),
           ledgerTabPanel: document.getElementById('ledger-tab-panel'),
           ledgerSubtabStaffs: document.getElementById('ledger-subtab-staffs'),
@@ -11300,16 +12037,68 @@
         }
 
         let toastTimer = null;
-        function showToast(message) {
+        function showToast(message, options) {
           if (!els.toastBanner || !els.toastMessage) return;
+          const isWarning = Boolean(options && options.tone === 'warning');
           els.toastMessage.textContent = message;
-          els.toastBanner.classList.remove('translate-y-4', 'opacity-0');
-          els.toastBanner.classList.add('translate-y-0', 'opacity-100');
+          els.toastBanner.className = isWarning
+            ? 'pointer-events-none fixed bottom-24 lg:bottom-6 right-4 sm:right-5 z-50 translate-y-0 opacity-100 transition-all duration-200 bg-amber-900 text-amber-50 text-sm px-4 py-2.5 rounded-lg shadow-lg border border-amber-300/70 flex items-center gap-2.5'
+            : 'pointer-events-none fixed bottom-24 lg:bottom-6 right-4 sm:right-5 z-50 translate-y-0 opacity-100 transition-all duration-200 bg-[#431067] text-white text-sm px-4 py-2.5 rounded-lg shadow-lg border border-gold-soft/40 flex items-center gap-2.5';
+          const iconEl = els.toastBanner.querySelector('i');
+          if (iconEl) {
+            iconEl.className = isWarning
+              ? 'fa-solid fa-triangle-exclamation text-amber-300'
+              : 'fa-solid fa-circle-check text-gold-soft';
+          }
           if (toastTimer) clearTimeout(toastTimer);
           toastTimer = setTimeout(() => {
             els.toastBanner.classList.add('translate-y-4', 'opacity-0');
             els.toastBanner.classList.remove('translate-y-0', 'opacity-100');
-          }, 2600);
+          }, isWarning ? 4500 : 2600);
+        }
+
+        function sanitizeWaPreviewParam(raw, fallback, maxLen) {
+          const cleaned = String(raw ?? '')
+            .replace(/[\r\n\t]+/g, ' ')
+            .replace(/\s{2,}/g, ' ')
+            .trim();
+          const val = cleaned || fallback || '';
+          const cap = maxLen || 220;
+          return val.length > cap ? val.slice(0, cap).trim() : val;
+        }
+
+        function buildWaOrderUpdatePreview(order, statusLabel, detailsText) {
+          const p1 = sanitizeWaPreviewParam(order && order.customerName, 'Customer', 80);
+          const p2 = sanitizeWaPreviewParam((order && (order.orderNumber || order.id)) || '', 'Order', 60);
+          const p3 = sanitizeWaPreviewParam(statusLabel, 'Updated', 60);
+          const p4 = sanitizeWaPreviewParam(detailsText, 'Your order has been updated.', 220);
+          return `Hi ${p1}, your Neydhal Clothing order ${p2} is now ${p3}. ${p4}`;
+        }
+
+        function getWhatsAppDeliveryBadgeHtml(order) {
+          const st = String((order && order.whatsappDeliveryStatus) || '').trim().toLowerCase();
+          if (!st) return '';
+          const errNote = String((order && order.whatsappDeliveryError) || '').trim();
+          const ts = order && order.whatsappDeliveryUpdatedAt
+            ? new Date(order.whatsappDeliveryUpdatedAt).toLocaleString('en-IN')
+            : '';
+          const titleText = escapeHtml(
+            [
+              `WhatsApp update: ${st}`,
+              errNote ? `Reason: ${errNote}` : '',
+              ts ? `Updated: ${ts}` : '',
+            ].filter(Boolean).join(' · ')
+          );
+          if (st === 'read') {
+            return `<span title="${titleText}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-800 border border-sky-200"><i class="fa-brands fa-whatsapp text-[10px]" aria-hidden="true"></i><span>WA Read</span></span>`;
+          }
+          if (st === 'delivered') {
+            return `<span title="${titleText}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200"><i class="fa-brands fa-whatsapp text-[10px]" aria-hidden="true"></i><span>WA Delivered</span></span>`;
+          }
+          if (st === 'failed') {
+            return `<span title="${titleText}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200"><i class="fa-brands fa-whatsapp text-[10px]" aria-hidden="true"></i><span>WA Failed</span></span>`;
+          }
+          return `<span title="${titleText}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-100 text-stone-700 border border-stone-200"><i class="fa-brands fa-whatsapp text-[10px]" aria-hidden="true"></i><span>WA Sent</span></span>`;
         }
 
         function notifyCustomerStorefront() {
@@ -13019,6 +13808,7 @@
           if (norm === 'inventory') return hasPerm('inventory', 'view');
           if (norm === 'offers') return hasPerm('offers', 'view');
           if (norm === 'analytics') return hasPerm('analytics', 'view');
+          if (norm === 'manual-invoices') return hasPerm('analytics', 'view') || hasPerm('staff_buckets', 'view');
           if (norm === 'notifications') return hasPerm('notifications', 'view');
           if (norm === 'settings') {
             return (
@@ -13034,7 +13824,7 @@
         }
 
         function getFirstAllowedAdminTab() {
-          const order = ['staff-buckets', 'inventory', 'offers', 'analytics', 'notifications', 'settings', 'ledger'];
+          const order = ['staff-buckets', 'inventory', 'offers', 'analytics', 'manual-invoices', 'notifications', 'settings', 'ledger'];
           return order.find((t) => isAdminTabAllowed(t)) || 'staff-buckets';
         }
 
@@ -13152,11 +13942,7 @@
           const isPermanentAdmin = isAdmin && Boolean(state.isPermanentAdmin);
           const displayLabel = state.actorDisplayName || state.actorUsername || (isAdmin ? 'Admin' : 'Staff');
           if (els.headerBrandTitle) {
-            els.headerBrandTitle.textContent = isPermanentAdmin
-              ? 'Neydhal Clothing · Admin'
-              : isAdmin
-                ? 'Neydhal Clothing · Co-Admin Console'
-                : 'Neydhal Clothing · Staff Console';
+            els.headerBrandTitle.textContent = 'Neydhal Clothing';
           }
           if (els.headerAdminUsername) {
             els.headerAdminUsername.textContent = isPermanentAdmin
@@ -13181,8 +13967,9 @@
             });
           }
           if (els.adminBottomNavGrid) {
-            const cols = Math.max(1, Math.min(6, visibleMobileCols || 1));
-            els.adminBottomNavGrid.className = `grid grid-cols-${cols} items-stretch max-w-xl mx-auto px-1 h-16`;
+            const cols = Math.max(1, Math.min(7, visibleMobileCols || 1));
+            const gridColsClasses = ['grid-cols-1', 'grid-cols-2', 'grid-cols-3', 'grid-cols-4', 'grid-cols-5', 'grid-cols-6', 'grid-cols-7'];
+            els.adminBottomNavGrid.className = `grid ${gridColsClasses[cols - 1]} items-stretch max-w-2xl mx-auto px-1 h-16`;
           }
           if (els.headerNotifBtn) {
             els.headerNotifBtn.classList.toggle('hidden', !isAdminTabAllowed('notifications'));
@@ -13661,9 +14448,11 @@
                     ? 'offers'
                     : tabName === 'analytics'
                       ? 'analytics'
-                      : tabName === 'notifications'
-                        ? 'notifications'
-                        : 'staff-buckets';
+                      : tabName === 'manual-invoices'
+                        ? 'manual-invoices'
+                        : tabName === 'notifications'
+                          ? 'notifications'
+                          : 'staff-buckets';
           const target =
             state.isAuthenticated && !isAdminTabAllowed(rawTarget)
               ? getFirstAllowedAdminTab()
@@ -13684,6 +14473,9 @@
           }
           if (els.analyticsTabPanel) {
             els.analyticsTabPanel.classList.toggle('hidden', target !== 'analytics');
+          }
+          if (els.manualInvoicesTabPanel) {
+            els.manualInvoicesTabPanel.classList.toggle('hidden', target !== 'manual-invoices');
           }
           if (els.settingsTabPanel) {
             els.settingsTabPanel.classList.toggle('hidden', target !== 'settings');
@@ -13760,6 +14552,12 @@
           if (target === 'analytics') {
             loadOrders();
             switchAnalyticsSubtab(state.activeAnalyticsSubtab || 'orders');
+          }
+
+          if (target === 'manual-invoices') {
+            if (typeof window.__ncOpenManualInvoicesTab === 'function') {
+              window.__ncOpenManualInvoicesTab();
+            }
           }
 
           if (target === 'notifications') {
@@ -15762,6 +16560,12 @@
                   }
                 }
                 notifyOrdersUpdated();
+              }
+              if (data && data.whatsappNotification && data.whatsappNotification.sent === false) {
+                showToast(
+                  data.whatsappNotification.warning || 'Order status updated, but WhatsApp notification failed',
+                  { tone: 'warning' }
+                );
               }
               return (data && data.order) || optimisticOrder;
             })
@@ -20699,6 +21503,7 @@
                 ${bucketBadgeHtml}
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getOrderStatusBadgeClass(effectiveStatus)}">${escapeHtml(displayStatus)}</span>
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getPaymentStatusBadgeClass(effectivePayStatus)}">Payment: ${escapeHtml(effectivePayStatus)}</span>
+                ${getWhatsAppDeliveryBadgeHtml(order)}
                 ${order.razorpayOrderId ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-ivory text-[#431067] border border-stonewarm">Razorpay</span>` : ''}
                 <span class="text-xs font-medium text-stone-700">${escapeHtml(order.customerName || 'Guest Customer')}</span>
                 <span class="text-xs text-stone-500">· ${escapeHtml(placedDate)}</span>
@@ -31143,6 +31948,17 @@
               if (els.paidModalError) els.paidModalError.classList.add('hidden');
               if (els.paidConfirmMode) els.paidConfirmMode.textContent = mode;
               if (els.paidConfirmUtr) els.paidConfirmUtr.textContent = cleanedRef || 'Not provided';
+              const paidOrder = (state.orders || []).find((o) => o.id === state.activePaidModalOrderId);
+              const paidWaCb = document.getElementById('paid-notify-wa-checkbox');
+              const paidWaPreview = document.getElementById('paid-notify-wa-preview');
+              if (paidWaCb) paidWaCb.checked = true;
+              if (paidWaPreview) {
+                paidWaPreview.textContent = buildWaOrderUpdatePreview(
+                  paidOrder,
+                  'Confirmed',
+                  `Payment confirmed (${mode}). We are preparing your order.`
+                );
+              }
               if (els.paidModalFormStep) els.paidModalFormStep.classList.add('hidden');
               if (els.paidModalConfirmStep) els.paidModalConfirmStep.classList.remove('hidden');
             });
@@ -31187,12 +32003,21 @@
                   }
                 }
 
+                const paidWaCb = document.getElementById('paid-notify-wa-checkbox');
+                const notifyCustomerWhatsApp = paidWaCb ? Boolean(paidWaCb.checked) : true;
                 const patch = {
                   paymentStatus: 'Paid',
                   orderStatus: order.orderStatus === 'Dispatched' ? 'Dispatched' : 'Confirmed',
                   paymentMode,
                   paymentUtr,
                   paidAt: order.paidAt || nowIso,
+                  notifyCustomerWhatsApp,
+                  whatsappStatusLabel: 'Confirmed',
+                  whatsappDetails: sanitizeWaPreviewParam(
+                    `Payment confirmed (${paymentMode}). We are preparing your order.`,
+                    'Payment confirmed. We are preparing your order.',
+                    220
+                  ),
                 };
                 if (shouldDeduct || alreadyDeducted) {
                   patch.stockDeducted = true;
@@ -31308,6 +32133,17 @@
                   resolveCourierPortalTrackingUrl(trackingLink, awbNumber) || '-';
               }
               if (els.dispatchConfirmAddress) els.dispatchConfirmAddress.textContent = courierAddress || '-';
+              const dispOrder = (state.orders || []).find((o) => o.id === state.activeDispatchModalOrderId);
+              const dispWaCb = document.getElementById('dispatch-notify-wa-checkbox');
+              const dispWaPreview = document.getElementById('dispatch-notify-wa-preview');
+              if (dispWaCb) dispWaCb.checked = true;
+              if (dispWaPreview) {
+                dispWaPreview.textContent = buildWaOrderUpdatePreview(
+                  dispOrder,
+                  'Shipped',
+                  `Courier: ${courierName} | AWB: ${awbNumber}`
+                );
+              }
 
               if (els.dispatchModalFormStep) els.dispatchModalFormStep.classList.add('hidden');
               if (els.dispatchModalConfirmStep) els.dispatchModalConfirmStep.classList.remove('hidden');
@@ -31342,6 +32178,8 @@
               const trackingLink = rawTrackingLink || (isSt ? ST_COURIER_DEFAULT_PORTAL_URL : '');
               const isEdit = order.orderStatus === 'Dispatched';
 
+              const dispWaCb = document.getElementById('dispatch-notify-wa-checkbox');
+              const notifyCustomerWhatsApp = dispWaCb ? Boolean(dispWaCb.checked) : true;
               updateOrderRecord(
                 order.id,
                 {
@@ -31350,6 +32188,13 @@
                   toBePackedAt: null,
                   packedReady: false,
                   packedReadyAt: null,
+                  notifyCustomerWhatsApp,
+                  whatsappStatusLabel: 'Shipped',
+                  whatsappDetails: sanitizeWaPreviewParam(
+                    `Courier: ${courierName} | AWB: ${awbNumber}`,
+                    'Your parcel has been dispatched.',
+                    220
+                  ),
                   dispatchDetails: {
                     courierId: effectiveCourierId,
                     courierName,
@@ -31424,6 +32269,16 @@
                   ? 'text-[11px] font-semibold text-[#431067] pt-1.5 border-t border-rose-100'
                   : 'text-[11px] font-medium text-stone-600 pt-1.5 border-t border-rose-100';
               }
+              const cancelWaCb = document.getElementById('cancel-notify-wa-checkbox');
+              const cancelWaPreview = document.getElementById('cancel-notify-wa-preview');
+              if (cancelWaCb) cancelWaCb.checked = true;
+              if (cancelWaPreview) {
+                cancelWaPreview.textContent = buildWaOrderUpdatePreview(
+                  order,
+                  'Cancelled',
+                  `Reason: ${reason}. Contact us if you need help.`
+                );
+              }
               if (els.cancelModalFormStep) els.cancelModalFormStep.classList.add('hidden');
               if (els.cancelModalConfirmStep) els.cancelModalConfirmStep.classList.remove('hidden');
               if (els.cancelModalRefundPromptStep) els.cancelModalRefundPromptStep.classList.add('hidden');
@@ -31477,6 +32332,8 @@
               const refundEligible = isOrderRefundEligible(order);
               const breakdown = getOrderPriceBreakdown(order);
 
+              const cancelWaCb = document.getElementById('cancel-notify-wa-checkbox');
+              const notifyCustomerWhatsApp = cancelWaCb ? Boolean(cancelWaCb.checked) : true;
               updateOrderRecord(
                 order.id,
                 alreadyRefunded
@@ -31500,6 +32357,13 @@
                       cancellationReason,
                       refundStatus: refundEligible ? 'Pending' : 'Not Required',
                       cancelledAt: order.cancelledAt || new Date().toISOString(),
+                      notifyCustomerWhatsApp,
+                      whatsappStatusLabel: 'Cancelled',
+                      whatsappDetails: sanitizeWaPreviewParam(
+                        `Reason: ${cancellationReason}. Contact us if you need help.`,
+                        'Your order has been cancelled.',
+                        220
+                      ),
                     },
                 alreadyRefunded
                   ? `${order.orderNumber} cancellation reason updated (kept Refunded)`
@@ -31769,6 +32633,19 @@
               if (els.refundConfirmGstReversed) {
                 els.refundConfirmGstReversed.textContent = `${formatInrTwoDec(cnPreview.gstReversed)} (Taxable ${formatInrTwoDec(cnPreview.taxableReversed)})`;
               }
+              const refundWaCb = document.getElementById('refund-notify-wa-checkbox');
+              const refundWaPreview = document.getElementById('refund-notify-wa-preview');
+              if (refundWaCb) refundWaCb.checked = true;
+              if (refundWaPreview) {
+                const refPreviewTxt = isRazorpay
+                  ? `Amount: Rs.${formatInr(refundAmount)} | Razorpay refund (${state.refundSpeedChoice === 'instant' ? 'Instant' : '5-7 business days'})`
+                  : `Amount: Rs.${formatInr(refundAmount)}${els.refundRefInput && els.refundRefInput.value.trim() ? ` | Ref: ${els.refundRefInput.value.trim()}` : ''} | Timeline: 5-7 business days`;
+                refundWaPreview.textContent = buildWaOrderUpdatePreview(
+                  order,
+                  'Refund Initiated',
+                  refPreviewTxt
+                );
+              }
 
               if (els.refundModalFormStep) els.refundModalFormStep.classList.add('hidden');
               if (els.refundModalConfirmStep) els.refundModalConfirmStep.classList.remove('hidden');
@@ -31821,6 +32698,8 @@
                 if (els.refundModalError) els.refundModalError.classList.add('hidden');
 
                 try {
+                  const refundWaCb = document.getElementById('refund-notify-wa-checkbox');
+                  const notifyCustomerWhatsApp = refundWaCb ? Boolean(refundWaCb.checked) : true;
                   const data = await adminApiRequest(
                     `/api/admin/orders/${encodeURIComponent(order.id)}/razorpay-refund`,
                     {
@@ -31831,6 +32710,13 @@
                         refundAmount: amount,
                         creditNoteReason,
                         isDamagedReturn,
+                        notifyCustomerWhatsApp,
+                        whatsappStatusLabel: 'Refund Initiated',
+                        whatsappDetails: sanitizeWaPreviewParam(
+                          `Amount: Rs.${formatInr(amount)} | Razorpay refund (${speedChoice === 'instant' ? 'Instant' : '5-7 business days'})`,
+                          'Refund initiated. Expected in 5-7 business days.',
+                          220
+                        ),
                       },
                     }
                   );
@@ -31849,9 +32735,16 @@
                   const rzpIdText = rzpInfo.id ? ` (${rzpInfo.id})` : '';
                   const speedText = rzpInfo.speedProcessed || speedChoice;
                   const cnLabel = (data && data.order && data.order.creditNoteNumber) || buildCreditNoteNumberClient(order);
-                  showToast(
-                    `${order.orderNumber} Razorpay ${speedText} refund ₹${formatInr(amount)} initiated${rzpIdText} · Credit Note ${cnLabel} issued`
-                  );
+                  if (data && data.whatsappNotification && data.whatsappNotification.sent === false) {
+                    showToast(
+                      data.whatsappNotification.warning || 'Order status updated, but WhatsApp notification failed',
+                      { tone: 'warning' }
+                    );
+                  } else {
+                    showToast(
+                      `${order.orderNumber} Razorpay ${speedText} refund ₹${formatInr(amount)} initiated${rzpIdText} · Credit Note ${cnLabel} issued`
+                    );
+                  }
                   state.refundSubmitInFlight = false;
                   closeRefundModal();
                 } catch (err) {
@@ -31886,6 +32779,8 @@
               const cnPreview = computeClientCreditNotePreview(order, amount, deliveryChargeRefunded);
               const cnNumber = cnPreview.creditNoteNumber;
 
+              const refundWaCb = document.getElementById('refund-notify-wa-checkbox');
+              const notifyCustomerWhatsApp = refundWaCb ? Boolean(refundWaCb.checked) : true;
               updateOrderRecord(
                 order.id,
                 {
@@ -31900,6 +32795,13 @@
                   creditNoteNumber: cnNumber,
                   creditNoteDate: refundedAtIso,
                   creditNoteReason,
+                  notifyCustomerWhatsApp,
+                  whatsappStatusLabel: 'Refund Initiated',
+                  whatsappDetails: sanitizeWaPreviewParam(
+                    `Amount: Rs.${formatInr(amount)}${refNumber ? ` | Ref: ${refNumber}` : ''} | Timeline: 5-7 business days`,
+                    'Refund initiated. Expected in 5-7 business days.',
+                    220
+                  ),
                   refundDetails: {
                     amount,
                     itemsAmount: itemsRefunded,
@@ -35050,6 +35952,17 @@
               ],
             },
             {
+              tab: 'manual-invoices',
+              label: 'GST Invoice',
+              icon: 'fa-solid fa-file-invoice-dollar',
+              children: [
+                { label: 'B2C Tax Invoice', icon: 'fa-solid fa-receipt', action: () => { switchAdminTab('manual-invoices'); window.__ncSetManualInvoiceDocType && window.__ncSetManualInvoiceDocType('b2c'); } },
+                { label: 'B2B Tax Invoice', icon: 'fa-solid fa-building', action: () => { switchAdminTab('manual-invoices'); window.__ncSetManualInvoiceDocType && window.__ncSetManualInvoiceDocType('b2b'); } },
+                { label: 'GST Credit Note', icon: 'fa-solid fa-rotate-left', action: () => { switchAdminTab('manual-invoices'); window.__ncSetManualInvoiceDocType && window.__ncSetManualInvoiceDocType('credit_note'); } },
+                { label: 'Saved History', icon: 'fa-solid fa-clock-rotate-left', action: () => { switchAdminTab('manual-invoices'); scrollSoon(document.getElementById('minv-history-section')); } },
+              ],
+            },
+            {
               tab: 'settings',
               label: 'Settings',
               icon: 'fa-solid fa-sliders',
@@ -35312,9 +36225,1154 @@
           });
         }
 
+        function initManualGstInvoiceStudio() {
+          const panel = document.getElementById('manual-invoices-tab-panel');
+          if (!panel) return;
+
+          const INDIAN_STATES_DISPLAY = [
+            ['Jammu & Kashmir', '01'],
+            ['Himachal Pradesh', '02'],
+            ['Punjab', '03'],
+            ['Chandigarh', '04'],
+            ['Uttarakhand', '05'],
+            ['Haryana', '06'],
+            ['Delhi', '07'],
+            ['Rajasthan', '08'],
+            ['Uttar Pradesh', '09'],
+            ['Bihar', '10'],
+            ['Sikkim', '11'],
+            ['Arunachal Pradesh', '12'],
+            ['Nagaland', '13'],
+            ['Manipur', '14'],
+            ['Mizoram', '15'],
+            ['Tripura', '16'],
+            ['Meghalaya', '17'],
+            ['Assam', '18'],
+            ['West Bengal', '19'],
+            ['Jharkhand', '20'],
+            ['Odisha', '21'],
+            ['Chhattisgarh', '22'],
+            ['Madhya Pradesh', '23'],
+            ['Gujarat', '24'],
+            ['Dadra & Nagar Haveli and Daman & Diu', '26'],
+            ['Maharashtra', '27'],
+            ['Andhra Pradesh', '37'],
+            ['Karnataka', '29'],
+            ['Goa', '30'],
+            ['Lakshadweep', '31'],
+            ['Kerala', '32'],
+            ['Tamil Nadu', '33'],
+            ['Puducherry', '34'],
+            ['Andaman & Nicobar Islands', '35'],
+            ['Telangana', '36'],
+            ['Ladakh', '38'],
+          ];
+          const CODE_TO_STATE = {};
+          INDIAN_STATES_DISPLAY.forEach(([name, code]) => { CODE_TO_STATE[code] = name; });
+          const stateCodeFor = (name, gstin) => {
+            const g = String(gstin || '').trim();
+            if (/^\d{2}/.test(g)) return g.slice(0, 2);
+            const clean = String(name || '').trim().toLowerCase().replace(/&/g, 'and');
+            return INDIA_STATE_GST_CODES_MAP[clean] || getIndianStateGstCode(name) || '33';
+          };
+          const fmtInr = (n) => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          const toPaise = (n) => Math.round((Number(n) || 0) * 100);
+          const fromPaise = (p) => Number((Math.round(p) / 100).toFixed(2));
+          const ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+          const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+          const twoW = (n) => (n < 20 ? ONES[n] : `${TENS[Math.floor(n / 10)]}${n % 10 ? ' ' + ONES[n % 10] : ''}`.trim());
+          const intW = (num) => {
+            const n = Math.floor(Math.max(0, num));
+            if (n === 0) return 'Zero';
+            const cr = Math.floor(n / 10000000);
+            const lk = Math.floor((n % 10000000) / 100000);
+            const th = Math.floor((n % 100000) / 1000);
+            const hu = Math.floor((n % 1000) / 100);
+            const re = n % 100;
+            const out = [];
+            if (cr) out.push(`${intW(cr)} Crore`);
+            if (lk) out.push(`${twoW(lk)} Lakh`);
+            if (th) out.push(`${twoW(th)} Thousand`);
+            if (hu) out.push(`${ONES[hu]} Hundred`);
+            if (re) out.push(twoW(re));
+            return out.join(' ').trim();
+          };
+          const inrToWords = (amt) => {
+            const p = toPaise(amt);
+            const r = Math.floor(p / 100);
+            const ps = p % 100;
+            return ps > 0 ? `${intW(r)} Rupees and ${twoW(ps)} Paise Only` : `${intW(r)} Rupees Only`;
+          };
+
+          const mState = {
+            editingId: '',
+            docType: 'b2c',
+            pricingMode: 'inclusive',
+            items: [{ title: '', sku: '', size: '', hsnCode: '5007', quantity: 1, unitPrice: '', mrp: '', gstRate: 5 }],
+            savedInvoices: [],
+            historyLoaded: false,
+            busy: false,
+          };
+
+          const $ = (id) => document.getElementById(id);
+
+          const fillStateSelect = (sel, selected) => {
+            if (!sel) return;
+            sel.innerHTML = INDIAN_STATES_DISPLAY.map(
+              ([name, code]) => `<option value="${escapeHtml(name)}">${escapeHtml(name)} (${code})</option>`
+            ).join('');
+            sel.value = selected && INDIAN_STATES_DISPLAY.some(([n]) => n === selected) ? selected : 'Tamil Nadu';
+          };
+
+          const getDefaultSeller = () => normalizeSellerTaxProfile(state.sellerTaxProfile);
+
+          const syncSellerFieldsFromSettings = () => {
+            const p = getDefaultSeller();
+            if ($('minv-seller-name')) $('minv-seller-name').value = p.legalName || 'Neydhal Clothing';
+            if ($('minv-seller-gstin')) $('minv-seller-gstin').value = p.gstin || '';
+            fillStateSelect($('minv-seller-state'), p.state || 'Tamil Nadu');
+            if ($('minv-seller-phone')) $('minv-seller-phone').value = p.phone || '';
+            if ($('minv-seller-address')) $('minv-seller-address').value = p.address || '';
+          };
+
+          const suggestDocNumber = (type) => {
+            const now = new Date();
+            const ym = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
+            const prefix = type === 'credit_note' ? `CN-${ym}-` : type === 'b2b' ? `B2B-${ym}-` : `B2C-${ym}-`;
+            const matching = mState.savedInvoices.filter((inv) => String(inv.invoiceNumber || '').startsWith(prefix)).length;
+            return `${prefix}${String(matching + 1).padStart(3, '0')}`;
+          };
+
+          const applyDocTypeTheme = () => {
+            const isCn = mState.docType === 'credit_note';
+            const isB2b = mState.docType === 'b2b';
+            document.querySelectorAll('.minv-doctype-btn').forEach((btn) => {
+              const dt = btn.getAttribute('data-minv-doctype');
+              const active = dt === mState.docType;
+              if (active) {
+                btn.className = `minv-doctype-btn inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg ${isCn ? 'bg-[#9F1239]' : 'bg-[#431067]'} text-white shadow-sm transition-colors cursor-pointer`;
+              } else {
+                btn.className = 'minv-doctype-btn inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-stone-700 hover:text-[#431067] transition-colors cursor-pointer';
+              }
+            });
+
+            if ($('minv-cn-section')) $('minv-cn-section').classList.toggle('hidden', !isCn);
+            if ($('minv-b2b-name-wrap')) $('minv-b2b-name-wrap').classList.toggle('hidden', !isB2b && !isCn);
+            if ($('minv-gstin-wrap')) $('minv-gstin-wrap').classList.toggle('hidden', !isB2b && !isCn);
+            if ($('minv-gstin-req-star')) $('minv-gstin-req-star').classList.toggle('hidden', !isB2b);
+            if ($('minv-number-label')) $('minv-number-label').textContent = isCn ? 'Credit Note Number *' : 'Invoice Number *';
+            if ($('minv-date-label')) $('minv-date-label').textContent = isCn ? 'Credit Note Date *' : 'Invoice Date *';
+            if ($('minv-buyer-heading')) {
+              $('minv-buyer-heading').textContent = isB2b ? 'B2B Buyer / Bill To Details' : isCn ? 'Customer / Original Buyer Details' : 'Customer / Bill To Details';
+            }
+            if ($('minv-doc-mode-badge')) {
+              $('minv-doc-mode-badge').textContent = isCn ? 'GST Credit Note' : isB2b ? 'Tax Invoice · B2B' : 'Tax Invoice · B2C';
+              $('minv-doc-mode-badge').className = isCn
+                ? 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-rose-100 text-rose-800'
+                : 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#F3EAF9] text-[#431067]';
+            }
+            if ($('minv-preview-badge')) {
+              $('minv-preview-badge').textContent = isCn ? 'GST CREDIT NOTE' : isB2b ? 'TAX INVOICE · B2B' : 'TAX INVOICE · B2C';
+              $('minv-preview-badge').className = isCn
+                ? 'inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-rose-100 text-rose-800 mb-1.5'
+                : 'inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-[#F3EAF9] text-[#431067] mb-1.5';
+            }
+            if ($('minv-preview-card')) {
+              $('minv-preview-card').className = `bg-white border-2 ${isCn ? 'border-rose-300' : 'border-[#431067]/25'} rounded-xl p-4 sm:p-5 shadow-md space-y-4`;
+            }
+            if ($('minv-preview-header')) {
+              $('minv-preview-header').className = `flex items-start justify-between gap-3 border-b-2 ${isCn ? 'border-[#9F1239]' : 'border-[#431067]'} pb-3`;
+            }
+            if ($('minv-preview-seller')) {
+              $('minv-preview-seller').className = `font-display text-lg font-bold ${isCn ? 'text-[#9F1239]' : 'text-[#431067]'} truncate`;
+            }
+            if ($('minv-preview-thead')) {
+              $('minv-preview-thead').className = isCn ? 'bg-[#9F1239] text-white' : 'bg-[#431067] text-white';
+            }
+            if ($('minv-grand-row')) {
+              $('minv-grand-row').className = `flex justify-between font-bold text-base pt-2 border-t-2 ${isCn ? 'border-[#9F1239] text-[#9F1239]' : 'border-[#431067] text-[#431067]'}`;
+            }
+            if ($('minv-grand-label')) $('minv-grand-label').textContent = isCn ? 'Credit Total' : 'Grand Total';
+            if ($('minv-download-pdf-btn')) {
+              $('minv-download-pdf-btn').className = `inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white ${isCn ? 'bg-[#9F1239] hover:bg-[#881337]' : 'bg-[#431067] hover:bg-[#2F094B]'} rounded-lg shadow-sm transition-colors cursor-pointer`;
+            }
+            if ($('minv-payment-status') && !mState.editingId) {
+              $('minv-payment-status').value = isCn ? 'Refunded' : 'Paid';
+            }
+            updateLivePreview();
+          };
+
+          const applyPricingModeUI = () => {
+            document.querySelectorAll('.minv-pricing-btn').forEach((btn) => {
+              const mode = btn.getAttribute('data-minv-pricing');
+              btn.className = mode === mState.pricingMode
+                ? 'minv-pricing-btn px-2.5 py-1 rounded-md font-semibold bg-[#431067] text-white transition-colors cursor-pointer'
+                : 'minv-pricing-btn px-2.5 py-1 rounded-md font-medium text-stone-700 hover:text-[#431067] transition-colors cursor-pointer';
+            });
+            if ($('minv-pricing-hint')) {
+              $('minv-pricing-hint').innerHTML = mState.pricingMode === 'exclusive'
+                ? 'Unit rates are treated as <strong>GST Exclusive</strong> (GST added on top of unit rate).'
+                : 'Unit rates are treated as <strong>GST Inclusive</strong> (tax back-calculated automatically).';
+            }
+            updateLivePreview();
+          };
+
+          const collectPayload = () => {
+            const p = getDefaultSeller();
+            const sellerOverride = {
+              legalName: ($('minv-seller-name')?.value || '').trim() || p.legalName,
+              tradeName: ($('minv-seller-name')?.value || '').trim() || p.tradeName,
+              gstin: ($('minv-seller-gstin')?.value || '').trim().toUpperCase(),
+              state: $('minv-seller-state')?.value || p.state || 'Tamil Nadu',
+              phone: ($('minv-seller-phone')?.value || '').trim(),
+              address: ($('minv-seller-address')?.value || '').trim() || p.address,
+            };
+            const sameAsBilling = Boolean($('minv-same-as-billing')?.checked);
+            const billingAddr = ($('minv-billing-address')?.value || '').trim();
+            return {
+              id: mState.editingId || undefined,
+              docType: mState.docType,
+              pricingMode: mState.pricingMode,
+              invoiceNumber: ($('minv-invoice-number')?.value || '').trim(),
+              invoiceDate: $('minv-invoice-date')?.value || new Date().toISOString().slice(0, 10),
+              orderReference: ($('minv-order-ref')?.value || '').trim(),
+              paymentMode: $('minv-payment-mode')?.value || 'UPI',
+              paymentStatus: $('minv-payment-status')?.value || 'Paid',
+              paymentUtr: ($('minv-payment-utr')?.value || '').trim(),
+              courierName: ($('minv-courier-name')?.value || '').trim(),
+              awbNumber: ($('minv-awb-number')?.value || '').trim(),
+              notes: ($('minv-notes')?.value || '').trim(),
+              customerName: ($('minv-customer-name')?.value || '').trim(),
+              customerBusinessName: ($('minv-business-name')?.value || '').trim(),
+              customerGstin: ($('minv-customer-gstin')?.value || '').trim().toUpperCase(),
+              customerPhone: ($('minv-customer-phone')?.value || '').trim(),
+              customerEmail: ($('minv-customer-email')?.value || '').trim(),
+              customerBillingAddress: billingAddr,
+              deliveryAddress: sameAsBilling ? billingAddr : ($('minv-delivery-address')?.value || '').trim(),
+              deliveryState: $('minv-delivery-state')?.value || 'Tamil Nadu',
+              pincode: ($('minv-pincode')?.value || '').trim(),
+              sameAsBilling,
+              shippingCharge: Math.max(0, Number($('minv-shipping-charge')?.value) || 0),
+              packagingCharge: Math.max(0, Number($('minv-packaging-charge')?.value) || 0),
+              shippingHsn: ($('minv-shipping-hsn')?.value || '').trim() || '996812',
+              shippingGstRate: Number($('minv-shipping-gst')?.value) || 0,
+              items: mState.items.map((it) => ({
+                title: String(it.title || '').trim(),
+                sku: String(it.sku || '').trim(),
+                size: String(it.size || '').trim(),
+                hsnCode: String(it.hsnCode || '5007').trim(),
+                quantity: Math.max(1, Math.floor(Number(it.quantity) || 1)),
+                unitPrice: Math.max(0, Number(it.unitPrice) || 0),
+                mrp: Math.max(0, Number(it.mrp) || 0),
+                gstRate: Math.max(0, Number(it.gstRate) || 0),
+              })),
+              creditNoteMeta:
+                mState.docType === 'credit_note'
+                  ? {
+                      originalInvoiceNumber: ($('minv-cn-orig-no')?.value || '').trim(),
+                      originalInvoiceDate: $('minv-cn-orig-date')?.value || $('minv-invoice-date')?.value || new Date().toISOString().slice(0, 10),
+                      originalInvoiceTotal: Number($('minv-cn-orig-total')?.value) || 0,
+                      reason: ($('minv-cn-reason')?.value || '').trim() || 'Sales Return / Refund',
+                      refundRef: ($('minv-cn-refund-ref')?.value || '').trim(),
+                      isPartialRefund: Boolean($('minv-cn-partial')?.checked),
+                      isDamagedReturn: Boolean($('minv-cn-damaged')?.checked),
+                    }
+                  : null,
+              sellerOverride,
+            };
+          };
+
+          const computeClientPreviewTotals = (payload) => {
+            const sCode = stateCodeFor(payload.sellerOverride.state, payload.sellerOverride.gstin);
+            const pCode = stateCodeFor(payload.deliveryState, payload.customerGstin);
+            const isIntra = sCode === pCode;
+            const isExcl = payload.pricingMode === 'exclusive';
+            const slabMap = {};
+            let itemsInclP = 0, taxableP = 0, cgstP = 0, sgstP = 0, igstP = 0;
+
+            const addLine = (inclTotal, rate) => {
+              if (inclTotal <= 0) return { taxable: 0, tax: 0, incl: 0 };
+              const totP = toPaise(inclTotal);
+              const taxb = Number((fromPaise(totP) / (1 + rate / 100)).toFixed(2));
+              const ttax = Number((fromPaise(totP) - taxb).toFixed(2));
+              const cg = isIntra ? Number((ttax / 2).toFixed(2)) : 0;
+              const sg = isIntra ? Number((ttax - cg).toFixed(2)) : 0;
+              const ig = isIntra ? 0 : ttax;
+              taxableP += toPaise(taxb);
+              cgstP += toPaise(cg);
+              sgstP += toPaise(sg);
+              igstP += toPaise(ig);
+              if (!slabMap[rate]) slabMap[rate] = { rate, taxable: 0, cgst: 0, sgst: 0, igst: 0, tax: 0 };
+              slabMap[rate].taxable += toPaise(taxb);
+              slabMap[rate].cgst += toPaise(cg);
+              slabMap[rate].sgst += toPaise(sg);
+              slabMap[rate].igst += toPaise(ig);
+              slabMap[rate].tax += toPaise(ttax);
+              return { taxable: taxb, tax: ttax, incl: fromPaise(totP) };
+            };
+
+            const lineResults = payload.items.map((it) => {
+              const unitIncl = isExcl ? it.unitPrice * (1 + it.gstRate / 100) : it.unitPrice;
+              const totIncl = Number((unitIncl * it.quantity).toFixed(2));
+              if (!it.title || it.unitPrice <= 0) return { taxable: 0, tax: 0, incl: 0 };
+              itemsInclP += toPaise(totIncl);
+              return addLine(totIncl, it.gstRate);
+            });
+
+            const shipBase = payload.shippingCharge + payload.packagingCharge;
+            const shipIncl = Number((isExcl ? shipBase * (1 + payload.shippingGstRate / 100) : shipBase).toFixed(2));
+            if (shipIncl > 0) addLine(shipIncl, payload.shippingGstRate);
+            const shipP = toPaise(shipIncl);
+            const grandP = itemsInclP + shipP;
+            const slabs = Object.keys(slabMap).map(Number).sort((a, b) => a - b).map((r) => ({
+              rate: r,
+              taxable: fromPaise(slabMap[r].taxable),
+              cgst: fromPaise(slabMap[r].cgst),
+              sgst: fromPaise(slabMap[r].sgst),
+              igst: fromPaise(slabMap[r].igst),
+              tax: fromPaise(slabMap[r].tax),
+            }));
+            return {
+              isIntra,
+              sellerStateCode: sCode,
+              posCode: pCode,
+              lineResults,
+              slabs,
+              itemsIncl: fromPaise(itemsInclP),
+              shipIncl: fromPaise(shipP),
+              taxable: fromPaise(taxableP),
+              cgst: fromPaise(cgstP),
+              sgst: fromPaise(sgstP),
+              igst: fromPaise(igstP),
+              totalGst: fromPaise(cgstP + sgstP + igstP),
+              grandTotal: fromPaise(grandP),
+            };
+          };
+
+          const updateLivePreview = () => {
+            const payload = collectPayload();
+            const calc = computeClientPreviewTotals(payload);
+
+            if ($('minv-supply-regime-badge')) {
+              $('minv-supply-regime-badge').textContent = calc.isIntra
+                ? `Intra-State (${calc.sellerStateCode} → ${calc.posCode} · CGST + SGST)`
+                : `Inter-State (${calc.sellerStateCode} → ${calc.posCode} · IGST)`;
+              $('minv-supply-regime-badge').className = calc.isIntra
+                ? 'text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200'
+                : 'text-[11px] font-semibold px-2 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200';
+            }
+
+            if ($('minv-preview-seller')) $('minv-preview-seller').textContent = payload.sellerOverride.legalName || 'Neydhal Clothing';
+            if ($('minv-preview-seller-meta')) {
+              $('minv-preview-seller-meta').textContent = `Origin: ${payload.sellerOverride.state} (${calc.sellerStateCode})${payload.sellerOverride.gstin ? ' · ' + payload.sellerOverride.gstin : ''}`;
+            }
+            if ($('minv-preview-number')) $('minv-preview-number').textContent = payload.invoiceNumber || 'DRAFT';
+            if ($('minv-preview-date')) $('minv-preview-date').textContent = payload.invoiceDate || '—';
+            if ($('minv-preview-pos')) $('minv-preview-pos').textContent = `POS: ${payload.deliveryState} (${calc.posCode})`;
+            if ($('minv-preview-buyer')) {
+              $('minv-preview-buyer').textContent = (payload.customerBusinessName && payload.customerName && payload.customerBusinessName !== payload.customerName)
+                ? `${payload.customerBusinessName} · ${payload.customerName}`
+                : payload.customerBusinessName || payload.customerName || 'Customer Name';
+            }
+            if ($('minv-preview-buyer-gstin')) {
+              $('minv-preview-buyer-gstin').classList.toggle('hidden', !payload.customerGstin);
+              $('minv-preview-buyer-gstin').textContent = payload.customerGstin ? `GSTIN: ${payload.customerGstin}` : '';
+            }
+            if ($('minv-preview-buyer-contact')) {
+              $('minv-preview-buyer-contact').textContent = [payload.customerPhone, payload.customerEmail].filter(Boolean).join(' · ');
+            }
+
+            const slabBody = $('minv-preview-slab-body');
+            if (slabBody) {
+              if (calc.slabs.length === 0) {
+                slabBody.innerHTML = '<tr><td colspan="3" class="py-3 text-center text-stone-400">Add items to see live GST breakup</td></tr>';
+              } else {
+                slabBody.innerHTML = calc.slabs.map((s) =>
+                  `<tr><td class="py-1.5 px-2.5 text-stone-700">${calc.isIntra ? `GST ${s.rate}% (${s.rate / 2}+${s.rate / 2})` : `IGST ${s.rate}%`}</td><td class="py-1.5 px-2 text-right">₹${fmtInr(s.taxable)}</td><td class="py-1.5 px-2.5 text-right font-semibold">₹${fmtInr(s.tax)}</td></tr>`
+                ).join('');
+              }
+            }
+
+            if ($('minv-total-items')) $('minv-total-items').textContent = `₹${fmtInr(calc.itemsIncl)}`;
+            if ($('minv-total-shipping')) $('minv-total-shipping').textContent = `₹${fmtInr(calc.shipIncl)}`;
+            if ($('minv-total-taxable')) $('minv-total-taxable').textContent = `₹${fmtInr(calc.taxable)}`;
+            if ($('minv-total-cgst')) $('minv-total-cgst').textContent = `₹${fmtInr(calc.cgst)}`;
+            if ($('minv-total-sgst')) $('minv-total-sgst').textContent = `₹${fmtInr(calc.sgst)}`;
+            if ($('minv-total-igst')) $('minv-total-igst').textContent = `₹${fmtInr(calc.igst)}`;
+            if ($('minv-row-cgst')) $('minv-row-cgst').classList.toggle('hidden', !calc.isIntra);
+            if ($('minv-row-sgst')) $('minv-row-sgst').classList.toggle('hidden', !calc.isIntra);
+            if ($('minv-row-igst')) $('minv-row-igst').classList.toggle('hidden', calc.isIntra);
+            if ($('minv-total-grand')) $('minv-total-grand').textContent = `${mState.docType === 'credit_note' ? '−' : ''}₹${fmtInr(calc.grandTotal)}`;
+            if ($('minv-total-words')) $('minv-total-words').textContent = inrToWords(calc.grandTotal);
+
+            // Update per-row summary badges without losing focus
+            calc.lineResults.forEach((lr, idx) => {
+              const el = document.getElementById(`minv-row-summary-${idx}`);
+              if (el) {
+                el.textContent = `Taxable ₹${fmtInr(lr.taxable)} · GST ₹${fmtInr(lr.tax)} · Total ₹${fmtInr(lr.incl)}`;
+              }
+            });
+          };
+
+          const renderItems = () => {
+            const wrap = $('minv-items-container');
+            if (!wrap) return;
+            wrap.innerHTML = mState.items.map((it, idx) => `
+              <div class="rounded-xl border border-stonewarm bg-ivory/60 p-3 space-y-2.5" data-minv-item-idx="${idx}">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-bold text-[#431067]">Item #${idx + 1}</span>
+                  <div class="flex items-center gap-1.5">
+                    <span id="minv-row-summary-${idx}" class="text-[10px] font-medium text-stone-600 tabular-nums">Taxable ₹0.00 · GST ₹0.00 · Total ₹0.00</span>
+                    ${mState.items.length > 1 ? `<button type="button" data-minv-remove="${idx}" title="Remove item" class="w-6 h-6 rounded-md text-rose-600 hover:bg-rose-50 inline-flex items-center justify-center cursor-pointer"><i class="fa-solid fa-trash-can text-[10px]" aria-hidden="true"></i></button>` : ''}
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                  <div class="sm:col-span-6">
+                    <label class="block text-[10px] font-semibold text-stone-600 mb-0.5">Description *</label>
+                    <input type="text" data-minv-field="title" data-idx="${idx}" value="${escapeHtml(it.title)}" placeholder="e.g. Kanjivaram Silk Saree" class="w-full px-2.5 py-1.5 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30" />
+                  </div>
+                  <div class="sm:col-span-3">
+                    <label class="block text-[10px] font-semibold text-stone-600 mb-0.5">SKU</label>
+                    <input type="text" data-minv-field="sku" data-idx="${idx}" value="${escapeHtml(it.sku)}" placeholder="NC-SAR-101" class="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30" />
+                  </div>
+                  <div class="sm:col-span-3">
+                    <label class="block text-[10px] font-semibold text-stone-600 mb-0.5">Size / Variant</label>
+                    <input type="text" data-minv-field="size" data-idx="${idx}" value="${escapeHtml(it.size)}" placeholder="Standard / M / L" class="w-full px-2.5 py-1.5 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30" />
+                  </div>
+                  <div class="sm:col-span-3">
+                    <label class="block text-[10px] font-semibold text-stone-600 mb-0.5">HSN/SAC</label>
+                    <input type="text" list="minv-hsn-presets" data-minv-field="hsnCode" data-idx="${idx}" value="${escapeHtml(it.hsnCode)}" placeholder="5007" class="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-[10px] font-semibold text-stone-600 mb-0.5">Qty *</label>
+                    <input type="number" min="1" step="1" data-minv-field="quantity" data-idx="${idx}" value="${escapeHtml(it.quantity)}" class="w-full px-2.5 py-1.5 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30" />
+                  </div>
+                  <div class="sm:col-span-3">
+                    <label class="block text-[10px] font-semibold text-stone-600 mb-0.5">Unit Rate (₹) *</label>
+                    <input type="number" min="0" step="0.01" data-minv-field="unitPrice" data-idx="${idx}" value="${escapeHtml(it.unitPrice)}" placeholder="0.00" class="w-full px-2.5 py-1.5 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-[10px] font-semibold text-stone-600 mb-0.5">MRP (opt)</label>
+                    <input type="number" min="0" step="0.01" data-minv-field="mrp" data-idx="${idx}" value="${escapeHtml(it.mrp)}" placeholder="—" class="w-full px-2.5 py-1.5 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-[10px] font-semibold text-stone-600 mb-0.5">GST %</label>
+                    <select data-minv-field="gstRate" data-idx="${idx}" class="w-full px-2 py-1.5 text-xs bg-white border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30">
+                      ${[0, 3, 5, 12, 18, 28].map((r) => `<option value="${r}" ${Number(it.gstRate) === r ? 'selected' : ''}>${r}%</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+              </div>
+            `).join('') + `<datalist id="minv-hsn-presets"><option value="5007">Silk Sarees (5%)</option><option value="5605">Zari / Bullion (3%)</option><option value="6206">Blouses / Apparel</option><option value="5208">Cotton Sarees</option><option value="996812">Courier / Shipping</option></datalist>`;
+
+            wrap.querySelectorAll('[data-minv-field]').forEach((el) => {
+              const handler = () => {
+                const idx = Number(el.getAttribute('data-idx'));
+                const field = el.getAttribute('data-minv-field');
+                if (!mState.items[idx] || !field) return;
+                if (field === 'quantity' || field === 'unitPrice' || field === 'mrp' || field === 'gstRate') {
+                  mState.items[idx][field] = el.value;
+                } else {
+                  mState.items[idx][field] = el.value;
+                }
+                updateLivePreview();
+              };
+              el.addEventListener('input', handler);
+              el.addEventListener('change', handler);
+            });
+            wrap.querySelectorAll('[data-minv-remove]').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                const idx = Number(btn.getAttribute('data-minv-remove'));
+                if (mState.items.length > 1) {
+                  mState.items.splice(idx, 1);
+                  renderItems();
+                  updateLivePreview();
+                }
+              });
+            });
+            updateLivePreview();
+          };
+
+          const setEditingBanner = (label) => {
+            const b = $('minv-editing-banner');
+            if (!b) return;
+            if (label) {
+              if ($('minv-editing-label')) $('minv-editing-label').textContent = label;
+              b.classList.remove('hidden');
+            } else {
+              b.classList.add('hidden');
+            }
+          };
+
+          const resetForm = (targetType) => {
+            mState.editingId = '';
+            mState.docType = targetType || mState.docType || 'b2c';
+            mState.pricingMode = 'inclusive';
+            mState.items = [{ title: '', sku: '', size: '', hsnCode: '5007', quantity: 1, unitPrice: '', mrp: '', gstRate: 5 }];
+            const today = new Date().toISOString().slice(0, 10);
+            if ($('minv-invoice-number')) $('minv-invoice-number').value = suggestDocNumber(mState.docType);
+            if ($('minv-invoice-date')) $('minv-invoice-date').value = today;
+            if ($('minv-order-ref')) $('minv-order-ref').value = '';
+            if ($('minv-payment-mode')) $('minv-payment-mode').value = 'UPI';
+            if ($('minv-payment-status')) $('minv-payment-status').value = mState.docType === 'credit_note' ? 'Refunded' : 'Paid';
+            if ($('minv-payment-utr')) $('minv-payment-utr').value = '';
+            if ($('minv-courier-name')) $('minv-courier-name').value = '';
+            if ($('minv-awb-number')) $('minv-awb-number').value = '';
+            if ($('minv-notes')) $('minv-notes').value = '';
+            if ($('minv-business-name')) $('minv-business-name').value = '';
+            if ($('minv-customer-gstin')) $('minv-customer-gstin').value = '';
+            if ($('minv-customer-name')) $('minv-customer-name').value = '';
+            if ($('minv-customer-phone')) $('minv-customer-phone').value = '';
+            if ($('minv-customer-email')) $('minv-customer-email').value = '';
+            if ($('minv-billing-address')) $('minv-billing-address').value = '';
+            if ($('minv-delivery-address')) $('minv-delivery-address').value = '';
+            if ($('minv-pincode')) $('minv-pincode').value = '';
+            if ($('minv-same-as-billing')) $('minv-same-as-billing').checked = true;
+            if ($('minv-delivery-address-wrap')) $('minv-delivery-address-wrap').classList.add('hidden');
+            if ($('minv-shipping-charge')) $('minv-shipping-charge').value = '0';
+            if ($('minv-packaging-charge')) $('minv-packaging-charge').value = '0';
+            if ($('minv-shipping-hsn')) $('minv-shipping-hsn').value = '996812';
+            if ($('minv-shipping-gst')) $('minv-shipping-gst').value = '5';
+            if ($('minv-cn-orig-no')) $('minv-cn-orig-no').value = '';
+            if ($('minv-cn-orig-date')) $('minv-cn-orig-date').value = today;
+            if ($('minv-cn-orig-total')) $('minv-cn-orig-total').value = '';
+            if ($('minv-cn-reason')) $('minv-cn-reason').value = 'Sales Return / Refund';
+            if ($('minv-cn-refund-ref')) $('minv-cn-refund-ref').value = '';
+            if ($('minv-cn-partial')) $('minv-cn-partial').checked = false;
+            if ($('minv-cn-damaged')) $('minv-cn-damaged').checked = false;
+            fillStateSelect($('minv-delivery-state'), getDefaultSeller().state || 'Tamil Nadu');
+            syncSellerFieldsFromSettings();
+            setEditingBanner('');
+            applyPricingModeUI();
+            applyDocTypeTheme();
+            renderItems();
+          };
+
+          const loadRecordIntoForm = (rec, asCreditNoteCopy = false) => {
+            if (!rec) return;
+            mState.editingId = asCreditNoteCopy ? '' : String(rec.id || '');
+            mState.docType = asCreditNoteCopy ? 'credit_note' : (rec.docType || 'b2c');
+            mState.pricingMode = rec.pricingMode === 'exclusive' ? 'exclusive' : 'inclusive';
+            const today = new Date().toISOString().slice(0, 10);
+            if ($('minv-invoice-number')) $('minv-invoice-number').value = asCreditNoteCopy ? suggestDocNumber('credit_note') : (rec.invoiceNumber || '');
+            if ($('minv-invoice-date')) $('minv-invoice-date').value = asCreditNoteCopy ? today : (rec.invoiceDate || today);
+            if ($('minv-order-ref')) $('minv-order-ref').value = rec.orderReference || rec.invoiceNumber || '';
+            if ($('minv-payment-mode')) $('minv-payment-mode').value = rec.paymentMode || 'UPI';
+            if ($('minv-payment-status')) $('minv-payment-status').value = asCreditNoteCopy ? 'Refunded' : (rec.paymentStatus || 'Paid');
+            if ($('minv-payment-utr')) $('minv-payment-utr').value = asCreditNoteCopy ? '' : (rec.paymentUtr || '');
+            if ($('minv-courier-name')) $('minv-courier-name').value = rec.courierName || '';
+            if ($('minv-awb-number')) $('minv-awb-number').value = rec.awbNumber || '';
+            if ($('minv-notes')) $('minv-notes').value = rec.notes || '';
+            if ($('minv-customer-name')) $('minv-customer-name').value = rec.customerName || '';
+            if ($('minv-business-name')) $('minv-business-name').value = rec.customerBusinessName || '';
+            if ($('minv-customer-gstin')) $('minv-customer-gstin').value = rec.customerGstin || '';
+            if ($('minv-customer-phone')) $('minv-customer-phone').value = rec.customerPhone || '';
+            if ($('minv-customer-email')) $('minv-customer-email').value = rec.customerEmail || '';
+            if ($('minv-billing-address')) $('minv-billing-address').value = rec.customerBillingAddress || '';
+            if ($('minv-delivery-address')) $('minv-delivery-address').value = rec.deliveryAddress || '';
+            if ($('minv-pincode')) $('minv-pincode').value = rec.pincode || '';
+            const same = rec.sameAsBilling !== false;
+            if ($('minv-same-as-billing')) $('minv-same-as-billing').checked = same;
+            if ($('minv-delivery-address-wrap')) $('minv-delivery-address-wrap').classList.toggle('hidden', same);
+            fillStateSelect($('minv-delivery-state'), rec.deliveryState || 'Tamil Nadu');
+            if ($('minv-shipping-charge')) $('minv-shipping-charge').value = String(rec.shippingCharge || 0);
+            if ($('minv-packaging-charge')) $('minv-packaging-charge').value = String(rec.packagingCharge || 0);
+            if ($('minv-shipping-hsn')) $('minv-shipping-hsn').value = rec.shippingHsn || '996812';
+            if ($('minv-shipping-gst')) $('minv-shipping-gst').value = String(rec.shippingGstRate ?? 5);
+            if (asCreditNoteCopy) {
+              if ($('minv-cn-orig-no')) $('minv-cn-orig-no').value = rec.invoiceNumber || '';
+              if ($('minv-cn-orig-date')) $('minv-cn-orig-date').value = rec.invoiceDate || today;
+              if ($('minv-cn-orig-total')) $('minv-cn-orig-total').value = String(rec.gstBreakdown?.totals?.grandTotal || '');
+              if ($('minv-cn-reason')) $('minv-cn-reason').value = 'Sales Return / Refund';
+              if ($('minv-cn-refund-ref')) $('minv-cn-refund-ref').value = '';
+              if ($('minv-cn-partial')) $('minv-cn-partial').checked = false;
+              if ($('minv-cn-damaged')) $('minv-cn-damaged').checked = false;
+            } else if (rec.creditNoteMeta) {
+              if ($('minv-cn-orig-no')) $('minv-cn-orig-no').value = rec.creditNoteMeta.originalInvoiceNumber || '';
+              if ($('minv-cn-orig-date')) $('minv-cn-orig-date').value = rec.creditNoteMeta.originalInvoiceDate || today;
+              if ($('minv-cn-orig-total')) $('minv-cn-orig-total').value = String(rec.creditNoteMeta.originalInvoiceTotal || '');
+              if ($('minv-cn-reason')) $('minv-cn-reason').value = rec.creditNoteMeta.reason || 'Sales Return / Refund';
+              if ($('minv-cn-refund-ref')) $('minv-cn-refund-ref').value = rec.creditNoteMeta.refundRef || '';
+              if ($('minv-cn-partial')) $('minv-cn-partial').checked = Boolean(rec.creditNoteMeta.isPartialRefund);
+              if ($('minv-cn-damaged')) $('minv-cn-damaged').checked = Boolean(rec.creditNoteMeta.isDamagedReturn);
+            }
+            if (rec.sellerOverride) {
+              if ($('minv-seller-name')) $('minv-seller-name').value = rec.sellerOverride.legalName || getDefaultSeller().legalName;
+              if ($('minv-seller-gstin')) $('minv-seller-gstin').value = rec.sellerOverride.gstin || '';
+              fillStateSelect($('minv-seller-state'), rec.sellerOverride.state || 'Tamil Nadu');
+              if ($('minv-seller-phone')) $('minv-seller-phone').value = rec.sellerOverride.phone || '';
+              if ($('minv-seller-address')) $('minv-seller-address').value = rec.sellerOverride.address || '';
+            }
+            mState.items = Array.isArray(rec.items) && rec.items.length > 0
+              ? rec.items.map((it) => ({ ...it }))
+              : [{ title: '', sku: '', size: '', hsnCode: '5007', quantity: 1, unitPrice: '', mrp: '', gstRate: 5 }];
+            setEditingBanner(asCreditNoteCopy ? '' : `${rec.invoiceNumber} (${String(rec.docType || '').toUpperCase()})`);
+            applyPricingModeUI();
+            applyDocTypeTheme();
+            renderItems();
+            panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          };
+
+          const validatePayloadQuick = (payload) => {
+            if (!payload.invoiceNumber) return payload.docType === 'credit_note' ? 'Enter a Credit Note Number.' : 'Enter an Invoice Number.';
+            if (payload.docType === 'b2b' && !/^[0-9A-Z]{15}$/.test(payload.customerGstin)) return 'Enter a valid 15-character Buyer GSTIN for B2B Tax Invoice.';
+            if (payload.customerGstin && !/^[0-9A-Z]{15}$/.test(payload.customerGstin)) return 'Buyer GSTIN must be exactly 15 alphanumeric characters.';
+            if (!payload.customerName && !payload.customerBusinessName) return 'Enter Customer Name or Business Name.';
+            if (!payload.items.some((it) => it.title && it.unitPrice > 0)) return 'Add at least one line item with description and price > 0.';
+            if (payload.docType === 'credit_note' && !payload.creditNoteMeta?.originalInvoiceNumber) return 'Enter the Original Invoice Number for this Credit Note.';
+            return '';
+          };
+
+          const fetchPdfBlob = async (payload, inline = false) => {
+            const err = validatePayloadQuick(payload);
+            if (err) {
+              showToast(err);
+              return null;
+            }
+            const resp = await fetch(`/api/admin/manual-invoices/pdf${inline ? '?inline=1' : ''}`, {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ...payload, inline: inline ? '1' : '0' }),
+            });
+            if (!resp.ok) {
+              let msg = 'Could not generate PDF right now.';
+              try {
+                const j = await resp.json();
+                if (j && j.error) msg = j.error;
+              } catch (_) {}
+              showToast(msg);
+              return null;
+            }
+            const blob = await resp.blob();
+            const safeName = `${String(payload.invoiceNumber || 'Invoice').replace(/[^A-Za-z0-9_-]/g, '_')}.pdf`;
+            return { blob, fileName: safeName };
+          };
+
+          const buildSummaryText = (payload) => {
+            const calc = computeClientPreviewTotals(payload);
+            const label = payload.docType === 'credit_note' ? 'GST Credit Note' : payload.docType === 'b2b' ? 'B2B Tax Invoice' : 'Tax Invoice';
+            const lines = [
+              `*${payload.sellerOverride.legalName || 'Neydhal Clothing'}*`,
+              `${label}: ${payload.invoiceNumber}`,
+              `Date: ${payload.invoiceDate}`,
+              payload.customerBusinessName ? `Buyer: ${payload.customerBusinessName}` : `Customer: ${payload.customerName}`,
+              payload.customerGstin ? `Buyer GSTIN: ${payload.customerGstin}` : '',
+              payload.docType === 'credit_note' && payload.creditNoteMeta?.originalInvoiceNumber
+                ? `Against Invoice: ${payload.creditNoteMeta.originalInvoiceNumber}`
+                : '',
+              `Place of Supply: ${payload.deliveryState} (${calc.posCode})`,
+              `Taxable Value: ₹${fmtInr(calc.taxable)}`,
+              calc.isIntra
+                ? `CGST: ₹${fmtInr(calc.cgst)} | SGST: ₹${fmtInr(calc.sgst)}`
+                : `IGST: ₹${fmtInr(calc.igst)}`,
+              `*Total Amount: ${payload.docType === 'credit_note' ? '−' : ''}₹${fmtInr(calc.grandTotal)}*`,
+              '',
+              `Please find the attached ${label} PDF for your records.`,
+            ].filter((x) => x !== '');
+            return lines.join('\n');
+          };
+
+          const downloadPdfForPayload = async (payload) => {
+            if (mState.busy) return;
+            mState.busy = true;
+            try {
+              const res = await fetchPdfBlob(payload, false);
+              if (!res) return;
+              const url = URL.createObjectURL(res.blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = res.fileName;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              setTimeout(() => URL.revokeObjectURL(url), 4000);
+              showToast(`Downloaded ${res.fileName}`);
+            } finally {
+              mState.busy = false;
+            }
+          };
+
+          let activePreviewBlobUrl = '';
+          const openPdfPreviewModal = (blob, fileName) => {
+            let modal = document.getElementById('minv-pdf-preview-modal');
+            if (!modal) {
+              modal = document.createElement('div');
+              modal.id = 'minv-pdf-preview-modal';
+              modal.className = 'fixed inset-0 z-[70] hidden items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-6';
+              modal.innerHTML =
+                '<div class="w-full max-w-4xl h-[90vh] bg-white rounded-2xl shadow-2xl border border-stonewarm flex flex-col overflow-hidden">' +
+                '  <div class="px-4 py-3 bg-[#431067] text-white flex items-center justify-between gap-3 shrink-0">' +
+                '    <div class="min-w-0 flex items-center gap-2">' +
+                '      <i class="fa-solid fa-file-pdf text-gold-soft" aria-hidden="true"></i>' +
+                '      <span id="minv-pdf-modal-title" class="text-xs sm:text-sm font-semibold truncate">PDF Preview</span>' +
+                '    </div>' +
+                '    <div class="flex items-center gap-2 shrink-0">' +
+                '      <a id="minv-pdf-modal-download" href="#" download="invoice.pdf" class="px-3 py-1.5 rounded-lg bg-gold-soft hover:bg-[#EDD090] text-[#2F094B] text-xs font-semibold inline-flex items-center gap-1.5">' +
+                '        <i class="fa-solid fa-download text-[11px]" aria-hidden="true"></i><span>Download</span>' +
+                '      </a>' +
+                '      <button id="minv-pdf-modal-close" type="button" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold cursor-pointer">Close</button>' +
+                '    </div>' +
+                '  </div>' +
+                '  <iframe id="minv-pdf-modal-frame" title="Generated GST Invoice PDF Preview" class="flex-1 w-full bg-stone-100 border-0"></iframe>' +
+                '</div>';
+              document.body.appendChild(modal);
+              const closeModal = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                const frame = document.getElementById('minv-pdf-modal-frame');
+                if (frame) frame.src = 'about:blank';
+                if (activePreviewBlobUrl) {
+                  URL.revokeObjectURL(activePreviewBlobUrl);
+                  activePreviewBlobUrl = '';
+                }
+              };
+              modal.querySelector('#minv-pdf-modal-close')?.addEventListener('click', closeModal);
+              modal.addEventListener('click', (ev) => { if (ev.target === modal) closeModal(); });
+            }
+            if (activePreviewBlobUrl) URL.revokeObjectURL(activePreviewBlobUrl);
+            activePreviewBlobUrl = URL.createObjectURL(blob);
+            const titleEl = document.getElementById('minv-pdf-modal-title');
+            const dlEl = document.getElementById('minv-pdf-modal-download');
+            const frame = document.getElementById('minv-pdf-modal-frame');
+            if (titleEl) titleEl.textContent = fileName;
+            if (dlEl) {
+              dlEl.href = activePreviewBlobUrl;
+              dlEl.download = fileName;
+            }
+            if (frame) frame.src = activePreviewBlobUrl;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+          };
+
+          const previewPdfForPayload = async (payload) => {
+            if (mState.busy) return;
+            mState.busy = true;
+            try {
+              const res = await fetchPdfBlob(payload, true);
+              if (!res) return;
+              openPdfPreviewModal(res.blob, res.fileName);
+            } finally {
+              mState.busy = false;
+            }
+          };
+
+          const saveCurrentRecord = async () => {
+            const payload = collectPayload();
+            const err = validatePayloadQuick(payload);
+            if (err) {
+              showToast(err);
+              return;
+            }
+            if (mState.busy) return;
+            mState.busy = true;
+            try {
+              const resp = await adminApiRequest('/api/admin/manual-invoices', {
+                method: 'POST',
+                body: JSON.stringify(payload),
+              });
+              if (resp && resp.invoice) {
+                mState.editingId = resp.invoice.id;
+                setEditingBanner(`${resp.invoice.invoiceNumber} (${String(resp.invoice.docType || '').toUpperCase()})`);
+                showToast(`Saved ${resp.invoice.invoiceNumber} to history`);
+                await loadHistory();
+              }
+            } catch (e) {
+              showToast((e && e.message) || 'Could not save document.');
+            } finally {
+              mState.busy = false;
+            }
+          };
+
+          const sharePdfWithCustomer = async (payload) => {
+            if (mState.busy) return;
+            mState.busy = true;
+            try {
+              const res = await fetchPdfBlob(payload, false);
+              if (!res) return;
+              const text = buildSummaryText(payload);
+              const file = new File([res.blob], res.fileName, { type: 'application/pdf' });
+              if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+                try {
+                  await navigator.share({
+                    title: `${payload.invoiceNumber} — ${payload.sellerOverride.legalName || 'Neydhal Clothing'}`,
+                    text,
+                    files: [file],
+                  });
+                  return;
+                } catch (err) {
+                  if (err && err.name === 'AbortError') return;
+                }
+              }
+              // Fallback: download PDF and copy text summary
+              const url = URL.createObjectURL(res.blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = res.fileName;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              setTimeout(() => URL.revokeObjectURL(url), 4000);
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).catch(() => {});
+              }
+              showToast(`PDF downloaded & summary copied. Attach ${res.fileName} to share.`);
+            } finally {
+              mState.busy = false;
+            }
+          };
+
+          const openWhatsAppForPayload = (payload) => {
+            const digits = String(payload.customerPhone || '').replace(/\D+/g, '');
+            const waPhone = digits.length === 10 ? `91${digits}` : digits;
+            const text = buildSummaryText(payload);
+            const url = waPhone
+              ? `https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`
+              : `https://wa.me/?text=${encodeURIComponent(text)}`;
+            const a = document.createElement('a');
+            a.href = url;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast('Opened WhatsApp — attach the downloaded PDF before sending.');
+          };
+
+          const openEmailForPayload = (payload) => {
+            const email = String(payload.customerEmail || '').trim();
+            const label = payload.docType === 'credit_note' ? 'GST Credit Note' : payload.docType === 'b2b' ? 'B2B Tax Invoice' : 'Tax Invoice';
+            const subject = `${label} ${payload.invoiceNumber} — ${payload.sellerOverride.legalName || 'Neydhal Clothing'}`;
+            const body = buildSummaryText(payload).replace(/\*/g, '');
+            const mailto = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+            window.location.href = mailto;
+            showToast('Opened Email client — attach the downloaded PDF before sending.');
+          };
+
+          const renderHistory = () => {
+            const filterType = $('minv-history-filter')?.value || 'all';
+            const q = String($('minv-history-search')?.value || '').trim().toLowerCase();
+            const list = mState.savedInvoices.filter((rec) => {
+              if (filterType !== 'all' && rec.docType !== filterType) return false;
+              if (!q) return true;
+              const hay = [
+                rec.invoiceNumber,
+                rec.orderReference,
+                rec.customerName,
+                rec.customerBusinessName,
+                rec.customerGstin,
+                rec.customerPhone,
+                rec.deliveryState,
+              ].join(' ').toLowerCase();
+              return hay.includes(q);
+            });
+            const b2cCnt = mState.savedInvoices.filter((r) => r.docType === 'b2c').length;
+            const b2bCnt = mState.savedInvoices.filter((r) => r.docType === 'b2b').length;
+            const cnCnt = mState.savedInvoices.filter((r) => r.docType === 'credit_note').length;
+            if ($('minv-history-summary')) {
+              $('minv-history-summary').textContent = `${mState.savedInvoices.length} saved (${b2cCnt} B2C · ${b2bCnt} B2B · ${cnCnt} Credit Notes)`;
+            }
+            const empty = $('minv-history-empty');
+            const wrap = $('minv-history-table-wrap');
+            const tbody = $('minv-history-tbody');
+            if (!tbody) return;
+            if (list.length === 0) {
+              empty?.classList.remove('hidden');
+              wrap?.classList.add('hidden');
+              tbody.innerHTML = '';
+              return;
+            }
+            empty?.classList.add('hidden');
+            wrap?.classList.remove('hidden');
+            tbody.innerHTML = list.map((rec) => {
+              const dt = rec.docType || 'b2c';
+              const badgeCls = dt === 'credit_note'
+                ? 'bg-rose-50 text-rose-800 border-rose-200'
+                : dt === 'b2b'
+                  ? 'bg-[#F3EAF9] text-[#431067] border-[#431067]/20'
+                  : 'bg-emerald-50 text-emerald-800 border-emerald-200';
+              const badgeLabel = dt === 'credit_note' ? 'Credit Note' : dt === 'b2b' ? 'B2B' : 'B2C';
+              const totals = rec.gstBreakdown?.totals || {};
+              const isIntra = rec.gstBreakdown?.supplyType === 'intra_state';
+              return `
+                <tr class="hover:bg-ivory/60 transition-colors">
+                  <td class="py-2.5 px-4">
+                    <div class="font-mono font-bold text-stone-900">${escapeHtml(rec.invoiceNumber)}</div>
+                    <div class="text-[10px] text-stone-500">${escapeHtml(rec.invoiceDate || '')}${rec.orderReference ? ` · Ref: ${escapeHtml(rec.orderReference)}` : ''}</div>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <span class="inline-block px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${badgeCls}">${badgeLabel}</span>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <div class="font-semibold text-stone-900">${escapeHtml(rec.customerBusinessName || rec.customerName || '—')}</div>
+                    ${rec.customerGstin ? `<div class="font-mono text-[10px] text-[#431067]">${escapeHtml(rec.customerGstin)}</div>` : ''}
+                    ${rec.customerPhone ? `<div class="text-[10px] text-stone-500">${escapeHtml(rec.customerPhone)}</div>` : ''}
+                  </td>
+                  <td class="py-2.5 px-3 text-stone-700">
+                    <div>${escapeHtml(rec.deliveryState || '—')}</div>
+                    <div class="text-[10px] text-stone-500">${isIntra ? 'CGST + SGST' : 'IGST'}</div>
+                  </td>
+                  <td class="py-2.5 px-3 text-right text-stone-700">₹${fmtInr(totals.totalGst || 0)}</td>
+                  <td class="py-2.5 px-3 text-right font-bold ${dt === 'credit_note' ? 'text-rose-800' : 'text-[#431067]'}">${dt === 'credit_note' ? '−' : ''}₹${fmtInr(totals.grandTotal || 0)}</td>
+                  <td class="py-2.5 px-4 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center gap-1">
+                      <button type="button" data-minv-act="edit" data-id="${escapeHtml(rec.id)}" title="Edit / Load" class="px-2 py-1 rounded border border-stonewarm bg-white hover:bg-sand text-[10px] font-semibold text-stone-700 cursor-pointer"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+                      <button type="button" data-minv-act="pdf" data-id="${escapeHtml(rec.id)}" title="Download PDF" class="px-2 py-1 rounded bg-[#431067] hover:bg-[#2F094B] text-[10px] font-semibold text-white cursor-pointer"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i></button>
+                      ${dt !== 'credit_note' ? `<button type="button" data-minv-act="to-cn" data-id="${escapeHtml(rec.id)}" title="Create Credit Note from this Invoice" class="px-2 py-1 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-[10px] font-semibold text-rose-800 cursor-pointer">CN</button>` : ''}
+                      <button type="button" data-minv-act="wa" data-id="${escapeHtml(rec.id)}" title="Send via WhatsApp" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-[10px] font-semibold text-white cursor-pointer"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></button>
+                      <button type="button" data-minv-act="del" data-id="${escapeHtml(rec.id)}" title="Delete" class="px-2 py-1 rounded border border-stonewarm bg-white hover:bg-rose-50 text-[10px] text-rose-600 cursor-pointer"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('');
+
+            tbody.querySelectorAll('[data-minv-act]').forEach((btn) => {
+              btn.addEventListener('click', async () => {
+                const act = btn.getAttribute('data-minv-act');
+                const id = btn.getAttribute('data-id');
+                const rec = mState.savedInvoices.find((r) => r.id === id);
+                if (!rec) return;
+                if (act === 'edit') loadRecordIntoForm(rec, false);
+                else if (act === 'to-cn') loadRecordIntoForm(rec, true);
+                else if (act === 'pdf') await downloadPdfForPayload(rec);
+                else if (act === 'wa') openWhatsAppForPayload(rec);
+                else if (act === 'del') {
+                  if (btn.getAttribute('data-armed') !== '1') {
+                    btn.setAttribute('data-armed', '1');
+                    btn.textContent = 'Confirm?';
+                    btn.className = 'px-2 py-1 rounded bg-rose-600 text-[10px] font-semibold text-white cursor-pointer';
+                    setTimeout(() => {
+                      if (btn.isConnected && btn.getAttribute('data-armed') === '1') {
+                        btn.removeAttribute('data-armed');
+                        btn.innerHTML = '<i class="fa-solid fa-trash-can" aria-hidden="true"></i>';
+                        btn.className = 'px-2 py-1 rounded border border-stonewarm bg-white hover:bg-rose-50 text-[10px] text-rose-600 cursor-pointer';
+                      }
+                    }, 4000);
+                    return;
+                  }
+                  try {
+                    await adminApiRequest(`/api/admin/manual-invoices/${encodeURIComponent(rec.id)}`, { method: 'DELETE' });
+                    mState.savedInvoices = mState.savedInvoices.filter((r) => r.id !== rec.id);
+                    if (mState.editingId === rec.id) setEditingBanner('');
+                    renderHistory();
+                    showToast(`Deleted ${rec.invoiceNumber}`);
+                  } catch (e) {
+                    showToast((e && e.message) || 'Could not delete document.');
+                  }
+                }
+              });
+            });
+          };
+
+          const loadHistory = async () => {
+            try {
+              const resp = await adminApiRequest('/api/admin/manual-invoices');
+              if (resp && Array.isArray(resp.invoices)) {
+                mState.savedInvoices = resp.invoices;
+              }
+              mState.historyLoaded = true;
+              renderHistory();
+            } catch (e) {
+              console.warn('Could not load manual invoices history:', e);
+            }
+          };
+
+          const populateOrderPrefillSelect = () => {
+            const sel = $('minv-prefill-order-select');
+            if (!sel) return;
+            const orders = Array.isArray(state.orders) ? state.orders.slice(0, 120) : [];
+            sel.innerHTML = `<option value="">Pre-fill from Order…</option>` + orders.map((o) => {
+              const label = `${o.orderNumber || o.id} · ${o.customerName || 'Customer'} (₹${fmtInr(o.subtotal || 0)})`;
+              return `<option value="${escapeHtml(o.id)}">${escapeHtml(label)}</option>`;
+            }).join('');
+          };
+
+          const prefillFromOrderId = (orderId) => {
+            const o = (Array.isArray(state.orders) ? state.orders : []).find((x) => x.id === orderId);
+            if (!o) {
+              showToast('Select an order first.');
+              return;
+            }
+            const cleanGstin = String(o.customerGstin || '').trim().toUpperCase();
+            mState.editingId = '';
+            mState.docType = o.orderStatus === 'Refunded' ? 'credit_note' : cleanGstin ? 'b2b' : 'b2c';
+            mState.pricingMode = 'inclusive';
+            const today = new Date().toISOString().slice(0, 10);
+            const invNo = o.invoiceNumber || (o.orderNumber ? `INV-${o.orderNumber}` : `INV-${o.id}`);
+            if ($('minv-invoice-number')) $('minv-invoice-number').value = mState.docType === 'credit_note' ? `CN-${o.orderNumber || o.id}` : invNo;
+            if ($('minv-invoice-date')) $('minv-invoice-date').value = today;
+            if ($('minv-order-ref')) $('minv-order-ref').value = o.orderNumber || o.id;
+            if ($('minv-payment-mode')) $('minv-payment-mode').value = o.paymentMode || 'Razorpay';
+            if ($('minv-payment-status')) $('minv-payment-status').value = o.paymentStatus || 'Paid';
+            if ($('minv-payment-utr')) $('minv-payment-utr').value = o.razorpayPaymentId || o.paymentUtr || '';
+            if ($('minv-customer-name')) $('minv-customer-name').value = o.customerName || '';
+            if ($('minv-business-name')) $('minv-business-name').value = o.customerBusinessName || '';
+            if ($('minv-customer-gstin')) $('minv-customer-gstin').value = cleanGstin;
+            if ($('minv-customer-phone')) $('minv-customer-phone').value = o.customerPhone || '';
+            if ($('minv-customer-email')) $('minv-customer-email').value = o.customerEmail || '';
+            const addr = o.deliveryAddress || [o.doorNumber, o.streetName, o.townVillage, o.cityName].filter(Boolean).join(', ');
+            if ($('minv-billing-address')) $('minv-billing-address').value = addr;
+            if ($('minv-delivery-address')) $('minv-delivery-address').value = addr;
+            if ($('minv-pincode')) $('minv-pincode').value = o.pincode || '';
+            fillStateSelect($('minv-delivery-state'), o.deliveryState || 'Tamil Nadu');
+            if ($('minv-shipping-charge')) $('minv-shipping-charge').value = String(Number(o.deliveryCharge) || 0);
+            if ($('minv-packaging-charge')) $('minv-packaging-charge').value = '0';
+            if ($('minv-courier-name')) $('minv-courier-name').value = o.dispatchDetails?.courierName || '';
+            if ($('minv-awb-number')) $('minv-awb-number').value = o.dispatchDetails?.awbNumber || '';
+            if (mState.docType === 'credit_note') {
+              if ($('minv-cn-orig-no')) $('minv-cn-orig-no').value = invNo;
+              if ($('minv-cn-orig-date')) $('minv-cn-orig-date').value = (o.paidAt || o.createdAt || today).slice(0, 10);
+              if ($('minv-cn-orig-total')) $('minv-cn-orig-total').value = String(Number(o.subtotal) || 0);
+              if ($('minv-cn-reason')) $('minv-cn-reason').value = o.refundDetails?.notes || o.refundDetails?.creditNoteReason || 'Order Refund / Return';
+              if ($('minv-cn-refund-ref')) $('minv-cn-refund-ref').value = o.refundDetails?.razorpayRefundId || o.refundDetails?.utr || '';
+            }
+            const oItems = Array.isArray(o.items) ? o.items : [];
+            mState.items = oItems.length > 0
+              ? oItems.map((it) => ({
+                  title: it.title || 'Item',
+                  sku: it.sku || '',
+                  size: it.size || '',
+                  hsnCode: it.hsnCode || (it.category === 'saree' ? '5007' : '6206'),
+                  quantity: Math.max(1, Number(it.quantity) || 1),
+                  unitPrice: Number(it.unitPrice ?? it.price ?? 0) || 0,
+                  mrp: Number(it.originalUnitPrice || 0) || '',
+                  gstRate: Number(it.gstRate) || 5,
+                }))
+              : [{ title: '', sku: '', size: '', hsnCode: '5007', quantity: 1, unitPrice: '', mrp: '', gstRate: 5 }];
+            setEditingBanner('');
+            applyPricingModeUI();
+            applyDocTypeTheme();
+            renderItems();
+            showToast(`Loaded order ${o.orderNumber || o.id}`);
+          };
+
+          // Bind listeners
+          document.querySelectorAll('.minv-doctype-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const dt = btn.getAttribute('data-minv-doctype');
+              if (!dt) return;
+              mState.docType = dt;
+              if (!mState.editingId && $('minv-invoice-number')) {
+                const cur = $('minv-invoice-number').value.trim();
+                if (!cur || /^(B2C|B2B|CN)-\d{6}-\d{3}$/.test(cur)) {
+                  $('minv-invoice-number').value = suggestDocNumber(dt);
+                }
+              }
+              applyDocTypeTheme();
+            });
+          });
+          document.querySelectorAll('.minv-pricing-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const mode = btn.getAttribute('data-minv-pricing');
+              if (mode === 'inclusive' || mode === 'exclusive') {
+                mState.pricingMode = mode;
+                applyPricingModeUI();
+              }
+            });
+          });
+
+          $('minv-customer-gstin')?.addEventListener('input', (e) => {
+            const val = String(e.target.value || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 15);
+            e.target.value = val;
+            const hint = $('minv-gstin-hint');
+            if (val.length >= 2 && CODE_TO_STATE[val.slice(0, 2)]) {
+              const st = CODE_TO_STATE[val.slice(0, 2)];
+              if ($('minv-delivery-state')) $('minv-delivery-state').value = st;
+              if (hint) {
+                hint.textContent = val.length === 15
+                  ? `Valid length · State detected: ${st} (${val.slice(0, 2)})`
+                  : `State detected: ${st} (${val.slice(0, 2)}) — ${15 - val.length} chars left`;
+              }
+            } else if (hint) {
+              hint.textContent = '15-character GSTIN; auto-detects Buyer State from first 2 digits.';
+            }
+            updateLivePreview();
+          });
+
+          $('minv-same-as-billing')?.addEventListener('change', (e) => {
+            $('minv-delivery-address-wrap')?.classList.toggle('hidden', Boolean(e.target.checked));
+          });
+
+          [
+            'minv-invoice-number', 'minv-invoice-date', 'minv-order-ref', 'minv-payment-mode', 'minv-payment-status',
+            'minv-payment-utr', 'minv-courier-name', 'minv-awb-number', 'minv-business-name', 'minv-customer-name',
+            'minv-delivery-state', 'minv-customer-phone', 'minv-customer-email', 'minv-billing-address',
+            'minv-delivery-address', 'minv-pincode', 'minv-shipping-charge', 'minv-packaging-charge',
+            'minv-shipping-hsn', 'minv-shipping-gst', 'minv-seller-name', 'minv-seller-gstin',
+            'minv-seller-state', 'minv-seller-phone', 'minv-seller-address', 'minv-notes',
+            'minv-cn-orig-no', 'minv-cn-orig-date', 'minv-cn-orig-total', 'minv-cn-reason', 'minv-cn-refund-ref',
+          ].forEach((id) => {
+            const el = $(id);
+            if (!el) return;
+            el.addEventListener('input', updateLivePreview);
+            el.addEventListener('change', updateLivePreview);
+          });
+
+          $('minv-add-item-btn')?.addEventListener('click', () => {
+            mState.items.push({ title: '', sku: '', size: '', hsnCode: '5007', quantity: 1, unitPrice: '', mrp: '', gstRate: 5 });
+            renderItems();
+          });
+          $('minv-new-blank-btn')?.addEventListener('click', () => resetForm(mState.docType));
+          $('minv-cancel-edit-btn')?.addEventListener('click', () => resetForm(mState.docType));
+          $('minv-auto-number-btn')?.addEventListener('click', () => {
+            if ($('minv-invoice-number')) $('minv-invoice-number').value = suggestDocNumber(mState.docType);
+            updateLivePreview();
+          });
+          $('minv-reset-seller-btn')?.addEventListener('click', () => {
+            syncSellerFieldsFromSettings();
+            updateLivePreview();
+            showToast('Seller details synced from Store Settings.');
+          });
+          $('minv-prefill-order-btn')?.addEventListener('click', () => {
+            prefillFromOrderId($('minv-prefill-order-select')?.value || '');
+          });
+          $('minv-save-btn')?.addEventListener('click', saveCurrentRecord);
+          $('minv-save-top-btn')?.addEventListener('click', saveCurrentRecord);
+          $('minv-download-pdf-btn')?.addEventListener('click', () => downloadPdfForPayload(collectPayload()));
+          $('minv-preview-pdf-btn')?.addEventListener('click', () => previewPdfForPayload(collectPayload()));
+          $('minv-share-pdf-btn')?.addEventListener('click', () => sharePdfWithCustomer(collectPayload()));
+          $('minv-whatsapp-btn')?.addEventListener('click', () => openWhatsAppForPayload(collectPayload()));
+          $('minv-email-btn')?.addEventListener('click', () => openEmailForPayload(collectPayload()));
+          $('minv-copy-summary-btn')?.addEventListener('click', async () => {
+            const text = buildSummaryText(collectPayload());
+            try {
+              await navigator.clipboard.writeText(text);
+              showToast('Invoice summary copied to clipboard.');
+            } catch (_) {
+              showToast('Could not copy automatically.');
+            }
+          });
+          $('minv-history-filter')?.addEventListener('change', renderHistory);
+          $('minv-history-search')?.addEventListener('input', renderHistory);
+          $('minv-history-refresh-btn')?.addEventListener('click', loadHistory);
+          $('gst-goto-manual-invoice-btn')?.addEventListener('click', () => switchAdminTab('manual-invoices'));
+
+          fillStateSelect($('minv-delivery-state'), 'Tamil Nadu');
+          fillStateSelect($('minv-seller-state'), 'Tamil Nadu');
+          resetForm('b2c');
+
+          window.__ncOpenManualInvoicesTab = () => {
+            syncSellerFieldsFromSettings();
+            populateOrderPrefillSelect();
+            updateLivePreview();
+            loadHistory();
+          };
+          window.__ncSetManualInvoiceDocType = (dt) => {
+            if (dt === 'b2c' || dt === 'b2b' || dt === 'credit_note') {
+              mState.docType = dt;
+              if (!mState.editingId && $('minv-invoice-number')) {
+                $('minv-invoice-number').value = suggestDocNumber(dt);
+              }
+              applyDocTypeTheme();
+            }
+          };
+        }
+
         async function init() {
           bindAuthAndSettingsExtraEvents();
           initAdminNavDrawer();
+          initManualGstInvoiceStudio();
           try {
             const params = new URLSearchParams(window.location.search);
             const urlPortal = params.get('portal');
