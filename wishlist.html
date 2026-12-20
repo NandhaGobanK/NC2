@@ -51,7 +51,7 @@
     />
 
     <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <script>
       tailwind.config = {
         theme: {
@@ -1270,7 +1270,7 @@
             thumbWrap.className = 'w-16 h-14 rounded-lg bg-sand border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center';
             if (prod.image_url) {
               const img = document.createElement('img');
-              img.src = prod.image_url;
+              img.src = (window.ncCardImageUrl ? window.ncCardImageUrl(prod.image_url) : prod.image_url);
               img.alt = prod.title;
               img.className = 'w-full h-full object-contain object-center';
               img.onerror = () => {
@@ -1430,7 +1430,7 @@
           mediaBox.className = 'relative aspect-square w-full shrink-0 bg-[#FAF7F2] overflow-hidden border-b border-stonewarm/70 flex items-center justify-center';
           if (product.image_url) {
             const img = document.createElement('img');
-            img.src = product.image_url;
+            img.src = (window.ncCardImageUrl ? window.ncCardImageUrl(product.image_url) : product.image_url);
             img.alt = `${product.title} — ${product.fabric}`;
             img.setAttribute('referrerpolicy', 'no-referrer');
             img.loading = 'lazy';

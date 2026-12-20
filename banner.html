@@ -57,7 +57,7 @@
     />
 
     <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <script>
       tailwind.config = {
         theme: {
@@ -1710,7 +1710,7 @@
 
           if (product.image_url) {
             const img = document.createElement('img');
-            img.src = product.image_url;
+            img.src = (window.ncCardImageUrl ? window.ncCardImageUrl(product.image_url) : product.image_url);
             img.alt = `${product.title} — ${product.fabric}`;
             img.setAttribute('referrerpolicy', 'no-referrer');
             img.loading = 'lazy';
@@ -2467,7 +2467,7 @@
             if (desktopUrl || mobileUrl) {
               if (els.heroSourceDesktop) els.heroSourceDesktop.srcset = desktopUrl || mobileUrl;
               if (els.heroSourceMobile) els.heroSourceMobile.srcset = mobileUrl || desktopUrl;
-              els.heroImg.src = desktopUrl || mobileUrl;
+              els.heroImg.src = (window.ncCardImageUrl ? window.ncCardImageUrl(desktopUrl || mobileUrl) : (desktopUrl || mobileUrl));
               els.heroImg.alt = activeBanner.title || activeBanner.eyebrow || 'Neydhal Clothing Banner';
               els.heroImg.classList.remove('hidden');
               els.heroFallback.classList.add('hidden');

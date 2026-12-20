@@ -1055,14 +1055,24 @@ async function deleteR2MediaUrlsIfUnused(rawUrls: Array<string | null | undefine
     return 0;
   }
 
-  let deletedCount = 0;
   const keysToDelete: string[] = [];
+  const keySeen = new Set<string>();
+  const addKeyToDelete = (k: string) => {
+    if (k && !keySeen.has(k)) {
+      keySeen.add(k);
+      keysToDelete.push(k);
+    }
+  };
   for (const [url, key] of candidateMap.entries()) {
     if (!stillUsedSet.has(url)) {
-      keysToDelete.push(key);
+      addKeyToDelete(key);
+      if (/--full\.[a-z0-9]+$/i.test(key)) {
+        addKeyToDelete(key.replace(/--full\.[a-z0-9]+$/i, '--card.webp'));
+      }
     }
   }
 
+  let deletedCount = 0;
   const batchSize = 8;
   for (let i = 0; i < keysToDelete.length; i += batchSize) {
     const chunk = keysToDelete.slice(i, i + batchSize);
@@ -32849,14 +32859,29 @@ export function createApiApp(): express.Express {
               : 'category'
       );
       const rand8 = crypto.randomBytes(4).toString('hex');
-      const key = `${scope}/${safeName}-${rand8}.${fmt.ext}`;
+      const includeCardWebp = Boolean(req.body?.includeCardWebp) && scope !== 'signatures';
+      const baseKey = `${scope}/${safeName}-${rand8}`;
+      const key = includeCardWebp ? `${baseKey}--full.${fmt.ext}` : `${baseKey}.${fmt.ext}`;
       const { uploadUrl, publicUrl } = createR2PresignedPutUrl(key, 300);
+      const cardInfo = includeCardWebp
+        ? (() => {
+            const cardKey = `${baseKey}--card.webp`;
+            const signed = createR2PresignedPutUrl(cardKey, 300);
+            return {
+              cardUploadUrl: signed.uploadUrl,
+              cardPublicUrl: signed.publicUrl,
+              cardContentType: 'image/webp',
+              baseKey,
+            };
+          })()
+        : {};
       res.json({
         ok: true,
         uploadUrl,
         publicUrl,
         contentType: fmt.contentType,
         cacheControl: 'public, max-age=31536000, immutable',
+        ...cardInfo,
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Could not create Cloudflare R2 upload URL.';
@@ -32910,9 +32935,15 @@ export function createApiApp(): express.Express {
                 : 'category'
         );
         const hash8 = sha256Hex(buffer).slice(0, 8);
-        const key = `${scope}/${safeName}-${hash8}.${fmt.ext}`;
+        const requestedKey = String(req.get('x-r2-object-key') || '').trim();
+        const isValidRequestedKey =
+          Boolean(requestedKey) &&
+          new RegExp(`^${scope}/[a-z0-9_-]+--(?:full\\.(?:jpg|jpeg|png|webp|avif)|card\\.webp)$`, 'i').test(
+            requestedKey
+          );
+        const key = isValidRequestedKey ? requestedKey : `${scope}/${safeName}-${hash8}.${fmt.ext}`;
         const url = await r2PutObject(key, buffer, fmt.contentType, 'public, max-age=31536000, immutable');
-        res.json({ ok: true, url });
+        res.json({ ok: true, url, key });
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Could not upload image to Cloudflare R2.';
         console.error('[R2] Binary upload failed:', msg);
@@ -33117,12 +33148,20 @@ export function createApiApp(): express.Express {
         [
           'User-agent: *',
           'Allow: /',
+          'Allow: /api/store/bootstrap',
+          'Allow: /api/store/footer-info',
+          'Allow: /api/store/notifications',
+          'Allow: /api/store/policies',
+          'Allow: /api/store/products',
+          'Allow: /api/store/youtube-thumb/',
           'Disallow: /admin.html',
           'Disallow: /admin-login.html',
           'Disallow: /staff.html',
           'Disallow: /staff-login.html',
           'Disallow: /my-account.html',
           'Disallow: /customer-login.html',
+          'Disallow: /tax-invoice.html',
+          'Disallow: /api/store/events',
           'Disallow: /api/',
           sitemapLine.trimEnd(),
         ].join('\n') + '\n'
@@ -33370,13 +33409,18 @@ export function createApiApp(): express.Express {
     return '';
   };
 
+  const toCardDisplayImageUrl = (rawUrl: string): string => {
+    if (!rawUrl || !rawUrl.includes('--full.')) return rawUrl;
+    return rawUrl.replace(/--full\.[a-z0-9]+(?=$|[?#])/i, '--card.webp');
+  };
+
   const buildHomepageSsrProductCardHtml = (
     p: StoreListProduct,
     origin: string,
     index: number
   ): string => {
     const href = `product.html?id=${encodeURIComponent(p.id)}`;
-    const imgUrl = resolvePublicSsrImageUrl(p.image_url, origin, p.id);
+    const imgUrl = toCardDisplayImageUrl(resolvePublicSsrImageUrl(p.image_url, origin, p.id));
     const price = Number(p.price || 0);
     const discPrice =
       p.discount_price !== null && p.discount_price !== undefined ? Number(p.discount_price) : NaN;
@@ -33438,8 +33482,8 @@ export function createApiApp(): express.Express {
     if (liveBanners.length > 0) {
       const slidesHtml = liveBanners
         .map((banner, idx) => {
-          const dSrc = resolvePublicSsrImageUrl(banner.imageUrl, siteOrigin);
-          const mSrc = resolvePublicSsrImageUrl(banner.mobileImageUrl, siteOrigin) || dSrc;
+          const dSrc = toCardDisplayImageUrl(resolvePublicSsrImageUrl(banner.imageUrl, siteOrigin));
+          const mSrc = toCardDisplayImageUrl(resolvePublicSsrImageUrl(banner.mobileImageUrl, siteOrigin)) || dSrc;
           const safeHref = escapeHtmlAttrValue(`banner.html?id=${encodeURIComponent(banner.id)}`);
           const safeTitle = escapeHtmlAttrValue(banner.title || banner.eyebrow || `Banner ${idx + 1}`);
           const safeEyebrow = escapeHtmlAttrValue(banner.eyebrow || '');
@@ -33517,9 +33561,10 @@ export function createApiApp(): express.Express {
           items.find((p) => p.image_url) ||
           null;
         const rawCatImg = data.categoryImages?.[`${type}::${catName}`] || '';
-        const imgUrl =
+        const imgUrl = toCardDisplayImageUrl(
           resolvePublicSsrImageUrl(rawCatImg, siteOrigin) ||
-          (preview ? resolvePublicSsrImageUrl(preview.image_url, siteOrigin, preview.id) : '');
+            (preview ? resolvePublicSsrImageUrl(preview.image_url, siteOrigin, preview.id) : '')
+        );
         const href = escapeHtmlAttrValue(
           `products.html?type=${encodeURIComponent(type)}&category=${encodeURIComponent(catName)}`
         );
@@ -33607,7 +33652,7 @@ export function createApiApp(): express.Express {
         const price = Number(p.price || 0);
         const disc = p.discount_price !== null && p.discount_price !== undefined ? Number(p.discount_price) : NaN;
         const finalPrice = Number.isFinite(disc) && disc > 0 && disc < price ? disc : price;
-        const imgUrl = resolvePublicSsrImageUrl(p.image_url, siteOrigin, p.id);
+        const imgUrl = toCardDisplayImageUrl(resolvePublicSsrImageUrl(p.image_url, siteOrigin, p.id));
         return {
           '@type': 'ListItem',
           position: idx + 1,

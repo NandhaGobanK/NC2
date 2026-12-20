@@ -58,7 +58,7 @@
     />
 
     <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <script>
       tailwind.config = {
         theme: {
@@ -12769,7 +12769,84 @@
           return 'product';
         }
 
-        async function uploadBinaryBlobToR2Proxy(blob, mimeType, scope, entityId) {
+        const CARD_WEBP_MIN_SOURCE_BYTES = 180 * 1024;
+
+        async function generateCardWebpVariant(prepared, scope = 'product', entityId = '') {
+          const r2Scope = normalizeR2Scope(scope);
+          if (r2Scope === 'signature') return null;
+          if (!prepared || !prepared.blob) return null;
+          const mime = String(prepared.mimeType || prepared.blob.type || '').toLowerCase();
+          if (mime === 'image/gif' || mime === 'image/svg+xml') return null;
+          if (prepared.blob.size < CARD_WEBP_MIN_SOURCE_BYTES) return null;
+          if (!detectWebpEncodeSupport()) return null;
+
+          const isDesktopBanner = r2Scope === 'banner' && !/mobile/i.test(String(entityId || ''));
+          const maxEdge = isDesktopBanner ? 1600 : 960;
+          const quality = isDesktopBanner ? 0.86 : 0.86;
+
+          try {
+            const sourceObj = prepared.blob;
+            let bitmap = null;
+            let imgEl = null;
+            let srcW = 0;
+            let srcH = 0;
+
+            if (typeof createImageBitmap === 'function') {
+              bitmap = await createImageBitmap(sourceObj);
+              srcW = bitmap.width;
+              srcH = bitmap.height;
+            } else {
+              const objUrl = URL.createObjectURL(sourceObj);
+              try {
+                imgEl = await new Promise((resolve, reject) => {
+                  const im = new Image();
+                  im.onload = () => resolve(im);
+                  im.onerror = reject;
+                  im.src = objUrl;
+                });
+                srcW = imgEl.naturalWidth || imgEl.width;
+                srcH = imgEl.naturalHeight || imgEl.height;
+              } finally {
+                URL.revokeObjectURL(objUrl);
+              }
+            }
+
+            if (!srcW || !srcH) {
+              if (bitmap && typeof bitmap.close === 'function') bitmap.close();
+              return null;
+            }
+
+            const scale = Math.min(1, maxEdge / Math.max(srcW, srcH));
+            const dstW = Math.max(1, Math.round(srcW * scale));
+            const dstH = Math.max(1, Math.round(srcH * scale));
+
+            const canvas = document.createElement('canvas');
+            canvas.width = dstW;
+            canvas.height = dstH;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              if (bitmap && typeof bitmap.close === 'function') bitmap.close();
+              return null;
+            }
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(bitmap || imgEl, 0, 0, dstW, dstH);
+            if (bitmap && typeof bitmap.close === 'function') bitmap.close();
+
+            const webpBlob = await new Promise((resolve) =>
+              canvas.toBlob((b) => resolve(b), 'image/webp', quality)
+            );
+            if (!webpBlob || webpBlob.type !== 'image/webp') return null;
+            // Only pair when card copy is meaningfully smaller than original
+            if (webpBlob.size >= prepared.blob.size * 0.85) return null;
+            return webpBlob;
+          } catch (err) {
+            console.warn('Card WebP variant generation skipped:', err);
+            return null;
+          }
+        }
+
+        async function uploadBinaryBlobToR2Proxy(blob, mimeType, scope, entityId, objectKey = '') {
           const bearerToken = readConsoleBearerToken();
           const r2Scope = normalizeR2Scope(scope);
           const res = await fetch('/api/admin/r2/upload-binary', {
@@ -12782,6 +12859,7 @@
               'X-R2-Content-Type': mimeType || 'image/webp',
               'X-R2-Scope': r2Scope,
               'X-R2-Entity-Id': String(entityId || `${r2Scope}-${Date.now()}`).slice(0, 80),
+              ...(objectKey ? { 'X-R2-Object-Key': objectKey } : {}),
               ...(bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {}),
             },
             body: blob,
@@ -12801,6 +12879,7 @@
 
         async function uploadPreparedImageToR2(prepared, scope = 'product', entityId = '') {
           const cleanEntity = entityId || `${scope}-${Date.now()}`;
+          const r2Scope = normalizeR2Scope(scope);
           if (!state.isServerSupabase || !state.r2Configured) {
             // Keep local/inline Data URL compact when R2 is not active
             let finalBlob = prepared.blob;
@@ -12819,31 +12898,77 @@
             };
           }
 
+          // Generate right-sized crisp WebP card/banner sibling while keeping untouched original for zoom
+          const cardWebpBlob = await generateCardWebpVariant(prepared, r2Scope, cleanEntity);
+          const wantsCardPair = Boolean(cardWebpBlob);
+
           // 1) Primary: Direct browser -> R2 Presigned PUT (supports full 5 MB without Vercel body limit)
           try {
             const presign = await adminApiRequest('/api/admin/r2/presign', {
               method: 'POST',
               body: {
-                scope: normalizeR2Scope(scope),
+                scope: r2Scope,
                 entityId: cleanEntity,
                 contentType: prepared.mimeType,
                 byteSize: prepared.blob.size,
+                includeCardWebp: wantsCardPair,
               },
             });
             if (presign && presign.ok && presign.uploadUrl && presign.publicUrl) {
-              const putResp = await fetch(presign.uploadUrl, {
+              let cardUploadedOk = false;
+              if (wantsCardPair && presign.cardUploadUrl) {
+                try {
+                  const cardPutResp = await fetch(presign.cardUploadUrl, {
+                    method: 'PUT',
+                    mode: 'cors',
+                    credentials: 'omit',
+                    headers: {
+                      'Content-Type': presign.cardContentType || 'image/webp',
+                      'Cache-Control': presign.cacheControl || 'public, max-age=31536000, immutable',
+                    },
+                    body: cardWebpBlob,
+                  });
+                  cardUploadedOk = cardPutResp.ok;
+                } catch (_) {
+                  cardUploadedOk = false;
+                }
+              }
+
+              // If card WebP pair was requested but failed, request a plain single URL (prevents any --full. without --card.webp)
+              let finalPresign = presign;
+              if (wantsCardPair && !cardUploadedOk) {
+                const plainPresign = await adminApiRequest('/api/admin/r2/presign', {
+                  method: 'POST',
+                  body: {
+                    scope: r2Scope,
+                    entityId: cleanEntity,
+                    contentType: prepared.mimeType,
+                    byteSize: prepared.blob.size,
+                    includeCardWebp: false,
+                  },
+                });
+                if (plainPresign && plainPresign.ok && plainPresign.uploadUrl && plainPresign.publicUrl) {
+                  finalPresign = plainPresign;
+                } else {
+                  throw new Error('Could not obtain fallback R2 presigned upload URL.');
+                }
+              }
+
+              const putResp = await fetch(finalPresign.uploadUrl, {
                 method: 'PUT',
                 mode: 'cors',
                 credentials: 'omit',
                 headers: {
-                  'Content-Type': presign.contentType || prepared.mimeType,
-                  'Cache-Control': presign.cacheControl || 'public, max-age=31536000, immutable',
+                  'Content-Type': finalPresign.contentType || prepared.mimeType,
+                  'Cache-Control': finalPresign.cacheControl || 'public, max-age=31536000, immutable',
                 },
                 body: prepared.blob,
               });
               if (putResp.ok) {
                 return {
-                  url: String(presign.publicUrl).trim(),
+                  url: String(finalPresign.publicUrl).trim(),
+                  cardUrl: cardUploadedOk ? String(finalPresign.cardPublicUrl || '').trim() : '',
+                  cardBytes: cardUploadedOk && cardWebpBlob ? cardWebpBlob.size : 0,
                   uploadedToR2: true,
                   wasCompressed: prepared.wasCompressed,
                   originalBytes: prepared.originalBytes,
@@ -12860,13 +12985,41 @@
           let proxyMime = prepared.mimeType;
           let wasCompressed = prepared.wasCompressed;
           try {
-            const url = await uploadBinaryBlobToR2Proxy(proxyBlob, proxyMime, scope, cleanEntity);
+            let proxyCardKey = '';
+            let proxyFullKey = '';
+            if (wantsCardPair && cardWebpBlob && proxyBlob.size <= VERCEL_PROXY_SAFE_IMAGE_BYTES) {
+              const scopeDir =
+                r2Scope === 'category'
+                  ? 'categories'
+                  : r2Scope === 'banner'
+                    ? 'banners'
+                    : 'products';
+              const safeSlug = String(cleanEntity || 'item')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '')
+                .slice(0, 48) || 'item';
+              const rand = Math.random().toString(16).slice(2, 10).padEnd(8, '0').slice(0, 8);
+              const rawExt = String(proxyMime.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+              const safeExt = ['jpg', 'png', 'webp', 'avif'].includes(rawExt) ? rawExt : 'jpg';
+              const baseKey = `${scopeDir}/${safeSlug}-${rand}`;
+              try {
+                await uploadBinaryBlobToR2Proxy(cardWebpBlob, 'image/webp', r2Scope, cleanEntity, `${baseKey}--card.webp`);
+                proxyCardKey = `${baseKey}--card.webp`;
+                proxyFullKey = `${baseKey}--full.${safeExt}`;
+              } catch (_) {
+                proxyCardKey = '';
+                proxyFullKey = '';
+              }
+            }
+            const url = await uploadBinaryBlobToR2Proxy(proxyBlob, proxyMime, r2Scope, cleanEntity, proxyFullKey);
             return {
               url,
               uploadedToR2: true,
               wasCompressed,
               originalBytes: prepared.originalBytes,
               finalBytes: proxyBlob.size,
+              ...(proxyCardKey ? { cardBytes: cardWebpBlob ? cardWebpBlob.size : 0 } : {}),
             };
           } catch (proxyErr) {
             if ((proxyErr && proxyErr.status === 413) || proxyBlob.size > VERCEL_PROXY_SAFE_IMAGE_BYTES) {
@@ -12876,7 +13029,7 @@
               );
               proxyMime = proxyBlob.type || proxyMime;
               wasCompressed = true;
-              const retryUrl = await uploadBinaryBlobToR2Proxy(proxyBlob, proxyMime, scope, cleanEntity);
+              const retryUrl = await uploadBinaryBlobToR2Proxy(proxyBlob, proxyMime, r2Scope, cleanEntity);
               return {
                 url: retryUrl,
                 uploadedToR2: true,
@@ -12894,7 +13047,7 @@
               ? await compressImageBlobToMaxBytes(prepared.sourceFile || proxyBlob, 3 * 1024 * 1024)
               : proxyBlob;
           const dataUrl = await blobToDataUrl(fallbackBlob);
-          const url = await uploadImageDataUrlToR2(dataUrl, scope, cleanEntity);
+          const url = await uploadImageDataUrlToR2(dataUrl, r2Scope, cleanEntity);
           if (!url || !url.startsWith('http')) {
             throw new Error('Could not upload image to Cloudflare R2. Please verify your Cloudflare R2 credentials.');
           }

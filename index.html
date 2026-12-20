@@ -68,7 +68,7 @@
     />
 
     <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <script>
       tailwind.config = {
         theme: {
@@ -2043,7 +2043,7 @@
             thumbWrap.className = 'w-16 h-14 rounded-lg bg-[#FAF7F2] border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center';
             if (prod.image_url) {
               const img = document.createElement('img');
-              img.src = prod.image_url;
+              img.src = (window.ncCardImageUrl ? window.ncCardImageUrl(prod.image_url) : prod.image_url);
               img.alt = prod.title;
               img.setAttribute('referrerpolicy', 'no-referrer');
               img.className = 'w-full h-full object-contain object-center';
@@ -2195,7 +2195,7 @@
 
           if (product.image_url) {
             const img = document.createElement('img');
-            img.src = product.image_url;
+            img.src = (window.ncCardImageUrl ? window.ncCardImageUrl(product.image_url) : product.image_url);
             img.alt = `${product.title} — ${product.fabric}`;
             img.setAttribute('referrerpolicy', 'no-referrer');
             img.loading = 'lazy';
@@ -2523,7 +2523,7 @@
             imgLink.className = 'block aspect-square w-full shrink-0 bg-[#FAF7F2] overflow-hidden border-b border-stonewarm/60';
 
             const img = document.createElement('img');
-            img.src = cat.imageUrl;
+            img.src = (window.ncCardImageUrl ? window.ncCardImageUrl(cat.imageUrl) : cat.imageUrl);
             img.alt = `${cat.catName} ${cat.type} category`;
             img.setAttribute('referrerpolicy', 'no-referrer');
             img.loading = 'lazy';
@@ -2845,8 +2845,8 @@
             link.className =
               'group relative block w-full aspect-[16/15] md:aspect-[1024/450] xl:aspect-[1920/650] 2xl:aspect-[16/5] md:max-h-[78vh] overflow-hidden bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-soft';
 
-            const desktopSrc = banner.imageUrl;
-            const mobileSrc = banner.mobileImageUrl || banner.imageUrl;
+            const desktopSrc = window.ncCardImageUrl ? window.ncCardImageUrl(banner.imageUrl) : banner.imageUrl;
+            const mobileSrc = (window.ncCardImageUrl ? window.ncCardImageUrl(banner.mobileImageUrl) : banner.mobileImageUrl) || desktopSrc;
 
             if (desktopSrc || mobileSrc) {
               const picture = document.createElement('picture');

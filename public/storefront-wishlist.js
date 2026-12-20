@@ -2174,6 +2174,15 @@
     setTimeout(populateMenu, 1800);
   }
 
+  window.ncCardImageUrl = function (rawUrl) {
+    var s = String(rawUrl || '').trim();
+    if (!s || s.indexOf('--full.') === -1) return s;
+    return s.replace(/--full\.[a-z0-9]+(?=$|[?#])/i, '--card.webp');
+  };
+  window.ncOriginalImageUrl = function (rawUrl) {
+    return String(rawUrl || '').trim();
+  };
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
       syncAccountBag();
