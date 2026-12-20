@@ -19069,28 +19069,71 @@
           return preset || 'Damaged Product Return';
         }
 
-        function computeClientCreditNotePreview(order, refundAmount) {
+        function computeClientCreditNotePreview(order, refundAmount, explicitDeliveryRefunded) {
           const gst = computeClientFallbackGstBreakdown(order);
           const origTotals = (gst && gst.totals) || {};
           const origGrand = Number(origTotals.grandTotal) || Number(order && order.subtotal) || 0;
+          const origItems = Number(origTotals.itemsInclusive) || 0;
+          const origDeliv = Number(origTotals.deliveryInclusive) || 0;
           const origTaxable = Number(origTotals.taxableTotal) || 0;
           const origCgst = Number(origTotals.cgstTotal) || 0;
           const origSgst = Number(origTotals.sgstTotal) || 0;
           const origIgst = Number(origTotals.igstTotal) || 0;
           const origGst = Number(origTotals.totalGst) || (origCgst + origSgst + origIgst);
 
-          const amt = Math.max(0, Number(refundAmount) || 0);
+          const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+          const amt = Math.min(origGrand > 0 ? origGrand : Math.max(0, Number(refundAmount) || 0), Math.max(0, Number(refundAmount) || 0));
           const ratio = origGrand > 0 ? Math.min(1, amt / origGrand) : 0;
           const isFull = origGrand > 0 && Math.abs(amt - origGrand) < 0.01;
 
-          const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
-          const cgstReversed = isFull ? round2(origCgst) : round2(origCgst * ratio);
-          const sgstReversed = isFull ? round2(origSgst) : round2(origSgst * ratio);
-          const igstReversed = isFull ? round2(origIgst) : round2(origIgst * ratio);
-          const gstReversed = isFull ? round2(origGst) : round2(cgstReversed + sgstReversed + igstReversed);
-          const taxableReversed = isFull
-            ? round2(origTaxable)
-            : Math.max(0, round2(amt - gstReversed));
+          const delivRefunded = isFull
+            ? round2(origDeliv)
+            : explicitDeliveryRefunded !== undefined && Number.isFinite(Number(explicitDeliveryRefunded))
+              ? round2(Math.min(amt, Math.min(origDeliv, Math.max(0, Number(explicitDeliveryRefunded)))))
+              : 0;
+          const itemsRefunded = round2(Math.max(0, amt - delivRefunded));
+
+          let cgstReversed = 0;
+          let sgstReversed = 0;
+          let igstReversed = 0;
+          let gstReversed = 0;
+          let taxableReversed = 0;
+
+          if (isFull) {
+            cgstReversed = round2(origCgst);
+            sgstReversed = round2(origSgst);
+            igstReversed = round2(origIgst);
+            gstReversed = round2(origGst);
+            taxableReversed = round2(origTaxable);
+          } else {
+            const isIntra = gst && gst.supplyType === 'intra_state';
+            const allocateTaxFrom = (baseLines, targetAmt) => {
+              if (!Array.isArray(baseLines) || baseLines.length === 0 || targetAmt <= 0) {
+                return { tx: 0, cg: 0, sg: 0, ig: 0 };
+              }
+              const baseSum = baseLines.reduce((s, l) => s + Math.max(0, Number(l.totalInclusive) || 0), 0);
+              if (baseSum <= 0) return { tx: 0, cg: 0, sg: 0, ig: 0 };
+              let tx = 0, cg = 0, sg = 0, ig = 0;
+              baseLines.forEach((l) => {
+                const lineVal = round2(((Math.max(0, Number(l.totalInclusive) || 0)) / baseSum) * targetAmt);
+                const r = Number(l.gstRate) || 0;
+                const lineTx = round2(lineVal / (1 + r / 100));
+                const lineTax = round2(lineVal - lineTx);
+                const c = isIntra ? round2(lineTax / 2) : 0;
+                const s = isIntra ? round2(lineTax - c) : 0;
+                const g = isIntra ? 0 : lineTax;
+                tx += lineTx; cg += c; sg += s; ig += g;
+              });
+              return { tx: round2(tx), cg: round2(cg), sg: round2(sg), ig: round2(ig) };
+            };
+            const itemT = allocateTaxFrom(gst && gst.items ? gst.items : [], itemsRefunded);
+            const shipT = allocateTaxFrom(gst && gst.shipping && origDeliv > 0 ? [{ ...gst.shipping, totalInclusive: origDeliv }] : [], delivRefunded);
+            cgstReversed = round2(itemT.cg + shipT.cg);
+            sgstReversed = round2(itemT.sg + shipT.sg);
+            igstReversed = round2(itemT.ig + shipT.ig);
+            gstReversed = round2(cgstReversed + sgstReversed + igstReversed);
+            taxableReversed = Math.max(0, round2(amt - gstReversed));
+          }
 
           return {
             creditNoteNumber: buildCreditNoteNumberClient(order),
@@ -19103,8 +19146,8 @@
             igstReversed,
             gstReversed,
             totals: {
-              itemsInclusive: round2((Number(origTotals.itemsInclusive) || 0) * ratio),
-              deliveryInclusive: round2((Number(origTotals.deliveryInclusive) || 0) * ratio),
+              itemsInclusive: itemsRefunded,
+              deliveryInclusive: delivRefunded,
               grandTotal: round2(amt),
               taxableTotal: taxableReversed,
               cgstTotal: cgstReversed,
@@ -19213,7 +19256,7 @@
           }
           if (els.refundPriceTotalVal) els.refundPriceTotalVal.textContent = `₹${formatInr(activeRefundAmt)}`;
 
-          const cnPreview = computeClientCreditNotePreview(order, activeRefundAmt);
+          const cnPreview = computeClientCreditNotePreview(order, activeRefundAmt, deliveryRefundVal);
           if (els.refundCnNumber) els.refundCnNumber.textContent = cnPreview.creditNoteNumber;
           if (els.refundCnTaxable) els.refundCnTaxable.textContent = formatInrTwoDec(cnPreview.taxableReversed);
           if (els.refundCnGst) els.refundCnGst.textContent = formatInrTwoDec(cnPreview.gstReversed);
@@ -22825,6 +22868,7 @@
           let excludedCancelledRefundedCount = 0;
 
           const invoices = [];
+          const creditNotes = [];
           const monthMap = new Map();
           const rateStateMap = new Map();
           const hsnMap = new Map();
@@ -22881,11 +22925,22 @@
                 rd.amount != null && Number(rd.amount) > 0
                   ? Number(rd.amount)
                   : Number(gst.totals && gst.totals.grandTotal) || Number(order.subtotal) || 0;
-              const storedCn = (order.creditNoteBreakdown && order.creditNoteBreakdown.totals)
+              const expectedDelivAmt = rd.deliveryChargeRefunded != null && Number.isFinite(Number(rd.deliveryChargeRefunded))
+                ? Math.max(0, Number(rd.deliveryChargeRefunded) || 0)
+                : (rd.includeDeliveryCharge === false ? 0 : undefined);
+              const candidateCn = (order.creditNoteBreakdown && order.creditNoteBreakdown.totals)
                 ? order.creditNoteBreakdown
                 : (rd.creditNoteBreakdown && rd.creditNoteBreakdown.totals)
                   ? rd.creditNoteBreakdown
-                  : computeClientCreditNotePreview(order, refundAmt);
+                  : null;
+              const isStoredCnValid = Boolean(
+                candidateCn &&
+                  candidateCn.totals &&
+                  Math.abs((Number(candidateCn.totals.grandTotal) || 0) - refundAmt) <= 0.02
+              );
+              const storedCn = isStoredCnValid
+                ? candidateCn
+                : computeClientCreditNotePreview(order, refundAmt, expectedDelivAmt);
               orderCn = {
                 creditNoteNumber:
                   String(order.creditNoteNumber || rd.creditNoteNumber || storedCn.creditNoteNumber || buildCreditNoteNumberClient(order)).trim(),
@@ -22906,6 +22961,65 @@
                 cnIgstP += toGstPaise(orderCn.igstTotal);
                 cnGstP += toGstPaise(orderCn.totalGst);
                 cnGrandP += toGstPaise(orderCn.grandTotal);
+
+                const cnIst = toGstIstPartsClient(orderCn.creditNoteDate || order.refundedAt || order.paidAt || order.createdAt);
+                const origGrandVal = Number((gst.totals && gst.totals.grandTotal) || order.subtotal || 0) || 0;
+                const isPartialCn = origGrandVal > 0 && toGstPaise(orderCn.grandTotal) < toGstPaise(origGrandVal) - 1;
+                const cnPosState = String(order.deliveryState || gst.shippingState || profile.state || '').trim() || profile.state;
+                const refundRefStr = String(
+                  rd.razorpayRefundId ||
+                    rd.refNumber ||
+                    rd.refundId ||
+                    rd.utr ||
+                    order.razorpayPaymentId ||
+                    order.paymentUtr ||
+                    ''
+                ).trim();
+                const cnOnlyRefStr = String(
+                  rd.razorpayRefundId ||
+                    rd.refNumber ||
+                    rd.refundId ||
+                    rd.utr ||
+                    ''
+                ).trim();
+                const itemsRefVal = Number((storedCn.totals && storedCn.totals.itemsInclusive) ?? storedCn.itemsRefunded ?? 0) || 0;
+                const delivRefVal = Number((storedCn.totals && storedCn.totals.deliveryInclusive) ?? storedCn.deliveryRefunded ?? rd.deliveryChargeRefunded ?? 0) || 0;
+                creditNotes.push({
+                  creditNoteNumber: orderCn.creditNoteNumber,
+                  creditNoteDate: orderCn.creditNoteDate,
+                  creditNoteDateIst: cnIst.valid ? cnIst.dateKey : ist.dateKey,
+                  creditNoteDateDisplay: cnIst.valid ? cnIst.displayDate : ist.displayDate,
+                  creditNoteMonthKey: cnIst.valid ? cnIst.monthKey : ist.monthKey,
+                  creditNoteMonthLabel: cnIst.valid ? cnIst.monthLabel : ist.monthLabel,
+                  originalInvoiceNumber: order.invoiceNumber || (order.orderNumber ? `INV-${order.orderNumber}` : `INV-${order.id}`),
+                  originalInvoiceDate: order.paidAt || order.createdAt || '',
+                  originalInvoiceDateDisplay: ist.displayDate,
+                  orderId: order.id,
+                  orderNumber: order.orderNumber || '',
+                  customerName: order.customerName || 'Guest Customer',
+                  customerBusinessName: order.customerBusinessName || '',
+                  customerPhone: order.customerPhoneWa || order.customerPhone || '',
+                  customerGstin: cleanGstin,
+                  supplyClass,
+                  placeOfSupplyState: cnPosState,
+                  supplyType: orderSupplyType,
+                  supplyTypeLabel: orderSupplyType === 'intra_state' ? 'Intra-State' : 'Inter-State',
+                  refundType: isPartialCn ? 'Partial' : 'Full',
+                  isPartialRefund: isPartialCn,
+                  originalInvoiceTotal: origGrandVal,
+                  reason: orderCn.creditNoteReason,
+                  refundRef: refundRefStr,
+                  itemsRefunded: itemsRefVal,
+                  deliveryRefunded: delivRefVal,
+                  taxableValue: orderCn.taxableTotal,
+                  cgst: orderCn.cgstTotal,
+                  sgst: orderCn.sgstTotal,
+                  igst: orderCn.igstTotal,
+                  totalGst: orderCn.totalGst,
+                  grandTotal: orderCn.grandTotal,
+                });
+                orderCn.isPartialRefund = isPartialCn;
+                orderCn.refundRef = cnOnlyRefStr;
               }
             }
 
@@ -23096,8 +23210,13 @@
               gstRates: Array.from(rateSet).sort((a, b) => parseFloat(a) - parseFloat(b)).join(', '),
               creditNoteNumber: orderCn ? orderCn.creditNoteNumber : '',
               creditNoteDate: orderCn ? orderCn.creditNoteDate : '',
+              creditNoteType: orderCn ? (orderCn.isPartialRefund ? 'Partial' : 'Full') : '',
               creditNoteReason: orderCn ? orderCn.creditNoteReason : '',
+              creditNoteRefundRef: orderCn ? (orderCn.refundRef || '') : '',
               creditNoteTaxable: orderCn ? orderCn.taxableTotal : 0,
+              creditNoteCgst: orderCn ? orderCn.cgstTotal : 0,
+              creditNoteSgst: orderCn ? orderCn.sgstTotal : 0,
+              creditNoteIgst: orderCn ? orderCn.igstTotal : 0,
               creditNoteGst: orderCn ? orderCn.totalGst : 0,
               creditNoteGrandTotal: orderCn ? orderCn.grandTotal : 0,
             });
@@ -23106,6 +23225,11 @@
           invoices.sort((a, b) => {
             if (a.taxDateIst !== b.taxDateIst) return a.taxDateIst.localeCompare(b.taxDateIst);
             return (a.invoiceNumber || a.orderNumber).localeCompare(b.invoiceNumber || b.orderNumber);
+          });
+
+          creditNotes.sort((a, b) => {
+            if (a.creditNoteDateIst !== b.creditNoteDateIst) return a.creditNoteDateIst.localeCompare(b.creditNoteDateIst);
+            return (a.creditNoteNumber || a.orderNumber).localeCompare(b.creditNoteNumber || b.orderNumber);
           });
 
           const sortedMonths = Array.from(monthMap.values()).sort((a, b) => a.monthKey.localeCompare(b.monthKey));
@@ -23226,6 +23350,7 @@
             monthlySummary,
             rateStateSummary,
             hsnSummary,
+            creditNotes,
             invoices,
           };
         }
@@ -23592,8 +23717,9 @@
           }
           const report = state.gstReportData || computeGstReportFromLocalOrders();
           const invoices = Array.isArray(report && report.invoices) ? report.invoices : [];
-          if (invoices.length === 0) {
-            showToast('No sales invoices in this timeline to export GST summary');
+          const creditNotes = Array.isArray(report && report.creditNotes) ? report.creditNotes : [];
+          if (invoices.length === 0 && creditNotes.length === 0) {
+            showToast('No sales invoices or credit notes in this timeline to export GST summary');
             return;
           }
 
@@ -23799,10 +23925,106 @@
             csvFixed2(totals.totalGst),
             csvFixed2(totals.grandTotal),
           ]);
+          rows.push([]);
+
+          rows.push(
+            ...buildGstCreditNoteRegisterCsvRowsClient(
+              report,
+              'SECTION 5: CREDIT NOTE REGISTER (GSTR-1 TABLE 9B / REFUND AUDIT SCHEDULE)'
+            )
+          );
 
           const fileName = `neydhal-gst-cumulative-summary-${getGstDownloadFileSlug()}.csv`;
           triggerCsvDownload(fileName, rows);
           showToast(`Downloaded ${fileName}`);
+        }
+
+        function buildGstCreditNoteRegisterCsvRowsClient(report, sectionTitle) {
+          const totals = (report && report.totals) || {};
+          const list = Array.isArray(report && report.creditNotes) ? report.creditNotes : [];
+          const out = [];
+          out.push([sectionTitle]);
+          out.push([
+            'Credit Note No.',
+            'Credit Note Date (IST)',
+            'CN Filing Month',
+            'Original Invoice No.',
+            'Original Invoice Date (IST)',
+            'Order Number',
+            'Refund Type',
+            'B2B / B2C',
+            'Customer Name',
+            'Customer Business Name',
+            'Customer GSTIN',
+            'Place of Supply (State)',
+            'Supply Type',
+            'Original Invoice Total (INR)',
+            'Reason for Credit Note',
+            'Refund Ref / Razorpay ID',
+            'Items Refunded Incl GST (INR)',
+            'Delivery Refunded Incl GST (INR)',
+            'Taxable Value Reversed (INR)',
+            'CGST Reversed (INR)',
+            'SGST Reversed (INR)',
+            'IGST Reversed (INR)',
+            'Total GST Reversed (INR)',
+            'Credit Note Total (INR)',
+          ]);
+          list.forEach((cn) => {
+            out.push([
+              cn.creditNoteNumber,
+              cn.creditNoteDateDisplay,
+              cn.creditNoteMonthKey,
+              cn.originalInvoiceNumber,
+              cn.originalInvoiceDateDisplay,
+              cn.orderNumber,
+              cn.refundType,
+              cn.supplyClass,
+              cn.customerName,
+              cn.customerBusinessName || '',
+              cn.customerGstin || '',
+              cn.placeOfSupplyState,
+              cn.supplyTypeLabel,
+              csvFixed2(cn.originalInvoiceTotal),
+              cn.reason,
+              cn.refundRef || '',
+              csvFixed2(cn.itemsRefunded),
+              csvFixed2(cn.deliveryRefunded),
+              csvFixed2(cn.taxableValue),
+              csvFixed2(cn.cgst),
+              csvFixed2(cn.sgst),
+              csvFixed2(cn.igst),
+              csvFixed2(cn.totalGst),
+              csvFixed2(cn.grandTotal),
+            ]);
+          });
+          out.push([
+            'TOTAL',
+            '',
+            '',
+            `${list.length} CN`,
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+            '',
+            csvFixed2(list.reduce((s, c) => s + (Number(c.itemsRefunded) || 0), 0)),
+            csvFixed2(list.reduce((s, c) => s + (Number(c.deliveryRefunded) || 0), 0)),
+            csvFixed2(totals.creditNoteTaxableTotal),
+            csvFixed2(totals.creditNoteCgstTotal),
+            csvFixed2(totals.creditNoteSgstTotal),
+            csvFixed2(totals.creditNoteIgstTotal),
+            csvFixed2(totals.creditNoteGstTotal),
+            csvFixed2(totals.creditNoteGrandTotal),
+          ]);
+          return out;
         }
 
         async function exportGstInvoiceRegisterCsv() {
@@ -23811,8 +24033,9 @@
           }
           const report = state.gstReportData || computeGstReportFromLocalOrders();
           const invoices = Array.isArray(report && report.invoices) ? report.invoices : [];
-          if (invoices.length === 0) {
-            showToast('No sales invoices in this timeline to export register');
+          const creditNotes = Array.isArray(report && report.creditNotes) ? report.creditNotes : [];
+          if (invoices.length === 0 && creditNotes.length === 0) {
+            showToast('No sales invoices or credit notes in this timeline to export register');
             return;
           }
           const totals = report.totals || {};
@@ -23845,8 +24068,13 @@
             'Invoice Grand Total (INR)',
             'Credit Note No.',
             'Credit Note Date',
+            'Credit Note Type',
             'Credit Note Reason',
+            'Refund Ref / Razorpay ID',
             'CN Taxable Reversed (INR)',
+            'CN CGST Reversed (INR)',
+            'CN SGST Reversed (INR)',
+            'CN IGST Reversed (INR)',
             'CN GST Reversed (INR)',
             'CN Grand Total (INR)',
             'Payment Mode',
@@ -23881,8 +24109,13 @@
             csvFixed2(inv.grandTotal),
             inv.creditNoteNumber || '',
             inv.creditNoteDate || '',
+            inv.creditNoteType || '',
             inv.creditNoteReason || '',
+            inv.creditNoteNumber ? (inv.creditNoteRefundRef || '') : '',
             inv.creditNoteNumber ? csvFixed2(inv.creditNoteTaxable) : '0.00',
+            inv.creditNoteNumber ? csvFixed2(inv.creditNoteCgst) : '0.00',
+            inv.creditNoteNumber ? csvFixed2(inv.creditNoteSgst) : '0.00',
+            inv.creditNoteNumber ? csvFixed2(inv.creditNoteIgst) : '0.00',
             inv.creditNoteNumber ? csvFixed2(inv.creditNoteGst) : '0.00',
             inv.creditNoteNumber ? csvFixed2(inv.creditNoteGrandTotal) : '0.00',
             inv.paymentMode,
@@ -23918,16 +24151,25 @@
             `${totals.creditNoteCount || 0} CN`,
             '',
             '',
+            '',
+            '',
             csvFixed2(totals.creditNoteTaxableTotal),
+            csvFixed2(totals.creditNoteCgstTotal),
+            csvFixed2(totals.creditNoteSgstTotal),
+            csvFixed2(totals.creditNoteIgstTotal),
             csvFixed2(totals.creditNoteGstTotal),
             csvFixed2(totals.creditNoteGrandTotal),
             '',
             '',
           ]);
 
+          const cnSectionRows = buildGstCreditNoteRegisterCsvRowsClient(
+            report,
+            'CREDIT NOTE REGISTER (GSTR-1 TABLE 9B / REFUND AUDIT SCHEDULE)'
+          );
           const fileName = `neydhal-gst-sales-register-${getGstDownloadFileSlug()}.csv`;
-          triggerCsvDownload(fileName, [headers, ...rows]);
-          showToast(`Exported ${invoices.length} GST tax invoices`);
+          triggerCsvDownload(fileName, [headers, ...rows, [], ...cnSectionRows]);
+          showToast(`Exported ${invoices.length} GST tax invoices and ${creditNotes.length} credit notes`);
         }
 
         async function exportGstReportPdf(reportType, btnEl) {
@@ -23937,11 +24179,12 @@
           }
           const report = state.gstReportData || computeGstReportFromLocalOrders();
           const invoices = Array.isArray(report && report.invoices) ? report.invoices : [];
-          if (invoices.length === 0) {
+          const creditNotes = Array.isArray(report && report.creditNotes) ? report.creditNotes : [];
+          if (invoices.length === 0 && creditNotes.length === 0) {
             showToast(
               reportType === 'register'
-                ? 'No sales invoices in this timeline to export register PDF'
-                : 'No sales invoices in this timeline to export GST summary PDF'
+                ? 'No sales invoices or credit notes in this timeline to export register PDF'
+                : 'No sales invoices or credit notes in this timeline to export GST summary PDF'
             );
             return;
           }
@@ -31330,9 +31573,17 @@
               const order = (state.orders || []).find((o) => o.id === state.activeRefundModalOrderId);
               if (order && els.refundAmountInput) {
                 const { itemsAmount, totalAmount } = getOrderPriceBreakdown(order);
-                els.refundAmountInput.value = String(
-                  els.refundIncludeDeliveryCheckbox.checked ? totalAmount : itemsAmount
-                );
+                const curVal = Number(els.refundAmountInput.value);
+                const isStandardPreset =
+                  !Number.isFinite(curVal) ||
+                  curVal <= 0 ||
+                  Math.abs(curVal - itemsAmount) < 0.01 ||
+                  Math.abs(curVal - totalAmount) < 0.01;
+                if (isStandardPreset) {
+                  els.refundAmountInput.value = String(
+                    els.refundIncludeDeliveryCheckbox.checked ? totalAmount : itemsAmount
+                  );
+                }
               }
               syncRefundModalSpeedAndAmounts();
             });
@@ -31415,7 +31666,7 @@
                   )
                 : 0;
               const itemsRefunded = Math.max(0, Math.round((refundAmount - deliveryRefunded) * 100) / 100);
-              const cnPreview = computeClientCreditNotePreview(order, refundAmount);
+              const cnPreview = computeClientCreditNotePreview(order, refundAmount, deliveryRefunded);
               const cnReasonStr = getSelectedRefundReasonString();
 
               if (isRazorpay) {
@@ -31632,7 +31883,7 @@
                 (order.refundDetails && order.refundDetails.refundedAt) ||
                 order.refundedAt ||
                 new Date().toISOString();
-              const cnPreview = computeClientCreditNotePreview(order, amount);
+              const cnPreview = computeClientCreditNotePreview(order, amount, deliveryChargeRefunded);
               const cnNumber = cnPreview.creditNoteNumber;
 
               updateOrderRecord(
@@ -31649,7 +31900,6 @@
                   creditNoteNumber: cnNumber,
                   creditNoteDate: refundedAtIso,
                   creditNoteReason,
-                  creditNoteBreakdown: cnPreview,
                   refundDetails: {
                     amount,
                     itemsAmount: itemsRefunded,
@@ -31662,7 +31912,6 @@
                     creditNoteAt: refundedAtIso,
                     creditNoteReason,
                     isDamagedReturn,
-                    creditNoteBreakdown: cnPreview,
                   },
                 },
                 `${order.orderNumber} marked Refunded (₹${formatInr(amount)}) · Credit Note ${cnNumber} issued`,

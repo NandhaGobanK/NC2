@@ -602,13 +602,49 @@
           return paise > 0 ? base + ' and ' + twoDigitsWords(paise) + ' Paise Only' : base + ' Only';
         }
 
+        function isCnBreakdownValidForAmount(bd, expectedGrand, expectedDeliv) {
+          if (!bd || typeof bd !== 'object' || !Array.isArray(bd.items) || !bd.totals || typeof bd.totals !== 'object') {
+            return false;
+          }
+          const g = Number(bd.totals.grandTotal);
+          if (!Number.isFinite(g)) return false;
+          if (expectedGrand > 0 && Math.abs(toPaise(g) - toPaise(expectedGrand)) > 1) return false;
+          if (expectedDeliv !== undefined && Number.isFinite(expectedDeliv)) {
+            if (Math.abs(toPaise(bd.totals.deliveryInclusive || 0) - toPaise(expectedDeliv)) > 1) return false;
+          }
+          return true;
+        }
+
         function buildLocalCreditNote(order, origGst) {
-          if (order.creditNote && order.creditNote.breakdown) {
-            return order.creditNote;
+          const rd = order.refundDetails && typeof order.refundDetails === 'object' ? order.refundDetails : {};
+          const origTotals = origGst.totals || {};
+          const origGrandAmt = Number(origTotals.grandTotal || order.subtotal || 0) || 0;
+          const rawRdAmt = Number(rd.amount);
+          const expectedAmt = Number.isFinite(rawRdAmt) && rawRdAmt > 0
+            ? Math.round(rawRdAmt * 100) / 100
+            : (order.creditNote && Number(order.creditNote.refundAmount) > 0
+                ? Number(order.creditNote.refundAmount)
+                : origGrandAmt);
+          const expectedDeliv = rd.deliveryChargeRefunded != null && Number.isFinite(Number(rd.deliveryChargeRefunded))
+            ? Math.max(0, Number(rd.deliveryChargeRefunded) || 0)
+            : (rd.includeDeliveryCharge === false ? 0 : undefined);
+
+          const refundRef = String(
+            rd.razorpayRefundId ||
+              rd.refNumber ||
+              rd.refundId ||
+              rd.utr ||
+              (order.creditNote && order.creditNote.refundRef) ||
+              ''
+          ).trim();
+
+          if (order.creditNote && isCnBreakdownValidForAmount(order.creditNote.breakdown, expectedAmt, expectedDeliv)) {
+            return refundRef && !order.creditNote.refundRef
+              ? Object.assign({}, order.creditNote, { refundRef: refundRef })
+              : order.creditNote;
           }
           if (order.orderStatus !== 'Refunded' && !order.refundDetails && !order.refundedAt) return null;
-          const rd = order.refundDetails && typeof order.refundDetails === 'object' ? order.refundDetails : {};
-          if (rd.creditNoteBreakdown && rd.creditNoteBreakdown.totals) {
+          if (isCnBreakdownValidForAmount(rd.creditNoteBreakdown, expectedAmt, expectedDeliv)) {
             const cnInvNo = order.invoiceNumber || (order.orderNumber ? 'INV-' + order.orderNumber : 'INV-' + order.id);
             const normalizedBreakdown = rd.creditNoteBreakdown;
             return {
@@ -621,15 +657,17 @@
               refundAmount: normalizedBreakdown.totals.grandTotal,
               itemsRefunded: normalizedBreakdown.totals.itemsInclusive,
               deliveryChargeRefunded: normalizedBreakdown.totals.deliveryInclusive,
+              isPartialRefund: origGrandAmt > 0 && toPaise(normalizedBreakdown.totals.grandTotal) < toPaise(origGrandAmt) - 1,
+              originalInvoiceTotal: origGrandAmt,
+              refundRef: refundRef,
               breakdown: normalizedBreakdown,
             };
           }
-          const origTotals = origGst.totals || {};
-          const origGrandP = Math.max(1, toPaise(origTotals.grandTotal || order.subtotal || 0));
+          const origGrandP = Math.max(1, toPaise(origGrandAmt));
           const origDelivP = toPaise(origTotals.deliveryInclusive || 0);
-          const targetGrandP = Math.min(origGrandP, Math.max(0, toPaise(rd.amount != null ? rd.amount : origTotals.grandTotal)));
-          const delivRefundP = rd.deliveryChargeRefunded != null
-            ? Math.min(origDelivP, Math.max(0, toPaise(rd.deliveryChargeRefunded)))
+          const targetGrandP = Math.min(origGrandP, Math.max(0, toPaise(expectedAmt)));
+          const delivRefundP = expectedDeliv != null
+            ? Math.min(origDelivP, Math.max(0, toPaise(expectedDeliv)))
             : (targetGrandP >= origGrandP ? origDelivP : 0);
           const itemsRefundP = Math.max(0, targetGrandP - delivRefundP);
           const isIntra = origGst.supplyType === 'intra_state';
@@ -737,6 +775,9 @@
             refundAmount: fromPaise(targetGrandP),
             itemsRefunded: fromPaise(itemsRefundP),
             deliveryChargeRefunded: fromPaise(delivRefundP),
+            isPartialRefund: origGrandP > 0 && targetGrandP < origGrandP - 1,
+            originalInvoiceTotal: fromPaise(origGrandP),
+            refundRef: refundRef,
             breakdown: Object.assign({}, origGst, {
               items: cItems,
               shipping: cShip,
@@ -783,8 +824,14 @@
           const origInvoiceNo =
             order.invoiceNumber || (order.orderNumber ? 'INV-' + order.orderNumber : 'INV-' + order.id);
           const docNumber = isCreditNote ? cn.creditNoteNumber : origInvoiceNo;
+          const origGrandForCn = Number((origGst && origGst.totals && origGst.totals.grandTotal) || order.subtotal || 0) || 0;
+          const isPartialCn = Boolean(
+            isCreditNote &&
+              cn &&
+              (cn.isPartialRefund || (origGrandForCn > 0 && toPaise(cn.refundAmount) < toPaise(origGrandForCn) - 1))
+          );
           const docBadgeLabel = isCreditNote
-            ? 'GST Credit Note'
+            ? (isPartialCn ? 'GST Credit Note · Partial' : 'GST Credit Note')
             : isB2B
               ? 'Tax Invoice · B2B'
               : 'Tax Invoice · B2C';
@@ -989,21 +1036,35 @@
 
           const bannerHtml = isCreditNote
             ? '<div class="notice-banner cn">' +
-              '<div><strong>Return / Refund Reason:</strong> ' +
+              '<div><strong>' +
+              (isPartialCn ? 'Partial Refund · Return Reason:' : 'Return / Refund Reason:') +
+              '</strong> ' +
               escapeHtml(cn.reason) +
               (cn.isDamagedReturn ? ' · Damaged Product Return' : '') +
+              (isPartialCn
+                ? ' · Crediting ₹' + formatInrTwo(cn.refundAmount) + ' of ₹' + formatInrTwo(origGrandForCn)
+                : '') +
+              (cn.refundRef
+                ? ' · Refund Ref: <span class="mono">' + escapeHtml(cn.refundRef) + '</span>'
+                : '') +
               '</div>' +
               '<div class="mono bold">Credit Against ' +
               escapeHtml(cn.originalInvoiceNumber) +
               '</div></div>'
             : cn
               ? '<div class="notice-banner">' +
-                '<div><strong>Refund &amp; GST Credit Note Issued:</strong> Credit Note <span class="mono bold">' +
+                '<div><strong>' +
+                (isPartialCn ? 'Partial Refund &amp; GST Credit Note Issued:' : 'Refund &amp; GST Credit Note Issued:') +
+                '</strong> Credit Note <span class="mono bold">' +
                 escapeHtml(cn.creditNoteNumber) +
                 '</span> (' +
                 escapeHtml(cn.reason) +
                 ') for ₹' +
                 formatInrTwo(cn.refundAmount) +
+                (isPartialCn ? ' of ₹' + formatInrTwo(origGrandForCn) : '') +
+                (cn.refundRef
+                  ? ' · Refund Ref: <span class="mono">' + escapeHtml(cn.refundRef) + '</span>'
+                  : '') +
                 '.</div></div>'
               : '';
 
@@ -1131,7 +1192,12 @@
                 escapeHtml(cn.originalInvoiceNumber) +
                 '</span> (' +
                 escapeHtml(origIssueDate) +
-                ')</div>'
+                ')</div>' +
+                (cn.refundRef
+                  ? '<div><strong>Refund Ref ID:</strong> <span class="mono">' +
+                    escapeHtml(cn.refundRef) +
+                    '</span></div>'
+                  : '')
               : '') +
             '</div>' +
             '</div>' +
