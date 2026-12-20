@@ -1015,11 +1015,12 @@
               localStorage.removeItem(STORAGE_KEYS.MY_ORDERS);
               return;
             }
+            const persistableOrders = (orders || []).filter((o) => o && !o.trackingOnly);
             localStorage.setItem(
               STORAGE_KEYS.MY_ORDERS,
               JSON.stringify({
                 customerId: state.authenticatedCustomerId,
-                orders: (orders || []).slice(0, 50),
+                orders: persistableOrders.slice(0, 50),
               })
             );
           } catch (_) {}
@@ -1527,22 +1528,39 @@
               </div>
 
               <div class="pt-3 border-t border-stonewarm/70 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
-                <div class="space-y-1 text-stone-600">
-                  <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500">Delivery &amp; Tax Invoice Details</p>
-                  <p class="font-semibold text-stone-900">${escapeHtml(order.customerName || 'Customer')}${order.customerPhone ? ` · <span class="tabular-nums font-normal text-stone-600">${escapeHtml(order.customerPhone)}</span>` : ''}</p>
-                  ${order.customerEmail ? `<p class="text-xs text-stone-600 break-all">${escapeHtml(order.customerEmail)}</p>` : ''}
-                  ${addressText ? `<p class="text-xs text-stone-600 leading-relaxed">${escapeHtml(addressText)}</p>` : ''}
-                  <p class="text-[11px] text-stone-600 font-medium">
-                    Invoice Type:
-                    ${
-                      order.customerGstin
-                        ? `<span class="font-semibold text-emerald-700">B2B Tax Invoice</span>${order.customerBusinessName ? ` · ${escapeHtml(order.customerBusinessName)}` : ''} (<code class="font-mono text-[#431067]">${escapeHtml(order.customerGstin)}</code>)`
-                        : `<span class="font-semibold text-stone-800">B2C Tax Invoice</span>`
-                    }
-                  </p>
-                  ${paymentModeLabel ? `<p class="text-[11px] text-stone-600 font-medium">Payment Method: <span class="text-stone-900 font-semibold">${escapeHtml(paymentModeLabel)}</span></p>` : ''}
-                  ${paymentRefId ? `<p class="text-[11px] text-emerald-700 font-medium">Payment ID / Ref: <code class="font-mono">${escapeHtml(paymentRefId)}</code> <button type="button" data-copy-text="${escapeHtml(paymentRefId)}" data-copy-label="Payment ID" class="text-[11px] text-[#431067] hover:underline font-medium cursor-pointer ml-1">Copy</button></p>` : ''}
-                </div>
+                ${
+                  order.trackingOnly
+                    ? `<div class="space-y-2 text-stone-600">
+                         <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500">Order Tracking Summary</p>
+                         ${order.deliveryState ? `<p class="text-xs text-stone-700 font-medium">Delivery State: <span class="text-stone-900 font-semibold">${escapeHtml(order.deliveryState)}</span></p>` : ''}
+                         ${paymentModeLabel ? `<p class="text-xs text-stone-700 font-medium">Payment Method: <span class="text-stone-900 font-semibold">${escapeHtml(paymentModeLabel)}</span></p>` : ''}
+                         <p class="text-[11px] text-stone-500 pt-1">
+                           Need your full delivery address or GST invoice?
+                           <a
+                             href="customer-login.html?next=${encodeURIComponent(`${window.location.pathname || '/my-orders.html'}${window.location.search || ''}`)}"
+                             class="font-semibold text-[#431067] hover:underline ml-1"
+                           >
+                             Sign in to view
+                           </a>
+                         </p>
+                       </div>`
+                    : `<div class="space-y-1 text-stone-600">
+                         <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500">Delivery &amp; Tax Invoice Details</p>
+                         <p class="font-semibold text-stone-900">${escapeHtml(order.customerName || 'Customer')}${order.customerPhone ? ` · <span class="tabular-nums font-normal text-stone-600">${escapeHtml(order.customerPhone)}</span>` : ''}</p>
+                         ${order.customerEmail ? `<p class="text-xs text-stone-600 break-all">${escapeHtml(order.customerEmail)}</p>` : ''}
+                         ${addressText ? `<p class="text-xs text-stone-600 leading-relaxed">${escapeHtml(addressText)}</p>` : ''}
+                         <p class="text-[11px] text-stone-600 font-medium">
+                           Invoice Type:
+                           ${
+                             order.customerGstin
+                               ? `<span class="font-semibold text-emerald-700">B2B Tax Invoice</span>${order.customerBusinessName ? ` · ${escapeHtml(order.customerBusinessName)}` : ''} (<code class="font-mono text-[#431067]">${escapeHtml(order.customerGstin)}</code>)`
+                               : `<span class="font-semibold text-stone-800">B2C Tax Invoice</span>`
+                           }
+                         </p>
+                         ${paymentModeLabel ? `<p class="text-[11px] text-stone-600 font-medium">Payment Method: <span class="text-stone-900 font-semibold">${escapeHtml(paymentModeLabel)}</span></p>` : ''}
+                         ${paymentRefId ? `<p class="text-[11px] text-emerald-700 font-medium">Payment ID / Ref: <code class="font-mono">${escapeHtml(paymentRefId)}</code> <button type="button" data-copy-text="${escapeHtml(paymentRefId)}" data-copy-label="Payment ID" class="text-[11px] text-[#431067] hover:underline font-medium cursor-pointer ml-1">Copy</button></p>` : ''}
+                       </div>`
+                }
 
                 <div class="bg-ivory border border-stonewarm/80 rounded-xl p-3.5 space-y-1.5 tabular-nums">
                   ${Number(order.itemsSubtotal) > 0 ? `<div class="flex justify-between text-xs text-stone-600"><span>Items Subtotal (Incl. GST)</span><span>₹${formatInr(order.itemsSubtotal)}</span></div>` : ''}
@@ -1562,7 +1580,7 @@
               <div class="pt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div class="flex flex-wrap items-center gap-2">
                   ${
-                    hasDispatchInfo
+                    hasDispatchInfo && !order.trackingOnly
                       ? `<a
                            href="/api/store/orders/${encodeURIComponent(order.id || order.orderNumber || '')}/invoice?format=pdf${order.invoiceToken ? `&token=${encodeURIComponent(order.invoiceToken)}` : ''}"
                            download="${escapeHtml(((order.invoiceNumber || (order.orderNumber ? `INV-${order.orderNumber}` : `INV-${order.id || 'ORDER'}`)).replace(/[^A-Za-z0-9_-]/g, '_')) || 'Tax_Invoice')}.pdf"
@@ -1602,14 +1620,18 @@
                       : ''
                   }
                 </div>
-                <button
-                  type="button"
-                  data-remove-order="${escapeHtml(order.orderNumber)}"
-                  class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium text-stone-500 hover:text-rose-700 rounded-lg transition-colors cursor-pointer"
-                >
-                  <i class="fa-regular fa-trash-can text-[11px]" aria-hidden="true"></i>
-                  <span>Remove from Device</span>
-                </button>
+                ${
+                  order.trackingOnly
+                    ? `<span class="text-[11px] text-stone-500 italic">Showing live order status from tracking link</span>`
+                    : `<button
+                         type="button"
+                         data-remove-order="${escapeHtml(order.orderNumber)}"
+                         class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium text-stone-500 hover:text-rose-700 rounded-lg transition-colors cursor-pointer"
+                       >
+                         <i class="fa-regular fa-trash-can text-[11px]" aria-hidden="true"></i>
+                         <span>Remove from Device</span>
+                       </button>`
+                }
               </div>
             </div>
           `;
@@ -1962,6 +1984,28 @@
               state.authChecked = true;
             }
 
+            const trackingOnlyOrders = state.orders.filter(
+              (o) => o && o.trackingOnly && o.orderNumber && !accountOrderNumbers.has(String(o.orderNumber).trim().toUpperCase())
+            );
+            let refreshedTracked = false;
+            for (const tracked of trackingOnlyOrders) {
+              const tKey = String(tracked.orderNumber || '').trim().toUpperCase();
+              if (!tKey) continue;
+              const live = await fetchOrderTrackingLink(tKey);
+              if (live && live.orderNumber) {
+                refreshedTracked = true;
+                state.orders = state.orders.map((existing) =>
+                  String((existing && existing.orderNumber) || '').trim().toUpperCase() === tKey
+                    ? { ...existing, ...live, orderNumber: tKey }
+                    : existing
+                );
+              }
+            }
+            if (refreshedTracked) {
+              renderOrders();
+              state.lastSyncAt = Date.now();
+            }
+
             const lookups = state.orders
               .map((o) => ({
                 orderNumber: String(o.orderNumber || '').trim().toUpperCase(),
@@ -1971,7 +2015,7 @@
 
             if (lookups.length === 0) {
               if (showFeedback) {
-                if (syncedFromAccount || state.orders.length > 0) {
+                if (syncedFromAccount || refreshedTracked || state.orders.length > 0) {
                   showToast('Order statuses refreshed');
                 } else {
                   showToast(state.isAuthenticated ? 'No orders found on your account yet' : 'Sign in or use Find Order to check an order');
@@ -2492,7 +2536,29 @@
           }
         }
 
-        function handleRequestedOrderDeepLink(syncComplete) {
+        async function fetchOrderTrackingLink(orderNumber) {
+          const cleanNo = String(orderNumber || '').trim().toUpperCase();
+          if (!cleanNo) return null;
+          const params = new URLSearchParams({ order: cleanNo });
+          try {
+            const resp = await fetch(`/api/store/orders/track?${params.toString()}`, {
+              cache: 'no-store',
+              credentials: 'same-origin',
+            });
+            if (!resp.ok) return null;
+            const data = await resp.json().catch(() => null);
+            if (!data || !data.ok || !data.order) return null;
+            return {
+              ...data.order,
+              orderNumber: String(data.order.orderNumber || cleanNo).trim().toUpperCase(),
+              trackingOnly: Boolean(data.trackingOnly),
+            };
+          } catch (_) {
+            return null;
+          }
+        }
+
+        async function handleRequestedOrderDeepLink(syncComplete) {
           const target = state.requestedOrderNumber;
           if (!target || state.handledDeepLink) return;
 
@@ -2502,6 +2568,8 @@
           if (matched) {
             state.filter = 'ALL';
             state.expandedOrderNumbers.add(target);
+            if (els.lookupCard) els.lookupCard.classList.add('hidden');
+            if (els.toggleLookupBtn) els.toggleLookupBtn.setAttribute('aria-expanded', 'false');
             renderOrders();
             scrollToOrderCard(target);
             state.handledDeepLink = true;
@@ -2509,6 +2577,25 @@
           }
 
           if (!syncComplete) return;
+
+          const tracked = await fetchOrderTrackingLink(target);
+          if (tracked) {
+            const rest = state.orders.filter(
+              (o) => String((o && o.orderNumber) || '').trim().toUpperCase() !== target
+            );
+            state.manualLookupOrderNumbers.add(target);
+            state.orders = [{ ...tracked, savedAt: new Date().toISOString() }, ...rest];
+            state.filter = 'ALL';
+            state.expandedOrderNumbers.add(target);
+            if (!tracked.trackingOnly) writeMyOrders(state.orders);
+            if (els.lookupCard) els.lookupCard.classList.add('hidden');
+            if (els.toggleLookupBtn) els.toggleLookupBtn.setAttribute('aria-expanded', 'false');
+            renderOrders();
+            scrollToOrderCard(target);
+            showToast(`Loaded live status for Order ${target}`);
+            state.handledDeepLink = true;
+            return;
+          }
 
           if (els.lookupCard) {
             els.lookupCard.classList.remove('hidden');
@@ -2520,8 +2607,8 @@
             els.lookupOrderIdInput.value = target;
           }
           setLookupFeedback(
-            `Order ${target} is pre-filled below. Enter your 10-digit mobile number to view live order & courier tracking.`,
-            false
+            `Could not automatically load Order ${target}. Enter your Order ID and 10-digit mobile number to look it up.`,
+            true
           );
           els.lookupPhoneInput?.focus();
           state.handledDeepLink = true;
@@ -2533,6 +2620,8 @@
           state.orders = [];
           if (state.requestedOrderNumber) {
             state.expandedOrderNumbers.add(state.requestedOrderNumber);
+            if (els.lookupCard) els.lookupCard.classList.add('hidden');
+            if (els.toggleLookupBtn) els.toggleLookupBtn.setAttribute('aria-expanded', 'false');
             if (els.lookupOrderIdInput && !els.lookupOrderIdInput.value) {
               els.lookupOrderIdInput.value = state.requestedOrderNumber;
             }
@@ -2543,7 +2632,7 @@
           hydrateBootstrapNoticesAndProducts();
           await syncStoredOrdersFromServer(false);
           renderOrders();
-          handleRequestedOrderDeepLink(true);
+          await handleRequestedOrderDeepLink(true);
         }
 
         document.addEventListener('DOMContentLoaded', init);

@@ -7852,7 +7852,7 @@
                 />
                 <span>Notify customer on WhatsApp</span>
               </label>
-              <div id="paid-notify-wa-preview" class="text-[11px] leading-relaxed text-stone-700 bg-white border border-emerald-200/80 rounded-lg px-2.5 py-2 select-text"></div>
+              <div id="paid-notify-wa-preview" class="whitespace-pre-line text-[11px] leading-relaxed text-stone-700 bg-white border border-emerald-200/80 rounded-lg px-2.5 py-2 select-text"></div>
             </div>
 
             <div class="flex items-center justify-end gap-2.5">
@@ -8098,7 +8098,7 @@
                 />
                 <span>Notify customer on WhatsApp</span>
               </label>
-              <div id="dispatch-notify-wa-preview" class="text-[11px] leading-relaxed text-stone-700 bg-white border border-emerald-200/80 rounded-lg px-2.5 py-2 select-text"></div>
+              <div id="dispatch-notify-wa-preview" class="whitespace-pre-line text-[11px] leading-relaxed text-stone-700 bg-white border border-emerald-200/80 rounded-lg px-2.5 py-2 select-text"></div>
             </div>
 
             <div class="flex items-center justify-end gap-2.5">
@@ -8253,7 +8253,7 @@
                 />
                 <span>Notify customer on WhatsApp</span>
               </label>
-              <div id="cancel-notify-wa-preview" class="text-[11px] leading-relaxed text-stone-700 bg-white border border-emerald-200/80 rounded-lg px-2.5 py-2 select-text"></div>
+              <div id="cancel-notify-wa-preview" class="whitespace-pre-line text-[11px] leading-relaxed text-stone-700 bg-white border border-emerald-200/80 rounded-lg px-2.5 py-2 select-text"></div>
             </div>
 
             <div class="flex items-center justify-end gap-2.5">
@@ -8673,16 +8673,22 @@
             </div>
 
             <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 space-y-2 text-xs">
-              <label class="flex items-center gap-2 font-semibold text-emerald-950 cursor-pointer select-none">
-                <input
-                  id="refund-notify-wa-checkbox"
-                  type="checkbox"
-                  checked
-                  class="w-4 h-4 rounded border-emerald-400 text-emerald-700 focus:ring-emerald-600"
-                />
-                <span>Notify customer on WhatsApp</span>
-              </label>
-              <div id="refund-notify-wa-preview" class="text-[11px] leading-relaxed text-stone-700 bg-white border border-emerald-200/80 rounded-lg px-2.5 py-2 select-text"></div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="flex items-center gap-2 font-semibold text-emerald-950 cursor-pointer select-none">
+                  <input
+                    id="refund-notify-wa-checkbox"
+                    type="checkbox"
+                    checked
+                    class="w-4 h-4 rounded border-emerald-400 text-emerald-700 focus:ring-emerald-600"
+                  />
+                  <span>Notify customer on WhatsApp</span>
+                </label>
+                <span
+                  id="refund-notify-wa-badge"
+                  class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white border border-emerald-300 text-emerald-800"
+                >Full Refund Template</span>
+              </div>
+              <div id="refund-notify-wa-preview" class="whitespace-pre-line text-[11px] leading-relaxed text-stone-700 bg-white border border-emerald-200/80 rounded-lg px-2.5 py-2 select-text"></div>
             </div>
 
             <div class="flex items-center justify-end gap-2.5">
@@ -12067,12 +12073,149 @@
           return val.length > cap ? val.slice(0, cap).trim() : val;
         }
 
-        function buildWaOrderUpdatePreview(order, statusLabel, detailsText) {
-          const p1 = sanitizeWaPreviewParam(order && order.customerName, 'Customer', 80);
-          const p2 = sanitizeWaPreviewParam((order && (order.orderNumber || order.id)) || '', 'Order', 60);
-          const p3 = sanitizeWaPreviewParam(statusLabel, 'Updated', 60);
-          const p4 = sanitizeWaPreviewParam(detailsText, 'Your order has been updated.', 220);
-          return `Hi ${p1}, your Neydhal Clothing order ${p2} is now ${p3}. ${p4}`;
+        function formatWaInrPreview(raw, zeroLabel) {
+          const num = Number(raw);
+          if (!Number.isFinite(num) || num <= 0) {
+            return zeroLabel !== undefined ? zeroLabel : '₹0';
+          }
+          const hasDec = Math.abs(num - Math.round(num)) > 0.005;
+          return `₹${num.toLocaleString('en-IN', {
+            minimumFractionDigits: hasDec ? 2 : 0,
+            maximumFractionDigits: hasDec ? 2 : 0,
+          })}`;
+        }
+
+        function formatWaItemsPreview(items) {
+          if (!Array.isArray(items) || items.length === 0) {
+            return 'Order items attached in My Orders';
+          }
+          const parts = items.map((it, idx) => {
+            const sku = sanitizeWaPreviewParam(it && it.sku, '', 32).toUpperCase();
+            const title = sanitizeWaPreviewParam(it && it.title, 'Item', 64);
+            const qty = Math.max(1, Math.floor(Number((it && (it.quantity ?? it.qty)) || 1)));
+            const unit = Number((it && (it.unitPrice ?? it.inclusiveUnitPrice)) || 0) || 0;
+            const expTotal = Number(it && it.lineTotal);
+            const lineAmt = Number.isFinite(expTotal) && expTotal > 0 ? expTotal : unit * qty;
+            return `${idx + 1}. ${sku ? `[${sku}] ` : ''}${title} × ${qty}${lineAmt > 0 ? ` — ${formatWaInrPreview(lineAmt)}` : ''}`;
+          });
+          const joined = parts.join(' | ');
+          return joined.length > 320 ? `${joined.slice(0, 317).trim()}...` : joined;
+        }
+
+        function buildWaOrderUpdatePreview(order, statusLabel, extra) {
+          const name = sanitizeWaPreviewParam(order && order.customerName, 'Customer', 80);
+          const orderId = sanitizeWaPreviewParam((order && (order.orderNumber || order.id)) || '', 'NC-ORD', 60);
+          const summary = formatWaItemsPreview(order && order.items);
+          const itemsSub = formatWaInrPreview(order && (order.itemsSubtotal ?? order.subtotal));
+          const state = sanitizeWaPreviewParam(order && order.deliveryState, 'India', 60);
+          const delivery = formatWaInrPreview(order && order.deliveryCharge, 'Free (₹0)');
+          const total = formatWaInrPreview(order && order.subtotal);
+          const trackUrl = `https://www.neydhalclothing.in/my-orders.html?order=${encodeURIComponent(orderId)}`;
+          const opts = extra && typeof extra === 'object' ? extra : {};
+          const totalNum = Number(order && order.subtotal) || 0;
+          const refundNumForAuto = Number(opts.refundAmount);
+          const isPartialAuto =
+            statusLabel === 'Partial Refund Initiated' ||
+            (statusLabel === 'Refund Initiated' &&
+              (Boolean(opts.isPartialRefund) ||
+                (Number.isFinite(refundNumForAuto) &&
+                  refundNumForAuto > 0 &&
+                  totalNum > 0 &&
+                  refundNumForAuto < totalNum - 0.01)));
+          const effectiveStatusLabel = isPartialAuto ? 'Partial Refund Initiated' : statusLabel;
+          const base = [
+            `Hello ${name},`,
+            '',
+            'Store Name: Neydhal Clothing',
+            'Website: https://www.neydhalclothing.in',
+            '',
+            `Order Number: ${orderId}`,
+            `Order Status: ${effectiveStatusLabel}`,
+            '',
+            'Order Summary:',
+            summary,
+            '',
+            `Items Subtotal: ${itemsSub}`,
+            `Delivery State: ${state}`,
+            `Delivery Charge: ${delivery}`,
+            `Total Amount: ${total}`,
+          ];
+          if (effectiveStatusLabel === 'Confirmed and Paid') {
+            return [
+              ...base,
+              `Payment Mode: ${sanitizeWaPreviewParam(opts.paymentMode, 'Online Payment', 80)}`,
+              '',
+              'Thank you for your payment! Your order is confirmed and will be dispatched shortly. You can track your order anytime using the Track Order button below.',
+              `[Track Order → ${trackUrl}]`,
+            ].join('\n');
+          }
+          if (effectiveStatusLabel === 'Dispatched') {
+            return [
+              ...base,
+              '',
+              'Dispatch Details:',
+              `Courier Partner: ${sanitizeWaPreviewParam(opts.courierName, 'Courier Partner', 80)}`,
+              `AWB / Tracking Number: ${sanitizeWaPreviewParam(opts.awbNumber, 'Will be updated shortly', 60)}`,
+              '',
+              'Your order has been dispatched and is on its way! You can track your shipment anytime using the Track Order button below.',
+              `[Track Order → ${trackUrl}]`,
+            ].join('\n');
+          }
+          if (effectiveStatusLabel === 'Cancelled') {
+            return [
+              ...base,
+              '',
+              `Cancellation Reason: ${sanitizeWaPreviewParam(opts.cancellationReason, 'Order cancelled', 180)}`,
+              '',
+              'Your order has been cancelled. If you paid for this order, your refund update will be shared separately. You can check your order status anytime using the Track Order button below.',
+              `[Track Order → ${trackUrl}]`,
+            ].join('\n');
+          }
+          if (effectiveStatusLabel === 'Partial Refund Initiated') {
+            const refundNum = Number(opts.refundAmount ?? totalNum) || 0;
+            const remainingNum = Math.max(0, Math.round((totalNum - refundNum) * 100) / 100);
+            const refundAmt = formatWaInrPreview(refundNum);
+            const remainingAmt = formatWaInrPreview(remainingNum);
+            const reason = sanitizeWaPreviewParam(
+              opts.refundReason || opts.cancellationReason,
+              'Partial return / adjustment',
+              180
+            );
+            const refParts = [];
+            if (opts.refundMode) refParts.push(sanitizeWaPreviewParam(opts.refundMode, '', 60));
+            if (opts.refundRef) refParts.push(`Ref: ${sanitizeWaPreviewParam(opts.refundRef, '', 60)}`);
+            refParts.push(sanitizeWaPreviewParam(opts.refundTimeline, '5-7 business days', 60));
+            return [
+              ...base,
+              '',
+              'Partial Refund Details:',
+              `Refund Amount: ${refundAmt}`,
+              `Remaining Order Value: ${remainingAmt}`,
+              `Reason: ${reason}`,
+              `Reference & Timeline: ${sanitizeWaPreviewParam(refParts.join(' | '), '5-7 business days', 180)}`,
+              '',
+              'A partial refund has been initiated for your order and will reflect in your original payment account based on your bank timeline. You can view your order and credit note details anytime using the Track Order button below.',
+              `[Track Order → ${trackUrl}]`,
+            ].join('\n');
+          }
+          if (effectiveStatusLabel === 'Refund Initiated') {
+            const refundAmt = formatWaInrPreview(opts.refundAmount ?? (order && order.subtotal));
+            const refParts = [];
+            if (opts.refundMode) refParts.push(sanitizeWaPreviewParam(opts.refundMode, '', 60));
+            if (opts.refundRef) refParts.push(`Ref: ${sanitizeWaPreviewParam(opts.refundRef, '', 60)}`);
+            refParts.push(sanitizeWaPreviewParam(opts.refundTimeline, '5-7 business days', 60));
+            return [
+              ...base,
+              '',
+              'Refund Details:',
+              `Refund Amount: ${refundAmt}`,
+              `Reference & Timeline: ${sanitizeWaPreviewParam(refParts.join(' | '), '5-7 business days', 180)}`,
+              '',
+              'Your refund has been initiated and will reflect in your original payment account based on your bank timeline. You can view your order details anytime using the Track Order button below.',
+              `[Track Order → ${trackUrl}]`,
+            ].join('\n');
+          }
+          return [...base, '', `[Track Order → ${trackUrl}]`].join('\n');
         }
 
         function getWhatsAppDeliveryBadgeHtml(order) {
@@ -31953,11 +32096,9 @@
               const paidWaPreview = document.getElementById('paid-notify-wa-preview');
               if (paidWaCb) paidWaCb.checked = true;
               if (paidWaPreview) {
-                paidWaPreview.textContent = buildWaOrderUpdatePreview(
-                  paidOrder,
-                  'Confirmed',
-                  `Payment confirmed (${mode}). We are preparing your order.`
-                );
+                paidWaPreview.textContent = buildWaOrderUpdatePreview(paidOrder, 'Confirmed and Paid', {
+                  paymentMode: mode,
+                });
               }
               if (els.paidModalFormStep) els.paidModalFormStep.classList.add('hidden');
               if (els.paidModalConfirmStep) els.paidModalConfirmStep.classList.remove('hidden');
@@ -32012,7 +32153,7 @@
                   paymentUtr,
                   paidAt: order.paidAt || nowIso,
                   notifyCustomerWhatsApp,
-                  whatsappStatusLabel: 'Confirmed',
+                  whatsappStatusLabel: 'Confirmed and Paid',
                   whatsappDetails: sanitizeWaPreviewParam(
                     `Payment confirmed (${paymentMode}). We are preparing your order.`,
                     'Payment confirmed. We are preparing your order.',
@@ -32138,11 +32279,10 @@
               const dispWaPreview = document.getElementById('dispatch-notify-wa-preview');
               if (dispWaCb) dispWaCb.checked = true;
               if (dispWaPreview) {
-                dispWaPreview.textContent = buildWaOrderUpdatePreview(
-                  dispOrder,
-                  'Shipped',
-                  `Courier: ${courierName} | AWB: ${awbNumber}`
-                );
+                dispWaPreview.textContent = buildWaOrderUpdatePreview(dispOrder, 'Dispatched', {
+                  courierName,
+                  awbNumber,
+                });
               }
 
               if (els.dispatchModalFormStep) els.dispatchModalFormStep.classList.add('hidden');
@@ -32189,7 +32329,7 @@
                   packedReady: false,
                   packedReadyAt: null,
                   notifyCustomerWhatsApp,
-                  whatsappStatusLabel: 'Shipped',
+                  whatsappStatusLabel: 'Dispatched',
                   whatsappDetails: sanitizeWaPreviewParam(
                     `Courier: ${courierName} | AWB: ${awbNumber}`,
                     'Your parcel has been dispatched.',
@@ -32273,11 +32413,9 @@
               const cancelWaPreview = document.getElementById('cancel-notify-wa-preview');
               if (cancelWaCb) cancelWaCb.checked = true;
               if (cancelWaPreview) {
-                cancelWaPreview.textContent = buildWaOrderUpdatePreview(
-                  order,
-                  'Cancelled',
-                  `Reason: ${reason}. Contact us if you need help.`
-                );
+                cancelWaPreview.textContent = buildWaOrderUpdatePreview(order, 'Cancelled', {
+                  cancellationReason: reason,
+                });
               }
               if (els.cancelModalFormStep) els.cancelModalFormStep.classList.add('hidden');
               if (els.cancelModalConfirmStep) els.cancelModalConfirmStep.classList.remove('hidden');
@@ -32635,16 +32773,28 @@
               }
               const refundWaCb = document.getElementById('refund-notify-wa-checkbox');
               const refundWaPreview = document.getElementById('refund-notify-wa-preview');
+              const refundWaBadge = document.getElementById('refund-notify-wa-badge');
+              const isPartialRefundPreview =
+                breakdown.totalAmount > 0 && refundAmount > 0 && refundAmount < breakdown.totalAmount - 0.01;
+              const refundWaStage = isPartialRefundPreview ? 'Partial Refund Initiated' : 'Refund Initiated';
               if (refundWaCb) refundWaCb.checked = true;
+              if (refundWaBadge) {
+                refundWaBadge.textContent = isPartialRefundPreview
+                  ? 'Partial Refund Template'
+                  : 'Full Refund Template';
+                refundWaBadge.className = isPartialRefundPreview
+                  ? 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 border border-amber-300 text-amber-800'
+                  : 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white border border-emerald-300 text-emerald-800';
+              }
               if (refundWaPreview) {
-                const refPreviewTxt = isRazorpay
-                  ? `Amount: Rs.${formatInr(refundAmount)} | Razorpay refund (${state.refundSpeedChoice === 'instant' ? 'Instant' : '5-7 business days'})`
-                  : `Amount: Rs.${formatInr(refundAmount)}${els.refundRefInput && els.refundRefInput.value.trim() ? ` | Ref: ${els.refundRefInput.value.trim()}` : ''} | Timeline: 5-7 business days`;
-                refundWaPreview.textContent = buildWaOrderUpdatePreview(
-                  order,
-                  'Refund Initiated',
-                  refPreviewTxt
-                );
+                refundWaPreview.textContent = buildWaOrderUpdatePreview(order, refundWaStage, {
+                  refundAmount,
+                  isPartialRefund: isPartialRefundPreview,
+                  refundReason: cnReasonStr,
+                  refundMode: isRazorpay ? 'Razorpay' : (els.refundModeInput && els.refundModeInput.value.trim()) || 'Bank / UPI',
+                  refundRef: isRazorpay ? '' : (els.refundRefInput && els.refundRefInput.value.trim()) || '',
+                  refundTimeline: isRazorpay && state.refundSpeedChoice === 'instant' ? 'Instant' : '5-7 business days',
+                });
               }
 
               if (els.refundModalFormStep) els.refundModalFormStep.classList.add('hidden');
@@ -32711,7 +32861,10 @@
                         creditNoteReason,
                         isDamagedReturn,
                         notifyCustomerWhatsApp,
-                        whatsappStatusLabel: 'Refund Initiated',
+                        whatsappStatusLabel:
+                          Number(order.subtotal) > 0 && amount < Number(order.subtotal) - 0.01
+                            ? 'Partial Refund Initiated'
+                            : 'Refund Initiated',
                         whatsappDetails: sanitizeWaPreviewParam(
                           `Amount: Rs.${formatInr(amount)} | Razorpay refund (${speedChoice === 'instant' ? 'Instant' : '5-7 business days'})`,
                           'Refund initiated. Expected in 5-7 business days.',
@@ -32796,7 +32949,10 @@
                   creditNoteDate: refundedAtIso,
                   creditNoteReason,
                   notifyCustomerWhatsApp,
-                  whatsappStatusLabel: 'Refund Initiated',
+                  whatsappStatusLabel:
+                    Number(order.subtotal) > 0 && amount < Number(order.subtotal) - 0.01
+                      ? 'Partial Refund Initiated'
+                      : 'Refund Initiated',
                   whatsappDetails: sanitizeWaPreviewParam(
                     `Amount: Rs.${formatInr(amount)}${refNumber ? ` | Ref: ${refNumber}` : ''} | Timeline: 5-7 business days`,
                     'Refund initiated. Expected in 5-7 business days.',

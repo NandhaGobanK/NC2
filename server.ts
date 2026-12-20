@@ -12,6 +12,7 @@ import { trackStCourierAwb, type StCourierTrackingResult } from './lib/tracking/
 import {
   buildOrderStatusWhatsAppDetails,
   hashOtpCode,
+  isPartialRefundAmount,
   mapOrderStatusToWhatsAppLabel,
   normalizeWhatsAppPhone,
   sanitizeWhatsAppParam,
@@ -21204,6 +21205,145 @@ export function createApiApp(): express.Express {
     }
   });
 
+  app.get('/api/store/orders/track', async (req, res) => {
+    const clientIp = req.ip || 'unknown';
+    if (!checkRateLimit(`order-track-ip:${clientIp}`, 40, 15 * 60 * 1000)) {
+      res.status(429).json({ error: 'Too many tracking requests. Please try again in a few minutes.' });
+      return;
+    }
+
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Order tracking service is temporarily unavailable.' });
+      return;
+    }
+
+    const orderNumber = String(req.query.order || req.query.orderNumber || '')
+      .trim()
+      .toUpperCase()
+      .slice(0, 64);
+
+    if (!orderNumber || !/^[A-Z0-9_-]{3,64}$/.test(orderNumber)) {
+      res.status(400).json({ error: 'Please provide a valid Order ID.' });
+      return;
+    }
+
+    try {
+      let trackRes = await supabaseAdmin
+        .from('orders')
+        .select(getOrderAdminColumns() as '*')
+        .eq('order_number', orderNumber)
+        .maybeSingle();
+
+      if (trackRes.error && detectAndDisableUnsupportedOrderColumn(trackRes.error)) {
+        trackRes = await supabaseAdmin
+          .from('orders')
+          .select(getOrderAdminColumns() as '*')
+          .eq('order_number', orderNumber)
+          .maybeSingle();
+      }
+
+      if (trackRes.error) throw trackRes.error;
+      if (!trackRes.data) {
+        res.status(404).json({ error: `Order ${orderNumber} was not found.` });
+        return;
+      }
+
+      const found = mapOrderRowToClient(trackRes.data as Record<string, unknown>);
+      const rawDispatch =
+        found.dispatchDetails && typeof found.dispatchDetails === 'object'
+          ? (found.dispatchDetails as Record<string, unknown>)
+          : null;
+      const safeDispatch = rawDispatch
+        ? {
+            courierName: String(rawDispatch.courierName || ''),
+            courierCode: String(rawDispatch.courierCode || ''),
+            trackingMode: String(rawDispatch.trackingMode || ''),
+            awbNumber: String(rawDispatch.awbNumber || ''),
+            trackingLink: String(rawDispatch.trackingLink || ''),
+            dispatchedAt: rawDispatch.dispatchedAt ? String(rawDispatch.dispatchedAt) : '',
+            customerCarePhone: String(rawDispatch.customerCarePhone || ''),
+            supportEmail: String(rawDispatch.supportEmail || ''),
+            stTracking: rawDispatch.stTracking || null,
+          }
+        : null;
+
+      const rawRefund =
+        found.refundDetails && typeof found.refundDetails === 'object'
+          ? (found.refundDetails as Record<string, unknown>)
+          : null;
+      const safeRefund = rawRefund
+        ? {
+            amount: Number(rawRefund.amount) || 0,
+            mode: String(rawRefund.mode || ''),
+            refundedAt: rawRefund.refundedAt ? String(rawRefund.refundedAt) : '',
+          }
+        : null;
+
+      const safeItems = Array.isArray(found.items)
+        ? found.items.map((rawItem) => {
+            const it = (rawItem && typeof rawItem === 'object'
+              ? rawItem
+              : {}) as Record<string, unknown>;
+            return {
+              productId: String(it.productId || it.id || ''),
+              sku: String(it.sku || ''),
+              title: String(it.title || 'Neydhal Piece'),
+              category: String(it.category || ''),
+              size: String(it.size || 'Standard'),
+              quantity: Math.max(1, Number(it.quantity ?? it.qty) || 1),
+              unitPrice: Number(it.unitPrice ?? it.inclusiveUnitPrice) || 0,
+              lineTotal: Number(it.lineTotal) || 0,
+              image_url: typeof it.image_url === 'string' ? it.image_url : '',
+              imageUrl: typeof it.imageUrl === 'string' ? it.imageUrl : '',
+              image: typeof it.image === 'string' ? it.image : '',
+            };
+          })
+        : [];
+
+      const orderPayload: Record<string, unknown> = {
+        orderNumber: found.orderNumber,
+        createdAt: found.createdAt,
+        deliveryState: found.deliveryState,
+        items: safeItems,
+        totalUnits: found.totalUnits,
+        itemsSubtotal: found.itemsSubtotal,
+        deliveryCharge: found.deliveryCharge,
+        shippingCharge: found.shippingCharge,
+        packagingCharge: found.packagingCharge,
+        subtotal: found.subtotal,
+        totalSavings: found.totalSavings,
+        orderStatus: found.orderStatus,
+        paymentStatus: found.paymentStatus,
+        refundStatus: found.refundStatus,
+        paymentMode: found.paymentMode,
+        paidAt: found.paidAt,
+        toBePacked: found.toBePacked,
+        toBePackedAt: found.toBePackedAt,
+        packedReady: found.packedReady,
+        packedReadyAt: found.packedReadyAt,
+        dispatchDetails: safeDispatch,
+        dispatchedAt: found.dispatchedAt,
+        cancellationReason: found.cancellationReason,
+        cancelledAt: found.cancelledAt,
+        refundDetails: safeRefund,
+        refundedAt: found.refundedAt,
+        trackingOnly: true,
+      };
+
+      const [enrichedOrder] = await enrichOrdersWithProductImages([orderPayload]);
+      res.set('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        trackingOnly: true,
+        order: enrichedOrder || orderPayload,
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.warn(`[Storefront Order Track] Query error: ${diag.friendlyMessage}`);
+      res.status(500).json({ error: 'Could not load order tracking right now.' });
+    }
+  });
+
   function sanitizeAdminForClient(a: AdminUserRecord) {
     return {
       id: a.id,
@@ -22777,12 +22917,14 @@ export function createApiApp(): express.Express {
         errorCode?: string;
       } | null = null;
 
-      if (statusChanged && req.body?.notifyCustomerWhatsApp === true) {
-        const waStatusLabel = mapOrderStatusToWhatsAppLabel(
-          typeof req.body?.whatsappStatusLabel === 'string' && req.body.whatsappStatusLabel.trim()
-            ? req.body.whatsappStatusLabel.trim()
-            : nextStatus
-        );
+      const prevWaLabel = mapOrderStatusToWhatsAppLabel(String(existingRow.order_status || '').trim());
+      const nextWaLabel = mapOrderStatusToWhatsAppLabel(
+        typeof req.body?.whatsappStatusLabel === 'string' && req.body.whatsappStatusLabel.trim()
+          ? req.body.whatsappStatusLabel.trim()
+          : nextStatus
+      );
+      if (statusChanged && nextWaLabel && prevWaLabel !== nextWaLabel && req.body?.notifyCustomerWhatsApp === true) {
+        const waStatusLabel = nextWaLabel;
         const dispatchObj =
           clientOrder.dispatchDetails && typeof clientOrder.dispatchDetails === 'object'
             ? (clientOrder.dispatchDetails as Record<string, unknown>)
@@ -22802,6 +22944,15 @@ export function createApiApp(): express.Express {
           customerName: clientOrder.customerName || 'Customer',
           orderId: clientOrder.orderNumber || clientOrder.id,
           status: waStatusLabel,
+          items: Array.isArray(clientOrder.items) ? clientOrder.items : [],
+          itemsSubtotal: clientOrder.itemsSubtotal,
+          deliveryState: clientOrder.deliveryState || 'India',
+          deliveryCharge: clientOrder.deliveryCharge,
+          totalAmount: clientOrder.subtotal,
+          paymentMode: String(clientOrder.paymentMode || ''),
+          courierName: String(dispatchObj.courierName || ''),
+          awbNumber: String(dispatchObj.awbNumber || ''),
+          cancellationReason: String(clientOrder.cancellationReason || ''),
           details: waDetails,
         });
         if (waResult.ok) {
@@ -29498,31 +29649,33 @@ export function createApiApp(): express.Express {
 
       let clientOrder = mapOrderRowToClient(mergedRow);
 
-      // Determine whether order status actually changed and optionally notify customer via WhatsApp
+      // Trigger WhatsApp only for the 5 customer-facing stages:
+      // "Confirmed and Paid", "Dispatched", "Cancelled", "Refund Initiated", and "Partial Refund Initiated"
+      const refundObjForWa =
+        clientOrder.refundDetails && typeof clientOrder.refundDetails === 'object'
+          ? (clientOrder.refundDetails as Record<string, unknown>)
+          : {};
+      const resolvedRefundAmtForWa =
+        (refundObjForWa.amount as number | string | undefined) ?? clientOrder.subtotal;
+      const isPartialRefundForWa =
+        Boolean(clientOrder.creditNote && clientOrder.creditNote.isPartialRefund) ||
+        isPartialRefundAmount(resolvedRefundAmtForWa, clientOrder.subtotal);
       const prevWaLabel = mapOrderStatusToWhatsAppLabel(
         String(existingMappedOrder?.orderStatus || existingOrderStatus || ''),
         {
-          toBePacked: Boolean(existingMappedOrder?.toBePacked),
-          packedReady: Boolean(existingMappedOrder?.packedReady),
           paymentStatus: String(existingMappedOrder?.paymentStatus || existingPaymentStatus || ''),
         }
       );
       const nextWaLabel =
         typeof patch.whatsappStatusLabel === 'string' && patch.whatsappStatusLabel.trim()
-          ? sanitizeWhatsAppParam(patch.whatsappStatusLabel.trim(), 'Confirmed', 40)
+          ? mapOrderStatusToWhatsAppLabel(patch.whatsappStatusLabel.trim(), {
+              isPartialRefund: isPartialRefundForWa,
+            })
           : mapOrderStatusToWhatsAppLabel(String(clientOrder.orderStatus || ''), {
-              toBePacked: Boolean(clientOrder.toBePacked),
-              packedReady: Boolean(clientOrder.packedReady),
               paymentStatus: String(clientOrder.paymentStatus || ''),
+              isPartialRefund: isPartialRefundForWa,
             });
-      const prevRawOrderStatus = String(existingMappedOrder?.orderStatus || existingOrderStatus || '').trim();
-      const prevRawPayStatus = String(existingMappedOrder?.paymentStatus || existingPaymentStatus || '').trim();
-      const orderStatusChanged =
-        prevRawOrderStatus !== String(clientOrder.orderStatus || '').trim() ||
-        prevRawPayStatus !== String(clientOrder.paymentStatus || '').trim() ||
-        Boolean(existingMappedOrder?.toBePacked) !== Boolean(clientOrder.toBePacked) ||
-        Boolean(existingMappedOrder?.packedReady) !== Boolean(clientOrder.packedReady) ||
-        prevWaLabel !== nextWaLabel;
+      const orderStatusChanged = Boolean(nextWaLabel) && prevWaLabel !== nextWaLabel;
 
       let whatsappNotification: {
         sent: boolean;
@@ -29536,17 +29689,25 @@ export function createApiApp(): express.Express {
           clientOrder.dispatchDetails && typeof clientOrder.dispatchDetails === 'object'
             ? (clientOrder.dispatchDetails as Record<string, unknown>)
             : {};
-        const refundObj =
-          clientOrder.refundDetails && typeof clientOrder.refundDetails === 'object'
-            ? (clientOrder.refundDetails as Record<string, unknown>)
-            : {};
+        const refundObj = refundObjForWa;
+        const refundReasonStr = String(
+          clientOrder.creditNote?.reason ||
+            refundObj.creditNoteReason ||
+            refundObj.notes ||
+            clientOrder.cancellationReason ||
+            ''
+        ).trim();
+        const remainingAmountForWa = Math.max(
+          0,
+          Math.round(((Number(clientOrder.subtotal) || 0) - (Number(resolvedRefundAmtForWa) || 0)) * 100) / 100
+        );
         const waDetails = buildOrderStatusWhatsAppDetails({
           statusLabel: nextWaLabel,
           courierName: String(dispatchObj.courierName || ''),
           awbNumber: String(dispatchObj.awbNumber || ''),
           cancellationReason: String(clientOrder.cancellationReason || ''),
           refundRef: String(refundObj.razorpayRefundId || refundObj.refNumber || ''),
-          refundAmount: refundObj.amount as number | string | undefined,
+          refundAmount: resolvedRefundAmtForWa,
           refundMode: String(refundObj.mode || ''),
           paymentMode: String(clientOrder.paymentMode || ''),
           customDetails:
@@ -29558,6 +29719,25 @@ export function createApiApp(): express.Express {
           customerName: clientOrder.customerName || 'Customer',
           orderId: clientOrder.orderNumber || clientOrder.id,
           status: nextWaLabel,
+          items: Array.isArray(clientOrder.items) ? clientOrder.items : [],
+          itemsSubtotal: clientOrder.itemsSubtotal,
+          deliveryState: clientOrder.deliveryState || 'India',
+          deliveryCharge: clientOrder.deliveryCharge,
+          totalAmount: clientOrder.subtotal,
+          paymentMode: String(clientOrder.paymentMode || ''),
+          courierName: String(dispatchObj.courierName || ''),
+          awbNumber: String(dispatchObj.awbNumber || ''),
+          cancellationReason: String(clientOrder.cancellationReason || ''),
+          refundAmount: resolvedRefundAmtForWa,
+          remainingAmount: remainingAmountForWa,
+          refundReason: refundReasonStr,
+          isPartialRefund: isPartialRefundForWa,
+          refundRef: String(refundObj.razorpayRefundId || refundObj.refNumber || ''),
+          refundMode: String(refundObj.mode || ''),
+          refundTimeline:
+            typeof refundObj.razorpaySpeed === 'string' && refundObj.razorpaySpeed === 'instant'
+              ? 'Instant'
+              : '5-7 business days',
           details: waDetails,
         });
 
@@ -29974,8 +30154,16 @@ export function createApiApp(): express.Express {
         } | null = null;
 
         if (prevOrderStatusBeforeRefund !== 'Refunded' && req.body?.notifyCustomerWhatsApp === true) {
+          const isPartialRzpRefund =
+            Boolean(clientOrder.creditNote && clientOrder.creditNote.isPartialRefund) ||
+            isPartialRefundAmount(refundAmountInr, clientOrder.subtotal);
+          const rzpWaStageLabel = isPartialRzpRefund ? 'Partial Refund Initiated' : 'Refund Initiated';
+          const remainingRzpAmount = Math.max(
+            0,
+            Math.round(((Number(clientOrder.subtotal) || 0) - refundAmountInr) * 100) / 100
+          );
           const waDetails = buildOrderStatusWhatsAppDetails({
-            statusLabel: 'Refund Initiated',
+            statusLabel: rzpWaStageLabel,
             refundRef: String(refundDetails.razorpayRefundId || refundDetails.refNumber || ''),
             refundAmount: refundAmountInr,
             refundMode: modeLabel,
@@ -29987,7 +30175,19 @@ export function createApiApp(): express.Express {
             phone: recipientPhone,
             customerName: clientOrder.customerName || 'Customer',
             orderId: clientOrder.orderNumber || clientOrder.id,
-            status: 'Refund Initiated',
+            status: rzpWaStageLabel,
+            items: Array.isArray(clientOrder.items) ? clientOrder.items : [],
+            itemsSubtotal: clientOrder.itemsSubtotal,
+            deliveryState: clientOrder.deliveryState || 'India',
+            deliveryCharge: clientOrder.deliveryCharge,
+            totalAmount: clientOrder.subtotal,
+            refundAmount: refundAmountInr,
+            remainingAmount: remainingRzpAmount,
+            refundReason: creditNoteReason,
+            isPartialRefund: isPartialRzpRefund,
+            refundRef: String(refundDetails.razorpayRefundId || refundDetails.refNumber || ''),
+            refundMode: modeLabel,
+            refundTimeline: speedChoice === 'instant' ? 'Instant' : '5-7 business days',
             details: waDetails,
           });
           if (waResult.ok) {
