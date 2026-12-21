@@ -438,11 +438,19 @@ async function sendMetaWhatsAppPayload(
         parsed.error && typeof parsed.error === 'object'
           ? (parsed.error as Record<string, unknown>)
           : {};
+      const errData =
+        errObj.error_data && typeof errObj.error_data === 'object'
+          ? (errObj.error_data as Record<string, unknown>)
+          : {};
+      const errDetails = sanitizeWhatsAppParam(errData.details, '', 200);
+      const baseErrMsg = String(
+        errObj.message || errObj.error_user_msg || `Meta API HTTP ${response.status}`
+      );
       const errorCode = String(errObj.code ?? response.status);
       const errorMessage = sanitizeWhatsAppParam(
-        errObj.message || errObj.error_user_msg || `Meta API HTTP ${response.status}`,
+        errDetails && !baseErrMsg.includes(errDetails) ? `${baseErrMsg} (${errDetails})` : baseErrMsg,
         `Meta API HTTP ${response.status}`,
-        240
+        320
       );
       console.error('[WhatsApp Cloud API] Send failed', {
         status: response.status,
@@ -450,6 +458,7 @@ async function sendMetaWhatsAppPayload(
         errorCode,
         errorType: errObj.type || '',
         errorSubcode: errObj.error_subcode || '',
+        errorDetails: errDetails,
         errorMessage,
       });
       return {
