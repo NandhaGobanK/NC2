@@ -586,26 +586,6 @@
               </div>
 
               <div id="checkout-manual-address-fields" class="space-y-5">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl bg-[#FAF5FF] border border-[#431067]/15">
-                  <div class="min-w-0">
-                    <p class="text-xs font-semibold text-[#2F094B]">Auto-fill using your current location</p>
-                    <p class="text-[11px] text-stone-600">
-                      Uses device GPS &amp;
-                      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" class="underline hover:text-[#431067]">OpenStreetMap</a>
-                      — please verify your door number.
-                    </p>
-                  </div>
-                  <button
-                    id="order-detect-location-btn"
-                    type="button"
-                    class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#431067] hover:bg-[#5D1B8C] disabled:opacity-60 disabled:cursor-not-allowed rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    <i id="order-detect-location-icon" class="fa-solid fa-location-crosshairs text-[11px]" aria-hidden="true"></i>
-                    <span id="order-detect-location-label">Detect My Location</span>
-                  </button>
-                </div>
-                <div id="order-location-status" class="hidden text-xs rounded-lg px-3 py-2 border" role="status" aria-live="polite"></div>
-
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label for="order-customer-door" class="block text-xs font-semibold text-stone-700 mb-1.5">Door / Flat / House Number *</label>
@@ -1438,10 +1418,6 @@
           orderCustomerState: document.getElementById('order-customer-state'),
           orderCustomerPincode: document.getElementById('order-customer-pincode'),
           orderPincodeStatus: document.getElementById('order-pincode-status'),
-          orderDetectLocationBtn: document.getElementById('order-detect-location-btn'),
-          orderDetectLocationIcon: document.getElementById('order-detect-location-icon'),
-          orderDetectLocationLabel: document.getElementById('order-detect-location-label'),
-          orderLocationStatus: document.getElementById('order-location-status'),
           orderTownDropdown: document.getElementById('order-town-dropdown'),
           orderTownSuggestions: document.getElementById('order-town-suggestions'),
           orderInvoiceTypeBadge: document.getElementById('order-invoice-type-badge'),
@@ -3553,140 +3529,6 @@
               }
             });
           });
-          if (els.orderDetectLocationBtn) {
-            const setOrderLocationStatus = (msg, tone) => {
-              if (!els.orderLocationStatus) return;
-              if (!msg || tone === 'hidden') {
-                els.orderLocationStatus.textContent = '';
-                els.orderLocationStatus.className = 'hidden';
-                return;
-              }
-              const tones = {
-                info: 'bg-[#FAF5FF] border-[#431067]/20 text-[#2F094B]',
-                success: 'bg-emerald-50 border-emerald-200 text-emerald-900',
-                warn: 'bg-amber-50 border-amber-200 text-amber-900',
-                error: 'bg-rose-50 border-rose-200 text-rose-800',
-              };
-              els.orderLocationStatus.textContent = msg;
-              els.orderLocationStatus.className = `text-xs rounded-lg px-3 py-2 border ${tones[tone] || tones.info}`;
-            };
-
-            els.orderDetectLocationBtn.addEventListener('click', () => {
-              if (!navigator.geolocation) {
-                setOrderLocationStatus(
-                  'Location detection is not supported in this browser. Please enter your pincode and address manually.',
-                  'warn'
-                );
-                return;
-              }
-              els.orderDetectLocationBtn.disabled = true;
-              if (els.orderDetectLocationIcon) {
-                els.orderDetectLocationIcon.className = 'fa-solid fa-spinner fa-spin text-[11px]';
-              }
-              if (els.orderDetectLocationLabel) {
-                els.orderDetectLocationLabel.textContent = 'Detecting…';
-              }
-              setOrderLocationStatus('Requesting device GPS location…', 'info');
-
-              const restoreBtn = () => {
-                els.orderDetectLocationBtn.disabled = false;
-                if (els.orderDetectLocationIcon) {
-                  els.orderDetectLocationIcon.className = 'fa-solid fa-location-crosshairs text-[11px]';
-                }
-                if (els.orderDetectLocationLabel) {
-                  els.orderDetectLocationLabel.textContent = 'Detect My Location';
-                }
-              };
-
-              navigator.geolocation.getCurrentPosition(
-                async (pos) => {
-                  try {
-                    const lat = pos.coords.latitude;
-                    const lon = pos.coords.longitude;
-                    const resp = await fetch(
-                      `/api/store/postal/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`
-                    );
-                    const data = await resp.json().catch(() => null);
-                    if (!resp.ok || !data || !data.ok || !data.address) {
-                      setOrderLocationStatus(
-                        (data && data.error) || 'Could not match your location to an address. Please enter it manually.',
-                        data && data.outsideIndia ? 'warn' : 'error'
-                      );
-                      return;
-                    }
-                    const a = data.address;
-                    if (els.orderCustomerDoor && !els.orderCustomerDoor.value.trim() && a.doorNumber) {
-                      els.orderCustomerDoor.value = a.doorNumber;
-                    }
-                    if (els.orderCustomerStreet && a.streetName) {
-                      els.orderCustomerStreet.value = a.streetName;
-                    }
-                    if (els.orderCustomerStreet2 && !els.orderCustomerStreet2.value.trim() && a.streetName2) {
-                      els.orderCustomerStreet2.value = a.streetName2;
-                    }
-                    if (els.orderCustomerTown && a.townVillage) {
-                      els.orderCustomerTown.value = a.townVillage;
-                    }
-                    if (els.orderCustomerCity && a.district) {
-                      els.orderCustomerCity.value = a.district;
-                    }
-                    let stateChanged = false;
-                    if (els.orderCustomerState && a.state) {
-                      const matchedState = INDIA_STATES_AND_UTS.find(
-                        (s) => s.name.toLowerCase() === String(a.state).toLowerCase()
-                      );
-                      if (matchedState && els.orderCustomerState.value !== matchedState.name) {
-                        els.orderCustomerState.value = matchedState.name;
-                        stateChanged = true;
-                      }
-                    }
-                    if (els.orderCustomerPincode && a.pincode && a.pincode.length === 6) {
-                      els.orderCustomerPincode.value = a.pincode;
-                      void lookupPostalByPincode(a.pincode);
-                    }
-                    if (state.addressMode === 'manual') captureManualAddressDraft();
-                    if (stateChanged) updateOrderCheckoutSummaryTotals();
-
-                    const parts = [a.streetName, a.townVillage, a.district, a.state].filter(Boolean);
-                    setOrderLocationStatus(
-                      `Detected: ${parts.join(', ')}${a.pincode ? ` - ${a.pincode}` : ''}. Please verify your Door / Flat No. & Landmark.`,
-                      'success'
-                    );
-                    if (els.orderCustomerDoor && !els.orderCustomerDoor.value.trim()) {
-                      els.orderCustomerDoor.focus();
-                    }
-                  } catch {
-                    setOrderLocationStatus(
-                      'Could not reach the address lookup service. Please enter your pincode and address manually.',
-                      'error'
-                    );
-                  } finally {
-                    restoreBtn();
-                  }
-                },
-                (geoErr) => {
-                  restoreBtn();
-                  if (geoErr && geoErr.code === 1) {
-                    setOrderLocationStatus(
-                      'Location permission denied. Allow location access in your browser or enter your address manually.',
-                      'warn'
-                    );
-                  } else if (geoErr && geoErr.code === 3) {
-                    setOrderLocationStatus(
-                      'Location detection timed out. Please try again or enter your 6-digit pincode below.',
-                      'warn'
-                    );
-                  } else {
-                    setOrderLocationStatus(
-                      'Unable to detect your location right now. Please enter your 6-digit pincode below.',
-                      'warn'
-                    );
-                  }
-                },
-                { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
-              );
-            });
-          }
           if (els.orderCustomerPincode) {
             els.orderCustomerPincode.addEventListener('input', () => {
               const digitsOnly = els.orderCustomerPincode.value.replace(/\D/g, '').slice(0, 6);
