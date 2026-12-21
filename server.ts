@@ -19043,6 +19043,7 @@ export function createApiApp(): express.Express {
       .from('orders')
       .update(updatePayload)
       .eq('id', existingMapped.id)
+      .or('payment_status.is.null,payment_status.neq.Paid,paid_at.is.null')
       .select(getOrderAdminColumns() as '*')
       .maybeSingle();
 
@@ -19053,16 +19054,22 @@ export function createApiApp(): express.Express {
         .from('orders')
         .update(updatePayload)
         .eq('id', existingMapped.id)
+        .or('payment_status.is.null,payment_status.neq.Paid,paid_at.is.null')
         .select(getOrderAdminColumns() as '*')
         .maybeSingle();
     }
     if (updateRes.error) throw updateRes.error;
 
-    const updatedRow = ((updateRes.data as Record<string, unknown> | null) || {
-      ...orderRow,
-      ...updatePayload,
-    }) as Record<string, unknown>;
-    const clientOrder = mapOrderRowToClient(updatedRow);
+    if (!updateRes.data) {
+      const latestRow = await findOrderRowById(existingMapped.id);
+      return {
+        clientOrder: mapOrderRowToClient(latestRow || orderRow),
+        alreadyPaid: true,
+      };
+    }
+
+    const updatedRow = updateRes.data as Record<string, unknown>;
+    let clientOrder = mapOrderRowToClient(updatedRow);
 
     const notifId = `notif-paid-${clientOrder.id}`;
     const notifRow = {
@@ -19135,7 +19142,97 @@ export function createApiApp(): express.Express {
       ...(notifClient ? { notification: notifClient } : {}),
     });
 
-    await Promise.race([
+    const shouldAutoSendConfirmedWa =
+      nextOrderStatus === 'Confirmed' &&
+      !existingMapped.whatsappMessageId &&
+      String(existingMapped.whatsappDeliveryStatus || '') !== 'sent';
+
+    const autoWaTask = shouldAutoSendConfirmedWa
+      ? Promise.race([
+          (async () => {
+            const waPaymentMode = String(clientOrder.paymentMode || opts.methodLabel || 'Online Payment');
+            const waDetails = buildOrderStatusWhatsAppDetails({
+              statusLabel: 'Confirmed and Paid',
+              paymentMode: waPaymentMode,
+            });
+            const recipientPhone = clientOrder.customerPhoneWa || clientOrder.customerPhone || '';
+            const waResult = await sendOrderStatusWhatsApp({
+              phone: recipientPhone,
+              customerName: clientOrder.customerName || 'Customer',
+              orderId: clientOrder.orderNumber || clientOrder.id,
+              status: 'Confirmed and Paid',
+              items: Array.isArray(clientOrder.items) ? clientOrder.items : [],
+              itemsSubtotal: clientOrder.itemsSubtotal,
+              deliveryState: clientOrder.deliveryState || 'India',
+              deliveryCharge: clientOrder.deliveryCharge,
+              totalAmount: clientOrder.subtotal,
+              paymentMode: waPaymentMode,
+              details: waDetails,
+            });
+            const waTs = new Date().toISOString();
+            if (waResult.ok) {
+              if (ordersWhatsappColumnsSupported && waResult.messageId) {
+                const { error: waSaveErr } = await supabaseAdmin!
+                  .from('orders')
+                  .update({
+                    whatsapp_message_id: waResult.messageId,
+                    whatsapp_delivery_status: 'sent',
+                    whatsapp_delivery_error: '',
+                    whatsapp_delivery_updated_at: waTs,
+                  })
+                  .eq('id', clientOrder.id);
+                if (waSaveErr) {
+                  detectAndDisableUnsupportedOrderColumn(waSaveErr);
+                }
+              }
+              clientOrder = {
+                ...clientOrder,
+                whatsappMessageId: waResult.messageId,
+                whatsappDeliveryStatus: 'sent',
+                whatsappDeliveryError: '',
+                whatsappDeliveryUpdatedAt: waTs,
+              };
+            } else {
+              console.error('[WhatsApp Auto Order Confirmed] Notification failed', {
+                orderId: clientOrder.id,
+                orderNumber: clientOrder.orderNumber,
+                source: opts.source,
+                errorCode: waResult.errorCode,
+                errorMessage: waResult.errorMessage,
+              });
+              const errMsg = String(waResult.errorMessage || '').slice(0, 320);
+              if (ordersWhatsappColumnsSupported && !waResult.skipped) {
+                const { error: waFailSaveErr } = await supabaseAdmin!
+                  .from('orders')
+                  .update({
+                    whatsapp_delivery_status: 'failed',
+                    whatsapp_delivery_error: errMsg,
+                    whatsapp_delivery_updated_at: waTs,
+                  })
+                  .eq('id', clientOrder.id);
+                if (waFailSaveErr) {
+                  detectAndDisableUnsupportedOrderColumn(waFailSaveErr);
+                }
+              }
+              if (!waResult.skipped) {
+                clientOrder = {
+                  ...clientOrder,
+                  whatsappDeliveryStatus: 'failed',
+                  whatsappDeliveryError: errMsg,
+                  whatsappDeliveryUpdatedAt: waTs,
+                };
+              }
+            }
+            return Boolean(waResult.ok || !waResult.skipped);
+          })().catch((waErr) => {
+            console.error('[WhatsApp Auto Order Confirmed] Unexpected error:', waErr);
+            return false;
+          }),
+          new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 7000)),
+        ])
+      : Promise.resolve(false);
+
+    const webPushTask = Promise.race([
       sendAdminWebPush({
         id: notifClient?.id || notifId,
         category: 'payment',
@@ -19152,6 +19249,27 @@ export function createApiApp(): express.Express {
       }),
       new Promise<void>((resolve) => setTimeout(resolve, 6000)),
     ]);
+
+    const [waUpdated] = await Promise.all([autoWaTask, webPushTask]);
+    if (waUpdated) {
+      adminVersion += 1;
+      if (adminBootstrapCache) {
+        const nextOrders = adminBootstrapCache.data.orders.map((o) =>
+          o.id === clientOrder.id ? clientOrder : o
+        );
+        rebuildAdminCacheFromData({
+          ...adminBootstrapCache.data,
+          orders: nextOrders,
+        });
+      }
+      broadcastSse(adminSseClients, {
+        type: 'orders-updated',
+        storeVersion,
+        adminVersion,
+        ...(currentDbToken ? { dbToken: currentDbToken } : {}),
+        order: clientOrder,
+      });
+    }
 
     return { clientOrder, alreadyPaid: false };
   }

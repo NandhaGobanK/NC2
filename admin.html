@@ -32247,7 +32247,7 @@
               const paidOrder = (state.orders || []).find((o) => o.id === state.activePaidModalOrderId);
               const paidWaCb = document.getElementById('paid-notify-wa-checkbox');
               const paidWaPreview = document.getElementById('paid-notify-wa-preview');
-              if (paidWaCb) paidWaCb.checked = true;
+              if (paidWaCb) paidWaCb.checked = !(paidOrder && paidOrder.paymentStatus === 'Paid');
               if (paidWaPreview) {
                 paidWaPreview.textContent = buildWaOrderUpdatePreview(paidOrder, 'Confirmed and Paid', {
                   paymentMode: mode,
