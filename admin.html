@@ -22728,6 +22728,22 @@
             actionsBar.appendChild(rightControls);
 
             card.appendChild(headerRow);
+            if (String(order.whatsappDeliveryStatus || '').trim().toLowerCase() === 'failed') {
+              const waErrBox = document.createElement('div');
+              waErrBox.className = 'flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50/90 px-3 py-2 text-xs text-rose-800';
+              const waErrReason = String(order.whatsappDeliveryError || '').trim() || 'Unknown error — check Vercel server logs for [WhatsApp Cloud API].';
+              const waErrTs = order.whatsappDeliveryUpdatedAt
+                ? new Date(order.whatsappDeliveryUpdatedAt).toLocaleString('en-IN')
+                : '';
+              waErrBox.innerHTML = `
+                <i class="fa-brands fa-whatsapp mt-0.5 text-sm text-rose-600 shrink-0" aria-hidden="true"></i>
+                <div class="min-w-0 flex-1 select-text">
+                  <p class="font-semibold text-rose-900">WhatsApp send failed${waErrTs ? ` <span class="font-normal text-rose-700">· ${escapeHtml(waErrTs)}</span>` : ''}</p>
+                  <p class="mt-0.5 break-words font-mono text-[11px] text-rose-800">${escapeHtml(waErrReason)}</p>
+                </div>
+              `;
+              cardBody.appendChild(waErrBox);
+            }
             cardBody.appendChild(customerBar);
             cardBody.appendChild(itemsWrap);
             if (metaDetailsWrap.children.length > 0) {

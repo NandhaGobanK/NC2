@@ -7,7 +7,7 @@ This guide contains the **exact Meta-compliant Utility & Authentication template
 ## Meta Compliance Rules Built Into These Templates
 
 - **Category:** `UTILITY` (strictly transactional, zero promotional copy)
-- **Language:** `en_US` (**English (US)**)
+- **Language:** `en` (**English**) for the 5 order templates (`neydhal_login_otp` remains `en_US` unless approved under `en`)
 - **Zero newlines/tabs inside variable values:** Line breaks live in the template body itself. Multiple order items inside `{{3}}` are joined on one line with ` | ` (Meta rejects variables containing `\n`, `\r`, or `\t` with error `132018`).
 - **No leading/trailing variables or adjacent variables:** Every variable is anchored by static text labels and ends with a full static sentence.
 - **Dynamic Track Order CTA Button:** Tracking URLs use Meta's **Visit Website → Dynamic URL** button (`https://www.neydhalclothing.in/my-orders.html?order={{1}}`) instead of placing raw URLs inside body parameters (higher approval rate for Utility templates).
@@ -19,11 +19,11 @@ This guide contains the **exact Meta-compliant Utility & Authentication template
 
 | # | Stage / Purpose | Template Name | Category | Language | Body Vars | Button |
 | :-: | :--- | :--- | :--- | :--- | :---: | :--- |
-| 1 | **Confirmed and Paid** | `neydhal_order_confirmed` | `UTILITY` | `en_US` | 8 (`{{1}}`–`{{8}}`) | Dynamic URL (`Track Order`) |
-| 2 | **Dispatched** | `neydhal_order_dispatched` | `UTILITY` | `en_US` | 9 (`{{1}}`–`{{9}}`) | Dynamic URL (`Track Order`) |
-| 3 | **Cancelled** | `neydhal_order_cancelled` | `UTILITY` | `en_US` | 8 (`{{1}}`–`{{8}}`) | Dynamic URL (`Track Order`) |
-| 4 | **Refund Initiated (Full)** | `neydhal_order_refund_initiated` | `UTILITY` | `en_US` | 9 (`{{1}}`–`{{9}}`) | Dynamic URL (`Track Order`) |
-| 5 | **Partial Refund Initiated** | `neydhal_order_partial_refund` | `UTILITY` | `en_US` | 11 (`{{1}}`–`{{11}}`) | Dynamic URL (`Track Order`) |
+| 1 | **Confirmed and Paid** | `neydhal_order_confirmed` | `UTILITY` | `en` | 8 (`{{1}}`–`{{8}}`) | Dynamic URL (`Track Order`) |
+| 2 | **Dispatched** | `neydhal_order_dispatched` | `UTILITY` | `en` | 9 (`{{1}}`–`{{9}}`) | Dynamic URL (`Track Order`) |
+| 3 | **Cancelled** | `neydhal_order_cancelled` | `UTILITY` | `en` | 8 (`{{1}}`–`{{8}}`) | Dynamic URL (`Track Order`) |
+| 4 | **Refund Initiated (Full)** | `neydhal_order_refund_initiated` | `UTILITY` | `en` | 9 (`{{1}}`–`{{9}}`) | Dynamic URL (`Track Order`) |
+| 5 | **Partial Refund Initiated** | `neydhal_order_partial_refund` | `UTILITY` | `en` | 11 (`{{1}}`–`{{11}}`) | Dynamic URL (`Track Order`) |
 | 6 | **Login / Account Linking OTP** | `neydhal_login_otp` | `AUTHENTICATION` | `en_US` | 1 (`{{1}}`) | Copy Code button (`{{1}}`) |
 
 > Internal packing steps (*Yet to be packed*, *Packed and Ready to Dispatch*) do **not** send WhatsApp messages.
@@ -49,7 +49,7 @@ Add **1 Call-to-Action button** to each of the 5 order templates below:
 
 - **Name:** `neydhal_order_confirmed`
 - **Category:** `Utility`
-- **Language:** `English (US)` (`en_US`)
+- **Language:** `English` (`en`)
 - **Header:** None
 
 ### Body (copy exactly)
@@ -95,7 +95,7 @@ Thank you for your payment! Your order is confirmed and will be dispatched short
 
 - **Name:** `neydhal_order_dispatched`
 - **Category:** `Utility`
-- **Language:** `English (US)` (`en_US`)
+- **Language:** `English` (`en`)
 - **Header:** None
 
 ### Body (copy exactly)
@@ -145,7 +145,7 @@ Your order has been dispatched and is on its way! You can track your shipment an
 
 - **Name:** `neydhal_order_cancelled`
 - **Category:** `Utility`
-- **Language:** `English (US)` (`en_US`)
+- **Language:** `English` (`en`)
 - **Header:** None
 
 ### Body (copy exactly)
@@ -192,7 +192,7 @@ Your order has been cancelled. If you paid for this order, your refund update wi
 
 - **Name:** `neydhal_order_refund_initiated`
 - **Category:** `Utility`
-- **Language:** `English (US)` (`en_US`)
+- **Language:** `English` (`en`)
 - **Header:** None
 
 ### Body (copy exactly)
@@ -242,7 +242,7 @@ Your refund has been initiated and will reflect in your original payment account
 
 - **Name:** `neydhal_order_partial_refund`
 - **Category:** `Utility`
-- **Language:** `English (US)` (`en_US`)
+- **Language:** `English` (`en`)
 - **Header:** None
 
 ### Body (copy exactly)
