@@ -117,6 +117,71 @@
         background: #C2AECF;
         border-radius: 9999px;
       }
+
+      /* Official Google Sign-In button style */
+      .gsi-material-button {
+        -moz-user-select: none;
+        -webkit-user-select: none;
+        -ms-user-select: none;
+        -webkit-appearance: none;
+        background-color: #FFFFFF;
+        background-image: none;
+        border: 1px solid #747775;
+        border-radius: 20px;
+        box-sizing: border-box;
+        color: #1F1F1F;
+        cursor: pointer;
+        font-family: 'Inter', Roboto, Arial, sans-serif;
+        font-size: 14px;
+        height: 40px;
+        letter-spacing: 0.25px;
+        outline: none;
+        overflow: hidden;
+        padding: 0 16px;
+        position: relative;
+        text-align: center;
+        transition: background-color 0.218s, border-color 0.218s, box-shadow 0.218s;
+        vertical-align: middle;
+        white-space: nowrap;
+        width: auto;
+        max-width: 400px;
+        min-width: min-content;
+      }
+      .gsi-material-button .gsi-material-button-icon {
+        height: 20px;
+        margin-right: 12px;
+        min-width: 20px;
+        width: 20px;
+      }
+      .gsi-material-button .gsi-material-button-content-wrapper {
+        align-items: center;
+        display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        height: 100%;
+        justify-content: center;
+        position: relative;
+        width: 100%;
+      }
+      .gsi-material-button .gsi-material-button-contents {
+        flex-grow: 0;
+        font-weight: 500;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        vertical-align: top;
+      }
+      .gsi-material-button:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+      }
+      .gsi-material-button:not(:disabled):hover {
+        box-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 1px 3px 1px rgba(60, 64, 67, 0.15);
+        background-color: #F8FAFD;
+      }
+      .gsi-material-button:not(:disabled):focus-visible {
+        outline: 2px solid #431067;
+        outline-offset: 2px;
+      }
     </style>
   </head>
 
@@ -1310,6 +1375,15 @@
                 >
                   <i class="fa-solid fa-file-pdf text-xs text-rose-700" aria-hidden="true"></i>
                   <span>PDF</span>
+                </button>
+                <button
+                  id="flat-sheets-current-btn"
+                  type="button"
+                  title="Export filtered Flat Inventory (with product images) to Google Sheets"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border-l border-[#431067]/25 transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <i class="fa-solid fa-table text-xs text-emerald-700" aria-hidden="true"></i>
+                  <span>Google Sheets</span>
                 </button>
               </div>
               <button
@@ -7842,17 +7916,17 @@
               </div>
             </div>
 
-            <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 space-y-2 text-xs">
-              <label class="flex items-center gap-2 font-semibold text-emerald-950 cursor-pointer select-none">
+            <div class="bg-[#FBF9F6] border border-[#431067]/20 rounded-xl p-3 space-y-2 text-xs">
+              <label class="flex items-center gap-2 font-semibold text-[#431067] cursor-pointer select-none">
                 <input
-                  id="paid-notify-wa-checkbox"
+                  id="paid-notify-push-checkbox"
                   type="checkbox"
                   checked
-                  class="w-4 h-4 rounded border-emerald-400 text-emerald-700 focus:ring-emerald-600"
+                  class="w-4 h-4 rounded border-[#431067]/40 text-[#431067] focus:ring-[#431067]"
                 />
-                <span>Notify customer on WhatsApp</span>
+                <span><i class="fa-regular fa-bell mr-1 text-[11px]" aria-hidden="true"></i>Notify customer via Web Push</span>
               </label>
-              <div id="paid-notify-wa-preview" class="whitespace-pre-line text-[11px] leading-relaxed text-stone-700 bg-white border border-emerald-200/80 rounded-lg px-2.5 py-2 select-text"></div>
+              <div id="paid-notify-push-preview" class="whitespace-pre-line text-[11px] leading-relaxed text-stone-700 bg-white border border-stonewarm/70 rounded-lg px-2.5 py-2 select-text"></div>
             </div>
 
             <div class="flex items-center justify-end gap-2.5">
@@ -8088,17 +8162,17 @@
               </div>
             </div>
 
-            <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 space-y-2 text-xs">
-              <label class="flex items-center gap-2 font-semibold text-emerald-950 cursor-pointer select-none">
+            <div class="bg-[#FBF9F6] border border-[#431067]/20 rounded-xl p-3 space-y-2 text-xs">
+              <label class="flex items-center gap-2 font-semibold text-[#431067] cursor-pointer select-none">
                 <input
-                  id="dispatch-notify-wa-checkbox"
+                  id="dispatch-notify-push-checkbox"
                   type="checkbox"
                   checked
-                  class="w-4 h-4 rounded border-emerald-400 text-emerald-700 focus:ring-emerald-600"
+                  class="w-4 h-4 rounded border-[#431067]/40 text-[#431067] focus:ring-[#431067]"
                 />
-                <span>Notify customer on WhatsApp</span>
+                <span><i class="fa-regular fa-bell mr-1 text-[11px]" aria-hidden="true"></i>Notify customer via Web Push</span>
               </label>
-              <div id="dispatch-notify-wa-preview" class="whitespace-pre-line text-[11px] leading-relaxed text-stone-700 bg-white border border-emerald-200/80 rounded-lg px-2.5 py-2 select-text"></div>
+              <div id="dispatch-notify-push-preview" class="whitespace-pre-line text-[11px] leading-relaxed text-stone-700 bg-white border border-stonewarm/70 rounded-lg px-2.5 py-2 select-text"></div>
             </div>
 
             <div class="flex items-center justify-end gap-2.5">
@@ -8243,17 +8317,17 @@
               </div>
             </div>
 
-            <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 space-y-2 text-xs">
-              <label class="flex items-center gap-2 font-semibold text-emerald-950 cursor-pointer select-none">
+            <div class="bg-[#FBF9F6] border border-[#431067]/20 rounded-xl p-3 space-y-2 text-xs">
+              <label class="flex items-center gap-2 font-semibold text-[#431067] cursor-pointer select-none">
                 <input
-                  id="cancel-notify-wa-checkbox"
+                  id="cancel-notify-push-checkbox"
                   type="checkbox"
                   checked
-                  class="w-4 h-4 rounded border-emerald-400 text-emerald-700 focus:ring-emerald-600"
+                  class="w-4 h-4 rounded border-[#431067]/40 text-[#431067] focus:ring-[#431067]"
                 />
-                <span>Notify customer on WhatsApp</span>
+                <span><i class="fa-regular fa-bell mr-1 text-[11px]" aria-hidden="true"></i>Notify customer via Web Push</span>
               </label>
-              <div id="cancel-notify-wa-preview" class="whitespace-pre-line text-[11px] leading-relaxed text-stone-700 bg-white border border-emerald-200/80 rounded-lg px-2.5 py-2 select-text"></div>
+              <div id="cancel-notify-push-preview" class="whitespace-pre-line text-[11px] leading-relaxed text-stone-700 bg-white border border-stonewarm/70 rounded-lg px-2.5 py-2 select-text"></div>
             </div>
 
             <div class="flex items-center justify-end gap-2.5">
@@ -8672,23 +8746,23 @@
               </div>
             </div>
 
-            <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 space-y-2 text-xs">
+            <div class="bg-[#FBF9F6] border border-[#431067]/20 rounded-xl p-3 space-y-2 text-xs">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <label class="flex items-center gap-2 font-semibold text-emerald-950 cursor-pointer select-none">
+                <label class="flex items-center gap-2 font-semibold text-[#431067] cursor-pointer select-none">
                   <input
-                    id="refund-notify-wa-checkbox"
+                    id="refund-notify-push-checkbox"
                     type="checkbox"
                     checked
-                    class="w-4 h-4 rounded border-emerald-400 text-emerald-700 focus:ring-emerald-600"
+                    class="w-4 h-4 rounded border-[#431067]/40 text-[#431067] focus:ring-[#431067]"
                   />
-                  <span>Notify customer on WhatsApp</span>
+                  <span><i class="fa-regular fa-bell mr-1 text-[11px]" aria-hidden="true"></i>Notify customer via Web Push</span>
                 </label>
                 <span
-                  id="refund-notify-wa-badge"
-                  class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white border border-emerald-300 text-emerald-800"
-                >Full Refund Template</span>
+                  id="refund-notify-push-badge"
+                  class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white border border-[#431067]/25 text-[#431067]"
+                >Full Refund Alert</span>
               </div>
-              <div id="refund-notify-wa-preview" class="whitespace-pre-line text-[11px] leading-relaxed text-stone-700 bg-white border border-emerald-200/80 rounded-lg px-2.5 py-2 select-text"></div>
+              <div id="refund-notify-push-preview" class="whitespace-pre-line text-[11px] leading-relaxed text-stone-700 bg-white border border-stonewarm/70 rounded-lg px-2.5 py-2 select-text"></div>
             </div>
 
             <div class="flex items-center justify-end gap-2.5">
@@ -10877,6 +10951,7 @@
           flatInvResetFiltersBtn: document.getElementById('flat-inv-reset-filters-btn'),
           flatCsvCurrentBtn: document.getElementById('flat-csv-current-btn'),
           flatPdfCurrentBtn: document.getElementById('flat-pdf-current-btn'),
+          flatSheetsCurrentBtn: document.getElementById('flat-sheets-current-btn'),
           flatCsvSubcategoryBtn: document.getElementById('flat-csv-subcategory-btn'),
           flatCsvPresetBtns: document.querySelectorAll('.flat-csv-preset-btn'),
           adminSearchInput: document.getElementById('admin-search-input'),
@@ -12218,30 +12293,32 @@
           return [...base, '', `[Track Order → ${trackUrl}]`].join('\n');
         }
 
-        function getWhatsAppDeliveryBadgeHtml(order) {
-          const st = String((order && order.whatsappDeliveryStatus) || '').trim().toLowerCase();
-          if (!st) return '';
-          const errNote = String((order && order.whatsappDeliveryError) || '').trim();
-          const ts = order && order.whatsappDeliveryUpdatedAt
-            ? new Date(order.whatsappDeliveryUpdatedAt).toLocaleString('en-IN')
-            : '';
-          const titleText = escapeHtml(
-            [
-              `WhatsApp update: ${st}`,
-              errNote ? `Reason: ${errNote}` : '',
-              ts ? `Updated: ${ts}` : '',
-            ].filter(Boolean).join(' · ')
-          );
-          if (st === 'read') {
-            return `<span title="${titleText}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-800 border border-sky-200"><i class="fa-brands fa-whatsapp text-[10px]" aria-hidden="true"></i><span>WA Read</span></span>`;
+        function buildOrderPushAlertPreview(order, stageLabel, opts) {
+          const orderRef = (order && (order.orderNumber || order.id)) || 'NC-ORD-XXXX';
+          const totalNum = Number(order && order.subtotal) || 0;
+          const totalStr = totalNum > 0 ? `₹${formatInr(totalNum)}` : '';
+          const o = opts || {};
+          if (stageLabel === 'Confirmed and Paid') {
+            return `Order Confirmed · ${orderRef}\nPayment received${totalStr ? ` (${totalStr})` : ''}${o.paymentMode ? ` via ${o.paymentMode}` : ''}. We're preparing your order for dispatch.`;
           }
-          if (st === 'delivered') {
-            return `<span title="${titleText}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200"><i class="fa-brands fa-whatsapp text-[10px]" aria-hidden="true"></i><span>WA Delivered</span></span>`;
+          if (stageLabel === 'Dispatched') {
+            const trackBit = o.courierName && o.awbNumber
+              ? ` via ${o.courierName} (AWB: ${o.awbNumber})`
+              : o.courierName ? ` via ${o.courierName}` : o.awbNumber ? ` (AWB: ${o.awbNumber})` : '';
+            return `Order Dispatched · ${orderRef}\nYour parcel has been dispatched${trackBit}. Tap to track in My Orders.`;
           }
-          if (st === 'failed') {
-            return `<span title="${titleText}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200"><i class="fa-brands fa-whatsapp text-[10px]" aria-hidden="true"></i><span>WA Failed</span></span>`;
+          if (stageLabel === 'Cancelled') {
+            return `Order Cancelled · ${orderRef}\n${o.cancellationReason ? `Your order was cancelled (${String(o.cancellationReason).slice(0, 110)}).` : 'Your order was cancelled.'} Tap to view details.`;
           }
-          return `<span title="${titleText}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-100 text-stone-700 border border-stone-200"><i class="fa-brands fa-whatsapp text-[10px]" aria-hidden="true"></i><span>WA Sent</span></span>`;
+          if (stageLabel === 'Partial Refund Initiated') {
+            const rAmt = Number(o.refundAmount) > 0 ? ` of ₹${formatInr(Number(o.refundAmount))}` : '';
+            return `Partial Refund Initiated · ${orderRef}\nA partial refund${rAmt} has been initiated. Tap My Orders for details.`;
+          }
+          if (stageLabel === 'Refund Initiated') {
+            const rAmt = Number(o.refundAmount) > 0 ? ` of ₹${formatInr(Number(o.refundAmount))}` : '';
+            return `Refund Initiated · ${orderRef}\nA refund${rAmt} has been initiated. Tap My Orders for reference details.`;
+          }
+          return `Order ${orderRef} Update\nYour order status is now ${stageLabel}.`;
         }
 
         function notifyCustomerStorefront() {
@@ -16857,11 +16934,15 @@
                 }
                 notifyOrdersUpdated();
               }
-              if (data && data.whatsappNotification && data.whatsappNotification.sent === false) {
-                showToast(
-                  data.whatsappNotification.warning || 'Order status updated, but WhatsApp notification failed',
-                  { tone: 'warning' }
-                );
+              if (data && data.customerPushNotification) {
+                const cp = data.customerPushNotification;
+                if (cp.sent > 0) {
+                  showToast(`Browser order alert sent to ${cp.sent} device${cp.sent > 1 ? 's' : ''}.`);
+                } else if (cp.total === 0) {
+                  showToast('Order updated. Customer has not enabled browser alerts yet.');
+                } else if (cp.warning) {
+                  showToast(cp.warning, { tone: 'warning' });
+                }
               }
               return (data && data.order) || optimisticOrder;
             })
@@ -21799,7 +21880,6 @@
                 ${bucketBadgeHtml}
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getOrderStatusBadgeClass(effectiveStatus)}">${escapeHtml(displayStatus)}</span>
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getPaymentStatusBadgeClass(effectivePayStatus)}">Payment: ${escapeHtml(effectivePayStatus)}</span>
-                ${getWhatsAppDeliveryBadgeHtml(order)}
                 ${order.razorpayOrderId ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-ivory text-[#431067] border border-stonewarm">Razorpay</span>` : ''}
                 <span class="text-xs font-medium text-stone-700">${escapeHtml(order.customerName || 'Guest Customer')}</span>
                 <span class="text-xs text-stone-500">· ${escapeHtml(placedDate)}</span>
@@ -22728,22 +22808,6 @@
             actionsBar.appendChild(rightControls);
 
             card.appendChild(headerRow);
-            if (String(order.whatsappDeliveryStatus || '').trim().toLowerCase() === 'failed') {
-              const waErrBox = document.createElement('div');
-              waErrBox.className = 'flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50/90 px-3 py-2 text-xs text-rose-800';
-              const waErrReason = String(order.whatsappDeliveryError || '').trim() || 'Unknown error — check Vercel server logs for [WhatsApp Cloud API].';
-              const waErrTs = order.whatsappDeliveryUpdatedAt
-                ? new Date(order.whatsappDeliveryUpdatedAt).toLocaleString('en-IN')
-                : '';
-              waErrBox.innerHTML = `
-                <i class="fa-brands fa-whatsapp mt-0.5 text-sm text-rose-600 shrink-0" aria-hidden="true"></i>
-                <div class="min-w-0 flex-1 select-text">
-                  <p class="font-semibold text-rose-900">WhatsApp send failed${waErrTs ? ` <span class="font-normal text-rose-700">· ${escapeHtml(waErrTs)}</span>` : ''}</p>
-                  <p class="mt-0.5 break-words font-mono text-[11px] text-rose-800">${escapeHtml(waErrReason)}</p>
-                </div>
-              `;
-              cardBody.appendChild(waErrBox);
-            }
             cardBody.appendChild(customerBar);
             cardBody.appendChild(itemsWrap);
             if (metaDetailsWrap.children.length > 0) {
@@ -30631,6 +30695,10 @@
             els.flatPdfCurrentBtn.addEventListener('click', exportFlatInventoryPdf);
           }
 
+          if (els.flatSheetsCurrentBtn) {
+            els.flatSheetsCurrentBtn.addEventListener('click', openFlatInventorySheetsModal);
+          }
+
           if (els.flatCsvSubcategoryBtn) {
             els.flatCsvSubcategoryBtn.addEventListener('click', () => {
               exportFlatInventoryCsv('subcategory');
@@ -32261,11 +32329,11 @@
               if (els.paidConfirmMode) els.paidConfirmMode.textContent = mode;
               if (els.paidConfirmUtr) els.paidConfirmUtr.textContent = cleanedRef || 'Not provided';
               const paidOrder = (state.orders || []).find((o) => o.id === state.activePaidModalOrderId);
-              const paidWaCb = document.getElementById('paid-notify-wa-checkbox');
-              const paidWaPreview = document.getElementById('paid-notify-wa-preview');
-              if (paidWaCb) paidWaCb.checked = !(paidOrder && paidOrder.paymentStatus === 'Paid');
-              if (paidWaPreview) {
-                paidWaPreview.textContent = buildWaOrderUpdatePreview(paidOrder, 'Confirmed and Paid', {
+              const paidPushCb = document.getElementById('paid-notify-push-checkbox');
+              const paidPushPreview = document.getElementById('paid-notify-push-preview');
+              if (paidPushCb) paidPushCb.checked = !(paidOrder && paidOrder.paymentStatus === 'Paid');
+              if (paidPushPreview) {
+                paidPushPreview.textContent = buildOrderPushAlertPreview(paidOrder, 'Confirmed and Paid', {
                   paymentMode: mode,
                 });
               }
@@ -32313,21 +32381,15 @@
                   }
                 }
 
-                const paidWaCb = document.getElementById('paid-notify-wa-checkbox');
-                const notifyCustomerWhatsApp = paidWaCb ? Boolean(paidWaCb.checked) : true;
+                const paidPushCb = document.getElementById('paid-notify-push-checkbox');
+                const notifyCustomerPush = paidPushCb ? Boolean(paidPushCb.checked) : true;
                 const patch = {
                   paymentStatus: 'Paid',
                   orderStatus: order.orderStatus === 'Dispatched' ? 'Dispatched' : 'Confirmed',
                   paymentMode,
                   paymentUtr,
                   paidAt: order.paidAt || nowIso,
-                  notifyCustomerWhatsApp,
-                  whatsappStatusLabel: 'Confirmed and Paid',
-                  whatsappDetails: sanitizeWaPreviewParam(
-                    `Payment confirmed (${paymentMode}). We are preparing your order.`,
-                    'Payment confirmed. We are preparing your order.',
-                    220
-                  ),
+                  notifyCustomerPush,
                 };
                 if (shouldDeduct || alreadyDeducted) {
                   patch.stockDeducted = true;
@@ -32444,11 +32506,11 @@
               }
               if (els.dispatchConfirmAddress) els.dispatchConfirmAddress.textContent = courierAddress || '-';
               const dispOrder = (state.orders || []).find((o) => o.id === state.activeDispatchModalOrderId);
-              const dispWaCb = document.getElementById('dispatch-notify-wa-checkbox');
-              const dispWaPreview = document.getElementById('dispatch-notify-wa-preview');
-              if (dispWaCb) dispWaCb.checked = true;
-              if (dispWaPreview) {
-                dispWaPreview.textContent = buildWaOrderUpdatePreview(dispOrder, 'Dispatched', {
+              const dispPushCb = document.getElementById('dispatch-notify-push-checkbox');
+              const dispPushPreview = document.getElementById('dispatch-notify-push-preview');
+              if (dispPushCb) dispPushCb.checked = true;
+              if (dispPushPreview) {
+                dispPushPreview.textContent = buildOrderPushAlertPreview(dispOrder, 'Dispatched', {
                   courierName,
                   awbNumber,
                 });
@@ -32487,8 +32549,8 @@
               const trackingLink = rawTrackingLink || (isSt ? ST_COURIER_DEFAULT_PORTAL_URL : '');
               const isEdit = order.orderStatus === 'Dispatched';
 
-              const dispWaCb = document.getElementById('dispatch-notify-wa-checkbox');
-              const notifyCustomerWhatsApp = dispWaCb ? Boolean(dispWaCb.checked) : true;
+              const dispPushCb = document.getElementById('dispatch-notify-push-checkbox');
+              const notifyCustomerPush = dispPushCb ? Boolean(dispPushCb.checked) : true;
               updateOrderRecord(
                 order.id,
                 {
@@ -32497,13 +32559,7 @@
                   toBePackedAt: null,
                   packedReady: false,
                   packedReadyAt: null,
-                  notifyCustomerWhatsApp,
-                  whatsappStatusLabel: 'Dispatched',
-                  whatsappDetails: sanitizeWaPreviewParam(
-                    `Courier: ${courierName} | AWB: ${awbNumber}`,
-                    'Your parcel has been dispatched.',
-                    220
-                  ),
+                  notifyCustomerPush,
                   dispatchDetails: {
                     courierId: effectiveCourierId,
                     courierName,
@@ -32578,11 +32634,11 @@
                   ? 'text-[11px] font-semibold text-[#431067] pt-1.5 border-t border-rose-100'
                   : 'text-[11px] font-medium text-stone-600 pt-1.5 border-t border-rose-100';
               }
-              const cancelWaCb = document.getElementById('cancel-notify-wa-checkbox');
-              const cancelWaPreview = document.getElementById('cancel-notify-wa-preview');
-              if (cancelWaCb) cancelWaCb.checked = true;
-              if (cancelWaPreview) {
-                cancelWaPreview.textContent = buildWaOrderUpdatePreview(order, 'Cancelled', {
+              const cancelPushCb = document.getElementById('cancel-notify-push-checkbox');
+              const cancelPushPreview = document.getElementById('cancel-notify-push-preview');
+              if (cancelPushCb) cancelPushCb.checked = true;
+              if (cancelPushPreview) {
+                cancelPushPreview.textContent = buildOrderPushAlertPreview(order, 'Cancelled', {
                   cancellationReason: reason,
                 });
               }
@@ -32639,8 +32695,8 @@
               const refundEligible = isOrderRefundEligible(order);
               const breakdown = getOrderPriceBreakdown(order);
 
-              const cancelWaCb = document.getElementById('cancel-notify-wa-checkbox');
-              const notifyCustomerWhatsApp = cancelWaCb ? Boolean(cancelWaCb.checked) : true;
+              const cancelPushCb = document.getElementById('cancel-notify-push-checkbox');
+              const notifyCustomerPush = cancelPushCb ? Boolean(cancelPushCb.checked) : true;
               updateOrderRecord(
                 order.id,
                 alreadyRefunded
@@ -32664,13 +32720,7 @@
                       cancellationReason,
                       refundStatus: refundEligible ? 'Pending' : 'Not Required',
                       cancelledAt: order.cancelledAt || new Date().toISOString(),
-                      notifyCustomerWhatsApp,
-                      whatsappStatusLabel: 'Cancelled',
-                      whatsappDetails: sanitizeWaPreviewParam(
-                        `Reason: ${cancellationReason}. Contact us if you need help.`,
-                        'Your order has been cancelled.',
-                        220
-                      ),
+                      notifyCustomerPush,
                     },
                 alreadyRefunded
                   ? `${order.orderNumber} cancellation reason updated (kept Refunded)`
@@ -32940,29 +32990,24 @@
               if (els.refundConfirmGstReversed) {
                 els.refundConfirmGstReversed.textContent = `${formatInrTwoDec(cnPreview.gstReversed)} (Taxable ${formatInrTwoDec(cnPreview.taxableReversed)})`;
               }
-              const refundWaCb = document.getElementById('refund-notify-wa-checkbox');
-              const refundWaPreview = document.getElementById('refund-notify-wa-preview');
-              const refundWaBadge = document.getElementById('refund-notify-wa-badge');
+              const refundPushCb = document.getElementById('refund-notify-push-checkbox');
+              const refundPushPreview = document.getElementById('refund-notify-push-preview');
+              const refundPushBadge = document.getElementById('refund-notify-push-badge');
               const isPartialRefundPreview =
                 breakdown.totalAmount > 0 && refundAmount > 0 && refundAmount < breakdown.totalAmount - 0.01;
-              const refundWaStage = isPartialRefundPreview ? 'Partial Refund Initiated' : 'Refund Initiated';
-              if (refundWaCb) refundWaCb.checked = true;
-              if (refundWaBadge) {
-                refundWaBadge.textContent = isPartialRefundPreview
-                  ? 'Partial Refund Template'
-                  : 'Full Refund Template';
-                refundWaBadge.className = isPartialRefundPreview
+              const refundPushStage = isPartialRefundPreview ? 'Partial Refund Initiated' : 'Refund Initiated';
+              if (refundPushCb) refundPushCb.checked = true;
+              if (refundPushBadge) {
+                refundPushBadge.textContent = isPartialRefundPreview
+                  ? 'Partial Refund Alert'
+                  : 'Full Refund Alert';
+                refundPushBadge.className = isPartialRefundPreview
                   ? 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 border border-amber-300 text-amber-800'
-                  : 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white border border-emerald-300 text-emerald-800';
+                  : 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white border border-[#431067]/25 text-[#431067]';
               }
-              if (refundWaPreview) {
-                refundWaPreview.textContent = buildWaOrderUpdatePreview(order, refundWaStage, {
+              if (refundPushPreview) {
+                refundPushPreview.textContent = buildOrderPushAlertPreview(order, refundPushStage, {
                   refundAmount,
-                  isPartialRefund: isPartialRefundPreview,
-                  refundReason: cnReasonStr,
-                  refundMode: isRazorpay ? 'Razorpay' : (els.refundModeInput && els.refundModeInput.value.trim()) || 'Bank / UPI',
-                  refundRef: isRazorpay ? '' : (els.refundRefInput && els.refundRefInput.value.trim()) || '',
-                  refundTimeline: isRazorpay && state.refundSpeedChoice === 'instant' ? 'Instant' : '5-7 business days',
                 });
               }
 
@@ -33017,8 +33062,8 @@
                 if (els.refundModalError) els.refundModalError.classList.add('hidden');
 
                 try {
-                  const refundWaCb = document.getElementById('refund-notify-wa-checkbox');
-                  const notifyCustomerWhatsApp = refundWaCb ? Boolean(refundWaCb.checked) : true;
+                  const refundPushCb = document.getElementById('refund-notify-push-checkbox');
+                  const notifyCustomerPush = refundPushCb ? Boolean(refundPushCb.checked) : true;
                   const data = await adminApiRequest(
                     `/api/admin/orders/${encodeURIComponent(order.id)}/razorpay-refund`,
                     {
@@ -33029,16 +33074,7 @@
                         refundAmount: amount,
                         creditNoteReason,
                         isDamagedReturn,
-                        notifyCustomerWhatsApp,
-                        whatsappStatusLabel:
-                          Number(order.subtotal) > 0 && amount < Number(order.subtotal) - 0.01
-                            ? 'Partial Refund Initiated'
-                            : 'Refund Initiated',
-                        whatsappDetails: sanitizeWaPreviewParam(
-                          `Amount: Rs.${formatInr(amount)} | Razorpay refund (${speedChoice === 'instant' ? 'Instant' : '5-7 business days'})`,
-                          'Refund initiated. Expected in 5-7 business days.',
-                          220
-                        ),
+                        notifyCustomerPush,
                       },
                     }
                   );
@@ -33057,16 +33093,17 @@
                   const rzpIdText = rzpInfo.id ? ` (${rzpInfo.id})` : '';
                   const speedText = rzpInfo.speedProcessed || speedChoice;
                   const cnLabel = (data && data.order && data.order.creditNoteNumber) || buildCreditNoteNumberClient(order);
-                  if (data && data.whatsappNotification && data.whatsappNotification.sent === false) {
-                    showToast(
-                      data.whatsappNotification.warning || 'Order status updated, but WhatsApp notification failed',
-                      { tone: 'warning' }
-                    );
-                  } else {
-                    showToast(
-                      `${order.orderNumber} Razorpay ${speedText} refund ₹${formatInr(amount)} initiated${rzpIdText} · Credit Note ${cnLabel} issued`
-                    );
-                  }
+                  const cp = data && data.customerPushNotification;
+                  const pushNote = cp
+                    ? cp.sent > 0
+                      ? ` · Alert sent`
+                      : cp.total === 0
+                        ? ` · Customer hasn't enabled alerts`
+                        : ''
+                    : '';
+                  showToast(
+                    `${order.orderNumber} Razorpay ${speedText} refund ₹${formatInr(amount)} initiated${rzpIdText} · Credit Note ${cnLabel} issued${pushNote}`
+                  );
                   state.refundSubmitInFlight = false;
                   closeRefundModal();
                 } catch (err) {
@@ -33101,8 +33138,8 @@
               const cnPreview = computeClientCreditNotePreview(order, amount, deliveryChargeRefunded);
               const cnNumber = cnPreview.creditNoteNumber;
 
-              const refundWaCb = document.getElementById('refund-notify-wa-checkbox');
-              const notifyCustomerWhatsApp = refundWaCb ? Boolean(refundWaCb.checked) : true;
+              const refundPushCb = document.getElementById('refund-notify-push-checkbox');
+              const notifyCustomerPush = refundPushCb ? Boolean(refundPushCb.checked) : true;
               updateOrderRecord(
                 order.id,
                 {
@@ -33117,16 +33154,7 @@
                   creditNoteNumber: cnNumber,
                   creditNoteDate: refundedAtIso,
                   creditNoteReason,
-                  notifyCustomerWhatsApp,
-                  whatsappStatusLabel:
-                    Number(order.subtotal) > 0 && amount < Number(order.subtotal) - 0.01
-                      ? 'Partial Refund Initiated'
-                      : 'Refund Initiated',
-                  whatsappDetails: sanitizeWaPreviewParam(
-                    `Amount: Rs.${formatInr(amount)}${refNumber ? ` | Ref: ${refNumber}` : ''} | Timeline: 5-7 business days`,
-                    'Refund initiated. Expected in 5-7 business days.',
-                    220
-                  ),
+                  notifyCustomerPush,
                   refundDetails: {
                     amount,
                     itemsAmount: itemsRefunded,
@@ -37718,8 +37746,723 @@
           }
         }
 
-        document.addEventListener('DOMContentLoaded', init);
+        // ===================================================================
+        // Google Sheets Export for Flat Inventory (with Product Images)
+        // ===================================================================
+        const flatSheetsState = {
+          mode: 'create', // 'create' | 'update'
+          pendingPayload: null,
+          filterLabel: 'All Inventory',
+          itemsCount: 0,
+          publicImageCount: 0,
+          lastUrl: '',
+          busy: false,
+        };
+
+        function getFlatSheetsHelper() {
+          return window.NeydhalGoogleSheets || null;
+        }
+
+        function buildFlatSheetsFilterSummary() {
+          const parts = [];
+          if (state.adminCategoryFilter !== 'ALL') {
+            parts.push(state.adminCategoryFilter === 'saree' ? 'Sarees' : 'Blouses');
+          }
+          if (state.adminVisibilityFilter !== 'ALL') {
+            parts.push(state.adminVisibilityFilter === 'visible' ? 'Published' : 'Unpublished');
+          }
+          if (state.adminSubcategoryFilter !== 'ALL') parts.push(state.adminSubcategoryFilter);
+          if (state.adminStockFilter !== 'ALL') parts.push(state.adminStockFilter.replace(/_/g, ' '));
+          if (state.adminDiscountFilter !== 'ALL') parts.push(state.adminDiscountFilter.replace(/_/g, ' '));
+          if (state.adminSearch && state.adminSearch.trim()) parts.push(`Search: ${state.adminSearch.trim()}`);
+          return parts.length ? parts.join(' · ') : 'All Inventory';
+        }
+
+        function buildFlatInventorySheetPayload(includeImages) {
+          const helper = getFlatSheetsHelper();
+          const items = getFlatInventoryFilteredProducts();
+          const filterLabel = buildFlatSheetsFilterSummary();
+
+          const headers = [
+            ...(includeImages ? ['Product Image'] : []),
+            'SKU',
+            'Type',
+            'Category',
+            'Product Title',
+            'Fabric / Craft',
+            'Visibility',
+            'Regular Price (INR)',
+            'Discount Price (INR)',
+            'Discount %',
+            'Selling Price Incl. GST (INR)',
+            'GST Rate %',
+            'Selling Price Excl. GST (INR)',
+            'Output Tax (INR)',
+            'Entered Cost Price (INR)',
+            'Base Cost Excl. GST (INR)',
+            'Input Tax ITC (INR)',
+            'Net GST Payable (INR)',
+            'Cash Margin Incl. GST (INR)',
+            'Live Net GST Profit After ITC (INR)',
+            'Availability Status',
+            'Total Stock Units',
+            'Sizes & Stock Breakdown',
+            'Per-Size Price Overrides',
+            'Description',
+            'Image URL',
+          ];
+
+          const columnWidths = [
+            ...(includeImages ? [96] : []),
+            135, 76, 150, 230, 140, 96,
+            110, 110, 82, 120, 82, 120,
+            100, 115, 115, 100, 105, 120, 130,
+            120, 96, 220, 170, 240, 260,
+          ];
+
+          let publicImageCount = 0;
+          const rows = items.map((p) => {
+            const oos = isProductOutOfStock(p);
+            const units = oos ? 0 : (Number(p.stock_quantity) || 0);
+            const regPrice = Number(p.price) || 0;
+            const discPct = calcDiscountPercent(regPrice, p.discount_price);
+            const discPrice = discPct > 0 ? Number(p.discount_price) : '';
+            const sellingPrice = discPct > 0 ? Number(p.discount_price) : regPrice;
+            const pm = computeProductGstProfitMetrics({
+              regularPrice: regPrice,
+              discountPrice: p.discount_price,
+              costPrice: p.cost_price,
+              costGstMode: p.cost_gst_mode,
+              gstCategoryId: p.gst_category_id,
+              category: p.category,
+            });
+            const isHidden = p.is_visible === false || p.is_hidden === true || p.visible === false;
+            const statusText = oos ? 'Out of Stock' : units <= 3 ? 'Low Stock' : 'In Stock';
+            const sizes = Array.isArray(p.sizes) && p.sizes.length ? p.sizes : ['Standard'];
+            const sizeStockStr =
+              p.category === 'saree'
+                ? `Length: ${p.saree_length || '6.2m'} (${p.with_blouse === false ? 'Without Blouse' : 'With Blouse'}) | Stock: ${Number(p.size_stock && p.size_stock[sizes[0]]) || units}`
+                : sizes.map((sz) => `${sz}: ${Number(p.size_stock && p.size_stock[sz]) || 0}`).join(' | ');
+            const sizePriceEntries = Object.entries(p.size_prices || {}).filter(([, val]) => Number(val) > 0);
+            const sizePricesStr = sizePriceEntries.length
+              ? sizePriceEntries.map(([sz, val]) => `${sz}: INR ${Number(val)}`).join(' | ')
+              : '';
+
+            const rawImg = typeof pickProductImageUrl === 'function' ? pickProductImageUrl(p) : (p.image_url || '');
+            const publicUrl = helper ? helper.toPublicImageUrl(rawImg) : '';
+            if (publicUrl) publicImageCount += 1;
+            const imgFormula = publicUrl && helper ? helper.toSafeSheetImageFormula(publicUrl) : '';
+            const imgUrlCell = publicUrl || (String(rawImg || '').startsWith('data:') ? '[Uploaded Data Image]' : String(rawImg || ''));
+
+            return [
+              ...(includeImages ? [imgFormula] : []),
+              p.sku || '',
+              p.category === 'saree' ? 'Saree' : 'Blouse',
+              p.subcategory || '',
+              p.title || '',
+              p.fabric || '',
+              isHidden ? 'Hidden' : 'Published',
+              regPrice,
+              discPrice,
+              discPct > 0 ? `${discPct}%` : '0%',
+              sellingPrice,
+              `${pm.rate}%`,
+              pm.sellingExclGst,
+              pm.outputTax,
+              pm.hasCost ? pm.costPrice : '',
+              pm.hasCost ? pm.costExclGst : '',
+              pm.hasCost ? pm.inputTax : '',
+              pm.hasCost ? pm.netGstPayable : '',
+              pm.hasCost ? pm.profitInclGst : '',
+              pm.hasCost ? pm.profitExclGst : '',
+              statusText,
+              units,
+              sizeStockStr,
+              sizePricesStr,
+              p.description || '',
+              imgUrlCell,
+            ];
+          });
+
+          return {
+            filterLabel,
+            itemsCount: items.length,
+            publicImageCount,
+            headers,
+            rows,
+            includeImages,
+            imageColumnIndex: includeImages ? 0 : -1,
+            columnWidths,
+          };
+        }
+
+        function setFlatSheetsError(msg) {
+          const el = document.getElementById('flat-sheets-error');
+          if (!el) return;
+          if (msg) {
+            el.textContent = msg;
+            el.classList.remove('hidden');
+          } else {
+            el.textContent = '';
+            el.classList.add('hidden');
+          }
+        }
+
+        function setFlatSheetsView(viewName) {
+          const ids = ['auth', 'empty', 'form', 'confirm', 'success'];
+          ids.forEach((id) => {
+            const node = document.getElementById(`flat-sheets-step-${id}`);
+            if (node) node.classList.toggle('hidden', id !== viewName);
+          });
+        }
+
+        function refreshFlatSheetsModalState() {
+          const helper = getFlatSheetsHelper();
+          const connected = Boolean(helper && helper.isConnected());
+          const emailEl = document.getElementById('flat-sheets-connected-email');
+          if (emailEl) {
+            emailEl.textContent = connected ? helper.getUserEmail() || 'Connected Google account' : '';
+          }
+
+          if (!connected) {
+            setFlatSheetsView('auth');
+            return;
+          }
+
+          const includeImagesCb = document.getElementById('flat-sheets-include-images');
+          const includeImages = includeImagesCb ? Boolean(includeImagesCb.checked) : true;
+          const preview = buildFlatInventorySheetPayload(includeImages);
+          flatSheetsState.filterLabel = preview.filterLabel;
+          flatSheetsState.itemsCount = preview.itemsCount;
+          flatSheetsState.publicImageCount = preview.publicImageCount;
+
+          const countEl = document.getElementById('flat-sheets-summary-count');
+          const filterEl = document.getElementById('flat-sheets-summary-filter');
+          const imgCountEl = document.getElementById('flat-sheets-summary-images');
+          if (countEl) countEl.textContent = `${preview.itemsCount} item${preview.itemsCount === 1 ? '' : 's'}`;
+          if (filterEl) filterEl.textContent = preview.filterLabel;
+          if (imgCountEl) {
+            imgCountEl.textContent = includeImages
+              ? `${preview.publicImageCount} of ${preview.itemsCount} with public image thumbnails`
+              : 'Images column excluded';
+          }
+
+          if (preview.itemsCount === 0) {
+            setFlatSheetsView('empty');
+            return;
+          }
+          setFlatSheetsView('form');
+        }
+
+        function openFlatInventorySheetsModal() {
+          const modal = document.getElementById('flat-sheets-modal');
+          if (!modal) return;
+          setFlatSheetsError('');
+          flatSheetsState.pendingPayload = null;
+          flatSheetsState.lastUrl = '';
+
+          const titleInput = document.getElementById('flat-sheets-title-input');
+          if (titleInput && !titleInput.value.trim()) {
+            const dateStamp = new Date().toISOString().slice(0, 10);
+            const label = buildFlatSheetsFilterSummary();
+            titleInput.value = `Neydhal Flat Inventory — ${label} — ${dateStamp}`.slice(0, 110);
+          }
+
+          const updateMode = flatSheetsState.mode === 'update';
+          const createBox = document.getElementById('flat-sheets-create-wrap');
+          const updateBox = document.getElementById('flat-sheets-update-wrap');
+          if (createBox) createBox.classList.toggle('hidden', updateMode);
+          if (updateBox) updateBox.classList.toggle('hidden', !updateMode);
+
+          modal.classList.remove('hidden');
+          modal.setAttribute('aria-hidden', 'false');
+          refreshFlatSheetsModalState();
+        }
+
+        function closeFlatInventorySheetsModal() {
+          if (flatSheetsState.busy) return;
+          const modal = document.getElementById('flat-sheets-modal');
+          if (!modal) return;
+          modal.classList.add('hidden');
+          modal.setAttribute('aria-hidden', 'true');
+          setFlatSheetsError('');
+        }
+
+        function initFlatInventoryGoogleSheetsUI() {
+          const modal = document.getElementById('flat-sheets-modal');
+          if (!modal) return;
+
+          const closeBtn = document.getElementById('flat-sheets-close-btn');
+          const googleSignInBtn = document.getElementById('flat-sheets-google-signin-btn');
+          const disconnectBtn = document.getElementById('flat-sheets-disconnect-btn');
+          const modeCreateBtn = document.getElementById('flat-sheets-mode-create');
+          const modeUpdateBtn = document.getElementById('flat-sheets-mode-update');
+          const createWrap = document.getElementById('flat-sheets-create-wrap');
+          const updateWrap = document.getElementById('flat-sheets-update-wrap');
+          const includeImagesCb = document.getElementById('flat-sheets-include-images');
+          const titleInput = document.getElementById('flat-sheets-title-input');
+          const targetUrlInput = document.getElementById('flat-sheets-target-url');
+          const reviewBtn = document.getElementById('flat-sheets-review-btn');
+          const confirmCancelBtn = document.getElementById('flat-sheets-confirm-cancel-btn');
+          const confirmSubmitBtn = document.getElementById('flat-sheets-confirm-submit-btn');
+          const confirmHeading = document.getElementById('flat-sheets-confirm-heading');
+          const confirmDesc = document.getElementById('flat-sheets-confirm-desc');
+          const openLink = document.getElementById('flat-sheets-open-link');
+          const copyLinkBtn = document.getElementById('flat-sheets-copy-link-btn');
+          const successMeta = document.getElementById('flat-sheets-success-meta');
+          const doneBtn = document.getElementById('flat-sheets-done-btn');
+          const emptyCloseBtn = document.getElementById('flat-sheets-empty-close-btn');
+
+          const setMode = (mode) => {
+            flatSheetsState.mode = mode === 'update' ? 'update' : 'create';
+            const isUpdate = flatSheetsState.mode === 'update';
+            if (createWrap) createWrap.classList.toggle('hidden', isUpdate);
+            if (updateWrap) updateWrap.classList.toggle('hidden', !isUpdate);
+            if (modeCreateBtn) {
+              modeCreateBtn.className = !isUpdate
+                ? 'flex-1 px-3 py-1.5 text-xs font-semibold rounded-md bg-[#431067] text-white transition-colors cursor-pointer'
+                : 'flex-1 px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors cursor-pointer';
+            }
+            if (modeUpdateBtn) {
+              modeUpdateBtn.className = isUpdate
+                ? 'flex-1 px-3 py-1.5 text-xs font-semibold rounded-md bg-[#431067] text-white transition-colors cursor-pointer'
+                : 'flex-1 px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors cursor-pointer';
+            }
+            setFlatSheetsError('');
+          };
+
+          if (closeBtn) closeBtn.addEventListener('click', closeFlatInventorySheetsModal);
+          if (emptyCloseBtn) emptyCloseBtn.addEventListener('click', closeFlatInventorySheetsModal);
+          if (doneBtn) doneBtn.addEventListener('click', closeFlatInventorySheetsModal);
+          modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeFlatInventorySheetsModal();
+          });
+
+          if (modeCreateBtn) modeCreateBtn.addEventListener('click', () => setMode('create'));
+          if (modeUpdateBtn) modeUpdateBtn.addEventListener('click', () => setMode('update'));
+          if (includeImagesCb) includeImagesCb.addEventListener('change', refreshFlatSheetsModalState);
+
+          if (googleSignInBtn) {
+            googleSignInBtn.addEventListener('click', async () => {
+              const helper = getFlatSheetsHelper();
+              if (!helper) {
+                setFlatSheetsError('Google Sheets module is still loading. Please try again in a moment.');
+                return;
+              }
+              setFlatSheetsError('');
+              googleSignInBtn.disabled = true;
+              const origText = googleSignInBtn.querySelector('.gsi-material-button-contents');
+              if (origText) origText.textContent = 'Connecting…';
+              try {
+                await helper.signIn();
+                refreshFlatSheetsModalState();
+              } catch (err) {
+                setFlatSheetsError(
+                  (err && err.message) || 'Google sign-in was cancelled or blocked. Please allow pop-ups and try again.'
+                );
+              } finally {
+                googleSignInBtn.disabled = false;
+                if (origText) origText.textContent = 'Sign in with Google';
+              }
+            });
+          }
+
+          if (disconnectBtn) {
+            disconnectBtn.addEventListener('click', async () => {
+              const helper = getFlatSheetsHelper();
+              if (!helper) return;
+              try {
+                await helper.signOut();
+              } finally {
+                setFlatSheetsError('');
+                refreshFlatSheetsModalState();
+              }
+            });
+          }
+
+          if (reviewBtn) {
+            reviewBtn.addEventListener('click', () => {
+              const helper = getFlatSheetsHelper();
+              if (!helper || !helper.isConnected()) {
+                setFlatSheetsError('Please sign in with Google first.');
+                setFlatSheetsView('auth');
+                return;
+              }
+              setFlatSheetsError('');
+              const includeImages = includeImagesCb ? Boolean(includeImagesCb.checked) : true;
+              const payload = buildFlatInventorySheetPayload(includeImages);
+              if (payload.itemsCount === 0) {
+                setFlatSheetsView('empty');
+                return;
+              }
+
+              if (flatSheetsState.mode === 'create') {
+                const title = (titleInput && titleInput.value.trim()) || `Neydhal Flat Inventory — ${new Date().toISOString().slice(0, 10)}`;
+                flatSheetsState.pendingPayload = { mode: 'create', title, payload };
+                if (confirmHeading) confirmHeading.textContent = 'Create New Google Sheet?';
+                if (confirmDesc) {
+                  confirmDesc.textContent = `Create "${title}" in your Google Sheets with ${payload.itemsCount} flat inventory row(s) (${payload.filterLabel})${includeImages ? ` and ${payload.publicImageCount} product image thumbnail(s)` : ''}?`;
+                }
+              } else {
+                const rawTarget = targetUrlInput ? targetUrlInput.value.trim() : '';
+                const spreadsheetId = helper.extractSpreadsheetId(rawTarget);
+                if (!spreadsheetId) {
+                  setFlatSheetsError('Paste a valid Google Sheet URL or spreadsheet ID to update.');
+                  targetUrlInput?.focus();
+                  return;
+                }
+                flatSheetsState.pendingPayload = { mode: 'update', spreadsheetId, payload };
+                if (confirmHeading) confirmHeading.textContent = 'Overwrite Existing Google Sheet?';
+                if (confirmDesc) {
+                  confirmDesc.textContent = `Replace all rows on the first tab (or "Flat Inventory" tab) of spreadsheet "${spreadsheetId}" with ${payload.itemsCount} flat inventory row(s)${includeImages ? ` and ${payload.publicImageCount} product image thumbnail(s)` : ''}? Existing values on that tab will be cleared.`;
+                }
+              }
+              setFlatSheetsView('confirm');
+            });
+          }
+
+          if (confirmCancelBtn) {
+            confirmCancelBtn.addEventListener('click', () => {
+              if (flatSheetsState.busy) return;
+              flatSheetsState.pendingPayload = null;
+              setFlatSheetsError('');
+              setFlatSheetsView('form');
+            });
+          }
+
+          if (confirmSubmitBtn) {
+            confirmSubmitBtn.addEventListener('click', async () => {
+              if (flatSheetsState.busy || !flatSheetsState.pendingPayload) return;
+              const helper = getFlatSheetsHelper();
+              if (!helper || !helper.isConnected()) {
+                setFlatSheetsError('Your Google session expired. Please sign in with Google again.');
+                setFlatSheetsView('auth');
+                return;
+              }
+              const pending = flatSheetsState.pendingPayload;
+              flatSheetsState.busy = true;
+              confirmSubmitBtn.disabled = true;
+              if (confirmCancelBtn) confirmCancelBtn.disabled = true;
+              if (closeBtn) closeBtn.disabled = true;
+              const origHtml = confirmSubmitBtn.innerHTML;
+              confirmSubmitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i><span>Exporting…</span>';
+              setFlatSheetsError('');
+
+              try {
+                const res =
+                  pending.mode === 'update'
+                    ? await helper.updateInventorySheet(pending.spreadsheetId, pending.payload)
+                    : await helper.createInventorySheet({
+                        ...pending.payload,
+                        title: pending.title,
+                      });
+                flatSheetsState.lastUrl = res.spreadsheetUrl;
+                flatSheetsState.pendingPayload = null;
+                if (openLink) openLink.href = res.spreadsheetUrl;
+                if (successMeta) {
+                  successMeta.textContent = `${res.title} · Tab "${res.sheetTitle}" · ${res.rowCount} row(s) exported${pending.payload.includeImages ? ` with ${pending.payload.publicImageCount} product image thumbnail(s)` : ''}.`;
+                }
+                setFlatSheetsView('success');
+                showToast(`Exported ${res.rowCount} item(s) to Google Sheets`);
+              } catch (err) {
+                if (err && err.status === 401) {
+                  setFlatSheetsError('Your Google session expired. Please sign in with Google again.');
+                  setFlatSheetsView('auth');
+                } else {
+                  setFlatSheetsError((err && err.message) || 'Could not export to Google Sheets. Please try again.');
+                  setFlatSheetsView('form');
+                }
+              } finally {
+                flatSheetsState.busy = false;
+                confirmSubmitBtn.disabled = false;
+                confirmSubmitBtn.innerHTML = origHtml;
+                if (confirmCancelBtn) confirmCancelBtn.disabled = false;
+                if (closeBtn) closeBtn.disabled = false;
+              }
+            });
+          }
+
+          if (copyLinkBtn) {
+            copyLinkBtn.addEventListener('click', async () => {
+              if (!flatSheetsState.lastUrl) return;
+              try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  await navigator.clipboard.writeText(flatSheetsState.lastUrl);
+                  showToast('Google Sheet link copied');
+                }
+              } catch (_) {
+                showToast('Could not copy link — use Open in Google Sheets');
+              }
+            });
+          }
+
+          const bindAuthListener = () => {
+            const helper = getFlatSheetsHelper();
+            if (!helper) return false;
+            helper.onAuthChange(() => {
+              if (!modal.classList.contains('hidden') && !flatSheetsState.busy) {
+                const successStep = document.getElementById('flat-sheets-step-success');
+                if (successStep && !successStep.classList.contains('hidden') && helper.isConnected()) {
+                  return;
+                }
+                refreshFlatSheetsModalState();
+              }
+            });
+            return true;
+          };
+          if (!bindAuthListener()) {
+            setTimeout(bindAuthListener, 400);
+          }
+        }
+
+        const origInitForSheets = init;
+        document.removeEventListener('DOMContentLoaded', origInitForSheets);
+        document.addEventListener('DOMContentLoaded', () => {
+          initFlatInventoryGoogleSheetsUI();
+          origInitForSheets();
+        });
       })();
     </script>
+
+    <!-- Google Sheets Flat Inventory Export Modal -->
+    <div
+      id="flat-sheets-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-hidden="true"
+      aria-labelledby="flat-sheets-modal-title"
+      class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4"
+    >
+      <div class="w-full max-w-lg rounded-2xl bg-white border border-stonewarm shadow-2xl overflow-hidden">
+        <div class="flex items-center justify-between px-5 py-4 bg-[#431067] text-white">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/15 shrink-0">
+              <i class="fa-solid fa-table text-emerald-300 text-sm" aria-hidden="true"></i>
+            </span>
+            <div class="min-w-0">
+              <h3 id="flat-sheets-modal-title" class="font-display text-lg font-semibold leading-tight truncate">Export Flat Inventory to Google Sheets</h3>
+              <p class="text-[11px] text-white/80">Includes SKU, pricing, GST profit, stock breakdown &amp; product images</p>
+            </div>
+          </div>
+          <button
+            id="flat-sheets-close-btn"
+            type="button"
+            aria-label="Close Google Sheets export dialog"
+            class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-white/80 hover:text-white hover:bg-white/15 transition-colors cursor-pointer shrink-0"
+          >
+            <i class="fa-solid fa-xmark text-base" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div class="p-5 space-y-4">
+          <div id="flat-sheets-error" role="alert" class="hidden rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800"></div>
+
+          <!-- Step 1: Signed-out Connect Screen -->
+          <div id="flat-sheets-step-auth" class="space-y-4 text-center py-2">
+            <div class="mx-auto w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center">
+              <i class="fa-solid fa-table-cells text-emerald-700 text-xl" aria-hidden="true"></i>
+            </div>
+            <div class="space-y-1.5">
+              <h4 class="font-semibold text-stone-900 text-sm">Connect your Google account</h4>
+              <p class="text-xs text-stone-600 leading-relaxed max-w-sm mx-auto">
+                Sign in with Google to create or update spreadsheets in <strong>Google Sheets</strong> with your filtered Flat Inventory rows and product image thumbnails.
+              </p>
+            </div>
+            <div class="flex justify-center pt-1">
+              <button id="flat-sheets-google-signin-btn" type="button" class="gsi-material-button">
+                <div class="gsi-material-button-state"></div>
+                <div class="gsi-material-button-content-wrapper">
+                  <div class="gsi-material-button-icon">
+                    <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style="display: block;">
+                      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
+                      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
+                      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
+                      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
+                      <path fill="none" d="M0 0h48v48H0z"></path>
+                    </svg>
+                  </div>
+                  <span class="gsi-material-button-contents">Sign in with Google</span>
+                </div>
+              </button>
+            </div>
+            <p class="text-[11px] text-stone-500">Access is kept in memory for this session only and is cleared when you sign out or refresh.</p>
+          </div>
+
+          <!-- Empty State -->
+          <div id="flat-sheets-step-empty" class="hidden space-y-3 text-center py-4">
+            <p class="text-sm font-semibold text-stone-800">No inventory items match the current filter</p>
+            <p class="text-xs text-stone-600">Adjust or reset your Flat Inventory filters and open Google Sheets export again.</p>
+            <div class="pt-1">
+              <button
+                id="flat-sheets-empty-close-btn"
+                type="button"
+                class="px-4 py-2 text-xs font-semibold rounded-lg bg-[#431067] text-white hover:bg-[#2F094B] cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+
+          <!-- Step 2: Export Configuration -->
+          <div id="flat-sheets-step-form" class="hidden space-y-4">
+            <div class="flex items-center justify-between gap-2 rounded-lg bg-ivory border border-stonewarm px-3 py-2 text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0" aria-hidden="true"></span>
+                <span id="flat-sheets-connected-email" class="font-medium text-stone-800 truncate"></span>
+              </div>
+              <button
+                id="flat-sheets-disconnect-btn"
+                type="button"
+                class="text-[11px] font-semibold text-stone-600 hover:text-rose-700 underline underline-offset-2 shrink-0 cursor-pointer"
+              >
+                Disconnect
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-xs rounded-lg border border-stonewarm/80 bg-sand/40 px-3 py-2.5">
+              <div>
+                <span class="block text-[10px] uppercase tracking-wider text-stone-500 font-semibold">Rows to export</span>
+                <span id="flat-sheets-summary-count" class="font-bold text-[#431067] tabular-nums">0 items</span>
+              </div>
+              <div>
+                <span class="block text-[10px] uppercase tracking-wider text-stone-500 font-semibold">Active filter</span>
+                <span id="flat-sheets-summary-filter" class="font-medium text-stone-800 truncate block">All Inventory</span>
+              </div>
+              <div class="col-span-2 pt-1 border-t border-stonewarm/60 text-[11px] text-stone-600">
+                <span id="flat-sheets-summary-images"></span>
+              </div>
+            </div>
+
+            <div class="flex p-1 bg-ivory border border-stonewarm rounded-lg gap-1">
+              <button
+                id="flat-sheets-mode-create"
+                type="button"
+                class="flex-1 px-3 py-1.5 text-xs font-semibold rounded-md bg-[#431067] text-white transition-colors cursor-pointer"
+              >
+                Create New Sheet
+              </button>
+              <button
+                id="flat-sheets-mode-update"
+                type="button"
+                class="flex-1 px-3 py-1.5 text-xs font-medium rounded-md text-stone-700 hover:text-[#431067] transition-colors cursor-pointer"
+              >
+                Update Existing Sheet
+              </button>
+            </div>
+
+            <div id="flat-sheets-create-wrap" class="space-y-1.5">
+              <label for="flat-sheets-title-input" class="block text-xs font-semibold text-stone-800">Spreadsheet title</label>
+              <input
+                id="flat-sheets-title-input"
+                type="text"
+                maxlength="120"
+                placeholder="Neydhal Flat Inventory"
+                class="w-full rounded-lg border border-stonewarm bg-white px-3 py-2 text-xs text-stone-900 focus:outline-none focus:border-[#431067]"
+              />
+            </div>
+
+            <div id="flat-sheets-update-wrap" class="hidden space-y-1.5">
+              <label for="flat-sheets-target-url" class="block text-xs font-semibold text-stone-800">Google Sheet URL or ID</label>
+              <input
+                id="flat-sheets-target-url"
+                type="text"
+                placeholder="https://docs.google.com/spreadsheets/d/..."
+                class="w-full rounded-lg border border-stonewarm bg-white px-3 py-2 text-xs text-stone-900 focus:outline-none focus:border-[#431067]"
+              />
+              <p class="text-[11px] text-amber-800">Updates the &ldquo;Flat Inventory&rdquo; tab if present, or the first tab of the spreadsheet.</p>
+            </div>
+
+            <label class="flex items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2.5 text-xs cursor-pointer select-none">
+              <input
+                id="flat-sheets-include-images"
+                type="checkbox"
+                checked
+                class="mt-0.5 w-4 h-4 rounded border-emerald-400 text-emerald-700 focus:ring-emerald-600"
+              />
+              <span class="text-emerald-950 leading-snug">
+                <span class="font-semibold block">Include product image thumbnails</span>
+                <span class="text-[11px] text-emerald-800">Adds a <code>Product Image</code> column using <code>=IMAGE()</code> with 80px row height so images appear inside each row.</span>
+              </span>
+            </label>
+
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button
+                id="flat-sheets-review-btn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm transition-colors cursor-pointer"
+              >
+                <i class="fa-solid fa-table text-[11px]" aria-hidden="true"></i>
+                <span>Review &amp; Export</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Step 3: Explicit User Confirmation -->
+          <div id="flat-sheets-step-confirm" class="hidden space-y-4">
+            <div class="rounded-xl border border-amber-200 bg-amber-50/80 p-4 space-y-1.5">
+              <h4 id="flat-sheets-confirm-heading" class="text-sm font-semibold text-amber-950">Confirm Google Sheets Export</h4>
+              <p id="flat-sheets-confirm-desc" class="text-xs text-amber-900 leading-relaxed"></p>
+            </div>
+            <div class="flex items-center justify-end gap-2.5">
+              <button
+                id="flat-sheets-confirm-cancel-btn"
+                type="button"
+                class="px-4 py-2 text-xs font-semibold rounded-lg bg-ivory hover:bg-sand text-stone-700 border border-stonewarm transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                id="flat-sheets-confirm-submit-btn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm transition-colors cursor-pointer"
+              >
+                <i class="fa-solid fa-check text-[11px]" aria-hidden="true"></i>
+                <span>Confirm &amp; Export</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Step 4: Success -->
+          <div id="flat-sheets-step-success" class="hidden space-y-4 text-center py-2">
+            <div class="mx-auto w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center">
+              <i class="fa-solid fa-circle-check text-emerald-600 text-2xl" aria-hidden="true"></i>
+            </div>
+            <div class="space-y-1">
+              <h4 class="text-sm font-semibold text-stone-900">Google Sheet is ready</h4>
+              <p id="flat-sheets-success-meta" class="text-xs text-stone-600 leading-relaxed"></p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <a
+                id="flat-sheets-open-link"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm transition-colors"
+              >
+                <i class="fa-solid fa-arrow-up-right-from-square text-[11px]" aria-hidden="true"></i>
+                <span>Open in Google Sheets</span>
+              </a>
+              <button
+                id="flat-sheets-copy-link-btn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-ivory hover:bg-sand text-[#431067] border border-stonewarm transition-colors cursor-pointer"
+              >
+                <i class="fa-regular fa-copy text-[11px]" aria-hidden="true"></i>
+                <span>Copy Link</span>
+              </button>
+              <button
+                id="flat-sheets-done-btn"
+                type="button"
+                class="px-3.5 py-2 text-xs font-medium rounded-lg text-stone-600 hover:text-stone-900 cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/admin-google-sheets.ts"></script>
   </body>
 </html>

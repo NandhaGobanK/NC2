@@ -105,7 +105,7 @@
         <div class="px-6 py-5 bg-[#431067] text-white">
           <p class="text-[11px] uppercase tracking-[0.16em] text-gold-soft font-semibold">Neydhal Clothing</p>
           <h1 class="font-display text-2xl font-semibold mt-0.5">Customer Account</h1>
-          <p class="text-xs text-ivory/80 mt-1">Sign in or register for My Account and faster WhatsApp updates.</p>
+          <p class="text-xs text-ivory/80 mt-1">Sign in with Google, or recover your account with your 6-digit PIN.</p>
         </div>
 
         <!-- Tabs: Sign In | Register -->
@@ -153,6 +153,136 @@
               </svg>
               <span>Sign in with Google</span>
             </button>
+
+            <div class="relative flex items-center pt-1">
+              <div class="flex-grow border-t border-stonewarm"></div>
+              <span class="shrink mx-3 text-[11px] uppercase tracking-wider text-stone-400 font-semibold">Or account recovery</span>
+              <div class="flex-grow border-t border-stonewarm"></div>
+            </div>
+
+            <!-- Account Recovery via 6-Digit Recovery PIN -->
+            <div class="rounded-xl border border-stonewarm bg-sand/30 overflow-hidden">
+              <button
+                id="toggle-pin-recovery-btn"
+                type="button"
+                aria-expanded="false"
+                aria-controls="pin-recovery-panel"
+                class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left text-xs font-semibold text-[#431067] hover:bg-sand/60 transition-colors cursor-pointer"
+              >
+                <span class="inline-flex items-center gap-2">
+                  <i class="fa-solid fa-key text-[11px]" aria-hidden="true"></i>
+                  <span>Lost both Google &amp; Email? Recover with PIN</span>
+                </span>
+                <i id="toggle-pin-recovery-chevron" class="fa-solid fa-chevron-down text-[10px] text-stone-500 transition-transform" aria-hidden="true"></i>
+              </button>
+              <form id="pin-recovery-panel" class="hidden border-t border-stonewarm bg-white px-3.5 py-3.5 space-y-3" novalidate>
+                <p class="text-[11px] leading-relaxed text-stone-600">
+                  Use the 6-digit Account Recovery PIN you set while registering to map a new email address, mobile number, or Google account onto your existing account. Old sessions will be signed out automatically.
+                </p>
+
+                <div id="pin-rec-google-badge" class="hidden rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 flex items-center justify-between gap-2">
+                  <span id="pin-rec-google-badge-text" class="text-[11px] font-medium text-emerald-900 truncate"></span>
+                  <button id="pin-rec-google-clear-btn" type="button" class="text-[11px] font-semibold text-stone-600 hover:text-rose-700 underline shrink-0 cursor-pointer">
+                    Remove
+                  </button>
+                </div>
+
+                <div id="pin-rec-google-prompt" class="flex items-center justify-between gap-2 rounded-lg border border-stonewarm/80 bg-ivory px-3 py-2">
+                  <span class="text-[11px] text-stone-600">Optional: link a new Google account while recovering.</span>
+                  <button
+                    id="pin-rec-verify-google-btn"
+                    type="button"
+                    class="shrink-0 px-2.5 py-1 text-[11px] font-semibold text-[#431067] bg-white hover:bg-sand border border-[#431067]/30 rounded-md transition-colors cursor-pointer"
+                  >
+                    Verify Google
+                  </button>
+                </div>
+
+                <p id="pin-rec-error" class="hidden text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+
+                <div>
+                  <label for="pin-rec-identifier" class="block text-xs font-semibold text-stone-800 mb-1">Registered Mobile Number or Old Email *</label>
+                  <input
+                    id="pin-rec-identifier"
+                    type="text"
+                    required
+                    autocomplete="username"
+                    placeholder="10-digit mobile or old email"
+                    class="w-full px-3 py-2 text-xs sm:text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                </div>
+
+                <div>
+                  <label for="pin-rec-pin" class="block text-xs font-semibold text-stone-800 mb-1">6-Digit Account Recovery PIN *</label>
+                  <div class="relative">
+                    <input
+                      id="pin-rec-pin"
+                      type="password"
+                      inputmode="numeric"
+                      maxlength="6"
+                      required
+                      autocomplete="off"
+                      placeholder="Enter 6-digit PIN"
+                      class="w-full px-3 py-2 pr-14 text-sm tracking-[0.2em] font-mono tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                    />
+                    <button
+                      id="pin-rec-pin-toggle"
+                      type="button"
+                      class="absolute inset-y-0 right-2.5 my-auto px-2 py-1 text-[11px] font-semibold text-[#431067] hover:underline cursor-pointer"
+                    >
+                      Show
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="pin-rec-new-email" class="block text-xs font-semibold text-stone-800 mb-1">New Email Address *</label>
+                  <input
+                    id="pin-rec-new-email"
+                    type="email"
+                    autocomplete="email"
+                    placeholder="new-email@example.com"
+                    class="w-full px-3 py-2 text-xs sm:text-sm bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                </div>
+
+                <div>
+                  <label for="pin-rec-new-phone" class="block text-xs font-semibold text-stone-800 mb-1">New Mobile / WhatsApp Number (optional)</label>
+                  <input
+                    id="pin-rec-new-phone"
+                    type="tel"
+                    inputmode="tel"
+                    placeholder="Leave blank to keep existing number"
+                    class="w-full px-3 py-2 text-xs sm:text-sm tabular-nums bg-ivory border border-stonewarm rounded-lg focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067]"
+                  />
+                </div>
+
+                <button
+                  id="pin-rec-submit-btn"
+                  type="submit"
+                  class="w-full py-2.5 px-4 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Recover &amp; Update Account
+                </button>
+
+                <div class="rounded-lg border border-stonewarm/90 bg-sand/40 px-3 py-2.5 space-y-1.5 text-[11px] leading-relaxed text-stone-700">
+                  <p class="font-semibold text-[#431067]">Forgot your Recovery PIN?</p>
+                  <p>
+                    To sync with your old account, please contact our store admin at
+                    <a
+                      href="mailto:support@neydhalclothing.in?subject=Account%20Recovery%20%26%20Sync%20Request&body=Hello%20Neydhal%20Clothing%20Support%2C%0A%0AI%20forgot%20my%20Account%20Recovery%20PIN%20and%20need%20help%20syncing%20with%20my%20old%20account.%0A%0AOld%20Account%20Details%20(Name%20%2F%20Old%20Email%20%2F%20Order%20ID)%3A%20%0AOld%20Phone%20Number%3A%20%0ANew%20Gmail%20ID%20to%20Link%3A%20%0ANew%20Phone%20Number%20to%20Link%20(Optional)%3A%20%0A%0AThank%20you."
+                      class="font-semibold text-[#431067] underline underline-offset-2 hover:text-[#2F094B] break-all"
+                    >support@neydhalclothing.in</a>
+                    with:
+                  </p>
+                  <ul class="list-disc pl-4 space-y-0.5 text-stone-600">
+                    <li>Your old account details &amp; old phone number</li>
+                    <li>New Gmail ID to link</li>
+                    <li>New phone number to link (optional)</li>
+                  </ul>
+                </div>
+              </form>
+            </div>
 
             <p class="text-center text-xs text-stone-600 pt-1">
               New to Neydhal Clothing?
@@ -321,7 +451,7 @@
                   </button>
                 </div>
                 <p class="text-[11px] text-stone-500 mt-1">
-                  Used only to recover your account automatically if your Google account is ever deleted.
+                  Used to recover your account and map a new contact even if you ever lose access to both Google and email.
                 </p>
               </div>
 
@@ -524,6 +654,7 @@
           pendingRebind: null,
           ownerVerifyToken: '',
           googleConfigured: true,
+          googleIntentSource: 'default',
           isSubmitting: false,
           isRebinding: false,
         };
@@ -537,6 +668,21 @@
           checkoutContextText: document.getElementById('checkout-signin-context-text'),
           errorMsg: document.getElementById('auth-error-msg'),
           infoMsg: document.getElementById('auth-info-msg'),
+          togglePinRecoveryBtn: document.getElementById('toggle-pin-recovery-btn'),
+          togglePinRecoveryChevron: document.getElementById('toggle-pin-recovery-chevron'),
+          pinRecoveryPanel: document.getElementById('pin-recovery-panel'),
+          pinRecGoogleBadge: document.getElementById('pin-rec-google-badge'),
+          pinRecGoogleBadgeText: document.getElementById('pin-rec-google-badge-text'),
+          pinRecGoogleClearBtn: document.getElementById('pin-rec-google-clear-btn'),
+          pinRecGooglePrompt: document.getElementById('pin-rec-google-prompt'),
+          pinRecVerifyGoogleBtn: document.getElementById('pin-rec-verify-google-btn'),
+          pinRecError: document.getElementById('pin-rec-error'),
+          pinRecIdentifier: document.getElementById('pin-rec-identifier'),
+          pinRecPin: document.getElementById('pin-rec-pin'),
+          pinRecPinToggle: document.getElementById('pin-rec-pin-toggle'),
+          pinRecNewEmail: document.getElementById('pin-rec-new-email'),
+          pinRecNewPhone: document.getElementById('pin-rec-new-phone'),
+          pinRecSubmitBtn: document.getElementById('pin-rec-submit-btn'),
           phoneOwnerVerifyBox: document.getElementById('phone-owner-verify-box'),
           phoneOwnerVerifyMsg: document.getElementById('phone-owner-verify-msg'),
           ownerVerifyInlineError: document.getElementById('owner-verify-inline-error'),
@@ -652,6 +798,44 @@
           const msgSpan = document.createElement('span');
           msgSpan.textContent = msg;
           els.errorMsg.appendChild(msgSpan);
+
+          const existingAccount = options && options.existingAccount ? options.existingAccount : null;
+          if (existingAccount) {
+            const detailBox = document.createElement('div');
+            detailBox.className = 'mt-2 rounded-lg border border-rose-200 bg-white/90 px-3 py-2 space-y-1 text-[11px] text-stone-800';
+            const appendRow = (label, value) => {
+              if (!value) return;
+              const row = document.createElement('div');
+              row.className = 'flex items-center justify-between gap-2';
+              const l = document.createElement('span');
+              l.className = 'text-stone-500 font-medium';
+              l.textContent = label;
+              const v = document.createElement('span');
+              v.className = 'font-mono font-semibold text-stone-900';
+              v.textContent = value;
+              row.appendChild(l);
+              row.appendChild(v);
+              detailBox.appendChild(row);
+            };
+            if (existingAccount.matchType === 'split' && existingAccount.phoneAccount && existingAccount.emailAccount) {
+              const hdr1 = document.createElement('p');
+              hdr1.className = 'text-[10px] uppercase tracking-wider font-semibold text-stone-500';
+              hdr1.textContent = 'Account matched by Mobile';
+              detailBox.appendChild(hdr1);
+              appendRow('Mobile Number', existingAccount.phoneAccount.maskedMobile);
+              appendRow('Email ID', existingAccount.phoneAccount.maskedEmail);
+              const hdr2 = document.createElement('p');
+              hdr2.className = 'text-[10px] uppercase tracking-wider font-semibold text-stone-500 pt-1.5 border-t border-stone-200';
+              hdr2.textContent = 'Account matched by Email';
+              detailBox.appendChild(hdr2);
+              appendRow('Mobile Number', existingAccount.emailAccount.maskedMobile);
+              appendRow('Email ID', existingAccount.emailAccount.maskedEmail);
+            } else {
+              appendRow('Existing Mobile Number', existingAccount.maskedMobile);
+              appendRow('Existing Email ID', existingAccount.maskedEmail);
+            }
+            els.errorMsg.appendChild(detailBox);
+          }
 
           const registeredEmail = options && options.registeredEmail ? String(options.registeredEmail).trim() : '';
           if (registeredEmail || (options && options.showSignInAction)) {
@@ -777,10 +961,31 @@
             if (profile.name && !els.regFullName.value.trim()) {
               els.regFullName.value = profile.name;
             }
+            if (els.pinRecGoogleBadge && els.pinRecGoogleBadgeText) {
+              els.pinRecGoogleBadgeText.textContent = `Google ready to link: ${profile.email}`;
+              els.pinRecGoogleBadge.classList.remove('hidden');
+            }
+            if (els.pinRecGooglePrompt) {
+              els.pinRecGooglePrompt.classList.add('hidden');
+            }
+            if (els.pinRecNewEmail && !els.pinRecNewEmail.value.trim()) {
+              els.pinRecNewEmail.value = profile.email;
+            }
           } else {
             els.regGoogleCard.classList.add('hidden');
+            if (els.pinRecGoogleBadge) els.pinRecGoogleBadge.classList.add('hidden');
+            if (els.pinRecGooglePrompt) els.pinRecGooglePrompt.classList.remove('hidden');
           }
           updateRegisterGoogleGate();
+        }
+
+        function setRecoveryAccordion(which) {
+          const openPin = which === 'pin';
+          if (els.pinRecoveryPanel && els.togglePinRecoveryBtn) {
+            els.pinRecoveryPanel.classList.toggle('hidden', !openPin);
+            els.togglePinRecoveryBtn.setAttribute('aria-expanded', String(openPin));
+            els.togglePinRecoveryChevron?.classList.toggle('rotate-180', openPin);
+          }
         }
 
         const CUST_BEARER_KEY = 'nc_cust_bearer_v1';
@@ -1123,6 +1328,49 @@
             state.ownerVerifyToken = '';
             await completeLoginAndRedirect(regRes && regRes.customer ? regRes.customer : null);
           } catch (err) {
+            if (err && err.status === 409 && err.code === 'ACCOUNT_ALREADY_EXISTS' && err.data) {
+              writeCustToken(CUST_PENDING_KEY, '');
+              await apiRequest('/api/customer/auth/google-pending', 'DELETE').catch(() => {});
+              syncPendingGoogleUi(null);
+              showError(err.message || 'Account already exists. Please sign in with Google.', {
+                existingAccount: err.data.existingAccount || null,
+                showSignInAction: true,
+              });
+              return;
+            }
+            if (
+              err &&
+              err.status === 409 &&
+              (err.code === 'ACCOUNT_CONFLICT_RECOVER_PIN' || (err.data && err.data.redirectToPinRecovery))
+            ) {
+              const existingAcc = (err.data && err.data.existingAccount) || null;
+              if (existingAcc && existingAcc.matchType === 'email' && els.pinRecNewPhone && !els.pinRecNewPhone.value.trim()) {
+                els.pinRecNewPhone.value = whatsappNumber;
+              }
+              if (
+                existingAcc &&
+                existingAcc.matchType === 'phone' &&
+                state.pendingGoogle &&
+                state.pendingGoogle.email &&
+                els.pinRecNewEmail &&
+                !els.pinRecNewEmail.value.trim()
+              ) {
+                els.pinRecNewEmail.value = state.pendingGoogle.email;
+              }
+              switchTab('signin', { keepMessages: true });
+              setRecoveryAccordion('pin');
+              try {
+                window.history.replaceState(null, '', '/customer-login.html?tab=signin&recovery=pin');
+              } catch (_) {}
+              showError(
+                err.message ||
+                  'An existing account was found with conflicting details. Please recover your account with your 6-digit PIN below.',
+                { existingAccount: existingAcc }
+              );
+              els.pinRecoveryPanel?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              els.pinRecIdentifier?.focus();
+              return;
+            }
             if (
               err &&
               err.status === 409 &&
@@ -1240,10 +1488,19 @@
               if (msg.handoffCode) {
                 await exchangePopupHandoff(msg.handoffCode);
               }
-              switchTab('register', { keepMessages: true });
+              const intentSource = state.googleIntentSource;
+              state.googleIntentSource = 'default';
               syncPendingGoogleUi(msg.profile || null);
-              showInfo('No customer account was found for that Google email. Please enter your WhatsApp number below to register.');
-              els.regWhatsapp.focus();
+              if (intentSource === 'pin_recovery') {
+                switchTab('signin', { keepMessages: true });
+                setRecoveryAccordion('pin');
+                showInfo('New Google account verified. Enter your registered contact, 6-digit Recovery PIN, and submit to map it onto your account.');
+                els.pinRecIdentifier?.focus();
+              } else {
+                switchTab('register', { keepMessages: true });
+                showInfo('No customer account was found for that Google email. Please complete your details below to register.');
+                els.regWhatsapp.focus();
+              }
               return;
             }
             if (msg.type === 'OAUTH_GOOGLE_PROFILE_READY' && msg.role === 'customer') {
@@ -1252,8 +1509,17 @@
               if (msg.handoffCode) {
                 await exchangePopupHandoff(msg.handoffCode);
               }
-              switchTab('register', { keepMessages: true });
+              const intentSource = state.googleIntentSource;
+              state.googleIntentSource = 'default';
               syncPendingGoogleUi(msg.profile || null);
+              if (intentSource === 'pin_recovery') {
+                switchTab('signin', { keepMessages: true });
+                setRecoveryAccordion('pin');
+                showInfo('New Google account verified. Complete the Recovery PIN form below to link it.');
+                els.pinRecIdentifier?.focus();
+                return;
+              }
+              switchTab('register', { keepMessages: true });
               if (!getRegistrationValidationError()) {
                 await submitRegistrationForm();
               } else {
@@ -1591,7 +1857,108 @@
           await launchGoogleOAuth('register');
         });
 
-        els.googleSigninBtn.addEventListener('click', () => launchGoogleOAuth('login'));
+        els.googleSigninBtn.addEventListener('click', () => {
+          state.googleIntentSource = 'default';
+          launchGoogleOAuth('login');
+        });
+
+        els.togglePinRecoveryBtn?.addEventListener('click', () => {
+          const isOpen = els.pinRecoveryPanel && !els.pinRecoveryPanel.classList.contains('hidden');
+          setRecoveryAccordion(isOpen ? '' : 'pin');
+          if (!isOpen) {
+            els.pinRecIdentifier?.focus();
+          }
+        });
+
+        els.pinRecPin?.addEventListener('input', () => {
+          const digits = els.pinRecPin.value.replace(/\D+/g, '').slice(0, 6);
+          if (els.pinRecPin.value !== digits) els.pinRecPin.value = digits;
+        });
+
+        els.pinRecPinToggle?.addEventListener('click', () => {
+          if (!els.pinRecPin || !els.pinRecPinToggle) return;
+          const isPwd = els.pinRecPin.type === 'password';
+          els.pinRecPin.type = isPwd ? 'text' : 'password';
+          els.pinRecPinToggle.textContent = isPwd ? 'Hide' : 'Show';
+        });
+
+        els.pinRecVerifyGoogleBtn?.addEventListener('click', () => {
+          state.googleIntentSource = 'pin_recovery';
+          launchGoogleOAuth('register');
+        });
+
+        els.pinRecGoogleClearBtn?.addEventListener('click', async () => {
+          writeCustToken(CUST_PENDING_KEY, '');
+          await apiRequest('/api/customer/auth/google-pending', 'DELETE').catch(() => {});
+          syncPendingGoogleUi(null);
+        });
+
+        els.pinRecoveryPanel?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (els.pinRecError) {
+            els.pinRecError.textContent = '';
+            els.pinRecError.classList.add('hidden');
+          }
+          const identifier = els.pinRecIdentifier ? els.pinRecIdentifier.value.trim() : '';
+          const recoveryPin = els.pinRecPin ? els.pinRecPin.value.trim() : '';
+          const newEmail = els.pinRecNewEmail ? els.pinRecNewEmail.value.trim().toLowerCase() : '';
+          const newWhatsappNumber = els.pinRecNewPhone ? els.pinRecNewPhone.value.trim() : '';
+
+          if (!identifier || identifier.length < 5) {
+            if (els.pinRecError) {
+              els.pinRecError.textContent = 'Please enter your registered mobile number or old email address.';
+              els.pinRecError.classList.remove('hidden');
+            }
+            els.pinRecIdentifier?.focus();
+            return;
+          }
+          if (!/^\d{6}$/.test(recoveryPin)) {
+            if (els.pinRecError) {
+              els.pinRecError.textContent = 'Please enter the 6-digit numeric Recovery PIN you set while registering.';
+              els.pinRecError.classList.remove('hidden');
+            }
+            els.pinRecPin?.focus();
+            return;
+          }
+          if (!newEmail && !state.pendingGoogle && !newWhatsappNumber) {
+            if (els.pinRecError) {
+              els.pinRecError.textContent = 'Please enter a new email address (or new mobile number) to map onto your account.';
+              els.pinRecError.classList.remove('hidden');
+            }
+            els.pinRecNewEmail?.focus();
+            return;
+          }
+
+          if (els.pinRecSubmitBtn) {
+            els.pinRecSubmitBtn.disabled = true;
+            els.pinRecSubmitBtn.textContent = 'Recovering Account...';
+          }
+          try {
+            const resp = await apiRequest('/api/customer/auth/recover-with-pin', 'POST', {
+              identifier,
+              recoveryPin,
+              newEmail,
+              newWhatsappNumber,
+            });
+            if (resp && resp.token) {
+              writeCustToken(CUST_BEARER_KEY, resp.token);
+            }
+            writeCustToken(CUST_PENDING_KEY, '');
+            state.ownerVerifyToken = '';
+            await completeLoginAndRedirect(resp && resp.customer ? resp.customer : null);
+          } catch (err) {
+            if (els.pinRecError) {
+              els.pinRecError.textContent = (err && err.message) || 'Could not recover your account. Please check your details and PIN.';
+              els.pinRecError.classList.remove('hidden');
+            }
+          } finally {
+            if (els.pinRecSubmitBtn) {
+              els.pinRecSubmitBtn.disabled = false;
+              els.pinRecSubmitBtn.textContent = 'Recover & Update Account';
+            }
+          }
+        });
+
         els.rebindConfirmBtn.addEventListener('click', confirmRebindAccount);
         els.rebindCancelBtn.addEventListener('click', () => closeRebindConfirmModal({ cancelled: true }));
         els.rebindCloseBtn.addEventListener('click', () => closeRebindConfirmModal({ cancelled: true }));
@@ -1623,6 +1990,9 @@
 
             const initialTab = params.get('tab') === 'register' ? 'register' : 'signin';
             switchTab(initialTab);
+            if (initialTab === 'signin' && params.get('recovery') === 'pin') {
+              setRecoveryAccordion('pin');
+            }
             updateRegisterGoogleGate();
 
             const oauthErrParam = params.get('oauthError');

@@ -1,5 +1,5 @@
 /* Neydhal Clothing Customer Storefront Service Worker (scope: '/') */
-const STORE_CACHE_NAME = 'neydhal-store-pwa-v25';
+const STORE_CACHE_NAME = 'neydhal-store-pwa-v26';
 const DEFAULT_ICON = '/pwa-192x192.png';
 const DEFAULT_BADGE = '/push-badge-96x96.png';
 const STORE_PRECACHE_URLS = [
@@ -251,7 +251,8 @@ self.addEventListener('push', (event) => {
     badge: DEFAULT_BADGE,
     ...(typeof payload.image === 'string' && payload.image.startsWith('http') ? { image: payload.image } : {}),
     tag,
-    renotify: false,
+    renotify: Boolean(payload.renotify),
+    requireInteraction: notifData.category === 'order',
     vibrate: [180, 80, 180],
     timestamp: Date.now(),
     data: notifData,

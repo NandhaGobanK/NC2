@@ -379,6 +379,14 @@
 
           <div class="flex flex-wrap items-center gap-2 shrink-0">
             <button
+              id="orders-push-toggle-btn"
+              type="button"
+              class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] border border-[#431067] rounded-lg shadow-sm transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <i class="fa-solid fa-bell text-xs" aria-hidden="true"></i>
+              <span>Enable Order Alerts</span>
+            </button>
+            <button
               id="refresh-orders-btn"
               type="button"
               class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#431067] bg-white hover:bg-sand border border-stonewarm rounded-lg shadow-sm transition-colors whitespace-nowrap"
@@ -2642,5 +2650,46 @@
     <script type="module" src="/src/mountShipmentTracker.tsx"></script>
     <script src="/admin-auth-gate.js"></script>
     <script src="/storefront-pwa.js?v=3" defer></script>
+    <script>
+      (function () {
+        function syncOrdersPushBtn(detail) {
+          var btn = document.getElementById('orders-push-toggle-btn');
+          if (!btn) return;
+          var st = detail || (window.NeydhalCustomerPush && window.NeydhalCustomerPush.getState && window.NeydhalCustomerPush.getState());
+          if (!st) return;
+          btn.disabled = Boolean(st.busy);
+          if (st.subscribed) {
+            btn.className = 'inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 border border-emerald-700 rounded-lg shadow-sm transition-colors whitespace-nowrap cursor-pointer';
+            btn.innerHTML = '<i class="fa-solid fa-bell text-xs" aria-hidden="true"></i><span>Order Alerts On</span>';
+          } else if (st.permission === 'denied') {
+            btn.className = 'inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-rose-800 bg-rose-50 border border-rose-200 rounded-lg shadow-sm transition-colors whitespace-nowrap cursor-pointer';
+            btn.innerHTML = '<i class="fa-solid fa-bell-slash text-xs" aria-hidden="true"></i><span>Alerts Blocked</span>';
+          } else {
+            btn.className = 'inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] border border-[#431067] rounded-lg shadow-sm transition-colors whitespace-nowrap cursor-pointer';
+            btn.innerHTML = '<i class="fa-solid fa-bell text-xs" aria-hidden="true"></i><span>Enable Order Alerts</span>';
+          }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+          var btn = document.getElementById('orders-push-toggle-btn');
+          if (btn) {
+            btn.addEventListener('click', function () {
+              var api = window.NeydhalCustomerPush;
+              if (!api) return;
+              var st = api.getState();
+              if (st && st.subscribed) {
+                api.disable();
+              } else {
+                api.enable();
+              }
+            });
+          }
+          window.addEventListener('nc:push-status-changed', function (ev) {
+            syncOrdersPushBtn(ev && ev.detail);
+          });
+          setTimeout(function () { syncOrdersPushBtn(); }, 600);
+        });
+      })();
+    </script>
   </body>
 </html>

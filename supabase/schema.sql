@@ -421,12 +421,21 @@ create table if not exists public.customer_push_subscriptions (
   endpoint text not null unique,
   p256dh text not null,
   auth text not null,
+  customer_id text not null default '',
+  customer_phone text not null default '',
   user_agent text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
+alter table public.customer_push_subscriptions
+  add column if not exists customer_id text not null default '';
+alter table public.customer_push_subscriptions
+  add column if not exists customer_phone text not null default '';
+
 create index if not exists idx_customer_push_subscriptions_updated on public.customer_push_subscriptions (updated_at desc);
+create index if not exists idx_customer_push_subscriptions_customer_id on public.customer_push_subscriptions (customer_id);
+create index if not exists idx_customer_push_subscriptions_customer_phone on public.customer_push_subscriptions (customer_phone);
 
 -- 12. SHIPMENT TRACKING CACHE (ST Courier Server-Side Tracking)
 create table if not exists public.shipment_tracking (

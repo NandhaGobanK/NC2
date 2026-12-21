@@ -10,13 +10,10 @@ import PDFDocument from 'pdfkit';
 import JSZip from 'jszip';
 import { trackStCourierAwb, type StCourierTrackingResult } from './lib/tracking/stcourier.ts';
 import {
-  buildOrderStatusWhatsAppDetails,
   hashOtpCode,
   isPartialRefundAmount,
-  mapOrderStatusToWhatsAppLabel,
   normalizeWhatsAppPhone,
   sanitizeWhatsAppParam,
-  sendOrderStatusWhatsApp,
   sendWhatsAppLoginOtp,
   verifyOtpCode,
   verifyWhatsAppWebhookToken,
@@ -410,6 +407,27 @@ function maskEmailForDisplay(rawEmail: unknown): string {
     return `${local[0]}***@${domain}`;
   }
   return `${local.slice(0, 2)}***${local.slice(-1)}@${domain}`;
+}
+
+function maskPhoneLastFive(rawPhone: unknown): string {
+  const digits = normalizePhoneDigits(rawPhone);
+  if (!digits) return '';
+  if (digits.length <= 5) {
+    const visible = Math.min(2, digits.length);
+    return `${'*'.repeat(Math.max(1, digits.length - visible))}${digits.slice(-visible)}`;
+  }
+  return `${'*'.repeat(digits.length - 5)}${digits.slice(-5)}`;
+}
+
+function maskEmailFirstTwoLastNine(rawEmail: unknown): string {
+  const email = String(rawEmail || '').trim().toLowerCase();
+  if (!email || !email.includes('@')) return '';
+  if (email.length <= 11) {
+    const keepStart = email.slice(0, Math.min(2, Math.max(1, email.length - 4)));
+    const keepEnd = email.slice(-Math.min(4, Math.max(1, email.length - keepStart.length - 1)));
+    return `${keepStart}***${keepEnd}`;
+  }
+  return `${email.slice(0, 2)}***${email.slice(-9)}`;
 }
 
 function getRazorpayConfigStatus() {
@@ -12831,6 +12849,8 @@ interface StoredCustomerPushSubscription {
     auth: string;
   };
   userAgent: string;
+  customerId?: string;
+  customerPhone?: string;
   updatedAt: string;
 }
 
@@ -12839,6 +12859,7 @@ const CUSTOMER_NOTIFICATIONS_FILE = path.resolve(CUSTOMER_FALLBACK_DIR, 'custome
 const CUSTOMER_WEB_PUSH_FILE = path.resolve(CUSTOMER_FALLBACK_DIR, 'customer-web-push.json');
 let cachedCustomerNotificationsFallback: CustomerNotificationItem[] = [];
 let cachedCustomerPushSubsFallback: StoredCustomerPushSubscription[] = [];
+let customerPushOwnerColumnsSupported = true;
 
 function sanitizeCustomerTargetUrl(raw: unknown): string {
   const s = String(raw || '').trim();
@@ -13390,6 +13411,29 @@ async function replaceSyncedNoticeNotificationsInDb(
   return syncedAll;
 }
 
+function normalizePhoneLast10(raw: unknown): string {
+  const digits = normalizePhoneDigits(raw);
+  return digits.length >= 10 ? digits.slice(-10) : '';
+}
+
+function sanitizeCustomerPushOwnersMap(
+  raw: unknown
+): Record<string, { customerId: string; customerPhone: string }> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: Record<string, { customerId: string; customerPhone: string }> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const endpoint = String(k || '').trim();
+    if (!endpoint || !v || typeof v !== 'object') continue;
+    const rec = v as Record<string, unknown>;
+    const customerId = String(rec.customerId || rec.customer_id || '').trim().slice(0, 120);
+    const customerPhone = normalizePhoneLast10(rec.customerPhone || rec.customer_phone);
+    if (customerId || customerPhone) {
+      out[endpoint] = { customerId, customerPhone };
+    }
+  }
+  return out;
+}
+
 function sanitizeCustomerPushSubscriptions(raw: unknown): StoredCustomerPushSubscription[] {
   if (!Array.isArray(raw)) return [];
   const dedup = new Map<string, StoredCustomerPushSubscription>();
@@ -13402,11 +13446,15 @@ function sanitizeCustomerPushSubscriptions(raw: unknown): StoredCustomerPushSubs
     const p256dh = String(keysObj.p256dh || rec.p256dh || '').trim();
     const auth = String(keysObj.auth || rec.auth || '').trim();
     if (!endpoint || !p256dh || !auth) return;
+    const customerId = String(rec.customerId || rec.customer_id || '').trim().slice(0, 120);
+    const customerPhone = normalizePhoneLast10(rec.customerPhone || rec.customer_phone);
     dedup.set(endpoint, {
       id: String(rec.id || `c${makePushSubscriptionId(endpoint)}`),
       endpoint,
       keys: { p256dh, auth },
       userAgent: String(rec.userAgent || rec.user_agent || ''),
+      ...(customerId ? { customerId } : {}),
+      ...(customerPhone ? { customerPhone } : {}),
       updatedAt: String(rec.updatedAt || rec.updated_at || new Date().toISOString()),
     });
   });
@@ -13447,13 +13495,54 @@ async function readAllCustomerPushSubscriptions(): Promise<StoredCustomerPushSub
     return readLocalCustomerWebPushFile();
   }
   try {
+    if (customerPushOwnerColumnsSupported) {
+      const { data, error } = await supabaseAdmin
+        .from('customer_push_subscriptions')
+        .select('id, endpoint, p256dh, auth, user_agent, customer_id, customer_phone, updated_at')
+        .order('updated_at', { ascending: false })
+        .limit(1000);
+      if (!error) {
+        return sanitizeCustomerPushSubscriptions(data || []);
+      }
+      const msg = String(error.message || '').toLowerCase();
+      if (msg.includes('customer_id') || msg.includes('customer_phone')) {
+        customerPushOwnerColumnsSupported = false;
+      } else {
+        const diag = getSupabaseDiagnostic(error);
+        if (!diag.schemaMissing) {
+          console.warn('[CustomerPush] Table read fallback:', diag.friendlyMessage);
+        }
+        throw error;
+      }
+    }
+
     const { data, error } = await supabaseAdmin
       .from('customer_push_subscriptions')
       .select('id, endpoint, p256dh, auth, user_agent, updated_at')
       .order('updated_at', { ascending: false })
       .limit(1000);
     if (!error) {
-      return sanitizeCustomerPushSubscriptions(data || []);
+      const baseSubs = sanitizeCustomerPushSubscriptions(data || []);
+      let ownersMap: Record<string, { customerId: string; customerPhone: string }> = {};
+      try {
+        const settingsRow = (await fetchStoreSettingsRow(supabaseAdmin, 'admin')) as Record<string, unknown>;
+        const existingMap =
+          settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+            ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+            : {};
+        ownersMap = sanitizeCustomerPushOwnersMap(existingMap.__customerPushOwners);
+      } catch {
+        // ignore owners metadata read error
+      }
+      return baseSubs.map((s) => {
+        const owner = ownersMap[s.endpoint];
+        if (!owner) return s;
+        return {
+          ...s,
+          ...(owner.customerId ? { customerId: owner.customerId } : {}),
+          ...(owner.customerPhone ? { customerPhone: owner.customerPhone } : {}),
+        };
+      });
     }
     const diag = getSupabaseDiagnostic(error);
     if (!diag.schemaMissing) {
@@ -13477,28 +13566,89 @@ async function readAllCustomerPushSubscriptions(): Promise<StoredCustomerPushSub
 
 async function upsertCustomerPushSubscription(
   sub: { endpoint: string; keys: { p256dh: string; auth: string } },
-  userAgent: string
+  userAgent: string,
+  owner?: { customerId?: string; customerPhone?: string }
 ): Promise<void> {
   const id = `c${makePushSubscriptionId(sub.endpoint)}`;
   const nowIso = new Date().toISOString();
   const cleanUa = String(userAgent || '').slice(0, 240);
+  const cleanCustomerId = String(owner?.customerId || '').trim().slice(0, 120);
+  const cleanCustomerPhone = normalizePhoneLast10(owner?.customerPhone);
+  const hasOwner = Boolean(cleanCustomerId || cleanCustomerPhone);
 
   if (supabaseAdmin) {
     try {
-      const { error } = await supabaseAdmin.from('customer_push_subscriptions').upsert(
-        {
+      if (customerPushOwnerColumnsSupported) {
+        const rowPayload: Record<string, unknown> = {
           id,
           endpoint: sub.endpoint,
           p256dh: sub.keys.p256dh,
           auth: sub.keys.auth,
           user_agent: cleanUa,
           updated_at: nowIso,
-        },
-        { onConflict: 'endpoint' }
-      );
-      if (!error) return;
-      const diag = getSupabaseDiagnostic(error);
-      if (!diag.schemaMissing) throw error;
+        };
+        if (hasOwner) {
+          rowPayload.customer_id = cleanCustomerId;
+          rowPayload.customer_phone = cleanCustomerPhone;
+        }
+        const { error } = await supabaseAdmin
+          .from('customer_push_subscriptions')
+          .upsert(rowPayload, { onConflict: 'endpoint' });
+        if (!error) return;
+        const msg = String(error.message || '').toLowerCase();
+        if (msg.includes('customer_id') || msg.includes('customer_phone')) {
+          customerPushOwnerColumnsSupported = false;
+        } else {
+          const diag = getSupabaseDiagnostic(error);
+          if (!diag.schemaMissing) throw error;
+          throw error;
+        }
+      }
+
+      if (!customerPushOwnerColumnsSupported) {
+        const { error } = await supabaseAdmin.from('customer_push_subscriptions').upsert(
+          {
+            id,
+            endpoint: sub.endpoint,
+            p256dh: sub.keys.p256dh,
+            auth: sub.keys.auth,
+            user_agent: cleanUa,
+            updated_at: nowIso,
+          },
+          { onConflict: 'endpoint' }
+        );
+        if (!error) {
+          if (hasOwner) {
+            try {
+              const settingsRow = (await fetchStoreSettingsRow(supabaseAdmin, 'admin')) as Record<string, unknown>;
+              const existingMap =
+                settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+                  ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+                  : {};
+              const ownersMap = sanitizeCustomerPushOwnersMap(existingMap.__customerPushOwners);
+              ownersMap[sub.endpoint] = {
+                customerId: cleanCustomerId,
+                customerPhone: cleanCustomerPhone,
+              };
+              const ownerEntries = Object.entries(ownersMap).slice(-1000);
+              await supabaseAdmin
+                .from('store_settings')
+                .update({
+                  delivery_state_prices: {
+                    ...existingMap,
+                    __customerPushOwners: Object.fromEntries(ownerEntries),
+                  },
+                })
+                .eq('id', 'default');
+            } catch {
+              // ignore owner map fallback write error
+            }
+          }
+          return;
+        }
+        const diag = getSupabaseDiagnostic(error);
+        if (!diag.schemaMissing) throw error;
+      }
     } catch (err) {
       const diag = getSupabaseDiagnostic(err);
       if (!diag.schemaMissing) {
@@ -13513,11 +13663,16 @@ async function upsertCustomerPushSubscription(
           ? (settingsRow.delivery_state_prices as Record<string, unknown>)
           : {};
       const prevList = sanitizeCustomerPushSubscriptions(existingMap.__customerPushSubscriptions);
+      const prevMatch = prevList.find((item) => item.endpoint === sub.endpoint);
+      const resolvedCustomerId = hasOwner ? cleanCustomerId : String(prevMatch?.customerId || '');
+      const resolvedCustomerPhone = hasOwner ? cleanCustomerPhone : String(prevMatch?.customerPhone || '');
       const nextEntry: StoredCustomerPushSubscription = {
         id,
         endpoint: sub.endpoint,
         keys: sub.keys,
         userAgent: cleanUa,
+        ...(resolvedCustomerId ? { customerId: resolvedCustomerId } : {}),
+        ...(resolvedCustomerPhone ? { customerPhone: resolvedCustomerPhone } : {}),
         updatedAt: nowIso,
       };
       const nextList = [nextEntry, ...prevList.filter((item) => item.endpoint !== sub.endpoint)].slice(0, 250);
@@ -13537,11 +13692,16 @@ async function upsertCustomerPushSubscription(
   }
 
   const prev = readLocalCustomerWebPushFile();
+  const prevMatch = prev.find((item) => item.endpoint === sub.endpoint);
+  const resolvedCustomerId = hasOwner ? cleanCustomerId : String(prevMatch?.customerId || '');
+  const resolvedCustomerPhone = hasOwner ? cleanCustomerPhone : String(prevMatch?.customerPhone || '');
   const nextEntry: StoredCustomerPushSubscription = {
     id,
     endpoint: sub.endpoint,
     keys: sub.keys,
     userAgent: cleanUa,
+    ...(resolvedCustomerId ? { customerId: resolvedCustomerId } : {}),
+    ...(resolvedCustomerPhone ? { customerPhone: resolvedCustomerPhone } : {}),
     updatedAt: nowIso,
   };
   writeLocalCustomerWebPushFile([nextEntry, ...prev.filter((item) => item.endpoint !== sub.endpoint)]);
@@ -13557,7 +13717,39 @@ async function deleteCustomerPushSubscriptionsByEndpoints(endpoints: string[]): 
         .from('customer_push_subscriptions')
         .delete()
         .in('endpoint', Array.from(cleanSet));
-      if (!error) return;
+      if (!error) {
+        if (!customerPushOwnerColumnsSupported) {
+          try {
+            const settingsRow = (await fetchStoreSettingsRow(supabaseAdmin, 'admin')) as Record<string, unknown>;
+            const existingMap =
+              settingsRow.delivery_state_prices && typeof settingsRow.delivery_state_prices === 'object'
+                ? (settingsRow.delivery_state_prices as Record<string, unknown>)
+                : {};
+            const ownersMap = sanitizeCustomerPushOwnersMap(existingMap.__customerPushOwners);
+            let changed = false;
+            for (const ep of cleanSet) {
+              if (ownersMap[ep]) {
+                delete ownersMap[ep];
+                changed = true;
+              }
+            }
+            if (changed) {
+              await supabaseAdmin
+                .from('store_settings')
+                .update({
+                  delivery_state_prices: {
+                    ...existingMap,
+                    __customerPushOwners: ownersMap,
+                  },
+                })
+                .eq('id', 'default');
+            }
+          } catch {
+            // ignore owner map cleanup error
+          }
+        }
+        return;
+      }
       const diag = getSupabaseDiagnostic(error);
       if (!diag.schemaMissing) throw error;
     } catch {
@@ -13591,15 +13783,18 @@ async function deleteCustomerPushSubscriptionsByEndpoints(endpoints: string[]): 
   writeLocalCustomerWebPushFile(prev.filter((item) => !cleanSet.has(item.endpoint)));
 }
 
-async function sendCustomerWebPush(payload: Record<string, unknown>): Promise<void> {
-  const [subs, vapid] = await Promise.all([
-    readAllCustomerPushSubscriptions(),
-    getOrInitVapidConfig(),
-  ]);
-  if (subs.length === 0) return;
+async function sendCustomerWebPushToTargets(
+  subs: StoredCustomerPushSubscription[],
+  payload: Record<string, unknown>,
+  options?: { urgency?: 'very-low' | 'low' | 'normal' | 'high'; ttl?: number }
+): Promise<{ sent: number; total: number }> {
+  if (subs.length === 0) return { sent: 0, total: 0 };
+  const vapid = await getOrInitVapidConfig();
+  if (!vapid.publicKey || !vapid.privateKey) return { sent: 0, total: subs.length };
 
   const bodyStr = JSON.stringify(payload);
   const expiredEndpoints: string[] = [];
+  let sentCount = 0;
   const batchSize = 50;
 
   for (let i = 0; i < subs.length; i += batchSize) {
@@ -13614,8 +13809,8 @@ async function sendCustomerWebPush(payload: Record<string, unknown>): Promise<vo
             },
             bodyStr,
             {
-              TTL: 60 * 60 * 12,
-              urgency: 'normal',
+              TTL: options?.ttl ?? 60 * 60 * 12,
+              urgency: options?.urgency ?? 'normal',
               vapidDetails: {
                 subject: vapid.subject,
                 publicKey: vapid.publicKey,
@@ -13623,6 +13818,7 @@ async function sendCustomerWebPush(payload: Record<string, unknown>): Promise<vo
               },
             }
           );
+          sentCount += 1;
         } catch (err) {
           const statusCode =
             err && typeof err === 'object' && 'statusCode' in err
@@ -13639,6 +13835,149 @@ async function sendCustomerWebPush(payload: Record<string, unknown>): Promise<vo
   if (expiredEndpoints.length > 0) {
     await deleteCustomerPushSubscriptionsByEndpoints(expiredEndpoints).catch(() => {});
   }
+  return { sent: sentCount, total: subs.length };
+}
+
+async function sendCustomerWebPush(payload: Record<string, unknown>): Promise<void> {
+  const subs = await readAllCustomerPushSubscriptions();
+  await sendCustomerWebPushToTargets(subs, payload);
+}
+
+interface OrderWebPushResult {
+  sent: number;
+  total: number;
+  skipped?: boolean;
+  warning?: string;
+}
+
+async function sendOrderWebPushToCustomer(
+  order: {
+    id: string;
+    orderNumber?: string;
+    customerId?: string;
+    customerPhoneWa?: string;
+    customerPhone?: string;
+    subtotal?: number;
+    dispatchDetails?: unknown;
+    cancellationReason?: string;
+  },
+  stageLabel:
+    | 'Confirmed and Paid'
+    | 'Dispatched'
+    | 'Cancelled'
+    | 'Refund Initiated'
+    | 'Partial Refund Initiated',
+  opts?: {
+    paymentMode?: string;
+    refundAmount?: number;
+    courierName?: string;
+    awbNumber?: string;
+    customMessage?: string;
+  }
+): Promise<OrderWebPushResult> {
+  const orderCustomerId = String(order.customerId || '').trim();
+  const orderPhone10 = normalizePhoneLast10(order.customerPhoneWa || order.customerPhone || '');
+  if (!orderCustomerId && !orderPhone10) {
+    return { sent: 0, total: 0, skipped: true, warning: 'Order has no customer ID or phone to match.' };
+  }
+
+  const allSubs = await readAllCustomerPushSubscriptions();
+  const targetSubs = allSubs.filter((sub) => {
+    const subCustomerId = String(sub.customerId || '').trim();
+    const subPhone10 = normalizePhoneLast10(sub.customerPhone);
+    if (orderCustomerId && subCustomerId && subCustomerId === orderCustomerId) return true;
+    if (orderPhone10 && subPhone10 && subPhone10 === orderPhone10) return true;
+    return false;
+  });
+
+  if (targetSubs.length === 0) {
+    return {
+      sent: 0,
+      total: 0,
+      skipped: true,
+      warning: 'Customer has not enabled browser order alerts yet.',
+    };
+  }
+
+  const orderRef = String(order.orderNumber || order.id).trim();
+  const totalStr =
+    Number(order.subtotal) > 0 ? `₹${Math.round(Number(order.subtotal)).toLocaleString('en-IN')}` : '';
+  const dispatchObj =
+    order.dispatchDetails && typeof order.dispatchDetails === 'object'
+      ? (order.dispatchDetails as Record<string, unknown>)
+      : {};
+  const courierName = String(opts?.courierName || dispatchObj.courierName || '').trim();
+  const awbNumber = String(opts?.awbNumber || dispatchObj.awbNumber || '').trim();
+  const refundAmt = Number(opts?.refundAmount);
+
+  let title = `Order ${orderRef} Update`;
+  let body = `Your order status is now ${stageLabel}.`;
+  let slug = 'update';
+
+  if (stageLabel === 'Confirmed and Paid') {
+    title = `Order Confirmed · ${orderRef}`;
+    body = `Payment received${totalStr ? ` (${totalStr})` : ''}${opts?.paymentMode ? ` via ${opts.paymentMode}` : ''}. We're preparing your order for dispatch.`;
+    slug = 'confirmed';
+  } else if (stageLabel === 'Dispatched') {
+    title = `Order Dispatched · ${orderRef}`;
+    const trackingBit =
+      courierName && awbNumber
+        ? ` via ${courierName} (AWB: ${awbNumber})`
+        : courierName
+        ? ` via ${courierName}`
+        : awbNumber
+        ? ` (AWB: ${awbNumber})`
+        : '';
+    body = `Your parcel has been dispatched${trackingBit}. Tap to track in My Orders.`;
+    slug = 'dispatched';
+  } else if (stageLabel === 'Cancelled') {
+    title = `Order Cancelled · ${orderRef}`;
+    const reasonBit = String(order.cancellationReason || '').trim();
+    body = reasonBit
+      ? `Your order was cancelled (${reasonBit.slice(0, 110)}). Tap to view details.`
+      : 'Your order was cancelled. Tap to view refund and order details.';
+    slug = 'cancelled';
+  } else if (stageLabel === 'Refund Initiated') {
+    title = `Refund Initiated · ${orderRef}`;
+    const amtBit = Number.isFinite(refundAmt) && refundAmt > 0 ? ` of ₹${Math.round(refundAmt).toLocaleString('en-IN')}` : '';
+    body = `A refund${amtBit} has been initiated. Tap My Orders for reference details.`;
+    slug = 'refund';
+  } else if (stageLabel === 'Partial Refund Initiated') {
+    title = `Partial Refund Initiated · ${orderRef}`;
+    const amtBit = Number.isFinite(refundAmt) && refundAmt > 0 ? ` of ₹${Math.round(refundAmt).toLocaleString('en-IN')}` : '';
+    body = `A partial refund${amtBit} has been initiated. Tap My Orders for details.`;
+    slug = 'partial-refund';
+  }
+
+  if (opts?.customMessage && opts.customMessage.trim()) {
+    body = opts.customMessage.trim().slice(0, 220);
+  }
+
+  const targetUrl = `/my-orders.html?order=${encodeURIComponent(orderRef)}`;
+  const { sent, total } = await sendCustomerWebPushToTargets(
+    targetSubs,
+    {
+      title,
+      body,
+      tag: `nc-order-${order.id}-${slug}`,
+      renotify: true,
+      url: targetUrl,
+      category: 'order',
+      orderId: order.id,
+      orderNumber: orderRef,
+      stage: stageLabel,
+      createdAt: new Date().toISOString(),
+    },
+    { urgency: 'high', ttl: 60 * 60 * 24 }
+  );
+
+  return {
+    sent,
+    total,
+    ...(sent === 0 && total > 0
+      ? { warning: 'Order alert could not be delivered to the customer’s browser.' }
+      : {}),
+  };
 }
 
 function extractSocialLinksFromSettingsRow(row: Record<string, unknown>): StoreSocialLinks {
@@ -18146,8 +18485,18 @@ export function createApiApp(): express.Express {
         return;
       }
       const userAgent = String(req.get('user-agent') || '');
-      await upsertCustomerPushSubscription(validSub, userAgent);
-      res.json({ ok: true });
+      const authCustomer = await getAuthenticatedCustomer(req).catch(() => null);
+      await upsertCustomerPushSubscription(
+        validSub,
+        userAgent,
+        authCustomer
+          ? {
+              customerId: authCustomer.id,
+              customerPhone: authCustomer.whatsappNumber || authCustomer.upiNumber || '',
+            }
+          : undefined
+      );
+      res.json({ ok: true, linkedToAccount: Boolean(authCustomer) });
     } catch (err) {
       console.error('Customer Web Push subscribe failed:', err);
       res.status(500).json({ error: 'Could not save customer push subscription.' });
@@ -19142,95 +19491,17 @@ export function createApiApp(): express.Express {
       ...(notifClient ? { notification: notifClient } : {}),
     });
 
-    const shouldAutoSendConfirmedWa =
-      nextOrderStatus === 'Confirmed' &&
-      !existingMapped.whatsappMessageId &&
-      String(existingMapped.whatsappDeliveryStatus || '') !== 'sent';
-
-    const autoWaTask = shouldAutoSendConfirmedWa
-      ? Promise.race([
-          (async () => {
-            const waPaymentMode = String(clientOrder.paymentMode || opts.methodLabel || 'Online Payment');
-            const waDetails = buildOrderStatusWhatsAppDetails({
-              statusLabel: 'Confirmed and Paid',
-              paymentMode: waPaymentMode,
-            });
-            const recipientPhone = clientOrder.customerPhoneWa || clientOrder.customerPhone || '';
-            const waResult = await sendOrderStatusWhatsApp({
-              phone: recipientPhone,
-              customerName: clientOrder.customerName || 'Customer',
-              orderId: clientOrder.orderNumber || clientOrder.id,
-              status: 'Confirmed and Paid',
-              items: Array.isArray(clientOrder.items) ? clientOrder.items : [],
-              itemsSubtotal: clientOrder.itemsSubtotal,
-              deliveryState: clientOrder.deliveryState || 'India',
-              deliveryCharge: clientOrder.deliveryCharge,
-              totalAmount: clientOrder.subtotal,
-              paymentMode: waPaymentMode,
-              details: waDetails,
-            });
-            const waTs = new Date().toISOString();
-            if (waResult.ok) {
-              if (ordersWhatsappColumnsSupported && waResult.messageId) {
-                const { error: waSaveErr } = await supabaseAdmin!
-                  .from('orders')
-                  .update({
-                    whatsapp_message_id: waResult.messageId,
-                    whatsapp_delivery_status: 'sent',
-                    whatsapp_delivery_error: '',
-                    whatsapp_delivery_updated_at: waTs,
-                  })
-                  .eq('id', clientOrder.id);
-                if (waSaveErr) {
-                  detectAndDisableUnsupportedOrderColumn(waSaveErr);
-                }
-              }
-              clientOrder = {
-                ...clientOrder,
-                whatsappMessageId: waResult.messageId,
-                whatsappDeliveryStatus: 'sent',
-                whatsappDeliveryError: '',
-                whatsappDeliveryUpdatedAt: waTs,
-              };
-            } else {
-              console.error('[WhatsApp Auto Order Confirmed] Notification failed', {
-                orderId: clientOrder.id,
-                orderNumber: clientOrder.orderNumber,
-                source: opts.source,
-                errorCode: waResult.errorCode,
-                errorMessage: waResult.errorMessage,
-              });
-              const errMsg = String(waResult.errorMessage || '').slice(0, 320);
-              if (ordersWhatsappColumnsSupported && !waResult.skipped) {
-                const { error: waFailSaveErr } = await supabaseAdmin!
-                  .from('orders')
-                  .update({
-                    whatsapp_delivery_status: 'failed',
-                    whatsapp_delivery_error: errMsg,
-                    whatsapp_delivery_updated_at: waTs,
-                  })
-                  .eq('id', clientOrder.id);
-                if (waFailSaveErr) {
-                  detectAndDisableUnsupportedOrderColumn(waFailSaveErr);
-                }
-              }
-              if (!waResult.skipped) {
-                clientOrder = {
-                  ...clientOrder,
-                  whatsappDeliveryStatus: 'failed',
-                  whatsappDeliveryError: errMsg,
-                  whatsappDeliveryUpdatedAt: waTs,
-                };
-              }
-            }
-            return Boolean(waResult.ok || !waResult.skipped);
-          })().catch((waErr) => {
-            console.error('[WhatsApp Auto Order Confirmed] Unexpected error:', waErr);
-            return false;
-          }),
-          new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 7000)),
-        ])
-      : Promise.resolve(false);
+    const customerPushTask =
+      nextOrderStatus === 'Confirmed'
+        ? Promise.race([
+            sendOrderWebPushToCustomer(clientOrder, 'Confirmed and Paid', {
+              paymentMode: String(clientOrder.paymentMode || opts.methodLabel || 'Online Payment'),
+            }).catch((pushErr) => {
+              console.warn('[CustomerPush] Order paid alert failed:', pushErr);
+            }),
+            new Promise<void>((resolve) => setTimeout(resolve, 6000)),
+          ])
+        : Promise.resolve();
 
     const webPushTask = Promise.race([
       sendAdminWebPush({
@@ -19250,26 +19521,7 @@ export function createApiApp(): express.Express {
       new Promise<void>((resolve) => setTimeout(resolve, 6000)),
     ]);
 
-    const [waUpdated] = await Promise.all([autoWaTask, webPushTask]);
-    if (waUpdated) {
-      adminVersion += 1;
-      if (adminBootstrapCache) {
-        const nextOrders = adminBootstrapCache.data.orders.map((o) =>
-          o.id === clientOrder.id ? clientOrder : o
-        );
-        rebuildAdminCacheFromData({
-          ...adminBootstrapCache.data,
-          orders: nextOrders,
-        });
-      }
-      broadcastSse(adminSseClients, {
-        type: 'orders-updated',
-        storeVersion,
-        adminVersion,
-        ...(currentDbToken ? { dbToken: currentDbToken } : {}),
-        order: clientOrder,
-      });
-    }
+    await Promise.all([customerPushTask, webPushTask]);
 
     return { clientOrder, alreadyPaid: false };
   }
@@ -23109,89 +23361,27 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      let clientOrder = mapOrderRowToClient(updated as Record<string, unknown>);
+      const clientOrder = mapOrderRowToClient(updated as Record<string, unknown>);
       const prevStatus = String(existingRow.order_status || '').trim();
       const statusChanged = prevStatus !== nextStatus;
-      let whatsappNotification: {
-        sent: boolean;
-        warning?: string;
-        messageId?: string;
-        errorCode?: string;
-      } | null = null;
+      let customerPushNotification: OrderWebPushResult | null = null;
 
-      const prevWaLabel = mapOrderStatusToWhatsAppLabel(String(existingRow.order_status || '').trim());
-      const nextWaLabel = mapOrderStatusToWhatsAppLabel(
-        typeof req.body?.whatsappStatusLabel === 'string' && req.body.whatsappStatusLabel.trim()
-          ? req.body.whatsappStatusLabel.trim()
-          : nextStatus
-      );
-      if (statusChanged && nextWaLabel && prevWaLabel !== nextWaLabel && req.body?.notifyCustomerWhatsApp === true) {
-        const waStatusLabel = nextWaLabel;
-        const dispatchObj =
-          clientOrder.dispatchDetails && typeof clientOrder.dispatchDetails === 'object'
-            ? (clientOrder.dispatchDetails as Record<string, unknown>)
-            : {};
-        const waDetails = buildOrderStatusWhatsAppDetails({
-          statusLabel: waStatusLabel,
-          courierName: String(dispatchObj.courierName || ''),
-          awbNumber: String(dispatchObj.awbNumber || ''),
-          cancellationReason: String(clientOrder.cancellationReason || ''),
-          paymentMode: String(clientOrder.paymentMode || ''),
-          customDetails:
-            typeof req.body?.whatsappDetails === 'string' ? req.body.whatsappDetails : '',
-        });
-        const recipientPhone = clientOrder.customerPhoneWa || clientOrder.customerPhone || '';
-        const waResult = await sendOrderStatusWhatsApp({
-          phone: recipientPhone,
-          customerName: clientOrder.customerName || 'Customer',
-          orderId: clientOrder.orderNumber || clientOrder.id,
-          status: waStatusLabel,
-          items: Array.isArray(clientOrder.items) ? clientOrder.items : [],
-          itemsSubtotal: clientOrder.itemsSubtotal,
-          deliveryState: clientOrder.deliveryState || 'India',
-          deliveryCharge: clientOrder.deliveryCharge,
-          totalAmount: clientOrder.subtotal,
-          paymentMode: String(clientOrder.paymentMode || ''),
-          courierName: String(dispatchObj.courierName || ''),
-          awbNumber: String(dispatchObj.awbNumber || ''),
-          cancellationReason: String(clientOrder.cancellationReason || ''),
-          details: waDetails,
-        });
-        if (waResult.ok) {
-          const waTs = new Date().toISOString();
-          if (ordersWhatsappColumnsSupported && waResult.messageId) {
-            const { error: waSaveErr } = await supabaseAdmin
-              .from('orders')
-              .update({
-                whatsapp_message_id: waResult.messageId,
-                whatsapp_delivery_status: 'sent',
-                whatsapp_delivery_error: '',
-                whatsapp_delivery_updated_at: waTs,
-              })
-              .eq('id', orderId);
-            if (waSaveErr) {
-              detectAndDisableUnsupportedOrderColumn(waSaveErr);
-            }
-          }
-          clientOrder = {
-            ...clientOrder,
-            whatsappMessageId: waResult.messageId,
-            whatsappDeliveryStatus: 'sent',
-            whatsappDeliveryError: '',
-            whatsappDeliveryUpdatedAt: waTs,
-          };
-          whatsappNotification = { sent: true, messageId: waResult.messageId };
-        } else {
-          console.error('[WhatsApp Order Update] Staff update notification failed', {
-            orderId,
-            errorCode: waResult.errorCode,
-            errorMessage: waResult.errorMessage,
+      if (statusChanged && req.body?.notifyCustomerPush === true) {
+        const stageLabel =
+          nextStatus === 'Confirmed'
+            ? 'Confirmed and Paid'
+            : nextStatus === 'Dispatched'
+            ? 'Dispatched'
+            : nextStatus === 'Cancelled'
+            ? 'Cancelled'
+            : null;
+        if (stageLabel) {
+          customerPushNotification = await sendOrderWebPushToCustomer(clientOrder, stageLabel, {
+            paymentMode: String(clientOrder.paymentMode || ''),
+          }).catch((pushErr) => {
+            console.warn('[CustomerPush] Staff order update push failed:', pushErr);
+            return { sent: 0, total: 0, warning: 'Could not send customer browser notification.' };
           });
-          whatsappNotification = {
-            sent: false,
-            warning: 'Order status updated, but WhatsApp notification failed',
-            errorCode: waResult.errorCode,
-          };
         }
       }
 
@@ -23213,7 +23403,7 @@ export function createApiApp(): express.Express {
       res.json({
         ok: true,
         order: clientOrder,
-        ...(whatsappNotification ? { whatsappNotification } : {}),
+        ...(customerPushNotification ? { customerPushNotification } : {}),
       });
     } catch (err) {
       console.error('Staff order update failed:', err);
@@ -23881,170 +24071,90 @@ export function createApiApp(): express.Express {
       const existingByGoogle = existingByGoogleSub || existingByLegacyEmail;
 
       if (existingByWhatsapp || existingByGoogle) {
-        const matchedCustomers = [existingByGoogle, existingByWhatsapp].filter(
-          (v, idx, arr): v is CustomerUserRecord =>
-            Boolean(v) && arr.findIndex((item) => item?.id === v?.id) === idx
-        );
-        const matchedCustomerIds = matchedCustomers.map((c) => c.id);
-
-        // Ownership rule without SMS OTP or staff interaction:
-        // - Verified Google ID token proves ownership of existingByGoogle.
-        // - If existingByWhatsapp exists and is NOT owned by pendingGoogle, verify via:
-        //   (1) original Google account sign-in, OR
-        //   (2) automated 6-digit Account Recovery PIN, OR
-        //   (3) automated Past Order Number + Delivery Pincode verification.
-        const phoneNeedsSeparateOwnerVerification = Boolean(
-          existingByWhatsapp && !doesGoogleIdentityOwnCustomer(existingByWhatsapp, pendingGoogle.sub, email)
+        const sameBoth = Boolean(
+          existingByWhatsapp && existingByGoogle && existingByWhatsapp.id === existingByGoogle.id
         );
 
-        let verifiedPhoneOwner: VerifiedOwnerProof | null = null;
-        if (phoneNeedsSeparateOwnerVerification && existingByWhatsapp) {
-          const candidateOwnerProof = getVerifiedOwnerProof(req, req.body?.ownerVerifyToken);
-          if (candidateOwnerProof) {
-            let ownershipValid = false;
-            if (candidateOwnerProof.kind === 'google') {
-              ownershipValid = doesGoogleIdentityOwnCustomer(
-                existingByWhatsapp,
-                candidateOwnerProof.sub,
-                candidateOwnerProof.email
-              );
-            } else if (candidateOwnerProof.kind === 'recovery') {
-              ownershipValid =
-                candidateOwnerProof.customerId === existingByWhatsapp.id &&
-                candidateOwnerProof.whatsappNumber === whatsappNumber &&
-                candidateOwnerProof.forGoogleSub === pendingGoogle.sub;
-            }
-            if (!ownershipValid) {
-              res.status(403).json({
-                code: 'PHONE_OWNER_MISMATCH',
-                error:
-                  candidateOwnerProof.kind === 'google'
-                    ? 'The Google account you verified does not match the owner of that mobile number. Verify with the original Google account, your Recovery PIN, or Past Order Details, or use a different mobile number.'
-                    : 'Your recovery verification did not match this mobile number or Google sign-in session. Please verify again.',
-              });
-              return;
-            }
-            verifiedPhoneOwner = candidateOwnerProof;
-          } else {
-            const canVerifyWithExistingGoogle = Boolean(
-              existingByWhatsapp.googleSub || existingByWhatsapp.googleEmail || existingByWhatsapp.email
-            );
-            const canVerifyWithRecoveryPin = customerHasRecoveryPin(existingByWhatsapp);
-            const canVerifyWithOrderDetails = await doesCustomerHaveRecoveryOrders(existingByWhatsapp);
-            const maskedOwnerEmail = maskEmailForDisplay(
-              existingByWhatsapp.googleEmail || existingByWhatsapp.email
-            );
-
-            const methodHints: string[] = [];
-            if (canVerifyWithRecoveryPin) methodHints.push('your 6-digit Recovery PIN');
-            if (canVerifyWithOrderDetails) methodHints.push('past Order Details');
-            if (canVerifyWithExistingGoogle) methodHints.push('your original Google account');
-
-            const guidanceMsg =
-              methodHints.length > 0
-                ? `This mobile number is already registered with another account${maskedOwnerEmail ? ` (${maskedOwnerEmail})` : ''}. Verify ownership automatically using ${methodHints.join(', or ')}, or use a different mobile number.`
-                : 'This mobile number is already registered to an account with no Recovery PIN, past orders, or linked Google account. Please use a different mobile number.';
-
-            res.status(409).json({
-              code: 'PHONE_OWNERSHIP_VERIFICATION_REQUIRED',
-              requiresRebindConfirmation: false,
-              requiresExistingGoogleVerification: canVerifyWithExistingGoogle,
-              canVerifyWithRecoveryPin,
-              canVerifyWithOrderDetails,
-              conflict: {
-                matchedByGoogle: Boolean(existingByGoogle),
-                matchedByPhone: true,
-                distinctAccountCount: matchedCustomerIds.length,
-                ...(maskedOwnerEmail ? { maskedPhoneOwnerEmail: maskedOwnerEmail } : {}),
-              },
-              error: guidanceMsg,
-            });
-            return;
-          }
+        if (sameBoth && existingByWhatsapp) {
+          const maskedMobile = maskPhoneLastFive(existingByWhatsapp.whatsappNumber || whatsappNumber);
+          const maskedEmail = maskEmailFirstTwoLastNine(
+            existingByWhatsapp.googleEmail || existingByWhatsapp.email || email
+          );
+          res.status(409).json({
+            code: 'ACCOUNT_ALREADY_EXISTS',
+            action: 'signin',
+            existingAccount: {
+              matchType: 'both',
+              maskedMobile,
+              maskedEmail,
+            },
+            error: `Account already exists with mobile number ${maskedMobile} and email ${maskedEmail}. Please sign in with Google.`,
+          });
+          return;
         }
 
-        const anchorCustomerId = existingByWhatsapp?.id || existingByGoogle!.id;
-        const registeredEmail = normalizeGoogleEmail(
-          existingByWhatsapp?.googleEmail ||
-            existingByWhatsapp?.email ||
-            existingByGoogle?.googleEmail ||
-            existingByGoogle?.email ||
-            email
-        );
-        const registeredWhatsapp = String(
-          existingByGoogle?.whatsappNumber || existingByWhatsapp?.whatsappNumber || ''
-        ).trim();
+        if (existingByWhatsapp && existingByGoogle && existingByWhatsapp.id !== existingByGoogle.id) {
+          const phoneMaskedMobile = maskPhoneLastFive(existingByWhatsapp.whatsappNumber || whatsappNumber);
+          const phoneMaskedEmail = maskEmailFirstTwoLastNine(
+            existingByWhatsapp.googleEmail || existingByWhatsapp.email
+          );
+          const emailMaskedMobile = maskPhoneLastFive(existingByGoogle.whatsappNumber);
+          const emailMaskedEmail = maskEmailFirstTwoLastNine(
+            existingByGoogle.googleEmail || existingByGoogle.email || email
+          );
+          res.status(409).json({
+            code: 'ACCOUNT_CONFLICT_RECOVER_PIN',
+            redirectToPinRecovery: true,
+            action: 'recover_pin',
+            existingAccount: {
+              matchType: 'split',
+              maskedMobile: phoneMaskedMobile,
+              maskedEmail: phoneMaskedEmail,
+              phoneAccount: { maskedMobile: phoneMaskedMobile, maskedEmail: phoneMaskedEmail },
+              emailAccount: { maskedMobile: emailMaskedMobile, maskedEmail: emailMaskedEmail },
+            },
+            error: `An account already exists with mobile number ${phoneMaskedMobile} (${phoneMaskedEmail}) and another account exists with email ${emailMaskedEmail} (${emailMaskedMobile}). Please use "Lost both Google & Email? Recover with PIN" on the Sign In page.`,
+          });
+          return;
+        }
 
-        const hashedRecoveryPin = hashRecoveryPinWithReveal(recoveryPin);
-        const rebindNonce = crypto.randomBytes(16).toString('hex');
-        const rebindToken = signPayloadToken(
-          {
-            purpose: 'customer_account_rebind',
-            nonce: rebindNonce,
-            anchorCustomerId,
-            matchedCustomerIds,
-            verifiedOwnerAccountIds: matchedCustomerIds,
-            ...(verifiedPhoneOwner && existingByWhatsapp
-              ? verifiedPhoneOwner.kind === 'google'
-                ? {
-                    verifiedPhoneOwnerId: existingByWhatsapp.id,
-                    verifiedPhoneOwnerMethod: 'google',
-                    verifiedPhoneOwnerGoogleSub: verifiedPhoneOwner.sub,
-                    verifiedPhoneOwnerGoogleEmail: verifiedPhoneOwner.email,
-                    ownershipNonce: verifiedPhoneOwner.nonce,
-                  }
-                : {
-                    verifiedPhoneOwnerId: existingByWhatsapp.id,
-                    verifiedPhoneOwnerMethod: verifiedPhoneOwner.verifiedBy,
-                    verifiedPhoneOwnerForGoogleSub: verifiedPhoneOwner.forGoogleSub,
-                    ownershipNonce: verifiedPhoneOwner.nonce,
-                  }
-              : {}),
-            googleSub: pendingGoogle.sub,
-            googleEmail: pendingGoogle.email,
-            avatarUrl: pendingGoogle.picture || '',
-            fullName,
-            whatsappNumber,
-            upiNumber,
-            useBothForCheckout,
-            recoveryPinHash: hashedRecoveryPin.hash,
-            recoveryPinSalt: hashedRecoveryPin.salt,
-          },
-          300
-        );
+        if (existingByWhatsapp) {
+          const maskedMobile = maskPhoneLastFive(existingByWhatsapp.whatsappNumber || whatsappNumber);
+          const maskedEmail = maskEmailFirstTwoLastNine(
+            existingByWhatsapp.googleEmail || existingByWhatsapp.email
+          );
+          res.status(409).json({
+            code: 'ACCOUNT_CONFLICT_RECOVER_PIN',
+            redirectToPinRecovery: true,
+            action: 'recover_pin',
+            existingAccount: {
+              matchType: 'phone',
+              maskedMobile,
+              maskedEmail,
+            },
+            error: `Account already exists with mobile number ${maskedMobile} and a different email (${maskedEmail}). Please use "Lost both Google & Email? Recover with PIN" on the Sign In page.`,
+          });
+          return;
+        }
 
-        const primaryConflictMsg =
-          existingByGoogle && existingByWhatsapp && existingByGoogle.id !== existingByWhatsapp.id
-            ? 'Ownership verified. Your Google account and mobile number belong to two existing accounts and will be merged into your new details.'
-            : existingByGoogle && registeredWhatsapp
-              ? `Your Google account is already registered with mobile number ${registeredWhatsapp}.`
-              : existingByWhatsapp && registeredEmail
-                ? `Ownership verified for mobile number ${whatsappNumber}.`
-                : 'An existing account matches your verified details.';
-
-        res.status(409).json({
-          code: 'ACCOUNT_CONFLICT_REBIND_REQUIRED',
-          requiresRebindConfirmation: true,
-          rebindToken,
-          conflict: {
-            matchedByGoogle: Boolean(existingByGoogle),
-            matchedByPhone: Boolean(existingByWhatsapp),
-            distinctAccountCount: matchedCustomerIds.length,
-            ...(registeredEmail ? { existingGoogleEmail: registeredEmail } : {}),
-            ...(registeredWhatsapp ? { existingWhatsappNumber: registeredWhatsapp } : {}),
-          },
-          preview: {
-            fullName,
-            whatsappNumber,
-            upiNumber,
-            googleEmail: pendingGoogle.email,
-            avatarUrl: pendingGoogle.picture || '',
-          },
-          error: primaryConflictMsg,
-          ...(registeredEmail ? { registeredEmail } : {}),
-          ...(registeredWhatsapp ? { registeredWhatsapp } : {}),
-        });
-        return;
+        if (existingByGoogle) {
+          const maskedMobile = maskPhoneLastFive(existingByGoogle.whatsappNumber);
+          const maskedEmail = maskEmailFirstTwoLastNine(
+            existingByGoogle.googleEmail || existingByGoogle.email || email
+          );
+          res.status(409).json({
+            code: 'ACCOUNT_CONFLICT_RECOVER_PIN',
+            redirectToPinRecovery: true,
+            action: 'recover_pin',
+            existingAccount: {
+              matchType: 'email',
+              maskedMobile,
+              maskedEmail,
+            },
+            error: `Account already exists with email ${maskedEmail} and a different mobile number (${maskedMobile}). Please use "Lost both Google & Email? Recover with PIN" on the Sign In page.`,
+          });
+          return;
+        }
       }
 
       const now = new Date().toISOString();
@@ -24669,90 +24779,9 @@ export function createApiApp(): express.Express {
     res.sendStatus(403);
   });
 
-  app.post('/api/whatsapp/webhook', (req, res) => {
-    // Always acknowledge receipt immediately with HTTP 200 per Meta Cloud API spec
+  app.post('/api/whatsapp/webhook', (_req, res) => {
+    // Acknowledge receipt immediately per Meta Cloud API spec (order template routing disabled)
     res.status(200).type('text/plain').send('EVENT_RECEIVED');
-
-    const payload = (req.body || {}) as {
-      entry?: Array<{
-        changes?: Array<{
-          value?: {
-            statuses?: Array<{
-              id?: string;
-              status?: string;
-              timestamp?: string;
-              errors?: Array<{ code?: number | string; title?: string; message?: string }>;
-            }>;
-          };
-        }>;
-      }>;
-    };
-
-    const statuses = payload.entry?.[0]?.changes?.[0]?.value?.statuses;
-    if (!Array.isArray(statuses) || statuses.length === 0) return;
-
-    void (async () => {
-      if (!supabaseAdmin || !ordersWhatsappColumnsSupported) return;
-      const allowedDeliveryStatuses = new Set(['sent', 'delivered', 'read', 'failed']);
-      for (const st of statuses) {
-        try {
-          const messageId = String(st?.id || '').trim();
-          const rawDelivery = String(st?.status || '').trim().toLowerCase();
-          if (!messageId || !allowedDeliveryStatuses.has(rawDelivery)) continue;
-
-          const errArr = Array.isArray(st?.errors) ? st.errors : [];
-          const errText =
-            rawDelivery === 'failed' && errArr[0]
-              ? sanitizeWhatsAppParam(
-                  `${errArr[0].code ? `[${errArr[0].code}] ` : ''}${errArr[0].title || errArr[0].message || 'Delivery failed'}`,
-                  'Delivery failed',
-                  240
-                )
-              : '';
-          const tsSec = Number(st?.timestamp);
-          const updatedAtIso =
-            Number.isFinite(tsSec) && tsSec > 0
-              ? new Date(tsSec * 1000).toISOString()
-              : new Date().toISOString();
-
-          const { data: updatedRows, error: updErr } = await supabaseAdmin
-            .from('orders')
-            .update({
-              whatsapp_delivery_status: rawDelivery,
-              whatsapp_delivery_error: errText,
-              whatsapp_delivery_updated_at: updatedAtIso,
-            })
-            .eq('whatsapp_message_id', messageId)
-            .select(getOrderAdminColumns() as '*');
-
-          if (updErr) {
-            detectAndDisableUnsupportedOrderColumn(updErr);
-            console.error('[WhatsApp Webhook] Order status update failed:', updErr.message);
-            continue;
-          }
-
-          if (Array.isArray(updatedRows) && updatedRows.length > 0) {
-            const clientOrder = mapOrderRowToClient(updatedRows[0] as Record<string, unknown>);
-            adminVersion += 1;
-            if (adminBootstrapCache) {
-              const nextOrders = adminBootstrapCache.data.orders.map((o) =>
-                o.id === clientOrder.id ? clientOrder : o
-              );
-              rebuildAdminCacheFromData({ ...adminBootstrapCache.data, orders: nextOrders });
-            }
-            adminFpNeedsReseed = true;
-            broadcastSse(adminSseClients, {
-              type: 'orders-updated',
-              storeVersion,
-              adminVersion,
-              order: clientOrder,
-            });
-          }
-        } catch (err) {
-          console.error('[WhatsApp Webhook] Processing error:', err instanceof Error ? err.message : err);
-        }
-      }
-    })();
   });
 
   app.post('/api/auth/send-otp', async (req, res) => {
@@ -25133,6 +25162,293 @@ export function createApiApp(): express.Express {
       const diag = getSupabaseDiagnostic(err);
       console.error(`Verify WhatsApp OTP failed: ${diag.rawMessage}`);
       res.status(500).json({ error: 'Could not verify OTP. Please try again.' });
+    }
+  });
+
+  // =========================================================================
+  // ACCOUNT RECOVERY VIA 6-DIGIT RECOVERY PIN
+  // =========================================================================
+
+  function findCustomerByEmail(
+    customers: CustomerUserRecord[],
+    normalizedEmail: string
+  ): CustomerUserRecord | undefined {
+    const target = normalizeGoogleEmail(normalizedEmail);
+    if (!target) return undefined;
+    return customers.find(
+      (c) =>
+        (c.email && normalizeGoogleEmail(c.email) === target) ||
+        (c.googleEmail && normalizeGoogleEmail(c.googleEmail) === target)
+    );
+  }
+
+  async function resolvePendingGoogleForRequest(
+    req: express.Request
+  ): Promise<PendingGoogleCustomerProfile | null> {
+    const directIdToken =
+      typeof req.body?.googleIdToken === 'string'
+        ? req.body.googleIdToken.trim()
+        : typeof req.body?.credential === 'string'
+          ? req.body.credential.trim()
+          : '';
+    if (directIdToken) {
+      const verifiedDirect = await verifyGoogleIdToken(directIdToken);
+      if (!verifiedDirect) return null;
+      return {
+        sub: verifiedDirect.sub,
+        email: verifiedDirect.email,
+        name: verifiedDirect.name,
+        picture: verifiedDirect.picture,
+      };
+    }
+    return getPendingGoogleCustomerProfile(req);
+  }
+
+  async function propagateCustomerContactToOrders(
+    customerId: string,
+    whatsappNumber: string,
+    email: string,
+    nowIso: string
+  ): Promise<void> {
+    const formattedPhoneWa = whatsappNumber.length === 10 ? `91${whatsappNumber}` : whatsappNumber;
+    if (supabaseAdmin) {
+      const orderContactPatch: Record<string, unknown> = {
+        ...(whatsappNumber ? { customer_phone: whatsappNumber, customer_phone_wa: formattedPhoneWa } : {}),
+        ...(email ? { customer_email: email } : {}),
+        updated_at: nowIso,
+      };
+      if (ordersCustomerColumnsSupported) {
+        const ordUpd = await supabaseAdmin
+          .from('orders')
+          .update(orderContactPatch)
+          .eq('customer_id', customerId);
+        if (ordUpd.error) {
+          detectAndDisableUnsupportedOrderColumn(ordUpd.error);
+        }
+      }
+    }
+    adminVersion += 1;
+    adminFpNeedsReseed = true;
+    if (adminBootstrapCache) {
+      const nextOrders = adminBootstrapCache.data.orders.map((o) =>
+        o.customerId === customerId
+          ? {
+              ...o,
+              ...(whatsappNumber ? { customerPhone: whatsappNumber, customerPhoneWa: formattedPhoneWa } : {}),
+              ...(email ? { customerEmail: email } : {}),
+            }
+          : o
+      );
+      rebuildAdminCacheFromData({ ...adminBootstrapCache.data, orders: nextOrders });
+    }
+  }
+
+  app.post('/api/customer/auth/recover-with-pin', async (req, res) => {
+    try {
+      if (!isSameOriginStateChange(req)) {
+        res.status(403).json({ error: 'Cross-origin recovery requests are not allowed.' });
+        return;
+      }
+
+      const clientIp = req.ip || 'unknown';
+      if (!checkRateLimit(`cust-pin-rec-ip:${clientIp}`, 10, 15 * 60 * 1000)) {
+        res.status(429).json({
+          error: 'Too many account recovery attempts from this network. Please wait 15 minutes and try again.',
+        });
+        return;
+      }
+
+      const rawIdentifier = String(
+        req.body?.identifier ?? req.body?.whatsappNumber ?? req.body?.email ?? ''
+      ).trim();
+      const pin = typeof req.body?.recoveryPin === 'string' ? req.body.recoveryPin.trim() : '';
+      const rawNewEmail = normalizeGoogleEmail(req.body?.newEmail ?? '');
+      const rawNewPhone = req.body?.newWhatsappNumber
+        ? normalizePhoneDigits(req.body.newWhatsappNumber)
+        : '';
+
+      if (!rawIdentifier || rawIdentifier.length < 5) {
+        res.status(400).json({ error: 'Please enter your registered mobile number or old email address.' });
+        return;
+      }
+      if (!isValidRecoveryPin(pin)) {
+        res.status(400).json({ error: 'Please enter the 6-digit Account Recovery PIN you set while registering.' });
+        return;
+      }
+
+      const isEmailIdentifier = rawIdentifier.includes('@');
+      const normalizedId = isEmailIdentifier
+        ? normalizeGoogleEmail(rawIdentifier)
+        : normalizePhoneDigits(rawIdentifier);
+
+      if (!isEmailIdentifier && (normalizedId.length < 10 || normalizedId.length > 15)) {
+        res.status(400).json({ error: 'Please enter a valid 10-digit registered mobile number or email address.' });
+        return;
+      }
+
+      if (!checkRateLimit(`cust-pin-rec-acct:${clientIp}:${normalizedId}`, 5, 15 * 60 * 1000)) {
+        res.status(429).json({
+          error: 'Too many recovery attempts for this account. Please wait 15 minutes and try again.',
+        });
+        return;
+      }
+
+      const pendingGoogle = await resolvePendingGoogleForRequest(req);
+      const effectiveNewEmail = rawNewEmail || (pendingGoogle ? normalizeGoogleEmail(pendingGoogle.email) : '');
+
+      if (effectiveNewEmail && !isValidEmailAddress(effectiveNewEmail)) {
+        res.status(400).json({ error: 'Please enter a valid new email address.' });
+        return;
+      }
+      if (rawNewPhone && (rawNewPhone.length < 10 || rawNewPhone.length > 15)) {
+        res.status(400).json({ error: 'Please enter a valid 10-digit new mobile number.' });
+        return;
+      }
+      if (!effectiveNewEmail && !rawNewPhone && !pendingGoogle) {
+        res.status(400).json({
+          error: 'Please enter a new email address (or new mobile number) to map onto your account.',
+        });
+        return;
+      }
+
+      const store = await readCustomerAuthStore({ forceRefresh: true });
+      const targetCustomer = isEmailIdentifier
+        ? findCustomerByEmail(store.customers, normalizedId)
+        : store.customers.find((c) => c.whatsappNumber === normalizedId);
+
+      // Uniform generic error to prevent account enumeration
+      const genericMismatchMsg = 'Account details or 6-digit Recovery PIN did not match.';
+      if (!targetCustomer || !customerHasRecoveryPin(targetCustomer)) {
+        res.status(403).json({ error: genericMismatchMsg });
+        return;
+      }
+      if (!verifySecret(pin, targetCustomer.recoveryPinHash, targetCustomer.recoveryPinSalt)) {
+        res.status(403).json({ error: genericMismatchMsg });
+        return;
+      }
+
+      // Check contact uniqueness against other accounts
+      const nextWhatsapp = rawNewPhone || targetCustomer.whatsappNumber;
+      const nextEmail = effectiveNewEmail || targetCustomer.email;
+
+      if (
+        nextWhatsapp &&
+        store.customers.some((c) => c.id !== targetCustomer.id && c.whatsappNumber === nextWhatsapp)
+      ) {
+        res.status(409).json({
+          error: 'That new mobile number is already linked to another account. Please use a different number.',
+        });
+        return;
+      }
+
+      const duplicateByPendingGoogle = pendingGoogle
+        ? store.customers.find(
+            (c) => c.id !== targetCustomer.id && c.googleSub && c.googleSub === pendingGoogle.sub
+          )
+        : undefined;
+
+      if (
+        effectiveNewEmail &&
+        store.customers.some(
+          (c) =>
+            c.id !== targetCustomer.id &&
+            (!duplicateByPendingGoogle || c.id !== duplicateByPendingGoogle.id) &&
+            ((c.email && normalizeGoogleEmail(c.email) === effectiveNewEmail) ||
+              (c.googleEmail && normalizeGoogleEmail(c.googleEmail) === effectiveNewEmail))
+        )
+      ) {
+        res.status(409).json({
+          error: 'That new email address is already linked to another account. Please use a different email.',
+        });
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const nextSessionVersion = (targetCustomer.sessionVersion || 1) + 1;
+      // If recovering with a new Google sign-in, map it directly.
+      // Otherwise detach the old lost Google identity so it can no longer sign into this account.
+      const nextGoogleSub = pendingGoogle ? pendingGoogle.sub : '';
+      const nextGoogleEmail = pendingGoogle ? normalizeGoogleEmail(pendingGoogle.email) : '';
+      const nextAvatarUrl = pendingGoogle?.picture || targetCustomer.avatarUrl || '';
+
+      const recoveredCustomer: CustomerUserRecord = {
+        ...targetCustomer,
+        email: nextEmail,
+        whatsappNumber: nextWhatsapp,
+        googleSub: nextGoogleSub,
+        googleEmail: nextGoogleEmail,
+        avatarUrl: nextAvatarUrl,
+        sessionVersion: nextSessionVersion,
+        updatedAt: nowIso,
+      };
+
+      if (supabaseAdmin && store.source === 'supabase') {
+        if (duplicateByPendingGoogle) {
+          if (ordersCustomerColumnsSupported) {
+            await supabaseAdmin
+              .from('orders')
+              .update({
+                customer_id: targetCustomer.id,
+                customer_email: recoveredCustomer.email,
+              })
+              .eq('customer_id', duplicateByPendingGoogle.id);
+          }
+          if (productReviewsTableSupported) {
+            await supabaseAdmin
+              .from('product_reviews')
+              .update({ customer_id: targetCustomer.id })
+              .eq('customer_id', duplicateByPendingGoogle.id);
+          }
+          const { error: delDupErr } = await supabaseAdmin
+            .from('customer_users')
+            .delete()
+            .eq('id', duplicateByPendingGoogle.id);
+          if (delDupErr) throw delDupErr;
+        }
+
+        const { error: updErr } = await supabaseAdmin
+          .from('customer_users')
+          .update({
+            email: recoveredCustomer.email,
+            whatsapp_number: recoveredCustomer.whatsappNumber,
+            google_sub: recoveredCustomer.googleSub,
+            google_email: recoveredCustomer.googleEmail,
+            avatar_url: recoveredCustomer.avatarUrl,
+            ...(customerSessionVersionColSupported ? { session_version: nextSessionVersion } : {}),
+            updated_at: nowIso,
+          })
+          .eq('id', targetCustomer.id);
+        if (updErr) throw updErr;
+        invalidateCustomerStoreCache();
+      } else {
+        store.customers = store.customers
+          .filter((c) => !duplicateByPendingGoogle || c.id !== duplicateByPendingGoogle.id)
+          .map((c) => (c.id === targetCustomer.id ? recoveredCustomer : c));
+        writeLocalCustomerAuthStore(store);
+      }
+
+      await propagateCustomerContactToOrders(
+        recoveredCustomer.id,
+        recoveredCustomer.whatsappNumber,
+        recoveredCustomer.email,
+        nowIso
+      );
+
+      clearNamedCookie(req, res, CUSTOMER_GOOGLE_PENDING_COOKIE, '/');
+      const token = await issueCustomerSession(req, res, recoveredCustomer);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        authenticated: true,
+        recovered: true,
+        googleLinked: Boolean(nextGoogleSub),
+        customer: sanitizeCustomerForClient(recoveredCustomer),
+        token,
+      });
+    } catch (err) {
+      const diag = getSupabaseDiagnostic(err);
+      console.error(`Recovery PIN account remap failed: ${diag.rawMessage}`);
+      res.status(500).json({ error: 'Could not recover your account right now. Please try again.' });
     }
   });
 
@@ -26233,7 +26549,6 @@ export function createApiApp(): express.Express {
       const cookies = parseCookies(req.headers.cookie);
       const cookieNonce = cookies[OAUTH_STATE_COOKIE_NAME];
       clearNamedCookie(req, res, OAUTH_STATE_COOKIE_NAME, '/');
-      clearNamedCookie(req, res, OAUTH_STATE_COOKIE_NAME, '/auth/callback');
       res.setHeader('Cache-Control', 'no-store');
 
       const oauthErr = typeof req.query.error === 'string' ? req.query.error : '';
@@ -29851,135 +30166,48 @@ export function createApiApp(): express.Express {
 
       let clientOrder = mapOrderRowToClient(mergedRow);
 
-      // Trigger WhatsApp only for the 5 customer-facing stages:
+      // Trigger Customer Web Push only for the 5 customer-facing stages:
       // "Confirmed and Paid", "Dispatched", "Cancelled", "Refund Initiated", and "Partial Refund Initiated"
-      const refundObjForWa =
+      const refundObjForPush =
         clientOrder.refundDetails && typeof clientOrder.refundDetails === 'object'
           ? (clientOrder.refundDetails as Record<string, unknown>)
           : {};
-      const resolvedRefundAmtForWa =
-        (refundObjForWa.amount as number | string | undefined) ?? clientOrder.subtotal;
-      const isPartialRefundForWa =
+      const resolvedRefundAmt =
+        Number(refundObjForPush.amount ?? clientOrder.subtotal) || undefined;
+      const isPartialRefundForPush =
         Boolean(clientOrder.creditNote && clientOrder.creditNote.isPartialRefund) ||
-        isPartialRefundAmount(resolvedRefundAmtForWa, clientOrder.subtotal);
-      const prevWaLabel = mapOrderStatusToWhatsAppLabel(
-        String(existingMappedOrder?.orderStatus || existingOrderStatus || ''),
-        {
-          paymentStatus: String(existingMappedOrder?.paymentStatus || existingPaymentStatus || ''),
-        }
-      );
-      const nextWaLabel =
-        typeof patch.whatsappStatusLabel === 'string' && patch.whatsappStatusLabel.trim()
-          ? mapOrderStatusToWhatsAppLabel(patch.whatsappStatusLabel.trim(), {
-              isPartialRefund: isPartialRefundForWa,
-            })
-          : mapOrderStatusToWhatsAppLabel(String(clientOrder.orderStatus || ''), {
-              paymentStatus: String(clientOrder.paymentStatus || ''),
-              isPartialRefund: isPartialRefundForWa,
-            });
-      const orderStatusChanged = Boolean(nextWaLabel) && prevWaLabel !== nextWaLabel;
+        isPartialRefundAmount(refundObjForPush.amount ?? clientOrder.subtotal, clientOrder.subtotal);
+      const prevOrderStatusStr = String(existingMappedOrder?.orderStatus || existingOrderStatus || '').trim();
+      const nextOrderStatusStr = String(clientOrder.orderStatus || '').trim();
+      const prevPaymentStatusStr = String(existingMappedOrder?.paymentStatus || existingPaymentStatus || '').trim();
+      const nextPaymentStatusStr = String(clientOrder.paymentStatus || '').trim();
 
-      let whatsappNotification: {
-        sent: boolean;
-        warning?: string;
-        messageId?: string;
-        errorCode?: string;
-      } | null = null;
+      let nextPushStage:
+        | 'Confirmed and Paid'
+        | 'Dispatched'
+        | 'Cancelled'
+        | 'Refund Initiated'
+        | 'Partial Refund Initiated'
+        | null = null;
+      if (nextOrderStatusStr === 'Confirmed' && (prevOrderStatusStr !== 'Confirmed' || (nextPaymentStatusStr === 'Paid' && prevPaymentStatusStr !== 'Paid'))) {
+        nextPushStage = 'Confirmed and Paid';
+      } else if (nextOrderStatusStr === 'Dispatched' && prevOrderStatusStr !== 'Dispatched') {
+        nextPushStage = 'Dispatched';
+      } else if (nextOrderStatusStr === 'Cancelled' && prevOrderStatusStr !== 'Cancelled') {
+        nextPushStage = 'Cancelled';
+      } else if (nextOrderStatusStr === 'Refunded' && prevOrderStatusStr !== 'Refunded') {
+        nextPushStage = isPartialRefundForPush ? 'Partial Refund Initiated' : 'Refund Initiated';
+      }
 
-      if (orderStatusChanged && patch.notifyCustomerWhatsApp === true) {
-        const dispatchObj =
-          clientOrder.dispatchDetails && typeof clientOrder.dispatchDetails === 'object'
-            ? (clientOrder.dispatchDetails as Record<string, unknown>)
-            : {};
-        const refundObj = refundObjForWa;
-        const refundReasonStr = String(
-          clientOrder.creditNote?.reason ||
-            refundObj.creditNoteReason ||
-            refundObj.notes ||
-            clientOrder.cancellationReason ||
-            ''
-        ).trim();
-        const remainingAmountForWa = Math.max(
-          0,
-          Math.round(((Number(clientOrder.subtotal) || 0) - (Number(resolvedRefundAmtForWa) || 0)) * 100) / 100
-        );
-        const waDetails = buildOrderStatusWhatsAppDetails({
-          statusLabel: nextWaLabel,
-          courierName: String(dispatchObj.courierName || ''),
-          awbNumber: String(dispatchObj.awbNumber || ''),
-          cancellationReason: String(clientOrder.cancellationReason || ''),
-          refundRef: String(refundObj.razorpayRefundId || refundObj.refNumber || ''),
-          refundAmount: resolvedRefundAmtForWa,
-          refundMode: String(refundObj.mode || ''),
+      let customerPushNotification: OrderWebPushResult | null = null;
+      if (nextPushStage && patch.notifyCustomerPush === true) {
+        customerPushNotification = await sendOrderWebPushToCustomer(clientOrder, nextPushStage, {
           paymentMode: String(clientOrder.paymentMode || ''),
-          customDetails:
-            typeof patch.whatsappDetails === 'string' ? patch.whatsappDetails : '',
+          refundAmount: resolvedRefundAmt,
+        }).catch((pushErr) => {
+          console.warn('[CustomerPush] Admin order update push failed:', pushErr);
+          return { sent: 0, total: 0, warning: 'Could not send customer browser notification.' };
         });
-        const recipientPhone = clientOrder.customerPhoneWa || clientOrder.customerPhone || '';
-        const waResult = await sendOrderStatusWhatsApp({
-          phone: recipientPhone,
-          customerName: clientOrder.customerName || 'Customer',
-          orderId: clientOrder.orderNumber || clientOrder.id,
-          status: nextWaLabel,
-          items: Array.isArray(clientOrder.items) ? clientOrder.items : [],
-          itemsSubtotal: clientOrder.itemsSubtotal,
-          deliveryState: clientOrder.deliveryState || 'India',
-          deliveryCharge: clientOrder.deliveryCharge,
-          totalAmount: clientOrder.subtotal,
-          paymentMode: String(clientOrder.paymentMode || ''),
-          courierName: String(dispatchObj.courierName || ''),
-          awbNumber: String(dispatchObj.awbNumber || ''),
-          cancellationReason: String(clientOrder.cancellationReason || ''),
-          refundAmount: resolvedRefundAmtForWa,
-          remainingAmount: remainingAmountForWa,
-          refundReason: refundReasonStr,
-          isPartialRefund: isPartialRefundForWa,
-          refundRef: String(refundObj.razorpayRefundId || refundObj.refNumber || ''),
-          refundMode: String(refundObj.mode || ''),
-          refundTimeline:
-            typeof refundObj.razorpaySpeed === 'string' && refundObj.razorpaySpeed === 'instant'
-              ? 'Instant'
-              : '5-7 business days',
-          details: waDetails,
-        });
-
-        if (waResult.ok) {
-          const waTs = new Date().toISOString();
-          if (ordersWhatsappColumnsSupported && waResult.messageId) {
-            const { error: waSaveErr } = await supabaseAdmin
-              .from('orders')
-              .update({
-                whatsapp_message_id: waResult.messageId,
-                whatsapp_delivery_status: 'sent',
-                whatsapp_delivery_error: '',
-                whatsapp_delivery_updated_at: waTs,
-              })
-              .eq('id', orderId);
-            if (waSaveErr) {
-              detectAndDisableUnsupportedOrderColumn(waSaveErr);
-            }
-          }
-          clientOrder = {
-            ...clientOrder,
-            whatsappMessageId: waResult.messageId,
-            whatsappDeliveryStatus: 'sent',
-            whatsappDeliveryError: '',
-            whatsappDeliveryUpdatedAt: waTs,
-          };
-          whatsappNotification = { sent: true, messageId: waResult.messageId };
-        } else {
-          // Do NOT roll back the order status update on WhatsApp failure
-          console.error('[WhatsApp Order Update] Admin update notification failed', {
-            orderId,
-            errorCode: waResult.errorCode,
-            errorMessage: waResult.errorMessage,
-          });
-          whatsappNotification = {
-            sent: false,
-            warning: 'Order status updated, but WhatsApp notification failed',
-            errorCode: waResult.errorCode,
-          };
-        }
       }
 
       adminVersion += 1;
@@ -30034,7 +30262,7 @@ export function createApiApp(): express.Express {
         ok: true,
         order: clientOrder,
         adminVersion,
-        ...(whatsappNotification ? { whatsappNotification } : {}),
+        ...(customerPushNotification ? { customerPushNotification } : {}),
       });
     } catch (err) {
       console.error('Update order failed:', err);
@@ -30346,88 +30574,21 @@ export function createApiApp(): express.Express {
           activity_log: existingLog,
         };
 
-        let clientOrder = mapOrderRowToClient(mergedRow);
+        const clientOrder = mapOrderRowToClient(mergedRow);
         const prevOrderStatusBeforeRefund = String(existingRow.order_status || '').trim();
-        let whatsappNotification: {
-          sent: boolean;
-          warning?: string;
-          messageId?: string;
-          errorCode?: string;
-        } | null = null;
+        let customerPushNotification: OrderWebPushResult | null = null;
 
-        if (prevOrderStatusBeforeRefund !== 'Refunded' && req.body?.notifyCustomerWhatsApp === true) {
+        if (prevOrderStatusBeforeRefund !== 'Refunded' && req.body?.notifyCustomerPush === true) {
           const isPartialRzpRefund =
             Boolean(clientOrder.creditNote && clientOrder.creditNote.isPartialRefund) ||
             isPartialRefundAmount(refundAmountInr, clientOrder.subtotal);
-          const rzpWaStageLabel = isPartialRzpRefund ? 'Partial Refund Initiated' : 'Refund Initiated';
-          const remainingRzpAmount = Math.max(
-            0,
-            Math.round(((Number(clientOrder.subtotal) || 0) - refundAmountInr) * 100) / 100
-          );
-          const waDetails = buildOrderStatusWhatsAppDetails({
-            statusLabel: rzpWaStageLabel,
-            refundRef: String(refundDetails.razorpayRefundId || refundDetails.refNumber || ''),
+          const stageLabel = isPartialRzpRefund ? 'Partial Refund Initiated' : 'Refund Initiated';
+          customerPushNotification = await sendOrderWebPushToCustomer(clientOrder, stageLabel, {
             refundAmount: refundAmountInr,
-            refundMode: modeLabel,
-            customDetails:
-              typeof req.body?.whatsappDetails === 'string' ? req.body.whatsappDetails : '',
+          }).catch((pushErr) => {
+            console.warn('[CustomerPush] Razorpay refund push failed:', pushErr);
+            return { sent: 0, total: 0, warning: 'Could not send customer browser notification.' };
           });
-          const recipientPhone = clientOrder.customerPhoneWa || clientOrder.customerPhone || '';
-          const waResult = await sendOrderStatusWhatsApp({
-            phone: recipientPhone,
-            customerName: clientOrder.customerName || 'Customer',
-            orderId: clientOrder.orderNumber || clientOrder.id,
-            status: rzpWaStageLabel,
-            items: Array.isArray(clientOrder.items) ? clientOrder.items : [],
-            itemsSubtotal: clientOrder.itemsSubtotal,
-            deliveryState: clientOrder.deliveryState || 'India',
-            deliveryCharge: clientOrder.deliveryCharge,
-            totalAmount: clientOrder.subtotal,
-            refundAmount: refundAmountInr,
-            remainingAmount: remainingRzpAmount,
-            refundReason: creditNoteReason,
-            isPartialRefund: isPartialRzpRefund,
-            refundRef: String(refundDetails.razorpayRefundId || refundDetails.refNumber || ''),
-            refundMode: modeLabel,
-            refundTimeline: speedChoice === 'instant' ? 'Instant' : '5-7 business days',
-            details: waDetails,
-          });
-          if (waResult.ok) {
-            const waTs = new Date().toISOString();
-            if (ordersWhatsappColumnsSupported && waResult.messageId) {
-              const { error: waSaveErr } = await supabaseAdmin
-                .from('orders')
-                .update({
-                  whatsapp_message_id: waResult.messageId,
-                  whatsapp_delivery_status: 'sent',
-                  whatsapp_delivery_error: '',
-                  whatsapp_delivery_updated_at: waTs,
-                })
-                .eq('id', orderId);
-              if (waSaveErr) {
-                detectAndDisableUnsupportedOrderColumn(waSaveErr);
-              }
-            }
-            clientOrder = {
-              ...clientOrder,
-              whatsappMessageId: waResult.messageId,
-              whatsappDeliveryStatus: 'sent',
-              whatsappDeliveryError: '',
-              whatsappDeliveryUpdatedAt: waTs,
-            };
-            whatsappNotification = { sent: true, messageId: waResult.messageId };
-          } else {
-            console.error('[WhatsApp Order Update] Razorpay refund notification failed', {
-              orderId,
-              errorCode: waResult.errorCode,
-              errorMessage: waResult.errorMessage,
-            });
-            whatsappNotification = {
-              sent: false,
-              warning: 'Order status updated, but WhatsApp notification failed',
-              errorCode: waResult.errorCode,
-            };
-          }
         }
 
         adminVersion += 1;
@@ -30491,7 +30652,7 @@ export function createApiApp(): express.Express {
             deliveryChargeRefunded,
           },
           adminVersion,
-          ...(whatsappNotification ? { whatsappNotification } : {}),
+          ...(customerPushNotification ? { customerPushNotification } : {}),
         });
       } catch (err) {
         const msg = err instanceof Error && err.message ? err.message : 'Could not initiate Razorpay refund.';

@@ -378,11 +378,40 @@
             cfg &&
             (cfg.endpointRegistered === undefined || cfg.endpointRegistered === true)
         );
+        // Re-register active browser subscription so it stays linked to the current signed-in customer for order alerts
+        if (existingSub && Notification.permission === 'granted') {
+          fetch('/api/store/push/subscribe', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({ subscription: existingSub.toJSON() }),
+          })
+            .then(function (r) {
+              if (r && r.ok) state.pushSubscribed = true;
+            })
+            .catch(function () {});
+        }
       } else {
         state.pushSubscribed = Boolean(existingSub);
       }
     } catch {
       // keep existing status
+    }
+    try {
+      window.dispatchEvent(new CustomEvent('nc:push-status-changed', {
+        detail: {
+          supported: state.pushSupported,
+          configured: state.pushConfigured,
+          subscribed: state.pushSubscribed,
+          permission: state.pushPermission,
+          busy: state.pushBusy,
+        },
+      }));
+    } catch {
+      // ignore event errors
     }
     renderAll();
   }
@@ -453,11 +482,24 @@
       state.pushSubscribed = true;
       state.pushConfigured = true;
       playNotificationChime(true);
-      showTransientFeedback('Web Push enabled for New Stock, Restock, Out of Stock & Notice Board alerts.');
+      showTransientFeedback('Web Push enabled for Order Updates (Confirmed, Dispatched, Refunds), New Stock & Notice Board alerts.');
     } catch (err) {
       showTransientFeedback((err && err.message) || 'Could not enable Web Push right now.');
     } finally {
       state.pushBusy = false;
+      try {
+        window.dispatchEvent(new CustomEvent('nc:push-status-changed', {
+          detail: {
+            supported: state.pushSupported,
+            configured: state.pushConfigured,
+            subscribed: state.pushSubscribed,
+            permission: state.pushPermission,
+            busy: state.pushBusy,
+          },
+        }));
+      } catch {
+        // ignore event errors
+      }
       renderAll();
     }
   }
@@ -484,6 +526,19 @@
       showTransientFeedback('Web Push alerts disabled on this device.');
     } finally {
       state.pushBusy = false;
+      try {
+        window.dispatchEvent(new CustomEvent('nc:push-status-changed', {
+          detail: {
+            supported: state.pushSupported,
+            configured: state.pushConfigured,
+            subscribed: state.pushSubscribed,
+            permission: state.pushPermission,
+            busy: state.pushBusy,
+          },
+        }));
+      } catch {
+        // ignore event errors
+      }
       renderAll();
     }
   }
@@ -955,6 +1010,15 @@
       navigator.serviceWorker.addEventListener('message', function (ev) {
         var msg = ev.data || {};
         if (msg.type === 'CUSTOMER_PUSH_RECEIVED') {
+          if (msg.data && msg.data.category === 'order') {
+            playNotificationChime(false);
+            try {
+              window.dispatchEvent(new CustomEvent('nc:order-push-received', { detail: msg.data }));
+            } catch {
+              // ignore event errors
+            }
+            return;
+          }
           var incoming = msg.data && msg.data.notification ? msg.data.notification : null;
           if (incoming) {
             mergeNotifications([incoming].concat(state.notifications), true);
@@ -962,6 +1026,9 @@
             fetchLatestNotifications(true, true);
           }
         } else if (msg.type === 'CUSTOMER_NOTIFICATION_CLICK') {
+          if (msg.data && msg.data.category === 'order') {
+            return;
+          }
           openDrawer();
         }
       });
@@ -1093,6 +1160,21 @@
 
     void initServiceWorkerAndEvents();
   }
+
+  window.NeydhalCustomerPush = {
+    enable: handleEnablePush,
+    disable: handleDisablePush,
+    refresh: refreshPushStatus,
+    getState: function () {
+      return {
+        supported: state.pushSupported,
+        configured: state.pushConfigured,
+        subscribed: state.pushSubscribed,
+        permission: state.pushPermission,
+        busy: state.pushBusy,
+      };
+    },
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot);
