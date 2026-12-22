@@ -1406,30 +1406,49 @@
             );
           };
 
-          const headerThumbItems = items.slice(0, 3);
-          const extraHeaderThumbCount = Math.max(0, items.length - 3);
+          const headerThumbItems = items.slice(0, 2);
+          const extraHeaderThumbCount = Math.max(0, items.length - 2);
           const headerThumbsHtml = headerThumbItems.length
-            ? `<div class="flex items-center gap-1 shrink-0" aria-label="Ordered item previews">
+            ? `<div class="flex items-center -space-x-2 shrink-0" aria-label="Ordered item previews">
                 ${headerThumbItems
-                  .map((it) => {
+                  .map((it, idx) => {
                     const thumbSrc = resolveOrderItemImage(it);
                     const fallbackIcon = it && it.category === 'saree' ? 'fa-rug' : 'fa-vest-patches';
-                    return `<div class="w-9 h-9 rounded-lg bg-white border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center">
+                    const sizeCls = idx === 0 ? 'w-14 h-14 sm:w-16 sm:h-16 z-10' : 'w-12 h-12 sm:w-14 sm:h-14 z-0 opacity-95';
+                    return `<div class="${sizeCls} rounded-xl bg-ivory border-2 border-white ring-1 ring-stonewarm overflow-hidden shrink-0 flex items-center justify-center shadow-xs">
                       ${
                         thumbSrc
                           ? `<img src="${escapeHtml(thumbSrc)}" alt="${escapeHtml((it && (it.title || it.sku)) || 'Product')}" loading="lazy" data-order-item-img="true" data-fallback-icon="${fallbackIcon}" class="w-full h-full object-contain object-center" />`
-                          : `<i class="fa-solid ${fallbackIcon} text-[#431067] text-xs" aria-hidden="true"></i>`
+                          : `<i class="fa-solid ${fallbackIcon} text-[#431067] text-base" aria-hidden="true"></i>`
                       }
                     </div>`;
                   })
                   .join('')}
                 ${
                   extraHeaderThumbCount > 0
-                    ? `<span class="w-7 h-9 rounded-lg bg-white/90 border border-stonewarm text-[10px] font-bold text-[#431067] inline-flex items-center justify-center shrink-0">+${extraHeaderThumbCount}</span>`
+                    ? `<span class="w-9 h-9 rounded-xl bg-sand border-2 border-white ring-1 ring-stonewarm text-[11px] font-bold text-[#431067] inline-flex items-center justify-center shrink-0 z-20 shadow-xs">+${extraHeaderThumbCount}</span>`
                     : ''
                 }
               </div>`
-            : '';
+            : `<div class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-ivory border border-stonewarm overflow-hidden shrink-0 flex items-center justify-center">
+                 <i class="fa-solid fa-box-open text-[#431067] text-base" aria-hidden="true"></i>
+               </div>`;
+
+          const primaryItem = items[0] || null;
+          const primaryTitle = primaryItem && primaryItem.title ? String(primaryItem.title).trim() : 'Neydhal Atelier Order';
+          const extraItemTitlesCount = Math.max(0, items.length - 1);
+          const primarySku = primaryItem && primaryItem.sku ? String(primaryItem.sku).trim() : '';
+          const primarySize = primaryItem && primaryItem.size ? String(primaryItem.size).trim() : '';
+          const totalAmountValue = Number(order.subtotal != null ? order.subtotal : order.itemsSubtotal || 0);
+          const savingsValue = Number(order.totalSavings) || 0;
+          const deliveryHint = String(order.cityName || order.deliveryState || '').trim();
+          const paymentModeShort = String(order.paymentMode || '').trim();
+          const cardAccentClass =
+            st === 'Dispatched'
+              ? 'border-t-emerald-600'
+              : isOrderClosedStatus(order)
+                ? 'border-t-rose-500'
+                : 'border-t-[#431067]';
 
           const itemsHtml = items
             .map((it) => {
@@ -1484,43 +1503,102 @@
           const isExpanded = state.expandedOrderNumbers.has(orderKey);
           const bodyId = `order-body-${orderKey.replace(/[^A-Z0-9_-]/g, '_')}`;
 
+          card.className = `bg-white border border-stonewarm border-t-[3px] ${cardAccentClass} rounded-2xl shadow-sm hover:shadow-md transition-shadow overflow-hidden`;
+
+          const summaryChips = [
+            `<span class="inline-flex items-center gap-1 font-medium text-stone-700 tabular-nums"><i class="fa-solid fa-bag-shopping text-[10px] text-[#431067]" aria-hidden="true"></i>${itemsCount} ${itemsCount === 1 ? 'piece' : 'pieces'}</span>`,
+            primarySku && extraItemTitlesCount === 0
+              ? `<span class="font-mono font-semibold text-[#431067]">${escapeHtml(primarySku)}</span>`
+              : '',
+            primarySize && extraItemTitlesCount === 0
+              ? `<span class="text-stone-600">Size: <strong class="font-semibold text-stone-800">${escapeHtml(primarySize)}</strong></span>`
+              : '',
+            paymentModeShort
+              ? `<span class="inline-flex items-center gap-1 text-stone-600"><i class="fa-solid fa-credit-card text-[10px] text-stone-400" aria-hidden="true"></i>${escapeHtml(paymentModeShort)}</span>`
+              : '',
+            deliveryHint
+              ? `<span class="inline-flex items-center gap-1 text-stone-600"><i class="fa-solid fa-location-dot text-[10px] text-stone-400" aria-hidden="true"></i>${escapeHtml(deliveryHint)}</span>`
+              : '',
+            hasDispatchInfo && dispatchAwb
+              ? `<span class="inline-flex items-center gap-1 text-emerald-800 font-medium"><i class="fa-solid fa-truck-fast text-[10px]" aria-hidden="true"></i>AWB: <code class="font-mono font-semibold">${escapeHtml(dispatchAwb)}</code></span>`
+              : '',
+          ]
+            .filter(Boolean)
+            .join('<span class="text-stone-300" aria-hidden="true">•</span>');
+
           card.innerHTML = `
-            <div data-order-header="true" class="px-4 sm:px-5 py-3.5 bg-sand/65 hover:bg-sand/90 ${isExpanded ? 'border-b border-stonewarm ' : ''}flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 cursor-pointer select-none transition-colors">
-              <div class="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
-                ${headerThumbsHtml}
-                <div class="inline-flex items-center gap-1.5">
-                  <span class="text-[11px] uppercase tracking-wider font-semibold text-stone-500">Order</span>
-                  <code class="font-mono text-xs sm:text-sm font-bold text-[#431067]">${escapeHtml(order.orderNumber)}</code>
-                  <button
-                    type="button"
-                    data-copy-text="${escapeHtml(order.orderNumber)}"
-                    data-copy-label="Order ID"
-                    aria-label="Copy Order ID ${escapeHtml(order.orderNumber)}"
-                    class="text-stone-400 hover:text-[#431067] p-0.5 cursor-pointer"
-                  >
-                    <i class="fa-regular fa-copy text-xs" aria-hidden="true"></i>
-                  </button>
+            <div data-order-header="true" class="bg-white ${isExpanded ? 'border-b border-stonewarm ' : ''}cursor-pointer select-none transition-colors group">
+              <div class="px-4 sm:px-5 py-2.5 bg-sand/65 group-hover:bg-sand/85 border-b border-stonewarm/70 flex flex-wrap items-center justify-between gap-2 transition-colors">
+                <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 min-w-0">
+                  <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#431067] text-white shadow-xs">
+                    <code class="font-mono text-[11px] sm:text-xs font-bold tracking-wide">${escapeHtml(order.orderNumber)}</code>
+                    <button
+                      type="button"
+                      data-copy-text="${escapeHtml(order.orderNumber)}"
+                      data-copy-label="Order ID"
+                      aria-label="Copy Order ID ${escapeHtml(order.orderNumber)}"
+                      class="text-gold-soft hover:text-white pl-0.5 cursor-pointer"
+                    >
+                      <i class="fa-regular fa-copy text-[11px]" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                  <span class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs text-stone-600 font-medium">
+                    <i class="fa-regular fa-calendar text-[11px] text-stone-400" aria-hidden="true"></i>
+                    <span>${escapeHtml(createdLabel)}</span>
+                  </span>
                 </div>
-                <span class="text-stone-300 hidden sm:inline">•</span>
-                <span class="text-xs text-stone-600">${escapeHtml(createdLabel)}</span>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${tone.cls}">
+                    <i class="fa-solid ${tone.icon} text-[10px]" aria-hidden="true"></i>
+                    <span>${escapeHtml(statusLabel)}</span>
+                  </span>
+                  ${getPaymentBadgeHtml(order)}
+                </div>
               </div>
 
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${tone.cls}">
-                  <i class="fa-solid ${tone.icon} text-[10px]" aria-hidden="true"></i>
-                  <span>${escapeHtml(statusLabel)}</span>
-                </span>
-                ${getPaymentBadgeHtml(order)}
-                <button
-                  type="button"
-                  data-order-toggle-btn="true"
-                  aria-expanded="${isExpanded ? 'true' : 'false'}"
-                  aria-controls="${escapeHtml(bodyId)}"
-                  aria-label="${isExpanded ? 'Collapse' : 'Open'} order ${escapeHtml(order.orderNumber)} details"
-                  class="ml-auto sm:ml-1 w-7 h-7 rounded-lg inline-flex items-center justify-center text-[#431067] bg-white/85 hover:bg-white border border-stonewarm transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
-                >
-                  <i class="fa-solid fa-chevron-down text-xs transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}" aria-hidden="true"></i>
-                </button>
+              <div class="px-4 sm:px-5 py-3.5 sm:py-4 bg-white group-hover:bg-ivory/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 transition-colors">
+                <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                  ${headerThumbsHtml}
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
+                      <h3 class="font-display text-base sm:text-[17px] font-semibold text-stone-900 truncate leading-snug">
+                        ${escapeHtml(primaryTitle)}
+                      </h3>
+                      ${
+                        extraItemTitlesCount > 0
+                          ? `<span class="text-[11px] font-semibold text-[#431067] shrink-0">+${extraItemTitlesCount} more ${extraItemTitlesCount === 1 ? 'item' : 'items'}</span>`
+                          : ''
+                      }
+                    </div>
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] sm:text-xs leading-relaxed">
+                      ${summaryChips}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-stonewarm/60 shrink-0">
+                  <div class="text-left sm:text-right leading-tight">
+                    <p class="text-[10px] uppercase tracking-[0.14em] font-semibold text-stone-500">Order Total</p>
+                    <p class="text-lg sm:text-xl font-bold text-[#431067] tabular-nums">₹${formatInr(totalAmountValue)}</p>
+                    ${
+                      savingsValue > 0
+                        ? `<p class="text-[10px] font-semibold text-emerald-700 tabular-nums">Saved ₹${formatInr(savingsValue)}</p>`
+                        : ''
+                    }
+                  </div>
+                  <button
+                    type="button"
+                    data-order-toggle-btn="true"
+                    aria-expanded="${isExpanded ? 'true' : 'false'}"
+                    aria-controls="${escapeHtml(bodyId)}"
+                    aria-label="${isExpanded ? 'Collapse' : 'Open'} order ${escapeHtml(order.orderNumber)} details"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-[#431067] bg-sand/70 group-hover:bg-sand border border-[#431067]/20 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]"
+                  >
+                    <span data-order-toggle-label="true">${isExpanded ? 'Hide Details' : 'View Details'}</span>
+                    <i class="fa-solid fa-chevron-down text-[10px] transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}" aria-hidden="true"></i>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -1648,6 +1726,7 @@
           const headerEl = card.querySelector('[data-order-header]');
           const bodyEl = card.querySelector('[data-order-body]');
           const toggleBtn = card.querySelector('[data-order-toggle-btn]');
+          const toggleLabelEl = toggleBtn ? toggleBtn.querySelector('[data-order-toggle-label]') : null;
           const chevronEl = toggleBtn ? toggleBtn.querySelector('i') : null;
           if (headerEl && bodyEl) {
             headerEl.addEventListener('click', () => {
@@ -1666,6 +1745,9 @@
                   'aria-label',
                   `${willOpen ? 'Collapse' : 'Open'} order ${order.orderNumber || ''} details`
                 );
+              }
+              if (toggleLabelEl) {
+                toggleLabelEl.textContent = willOpen ? 'Hide Details' : 'View Details';
               }
               if (chevronEl) {
                 chevronEl.classList.toggle('rotate-180', willOpen);

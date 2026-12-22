@@ -3384,10 +3384,6 @@
           headerSection.className = 'space-y-2 pb-3.5 border-b border-stonewarm';
           headerSection.innerHTML = `
             <div class="flex flex-wrap items-center gap-2 text-xs text-stone-600">
-              <span class="font-semibold text-[#431067] uppercase tracking-[0.12em]">${isSaree ? 'Handloom Saree' : 'Tailored Blouse'}</span>
-              <span aria-hidden="true">·</span>
-              <a href="${catHref}" class="hover:text-[#431067] hover:underline font-medium">${escapeHtml(product.subcategory)}</a>
-              <span aria-hidden="true">·</span>
               <span class="font-mono font-semibold text-[#431067]">SKU: ${escapeHtml(product.sku)}</span>
               ${offerZoneBadgeHtml}
             </div>
