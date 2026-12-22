@@ -1077,7 +1077,7 @@
       id="toast-banner"
       role="status"
       aria-live="polite"
-      class="pointer-events-none fixed bottom-24 lg:bottom-6 right-4 sm:right-5 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-[#431067] text-white text-sm px-4 py-2.5 rounded-lg shadow-lg border border-gold-soft/40 flex items-center gap-2.5"
+      class="pointer-events-none fixed bottom-24 lg:bottom-6 left-4 sm:left-5 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-[#431067] text-white text-sm px-4 py-2.5 rounded-lg shadow-lg border border-gold-soft/40 flex items-center gap-2.5 max-w-[calc(100vw-2rem)]"
     >
       <i class="fa-solid fa-circle-check text-gold-soft" aria-hidden="true"></i>
       <span id="toast-message">Updated</span>
@@ -1159,7 +1159,7 @@
         const INITIAL_MOCK_PRODUCTS = [
           {
             id: 'saree-1',
-            sku: 'NC-SAR-101',
+            sku: 'SAR001',
             category: 'saree',
             subcategory: 'Kanjivaram Silks',
             title: 'Royal Plum Kanjivaram Silk Saree',
@@ -1174,7 +1174,7 @@
           },
           {
             id: 'blouse-1',
-            sku: 'NC-BLS-201',
+            sku: 'BLO001',
             category: 'blouse',
             subcategory: 'Bridal & Maggam',
             title: 'Kanjivaram Silk Embroidery Blouse',
@@ -1187,7 +1187,7 @@
           },
           {
             id: 'saree-2',
-            sku: 'NC-SAR-102',
+            sku: 'SAR002',
             category: 'saree',
             subcategory: 'Banarasi Silks',
             title: 'Crimson Banarasi Katan Silk Saree',
@@ -1202,7 +1202,7 @@
           },
           {
             id: 'blouse-2',
-            sku: 'NC-BLS-202',
+            sku: 'BLO002',
             category: 'blouse',
             subcategory: 'Banarasi Brocade',
             title: 'Emerald Banarasi Brocade Blouse',
@@ -1215,7 +1215,7 @@
           },
           {
             id: 'saree-3',
-            sku: 'NC-SAR-103',
+            sku: 'SAR003',
             category: 'saree',
             subcategory: 'Organza & Festive',
             title: 'Champagne Zari Organza Saree',
@@ -1230,7 +1230,7 @@
           },
           {
             id: 'blouse-3',
-            sku: 'NC-BLS-203',
+            sku: 'BLO003',
             category: 'blouse',
             subcategory: 'Chikankari & Threadwork',
             title: 'Ivory Pearl Chikankari Blouse',
@@ -1243,7 +1243,7 @@
           },
           {
             id: 'blouse-4',
-            sku: 'NC-BLS-204',
+            sku: 'BLO004',
             category: 'blouse',
             subcategory: 'Tussar & Mirror Work',
             title: 'Mustard Tussar Mirror-Work Blouse',
@@ -1256,7 +1256,7 @@
           },
           {
             id: 'blouse-6',
-            sku: 'NC-BLS-206',
+            sku: 'BLO006',
             category: 'blouse',
             subcategory: 'Bridal & Maggam',
             title: 'Rosewood Bridal Zari Atelier Blouse',
@@ -1354,7 +1354,12 @@
         }
 
         function sanitizePhone(phone) {
-          const digits = String(phone || '').replace(/\D/g, '');
+          const raw = String(phone || '').trim();
+          const urlMatch = raw.match(/(?:[?&]phone=|wa\.me\/)([\d+\-\s]+)/i);
+          let digits = (urlMatch && urlMatch[1] ? urlMatch[1] : raw).replace(/\D/g, '');
+          if (digits.startsWith('00')) digits = digits.slice(2);
+          if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+          if (digits.length === 10) digits = `91${digits}`;
           return digits || DEFAULT_WHATSAPP_NUMBER;
         }
 
@@ -1504,7 +1509,7 @@
           const category = normalizeCategory(raw.category, raw.title);
           const subcategory = String(raw.subcategory || '').trim() || inferSubcategory(category, raw.title, raw.fabric);
           const id = String(raw.id || category + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
-          const sku = String(raw.sku || '').trim().toUpperCase() || `${category === 'saree' ? 'NC-SAR' : 'NC-BLS'}-100`;
+          const sku = String(raw.sku || '').trim().toUpperCase() || `${category === 'saree' ? 'SAR' : 'BLO'}001`;
           const sizes = normalizeSizes(raw.sizes, category);
           const size_stock = normalizeSizeStock(raw.size_stock, sizes, raw.stock_quantity, category);
           const size_prices = category === 'blouse' ? normalizeSizePrices(raw.size_prices, sizes) : {};
@@ -1869,7 +1874,7 @@
 
         function normalizeStoreSocialLinks(raw, fallbackWa) {
           const obj = raw && typeof raw === 'object' ? raw : {};
-          const waDigits = String(obj.whatsapp || '').replace(/[^\d]/g, '') || sanitizePhone(fallbackWa || state.whatsappNumber || DEFAULT_WHATSAPP_NUMBER);
+          const waDigits = sanitizePhone(obj.whatsapp || fallbackWa || state.whatsappNumber || DEFAULT_WHATSAPP_NUMBER);
           return {
             facebook: sanitizeStoreSocialUrl(obj.facebook),
             instagram: sanitizeStoreSocialUrl(obj.instagram),
@@ -2214,22 +2219,37 @@
           const isSelectedSizeOut = isProductOutOfStock || selectedSizeQty <= 0;
 
           const card = document.createElement('article');
+          card.setAttribute('tabindex', '0');
+          card.setAttribute('aria-label', `View full details for ${product.title}`);
           card.className = [
-            'w-[47vw] sm:w-[37%] md:w-[32%] lg:w-[calc(25%-12px)] xl:w-[calc(20%-12.8px)] 2xl:w-[calc(16.666%-13.33px)] min-[2100px]:w-[calc(14.285%-13.7px)] min-[2700px]:w-[calc(12.5%-14px)] shrink-0 group flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm transition-all duration-200',
+            'w-[47vw] sm:w-[37%] md:w-[32%] lg:w-[calc(25%-12px)] xl:w-[calc(20%-12.8px)] 2xl:w-[calc(16.666%-13.33px)] min-[2100px]:w-[calc(14.285%-13.7px)] min-[2700px]:w-[calc(12.5%-14px)] shrink-0 group cursor-pointer flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]',
             isProductOutOfStock ? 'grayscale bg-stone-50' : 'hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067]/50',
           ].join(' ');
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('button, a, input, select, textarea, label')) return;
+            window.location.href = buildProductDetailUrl(product.id, selectedOption);
+          });
+          card.addEventListener('keydown', (e) => {
+            if (e.target !== card) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              window.location.href = buildProductDetailUrl(product.id, selectedOption);
+            }
+          });
 
           const mediaWrap = document.createElement('div');
           mediaWrap.className = 'relative aspect-square w-full shrink-0 bg-[#FAF7F2] overflow-hidden border-b border-stonewarm/70';
 
           const mediaLink = document.createElement('a');
           mediaLink.href = buildProductDetailUrl(product.id, selectedOption);
+          mediaLink.draggable = false;
           mediaLink.className = 'w-full h-full flex items-center justify-center';
 
           if (product.image_url) {
             const img = document.createElement('img');
             img.src = (window.ncCardImageUrl ? window.ncCardImageUrl(product.image_url) : product.image_url);
             img.alt = `${product.title} — ${product.fabric}`;
+            img.draggable = false;
             img.setAttribute('referrerpolicy', 'no-referrer');
             img.loading = 'lazy';
             img.decoding = 'async';
@@ -2285,12 +2305,12 @@
           infoDiv.className = 'space-y-1.5 sm:space-y-2 min-w-0';
           infoDiv.innerHTML = `
             <div>
-              <p class="text-[9px] sm:text-[11px] font-semibold uppercase tracking-[0.06em] sm:tracking-[0.1em] text-[#431067] truncate">
-                ${escapeHtml(product.sku)} · ${escapeHtml(product.subcategory)}
-              </p>
-              <h3 class="mt-0.5 sm:mt-1 font-display text-xs sm:text-sm md:text-base font-semibold text-stone-900 leading-snug line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem]">
+              <h3 class="font-display text-xs sm:text-sm md:text-base font-semibold text-stone-900 leading-snug line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem] group-hover:text-[#431067] transition-colors">
                 <a href="${escapeHtml(buildProductDetailUrl(product.id, selectedOption))}" class="hover:text-[#431067] transition-colors">${escapeHtml(product.title)}</a>
               </h3>
+              <p class="mt-1 font-mono text-sm sm:text-base font-bold uppercase tracking-wide text-[#431067] truncate">
+                ${escapeHtml(product.sku)}
+              </p>
             </div>
           `;
 
@@ -2389,22 +2409,9 @@
           const bottomStack = document.createElement('div');
           bottomStack.className = 'pt-2 sm:pt-2.5 border-t border-stonewarm/60 space-y-2 shrink-0';
 
-          const reviewCount = Math.max(0, parseInt(product.review_count || '0', 10) || 0);
-          const reviewAverage = reviewCount > 0 ? Math.max(0, Math.min(5, Number(product.review_average) || 0)) : 0;
-
           const priceStockRow = document.createElement('div');
           priceStockRow.className = 'flex items-center justify-between gap-1 sm:gap-2 flex-wrap';
-          priceStockRow.innerHTML = `
-            ${priceHtml}
-            <span
-              role="img"
-              class="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold ${reviewCount > 0 ? 'text-stone-800' : 'text-stone-600'} tabular-nums"
-              aria-label="${reviewCount > 0 ? `Rated ${reviewAverage.toFixed(1)} out of 5 from ${reviewCount} reviews` : 'No reviews yet'}"
-            >
-              <i class="${reviewCount > 0 ? 'fa-solid text-amber-500' : 'fa-regular text-stone-500'} fa-star text-[10px]" aria-hidden="true"></i>
-              <span>${reviewCount > 0 ? `${reviewAverage.toFixed(1)} (${reviewCount})` : '0.0 (0)'}</span>
-            </span>
-          `;
+          priceStockRow.innerHTML = priceHtml;
           bottomStack.appendChild(priceStockRow);
 
           const actionsRow = document.createElement('div');
@@ -2550,25 +2557,27 @@
           const frag = document.createDocumentFragment();
           cardsData.forEach((cat) => {
             const href = `products.html?type=${encodeURIComponent(cat.type)}&category=${encodeURIComponent(cat.catName)}`;
-            const card = document.createElement('article');
+            const card = document.createElement('a');
+            card.href = href;
+            card.draggable = false;
             card.className =
-              'w-[47vw] sm:w-[37%] md:w-[32%] lg:w-[calc(25%-12px)] xl:w-[calc(20%-12.8px)] 2xl:w-[calc(16.666%-13.33px)] min-[2100px]:w-[calc(14.285%-13.7px)] min-[2700px]:w-[calc(12.5%-14px)] shrink-0 group flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067] transition-all duration-200';
+              'w-[47vw] sm:w-[37%] md:w-[32%] lg:w-[calc(25%-12px)] xl:w-[calc(20%-12.8px)] 2xl:w-[calc(16.666%-13.33px)] min-[2100px]:w-[calc(14.285%-13.7px)] min-[2700px]:w-[calc(12.5%-14px)] shrink-0 group cursor-pointer flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]';
 
-            const imgLink = document.createElement('a');
-            imgLink.href = href;
-            imgLink.className = 'block aspect-square w-full shrink-0 bg-[#FAF7F2] overflow-hidden border-b border-stonewarm/60';
+            const imgWrap = document.createElement('div');
+            imgWrap.className = 'block aspect-square w-full shrink-0 bg-[#FAF7F2] overflow-hidden border-b border-stonewarm/60';
 
             const img = document.createElement('img');
             img.src = (window.ncCardImageUrl ? window.ncCardImageUrl(cat.imageUrl) : cat.imageUrl);
             img.alt = `${cat.catName} ${cat.type} category`;
+            img.draggable = false;
             img.setAttribute('referrerpolicy', 'no-referrer');
             img.loading = 'lazy';
             img.className = 'w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300';
             img.addEventListener('error', () => {
               img.src = createTextileSvgUri('#431067', '#E3C17D', '#F3D8A4', cat.catName.toUpperCase());
             });
-            imgLink.appendChild(img);
-            card.appendChild(imgLink);
+            imgWrap.appendChild(img);
+            card.appendChild(imgWrap);
 
             const body = document.createElement('div');
             body.className = 'p-2.5 sm:p-3.5 flex-1 flex flex-col justify-start';
@@ -2578,8 +2587,8 @@
                   <p class="text-[9px] sm:text-[11px] font-semibold uppercase tracking-[0.08em] sm:tracking-[0.12em] text-[#431067] truncate">
                     ${cat.type === 'saree' ? 'Saree' : 'Blouse'} Collection
                   </p>
-                  <h3 class="mt-0.5 sm:mt-1 font-display text-sm sm:text-base font-semibold text-stone-900 leading-snug line-clamp-2 min-h-[2.75em]">
-                    <a href="${escapeHtml(href)}" class="hover:text-[#431067] transition-colors">${escapeHtml(cat.catName)}</a>
+                  <h3 class="mt-0.5 sm:mt-1 font-display text-sm sm:text-base font-semibold text-stone-900 leading-snug line-clamp-2 min-h-[2.75em] group-hover:text-[#431067] transition-colors">
+                    ${escapeHtml(cat.catName)}
                   </h3>
                 </div>
               </div>
@@ -2727,29 +2736,14 @@
             if (priceA !== priceB) return priceA - priceB;
           }
 
-          const revCntA = Math.max(0, parseInt(a.review_count || '0', 10) || 0);
-          const revCntB = Math.max(0, parseInt(b.review_count || '0', 10) || 0);
-          const revAvgA = revCntA > 0 ? Math.max(0, Number(a.review_average) || 0) : 0;
-          const revAvgB = revCntB > 0 ? Math.max(0, Number(b.review_average) || 0) : 0;
-          const highRevA = revAvgA >= 4 && revCntA > 0 ? 1 : 0;
-          const highRevB = revAvgB >= 4 && revCntB > 0 ? 1 : 0;
-
           const offerA = getHomeProductOfferPercent(a);
           const offerB = getHomeProductOfferPercent(b);
+          const hasOfferA = offerA > 0 ? 1 : 0;
+          const hasOfferB = offerB > 0 ? 1 : 0;
+          if (hasOfferA !== hasOfferB) return hasOfferB - hasOfferA;
 
-          const tierA = highRevA ? 2 : offerA > 0 ? 1 : 0;
-          const tierB = highRevB ? 2 : offerB > 0 ? 1 : 0;
-          if (tierA !== tierB) return tierB - tierA;
-
-          if (tierA === 2) {
-            if (revAvgB !== revAvgA) return revAvgB - revAvgA;
-            if (revCntB !== revCntA) return revCntB - revCntA;
+          if (hasOfferA === 1 && hasOfferB === 1) {
             if (offerB !== offerA) return offerB - offerA;
-            if (priceA !== priceB) return priceA - priceB;
-          } else if (tierA === 1) {
-            if (offerB !== offerA) return offerB - offerA;
-            if (revAvgB !== revAvgA) return revAvgB - revAvgA;
-            if (revCntB !== revCntA) return revCntB - revCntA;
             if (priceA !== priceB) return priceA - priceB;
           }
 

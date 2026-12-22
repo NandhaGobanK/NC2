@@ -851,7 +851,7 @@ insert into public.products (
   sizes, size_stock, size_prices, image_url, out_of_stock
 ) values
   (
-    'saree-1', 'NC-SAR-101', 'saree', 'Kanjivaram Silks',
+    'saree-1', 'SAR001', 'saree', 'Kanjivaram Silks',
     'Royal Plum Kanjivaram Silk Saree', 'Pure Kanjivaram Silk · Zari Border',
     'Pure handwoven Kanjivaram silk saree with rich temple gold zari border and contrast woven pallu.',
     14500, 12760, 12, 6,
@@ -859,7 +859,7 @@ insert into public.products (
     '/src/assets/images/saree_kanjivaram_plum_gold_1796205997384.jpg', false
   ),
   (
-    'blouse-1', 'NC-BLS-201', 'blouse', 'Bridal & Maggam',
+    'blouse-1', 'BLO001', 'blouse', 'Bridal & Maggam',
     'Kanjivaram Silk Embroidery Blouse', 'Kanjivaram Silk · Maggam Work',
     'Hand-embroidered bridal blouse crafted in pure Kanjivaram silk with intricate maggam detailing.',
     4950, 4200, 15, 8,
@@ -867,7 +867,7 @@ insert into public.products (
     '/src/assets/images/blouse_kanjivaram_burgundy_1796205349803.jpg', false
   ),
   (
-    'saree-2', 'NC-SAR-102', 'saree', 'Banarasi Silks',
+    'saree-2', 'SAR002', 'saree', 'Banarasi Silks',
     'Crimson Banarasi Katan Silk Saree', 'Banarasi Katan · Floral Jaal',
     'Classic crimson Banarasi Katan silk featuring fine floral jaal motifs woven in antique gold zari.',
     14500, null, 0, 3,
@@ -875,7 +875,7 @@ insert into public.products (
     '/src/assets/images/saree_banarasi_crimson_1796205997451.jpg', false
   ),
   (
-    'blouse-2', 'NC-BLS-202', 'blouse', 'Banarasi Brocade',
+    'blouse-2', 'BLO002', 'blouse', 'Banarasi Brocade',
     'Emerald Banarasi Brocade Blouse', 'Banarasi Silk · Gold Butti',
     'Tailored emerald Banarasi brocade blouse finished with gold butti weaves and 2-inch seam allowance.',
     4200, 3570, 15, 10,
@@ -883,7 +883,7 @@ insert into public.products (
     '/src/assets/images/blouse_banarasi_emerald_1796205350580.jpg', false
   ),
   (
-    'saree-3', 'NC-SAR-103', 'saree', 'Organza & Festive',
+    'saree-3', 'SAR003', 'saree', 'Organza & Festive',
     'Champagne Zari Organza Saree', 'Silk Organza · Pearl Border',
     'Feather-light champagne silk organza saree accented with delicate pearl edging and subtle zari.',
     9800, 8330, 15, 6,
@@ -891,7 +891,7 @@ insert into public.products (
     '/src/assets/images/saree_pastel_organza_1796205997567.jpg', false
   ),
   (
-    'blouse-3', 'NC-BLS-203', 'blouse', 'Chikankari & Threadwork',
+    'blouse-3', 'BLO003', 'blouse', 'Chikankari & Threadwork',
     'Ivory Pearl Chikankari Blouse', 'Raw Silk · Lucknowi Threadwork',
     'Ivory raw silk blouse adorned with fine Lucknowi chikankari embroidery and subtle pearl highlights.',
     3450, null, 0, 5,
@@ -899,7 +899,7 @@ insert into public.products (
     '/src/assets/images/blouse_ivory_chikankari_1796205352125.jpg', false
   ),
   (
-    'blouse-4', 'NC-BLS-204', 'blouse', 'Tussar & Mirror Work',
+    'blouse-4', 'BLO004', 'blouse', 'Tussar & Mirror Work',
     'Mustard Tussar Mirror-Work Blouse', 'Tussar Silk · Kutch Craft',
     'Festive mustard tussar silk blouse embellished with traditional Kutch mirror work.',
     3400, 2890, 15, 10,
@@ -907,7 +907,7 @@ insert into public.products (
     '/src/assets/images/blouse_mustard_tussar_1796205352383.jpg', false
   ),
   (
-    'saree-4', 'NC-SAR-104', 'saree', 'Paithani Heritage',
+    'saree-4', 'SAR004', 'saree', 'Paithani Heritage',
     'Handloom Paithani Lotus Silk Saree', 'Paithani Silk · Woven Pallu',
     'Heritage Paithani silk saree woven with traditional lotus motifs and rich zari pallu.',
     16200, null, 0, 0,
@@ -915,7 +915,7 @@ insert into public.products (
     '', true
   ),
   (
-    'blouse-5', 'NC-BLS-205', 'blouse', 'Velvet & Partywear',
+    'blouse-5', 'BLO005', 'blouse', 'Velvet & Partywear',
     'Midnight Velvet Zardozi Blouse', 'Silk Velvet · Antique Zardozi',
     'Plush midnight silk velvet blouse detailed with hand-worked antique zardozi borders.',
     4800, null, 0, 0,
@@ -923,7 +923,7 @@ insert into public.products (
     '/src/assets/images/blouse_midnight_velvet_1796205352684.jpg', true
   ),
   (
-    'blouse-6', 'NC-BLS-206', 'blouse', 'Bridal & Maggam',
+    'blouse-6', 'BLO006', 'blouse', 'Bridal & Maggam',
     'Rosewood Bridal Zari Atelier Blouse', 'Kanjivaram Silk · Bridal Edit',
     'Bespoke bridal atelier blouse in Kanjivaram silk with per-size tailored proportions.',
     6200, 4960, 20, 7,
@@ -933,7 +933,7 @@ insert into public.products (
     '/src/assets/images/hero_saree_blouse_atelier_1796205351330.jpg', false
   ),
   (
-    'blouse-7', 'NC-BLS-207', 'blouse', 'Banarasi Brocade',
+    'blouse-7', 'BLO007', 'blouse', 'Banarasi Brocade',
     'Temple Border Paithani Silk Blouse', 'Paithani Silk · Handloom Weave',
     'Handloom Paithani silk blouse styled with classic temple zari borders.',
     3950, null, 0, 8,
@@ -941,7 +941,7 @@ insert into public.products (
     '', false
   ),
   (
-    'blouse-8', 'NC-BLS-208', 'blouse', 'Velvet & Partywear',
+    'blouse-8', 'BLO008', 'blouse', 'Velvet & Partywear',
     'Royal Plum Organza Sequined Blouse', 'Silk Organza · Tonal Sequins',
     'Sheer-sleeved royal plum silk organza blouse highlighted with tonal hand-sewn sequins.',
     2650, null, 0, 0,

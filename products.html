@@ -848,7 +848,7 @@
       id="toast-banner"
       role="status"
       aria-live="polite"
-      class="pointer-events-none fixed bottom-24 lg:bottom-6 right-4 sm:right-5 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-[#431067] text-white text-sm px-4 py-2.5 rounded-lg shadow-lg border border-gold-soft/40 flex items-center gap-2.5"
+      class="pointer-events-none fixed bottom-24 lg:bottom-6 left-4 sm:left-5 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-[#431067] text-white text-sm px-4 py-2.5 rounded-lg shadow-lg border border-gold-soft/40 flex items-center gap-2.5 max-w-[calc(100vw-2rem)]"
     >
       <i class="fa-solid fa-circle-check text-gold-soft" aria-hidden="true"></i>
       <span id="toast-message">Reserved</span>
@@ -928,7 +928,7 @@
         const INITIAL_MOCK_PRODUCTS = [
           {
             id: 'saree-1',
-            sku: 'NC-SAR-101',
+            sku: 'SAR001',
             category: 'saree',
             subcategory: 'Kanjivaram Silks',
             title: 'Royal Plum Kanjivaram Silk Saree',
@@ -943,7 +943,7 @@
           },
           {
             id: 'blouse-1',
-            sku: 'NC-BLS-201',
+            sku: 'BLO001',
             category: 'blouse',
             subcategory: 'Bridal & Maggam',
             title: 'Kanjivaram Silk Embroidery Blouse',
@@ -956,7 +956,7 @@
           },
           {
             id: 'saree-2',
-            sku: 'NC-SAR-102',
+            sku: 'SAR002',
             category: 'saree',
             subcategory: 'Banarasi Silks',
             title: 'Crimson Banarasi Katan Silk Saree',
@@ -971,7 +971,7 @@
           },
           {
             id: 'blouse-2',
-            sku: 'NC-BLS-202',
+            sku: 'BLO002',
             category: 'blouse',
             subcategory: 'Banarasi Brocade',
             title: 'Emerald Banarasi Brocade Blouse',
@@ -984,7 +984,7 @@
           },
           {
             id: 'saree-3',
-            sku: 'NC-SAR-103',
+            sku: 'SAR003',
             category: 'saree',
             subcategory: 'Organza & Festive',
             title: 'Champagne Zari Organza Saree',
@@ -999,7 +999,7 @@
           },
           {
             id: 'blouse-3',
-            sku: 'NC-BLS-203',
+            sku: 'BLO003',
             category: 'blouse',
             subcategory: 'Chikankari & Threadwork',
             title: 'Ivory Pearl Chikankari Blouse',
@@ -1012,7 +1012,7 @@
           },
           {
             id: 'blouse-4',
-            sku: 'NC-BLS-204',
+            sku: 'BLO004',
             category: 'blouse',
             subcategory: 'Tussar & Mirror Work',
             title: 'Mustard Tussar Mirror-Work Blouse',
@@ -1025,7 +1025,7 @@
           },
           {
             id: 'saree-4',
-            sku: 'NC-SAR-104',
+            sku: 'SAR004',
             category: 'saree',
             subcategory: 'Paithani Heritage',
             title: 'Handloom Paithani Lotus Silk Saree',
@@ -1040,7 +1040,7 @@
           },
           {
             id: 'blouse-5',
-            sku: 'NC-BLS-205',
+            sku: 'BLO005',
             category: 'blouse',
             subcategory: 'Velvet & Partywear',
             title: 'Midnight Velvet Zardozi Blouse',
@@ -1053,7 +1053,7 @@
           },
           {
             id: 'blouse-6',
-            sku: 'NC-BLS-206',
+            sku: 'BLO006',
             category: 'blouse',
             subcategory: 'Bridal & Maggam',
             title: 'Rosewood Bridal Zari Atelier Blouse',
@@ -1068,7 +1068,7 @@
           },
           {
             id: 'blouse-7',
-            sku: 'NC-BLS-207',
+            sku: 'BLO007',
             category: 'blouse',
             subcategory: 'Banarasi Brocade',
             title: 'Temple Border Paithani Silk Blouse',
@@ -1081,7 +1081,7 @@
           },
           {
             id: 'blouse-8',
-            sku: 'NC-BLS-208',
+            sku: 'BLO008',
             category: 'blouse',
             subcategory: 'Velvet & Partywear',
             title: 'Royal Plum Organza Sequined Blouse',
@@ -1219,7 +1219,12 @@
         }
 
         function sanitizePhone(phone) {
-          const digits = String(phone || '').replace(/\D/g, '');
+          const raw = String(phone || '').trim();
+          const urlMatch = raw.match(/(?:[?&]phone=|wa\.me\/)([\d+\-\s]+)/i);
+          let digits = (urlMatch && urlMatch[1] ? urlMatch[1] : raw).replace(/\D/g, '');
+          if (digits.startsWith('00')) digits = digits.slice(2);
+          if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+          if (digits.length === 10) digits = `91${digits}`;
           return digits || DEFAULT_WHATSAPP_NUMBER;
         }
 
@@ -1353,8 +1358,8 @@
         function generateFallbackSku(id, category) {
           const match = String(id || '').match(/(\d+)/);
           const num = match ? parseInt(match[1], 10) : Math.floor(100 + Math.random() * 900);
-          if (category === 'saree') return `NC-SAR-${100 + num}`;
-          return `NC-BLS-${200 + num}`;
+          if (category === 'saree') return `SAR${String(num).padStart(3, '0')}`;
+          return `BLO${String(num).padStart(3, '0')}`;
         }
 
         function parseSareeWithBlouse(rawVal, fallback = true) {
@@ -1675,7 +1680,7 @@
 
         function normalizeStoreSocialLinks(raw, fallbackWa) {
           const obj = raw && typeof raw === 'object' ? raw : {};
-          const waDigits = String(obj.whatsapp || '').replace(/[^\d]/g, '') || sanitizePhone(fallbackWa || state.whatsappNumber || DEFAULT_WHATSAPP_NUMBER);
+          const waDigits = sanitizePhone(obj.whatsapp || fallbackWa || state.whatsappNumber || DEFAULT_WHATSAPP_NUMBER);
           return {
             facebook: sanitizeStoreSocialUrl(obj.facebook),
             instagram: sanitizeStoreSocialUrl(obj.instagram),
@@ -2035,12 +2040,12 @@
           infoBlock.className = 'space-y-1.5 sm:space-y-2 min-w-0';
           infoBlock.innerHTML = `
             <div class="min-w-0">
-              <p class="text-[9px] sm:text-[11px] font-semibold uppercase tracking-[0.06em] sm:tracking-[0.1em] text-[#431067] truncate">
-                ${escapeHtml(product.sku)} · ${escapeHtml(product.subcategory)}
-              </p>
-              <h3 class="mt-0.5 sm:mt-1 font-display text-xs sm:text-sm md:text-base font-semibold text-stone-900 leading-snug line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem]">
+              <h3 class="font-display text-xs sm:text-sm md:text-base font-semibold text-stone-900 leading-snug line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem]">
                 <a href="${escapeHtml(buildProductDetailUrl(product.id, selectedOption))}" class="hover:text-[#431067] transition-colors">${escapeHtml(product.title)}</a>
               </h3>
+              <p class="mt-1 font-mono text-sm sm:text-base font-bold uppercase tracking-wide text-[#431067] truncate">
+                ${escapeHtml(product.sku)}
+              </p>
             </div>
           `;
 
@@ -2135,21 +2140,9 @@
           const bottomStack = document.createElement('div');
           bottomStack.className = 'mt-auto pt-2 sm:pt-2.5 border-t border-stonewarm/60 space-y-2 shrink-0';
 
-          const reviewCount = Math.max(0, parseInt(product.review_count || '0', 10) || 0);
-          const reviewAverage = reviewCount > 0 ? Math.max(0, Math.min(5, Number(product.review_average) || 0)) : 0;
-
           const priceStockRow = document.createElement('div');
           priceStockRow.className = 'flex items-center justify-between gap-1 sm:gap-2 flex-wrap';
-          priceStockRow.innerHTML = `
-            ${priceHtml}
-            <span
-              class="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold ${reviewCount > 0 ? 'text-stone-800' : 'text-stone-400'} tabular-nums whitespace-nowrap"
-              aria-label="${reviewCount > 0 ? `Rated ${reviewAverage.toFixed(1)} out of 5 from ${reviewCount} reviews` : 'No reviews yet'}"
-            >
-              <i class="${reviewCount > 0 ? 'fa-solid text-amber-500' : 'fa-regular text-stone-300'} fa-star text-[10px]" aria-hidden="true"></i>
-              <span>${reviewCount > 0 ? `${reviewAverage.toFixed(1)} (${reviewCount})` : '0.0 (0)'}</span>
-            </span>
-          `;
+          priceStockRow.innerHTML = priceHtml;
           bottomStack.appendChild(priceStockRow);
 
           const actionsRow = document.createElement('div');

@@ -208,6 +208,7 @@
     }
     if (hasFresh && announceIfNew) {
       playNotificationChime();
+      ringHeaderBell();
     }
     renderAll();
     return hasFresh;
@@ -299,6 +300,111 @@
     }
   }
 
+  function ensureBellRingStyles() {
+    if (document.getElementById('nc-bell-ring-styles')) return;
+    var style = document.createElement('style');
+    style.id = 'nc-bell-ring-styles';
+    style.textContent =
+      '@keyframes ncBellSwing {' +
+      '  0% { transform: rotate(0deg) scale(1); }' +
+      '  8% { transform: rotate(24deg) scale(1.18); }' +
+      '  18% { transform: rotate(-22deg) scale(1.18); }' +
+      '  28% { transform: rotate(18deg) scale(1.14); }' +
+      '  38% { transform: rotate(-15deg) scale(1.1); }' +
+      '  50% { transform: rotate(10deg) scale(1.06); }' +
+      '  62% { transform: rotate(-7deg) scale(1.03); }' +
+      '  74% { transform: rotate(4deg) scale(1.01); }' +
+      '  86% { transform: rotate(-2deg) scale(1); }' +
+      '  100% { transform: rotate(0deg) scale(1); }' +
+      '}' +
+      '@keyframes ncBellIdleRing {' +
+      '  0%, 72%, 100% { transform: rotate(0deg); }' +
+      '  76% { transform: rotate(16deg); }' +
+      '  80% { transform: rotate(-14deg); }' +
+      '  84% { transform: rotate(11deg); }' +
+      '  88% { transform: rotate(-8deg); }' +
+      '  92% { transform: rotate(5deg); }' +
+      '  96% { transform: rotate(-2deg); }' +
+      '}' +
+      '@keyframes ncBellWaveOut {' +
+      '  0% { transform: scale(0.95); opacity: 0.85; }' +
+      '  100% { transform: scale(1.55); opacity: 0; }' +
+      '}' +
+      '@keyframes ncBellBtnGlow {' +
+      '  0% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.72); border-color: rgba(244, 213, 128, 0.95); }' +
+      '  50% { box-shadow: 0 0 14px 3px rgba(212, 175, 55, 0.45); border-color: rgba(244, 213, 128, 0.95); }' +
+      '  100% { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }' +
+      '}' +
+      '@keyframes ncBellBadgePop {' +
+      '  0% { transform: scale(1); }' +
+      '  25% { transform: scale(1.38); }' +
+      '  55% { transform: scale(0.92); }' +
+      '  80% { transform: scale(1.12); }' +
+      '  100% { transform: scale(1); }' +
+      '}' +
+      '#nc-header-notif-btn .fa-bell {' +
+      '  display: inline-block;' +
+      '  transform-origin: 50% 10%;' +
+      '  will-change: transform;' +
+      '}' +
+      '#nc-header-notif-btn.nc-bell-has-unread:not(.nc-bell-ringing) .fa-bell {' +
+      '  animation: ncBellIdleRing 4.8s ease-in-out infinite;' +
+      '}' +
+      '#nc-header-notif-btn.nc-bell-ringing {' +
+      '  animation: ncBellBtnGlow 1.15s ease-out both;' +
+      '}' +
+      '#nc-header-notif-btn.nc-bell-ringing .fa-bell {' +
+      '  animation: ncBellSwing 1.05s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;' +
+      '}' +
+      '#nc-header-notif-btn.nc-bell-ringing #nc-header-notif-badge {' +
+      '  animation: ncBellBadgePop 0.65s ease-out both;' +
+      '}' +
+      '.nc-bell-wave {' +
+      '  position: absolute;' +
+      '  inset: -1px;' +
+      '  border-radius: 0.5rem;' +
+      '  border: 2px solid #F0D27A;' +
+      '  pointer-events: none;' +
+      '  animation: ncBellWaveOut 0.9s ease-out forwards;' +
+      '}' +
+      '@media (prefers-reduced-motion: reduce) {' +
+      '  #nc-header-notif-btn.nc-bell-has-unread .fa-bell,' +
+      '  #nc-header-notif-btn.nc-bell-ringing,' +
+      '  #nc-header-notif-btn.nc-bell-ringing .fa-bell,' +
+      '  #nc-header-notif-btn.nc-bell-ringing #nc-header-notif-badge {' +
+      '    animation: none !important;' +
+      '  }' +
+      '  .nc-bell-wave { display: none !important; }' +
+      '}';
+    document.head.appendChild(style);
+  }
+
+  function ringHeaderBell() {
+    ensureBellRingStyles();
+    var btn = document.getElementById('nc-header-notif-btn');
+    if (!btn) return;
+    btn.classList.remove('nc-bell-ringing');
+    void btn.offsetWidth;
+    btn.classList.add('nc-bell-ringing');
+
+    var oldWaves = btn.querySelectorAll('.nc-bell-wave');
+    for (var i = 0; i < oldWaves.length; i += 1) {
+      if (oldWaves[i].parentNode) oldWaves[i].parentNode.removeChild(oldWaves[i]);
+    }
+    var wave = document.createElement('span');
+    wave.className = 'nc-bell-wave';
+    wave.setAttribute('aria-hidden', 'true');
+    btn.appendChild(wave);
+    setTimeout(function () {
+      if (wave.parentNode) wave.parentNode.removeChild(wave);
+    }, 950);
+
+    clearTimeout(btn._ncBellTimer);
+    btn._ncBellTimer = setTimeout(function () {
+      btn.classList.remove('nc-bell-ringing');
+    }, 1200);
+  }
+
   function playNotificationChime(force) {
     if (!force && !state.soundEnabled) return;
     var nowMs = Date.now();
@@ -310,21 +416,36 @@
 
     var playSequence = function () {
       var t0 = ctx.currentTime + 0.02;
-      var notes = [698.46, 880.0, 1046.5]; // F5 -> A5 -> C6
-      for (var i = 0; i < notes.length; i += 1) {
+      // Soft two-strike store bell (fundamental + subtle metallic harmonic)
+      var strikes = [
+        { freq: 1174.66, offset: 0, dur: 0.42, gain: 0.1 }, // D6
+        { freq: 1567.98, offset: 0.14, dur: 0.52, gain: 0.11 }, // G6
+      ];
+      for (var i = 0; i < strikes.length; i += 1) {
+        var s = strikes[i];
+        var start = t0 + s.offset;
         var osc = ctx.createOscillator();
-        var gain = ctx.createGain();
-        var start = t0 + i * 0.11;
-        var dur = i === notes.length - 1 ? 0.26 : 0.15;
+        var harm = ctx.createOscillator();
+        var g1 = ctx.createGain();
+        var g2 = ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(notes[i], start);
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(0.11, start + 0.025);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
+        osc.frequency.setValueAtTime(s.freq, start);
+        harm.type = 'triangle';
+        harm.frequency.setValueAtTime(s.freq * 2.0, start);
+        g1.gain.setValueAtTime(0.0001, start);
+        g1.gain.exponentialRampToValueAtTime(s.gain, start + 0.012);
+        g1.gain.exponentialRampToValueAtTime(0.0001, start + s.dur);
+        g2.gain.setValueAtTime(0.0001, start);
+        g2.gain.exponentialRampToValueAtTime(s.gain * 0.22, start + 0.008);
+        g2.gain.exponentialRampToValueAtTime(0.0001, start + s.dur * 0.5);
+        osc.connect(g1);
+        harm.connect(g2);
+        g1.connect(ctx.destination);
+        g2.connect(ctx.destination);
         osc.start(start);
-        osc.stop(start + dur + 0.02);
+        harm.start(start);
+        osc.stop(start + s.dur + 0.03);
+        harm.stop(start + s.dur + 0.03);
       }
     };
 
@@ -343,6 +464,7 @@
     safeSetStorage(SOUND_KEY, state.soundEnabled ? 'on' : 'off');
     if (state.soundEnabled) {
       playNotificationChime(true);
+      ringHeaderBell();
     }
     renderAll();
   }
@@ -806,10 +928,15 @@
     var unread = getUnreadCount();
     var text = unread > 99 ? '99+' : String(unread);
 
+    ensureBellRingStyles();
     var headerBadge = document.getElementById('nc-header-notif-badge');
     if (headerBadge) {
       headerBadge.textContent = text;
       headerBadge.classList.toggle('hidden', unread === 0);
+    }
+    var headerBtn = document.getElementById('nc-header-notif-btn');
+    if (headerBtn) {
+      headerBtn.classList.toggle('nc-bell-has-unread', unread > 0);
     }
 
     var footerInstallBtn = document.getElementById('nc-footer-pwa-install-btn');
@@ -893,7 +1020,7 @@
       var toast = document.createElement('div');
       toast.id = 'nc-pwa-toast';
       toast.className =
-        'hidden fixed bottom-20 md:bottom-6 right-4 left-4 md:left-auto md:max-w-sm z-50 bg-[#1B1323] text-white text-xs leading-relaxed px-4 py-3 rounded-lg shadow-xl border border-[#D4AF37]/40';
+        'hidden fixed bottom-20 md:bottom-6 left-4 right-4 md:right-auto md:max-w-sm z-50 bg-[#1B1323] text-white text-xs leading-relaxed px-4 py-3 rounded-lg shadow-xl border border-[#D4AF37]/40';
       toast.setAttribute('role', 'status');
       document.body.appendChild(toast);
     }
@@ -1012,6 +1139,7 @@
         if (msg.type === 'CUSTOMER_PUSH_RECEIVED') {
           if (msg.data && msg.data.category === 'order') {
             playNotificationChime(false);
+            ringHeaderBell();
             try {
               window.dispatchEvent(new CustomEvent('nc:order-push-received', { detail: msg.data }));
             } catch {
@@ -1165,6 +1293,7 @@
     enable: handleEnablePush,
     disable: handleDisablePush,
     refresh: refreshPushStatus,
+    ringBell: ringHeaderBell,
     getState: function () {
       return {
         supported: state.pushSupported,

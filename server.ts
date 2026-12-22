@@ -3505,7 +3505,7 @@ function computePackagingChargeAmount(settings: PackagingChargeSettings, totalUn
 const DEFAULT_FALLBACK_PRODUCTS: Array<Record<string, unknown>> = [
   {
     id: 'saree-1',
-    sku: 'NC-SAR-101',
+    sku: 'SAR001',
     category: 'saree',
     subcategory: 'Kanjivaram Silks',
     title: 'Royal Plum Kanjivaram Silk Saree',
@@ -3523,7 +3523,7 @@ const DEFAULT_FALLBACK_PRODUCTS: Array<Record<string, unknown>> = [
   },
   {
     id: 'blouse-1',
-    sku: 'NC-BLS-201',
+    sku: 'BLO001',
     category: 'blouse',
     subcategory: 'Bridal & Maggam',
     title: 'Kanjivaram Silk Embroidery Blouse',
@@ -3539,7 +3539,7 @@ const DEFAULT_FALLBACK_PRODUCTS: Array<Record<string, unknown>> = [
   },
   {
     id: 'saree-2',
-    sku: 'NC-SAR-102',
+    sku: 'SAR002',
     category: 'saree',
     subcategory: 'Banarasi Silks',
     title: 'Crimson Banarasi Katan Silk Saree',
@@ -3557,7 +3557,7 @@ const DEFAULT_FALLBACK_PRODUCTS: Array<Record<string, unknown>> = [
   },
   {
     id: 'blouse-2',
-    sku: 'NC-BLS-202',
+    sku: 'BLO002',
     category: 'blouse',
     subcategory: 'Banarasi Brocade',
     title: 'Emerald Banarasi Brocade Blouse',
@@ -3573,7 +3573,7 @@ const DEFAULT_FALLBACK_PRODUCTS: Array<Record<string, unknown>> = [
   },
   {
     id: 'saree-3',
-    sku: 'NC-SAR-103',
+    sku: 'SAR003',
     category: 'saree',
     subcategory: 'Organza & Festive',
     title: 'Champagne Zari Organza Saree',
@@ -3591,7 +3591,7 @@ const DEFAULT_FALLBACK_PRODUCTS: Array<Record<string, unknown>> = [
   },
   {
     id: 'blouse-3',
-    sku: 'NC-BLS-203',
+    sku: 'BLO003',
     category: 'blouse',
     subcategory: 'Chikankari & Threadwork',
     title: 'Ivory Pearl Chikankari Blouse',
@@ -3607,7 +3607,7 @@ const DEFAULT_FALLBACK_PRODUCTS: Array<Record<string, unknown>> = [
   },
   {
     id: 'blouse-4',
-    sku: 'NC-BLS-204',
+    sku: 'BLO004',
     category: 'blouse',
     subcategory: 'Tussar & Mirror Work',
     title: 'Mustard Tussar Mirror-Work Blouse',
@@ -3623,7 +3623,7 @@ const DEFAULT_FALLBACK_PRODUCTS: Array<Record<string, unknown>> = [
   },
   {
     id: 'saree-4',
-    sku: 'NC-SAR-104',
+    sku: 'SAR004',
     category: 'saree',
     subcategory: 'Paithani Heritage',
     title: 'Handloom Paithani Lotus Silk Saree',
@@ -3642,7 +3642,7 @@ const DEFAULT_FALLBACK_PRODUCTS: Array<Record<string, unknown>> = [
   },
   {
     id: 'blouse-5',
-    sku: 'NC-BLS-205',
+    sku: 'BLO005',
     category: 'blouse',
     subcategory: 'Velvet & Partywear',
     title: 'Midnight Velvet Zardozi Blouse',
@@ -3659,7 +3659,7 @@ const DEFAULT_FALLBACK_PRODUCTS: Array<Record<string, unknown>> = [
   },
   {
     id: 'blouse-6',
-    sku: 'NC-BLS-206',
+    sku: 'BLO006',
     category: 'blouse',
     subcategory: 'Bridal & Maggam',
     title: 'Rosewood Bridal Zari Atelier Blouse',
@@ -3676,7 +3676,7 @@ const DEFAULT_FALLBACK_PRODUCTS: Array<Record<string, unknown>> = [
   },
   {
     id: 'blouse-7',
-    sku: 'NC-BLS-207',
+    sku: 'BLO007',
     category: 'blouse',
     subcategory: 'Banarasi Brocade',
     title: 'Temple Border Paithani Silk Blouse',
@@ -3692,7 +3692,7 @@ const DEFAULT_FALLBACK_PRODUCTS: Array<Record<string, unknown>> = [
   },
   {
     id: 'blouse-8',
-    sku: 'NC-BLS-208',
+    sku: 'BLO008',
     category: 'blouse',
     subcategory: 'Velvet & Partywear',
     title: 'Royal Plum Organza Sequined Blouse',
@@ -4921,17 +4921,14 @@ function extractServerSkuLetters(text: unknown, fallback: string): string {
 
 function generateUniqueServerSku(
   category: 'saree' | 'blouse',
-  subcategory: string,
-  title: string,
+  _subcategory: string,
+  _title: string,
   usedSkus?: Set<string>
 ): string {
-  const typeCode = category === 'saree' ? 'SAR' : 'BLS';
-  const catCode = extractServerSkuLetters(subcategory, typeCode);
-  const titleCode = extractServerSkuLetters(title, 'PRD');
-  const prefix = `NC-${typeCode}-${catCode}-${titleCode}`;
+  const prefix = category === 'saree' ? 'SAR' : 'BLO';
   let num = 1;
   while (true) {
-    const candidate = `${prefix}-${String(num).padStart(3, '0')}`;
+    const candidate = `${prefix}${String(num).padStart(3, '0')}`;
     if (!usedSkus || !usedSkus.has(candidate)) {
       return candidate;
     }
@@ -10990,10 +10987,31 @@ function sanitizeGmailAddress(raw: unknown): string {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned) ? cleaned.slice(0, 160) : '';
 }
 
+function normalizeWhatsAppHandleDigits(raw: unknown): string {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  let candidate = s;
+  if (/https?:\/\//i.test(s) || /(?:api\.whatsapp\.com|wa\.me)\//i.test(s)) {
+    try {
+      const parsed = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`);
+      const qPhone = parsed.searchParams.get('phone');
+      if (qPhone) {
+        candidate = qPhone;
+      } else if (/(?:^|\.)wa\.me$/i.test(parsed.hostname)) {
+        candidate = parsed.pathname.replace(/^\/+/, '').split('/')[0] || '';
+      }
+    } catch {
+      const m = s.match(/(?:[?&]phone=|wa\.me\/)([\d+\-\s]+)/i);
+      if (m && m[1]) candidate = m[1];
+    }
+  }
+  return normalizeWhatsAppPhone(candidate) || candidate.replace(/[^\d]/g, '');
+}
+
 function sanitizeSocialLinks(raw: unknown, fallbackWhatsapp = ''): StoreSocialLinks {
   const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
-  const waDigits = String(obj.whatsapp ?? '').replace(/[^\d]/g, '');
-  const fallbackWaDigits = String(fallbackWhatsapp || '').replace(/[^\d]/g, '');
+  const waDigits = normalizeWhatsAppHandleDigits(obj.whatsapp);
+  const fallbackWaDigits = normalizeWhatsAppHandleDigits(fallbackWhatsapp);
   return {
     facebook: sanitizeSocialUrl(obj.facebook),
     instagram: sanitizeSocialUrl(obj.instagram),
@@ -13981,7 +13999,7 @@ async function sendOrderWebPushToCustomer(
 }
 
 function extractSocialLinksFromSettingsRow(row: Record<string, unknown>): StoreSocialLinks {
-  const waFallback = String(row.whatsapp_number || '919876543210').replace(/[^\d]/g, '') || '919876543210';
+  const waFallback = normalizeWhatsAppHandleDigits(row.whatsapp_number) || '919876543210';
   const colVal = row.social_links && typeof row.social_links === 'object' ? (row.social_links as Record<string, unknown>) : null;
   const stateMap =
     row.delivery_state_prices && typeof row.delivery_state_prices === 'object'
@@ -17632,7 +17650,7 @@ export function createApiApp(): express.Express {
         notices,
         customerNotifications,
         settings: {
-          whatsappNumber: String(settingsRow.whatsapp_number || '919876543210'),
+          whatsappNumber: normalizeWhatsAppHandleDigits(settingsRow.whatsapp_number) || '919876543210',
           socialLinks: extractSocialLinksFromSettingsRow(settingsRow as Record<string, unknown>),
           storeFooterInfo: extractStoreFooterInfoFromSettingsRow(settingsRow as Record<string, unknown>),
           storePolicies: extractStorePoliciesFromSettingsRow(settingsRow as Record<string, unknown>),
@@ -17861,7 +17879,7 @@ export function createApiApp(): express.Express {
           };
         }),
         settings: {
-          whatsappNumber: String(settingsRow.whatsapp_number || '919876543210'),
+          whatsappNumber: normalizeWhatsAppHandleDigits(settingsRow.whatsapp_number) || '919876543210',
           socialLinks: extractSocialLinksFromSettingsRow(settingsRow as Record<string, unknown>),
           storeFooterInfo: extractStoreFooterInfoFromSettingsRow(settingsRow as Record<string, unknown>),
           storePolicies: extractStorePoliciesFromSettingsRow(settingsRow as Record<string, unknown>),
@@ -28262,15 +28280,12 @@ export function createApiApp(): express.Express {
           return;
         }
       } else {
-        const typeCode = catType === 'saree' ? 'SAR' : 'BLS';
-        const catCode = extractServerSkuLetters(body.subcategory, typeCode);
-        const titleCode = extractServerSkuLetters(body.title, 'PRD');
-        const skuPrefix = `NC-${typeCode}-${catCode}-${titleCode}`;
+        const skuPrefix = catType === 'saree' ? 'SAR' : 'BLO';
         const { data: existingSkuRows, error: skuListErr } = await supabaseAdmin
           .from('products')
           .select('sku')
-          .ilike('sku', `${skuPrefix}-%`)
-          .limit(200);
+          .ilike('sku', `${skuPrefix}%`)
+          .limit(1000);
         if (skuListErr) throw skuListErr;
         usedSkus = new Set<string>(
           (existingSkuRows || [])
@@ -31122,15 +31137,15 @@ export function createApiApp(): express.Express {
       let nextSocialLinks: StoreSocialLinks | null = null;
 
       if (body.whatsappNumber !== undefined) {
-        dbUpdate.whatsapp_number = String(body.whatsappNumber || '').replace(/[^\d]/g, '') || '919876543210';
+        dbUpdate.whatsapp_number = normalizeWhatsAppHandleDigits(body.whatsappNumber) || '919876543210';
       }
       if (body.orderDeletionLocked !== undefined) {
         dbUpdate.order_deletion_locked = Boolean(body.orderDeletionLocked);
       }
       if (body.socialLinks && typeof body.socialLinks === 'object') {
-        const currentWa = String(
-          dbUpdate.whatsapp_number || currentSettings.whatsapp_number || '919876543210'
-        );
+        const currentWa = normalizeWhatsAppHandleDigits(
+          dbUpdate.whatsapp_number || currentSettings.whatsapp_number
+        ) || '919876543210';
         nextSocialLinks = sanitizeSocialLinks(body.socialLinks, currentWa);
         if (nextSocialLinks.whatsapp) {
           dbUpdate.whatsapp_number = nextSocialLinks.whatsapp;
@@ -32900,7 +32915,7 @@ export function createApiApp(): express.Express {
         const s = body.settings as Record<string, unknown>;
         const existingRow = (await fetchStoreSettingsRow(supabaseAdmin)) as Record<string, unknown>;
         const delivery = (s.deliveryCharges && typeof s.deliveryCharges === 'object' ? s.deliveryCharges : {}) as Record<string, unknown>;
-        const waNum = String(s.whatsappNumber || '919876543210').replace(/[^\d]/g, '') || '919876543210';
+        const waNum = normalizeWhatsAppHandleDigits(s.whatsappNumber) || '919876543210';
         const socialLinks = sanitizeSocialLinks(s.socialLinks, waNum);
         writeSocialLinksFallbackFile(socialLinks);
         const cleanStatePrices = extractCleanStatePrices(delivery.statePrices);

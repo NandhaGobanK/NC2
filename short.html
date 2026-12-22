@@ -753,7 +753,7 @@
       id="toast-banner"
       role="status"
       aria-live="polite"
-      class="pointer-events-none fixed bottom-24 lg:bottom-6 right-4 sm:right-5 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-[#431067] text-white text-sm px-4 py-2.5 rounded-lg shadow-lg border border-gold-soft/40 flex items-center gap-2.5"
+      class="pointer-events-none fixed bottom-24 lg:bottom-6 left-4 sm:left-5 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-[#431067] text-white text-sm px-4 py-2.5 rounded-lg shadow-lg border border-gold-soft/40 flex items-center gap-2.5 max-w-[calc(100vw-2rem)]"
     >
       <i class="fa-solid fa-circle-check text-gold-soft" aria-hidden="true"></i>
       <span id="toast-message">Updated</span>
@@ -862,7 +862,12 @@
         }
 
         function sanitizePhone(phone) {
-          const digits = String(phone || '').replace(/\D/g, '');
+          const raw = String(phone || '').trim();
+          const urlMatch = raw.match(/(?:[?&]phone=|wa\.me\/)([\d+\-\s]+)/i);
+          let digits = (urlMatch && urlMatch[1] ? urlMatch[1] : raw).replace(/\D/g, '');
+          if (digits.startsWith('00')) digits = digits.slice(2);
+          if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+          if (digits.length === 10) digits = `91${digits}`;
           return digits || DEFAULT_WHATSAPP_NUMBER;
         }
 
@@ -1758,14 +1763,14 @@
                 card.href = `product.html?id=${encodeURIComponent(product.id)}&from=${encodeURIComponent(window.location.href)}`;
                 if (isClone) card.tabIndex = -1;
                 card.className =
-                  'group flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 p-2 sm:p-2.5 sm:pr-11 rounded-xl bg-ivory/80 border border-stonewarm hover:border-[#431067] hover:bg-white transition-all shadow-sm/50';
+                  'group flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 p-2 sm:p-2.5 sm:pr-20 rounded-xl bg-ivory/80 border border-stonewarm hover:border-[#431067] hover:bg-white transition-all shadow-sm/50';
                 card.innerHTML = `
                   <div class="w-full aspect-[3/4] sm:w-16 sm:h-20 sm:aspect-auto rounded-lg bg-[#FAF7F2] border border-stonewarm/70 overflow-hidden shrink-0 flex items-center justify-center">
                     ${product.image_url ? `<img src="${escapeHtml(product.image_url)}" alt="${escapeHtml(product.title)}" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" />` : `<i class="fa-solid ${product.category === 'saree' ? 'fa-rug' : 'fa-vest-patches'} text-[#431067]"></i>`}
                   </div>
                   <div class="min-w-0 flex-1">
-                    <p class="hidden sm:block text-[10px] font-semibold uppercase tracking-wider text-[#431067] truncate">${escapeHtml(product.sku)} · ${escapeHtml(product.subcategory)}</p>
                     <h3 class="font-display text-[11px] sm:text-sm font-semibold text-stone-900 line-clamp-2 sm:truncate leading-snug group-hover:text-[#431067]">${escapeHtml(product.title)}</h3>
+                    <p class="mt-0.5 font-mono text-xs sm:text-sm font-bold uppercase tracking-wide text-[#431067] truncate">${escapeHtml(product.sku)}</p>
                     <p class="text-[11px] sm:text-xs font-bold text-[#431067] tabular-nums mt-0.5">₹${formatInr(pricing.finalPrice)}</p>
                     <p class="text-[9px] text-stone-500 font-medium leading-tight">Inclusive of all taxes</p>
                   </div>
@@ -1780,6 +1785,16 @@
                   });
                   if (isClone) wlBtn.tabIndex = -1;
                   wrapper.appendChild(wlBtn);
+                }
+                if (window.NeydhalShare && typeof window.NeydhalShare.createShareButton === 'function') {
+                  const shareBtn = window.NeydhalShare.createShareButton(product, {
+                    preferredSize: defaultOpt,
+                    className:
+                      'absolute top-11 right-2.5 sm:top-1/2 sm:-translate-y-1/2 sm:right-12 z-20 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/95 hover:bg-white border border-stonewarm/90 shadow-sm flex items-center justify-center transition-all duration-150 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067] cursor-pointer',
+                    iconClassName: 'fa-solid fa-share-nodes text-[#431067] text-[11px] sm:text-xs',
+                  });
+                  if (isClone) shareBtn.tabIndex = -1;
+                  wrapper.appendChild(shareBtn);
                 }
 
                 return wrapper;

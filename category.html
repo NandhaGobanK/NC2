@@ -363,20 +363,29 @@
       </section>
 
       <!-- Category Home Page Section -->
-      <section id="categories-home" class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-3.5 sm:px-6 lg:px-8 pt-3 pb-8 sm:py-14 flex flex-col gap-2.5 sm:gap-8">
+      <section id="categories-home" class="w-full lg:max-w-[96%] 2xl:max-w-[94%] mx-auto px-3.5 sm:px-6 lg:px-8 pt-3 pb-8 sm:pt-4 sm:pb-14 flex flex-col gap-2.5 sm:gap-6">
         <!-- Heading & Type Tabs + Collection Link -->
-        <div class="order-1 flex flex-col lg:flex-row lg:items-end justify-between gap-2 lg:gap-5">
-          <div class="min-w-0">
-            <p class="hidden sm:block text-xs font-semibold uppercase tracking-[0.16em] text-[#431067] mb-1.5">Neydhal Clothing · Category</p>
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span class="hidden sm:inline-block w-6 h-[1.5px] rounded-full bg-gold shrink-0" aria-hidden="true"></span>
-              <h1 id="subcategory-bar-title" class="font-display text-lg sm:text-3xl lg:text-4xl font-semibold text-rosewood-dark leading-tight text-balance">
-                All Categories
-              </h1>
+        <div class="order-1 flex flex-col lg:flex-row lg:items-center justify-between gap-2 lg:gap-5">
+          <div class="min-w-0 w-full lg:w-auto">
+            <div class="flex items-center justify-between lg:justify-start gap-2.5 min-w-0">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="hidden sm:inline-block w-6 h-[1.5px] rounded-full bg-gold shrink-0" aria-hidden="true"></span>
+                <h1 id="subcategory-bar-title" class="font-display text-lg sm:text-3xl lg:text-4xl font-semibold text-rosewood-dark leading-tight text-balance">
+                  All Categories
+                </h1>
+              </div>
+              <button
+                id="toggle-search-btn"
+                type="button"
+                aria-expanded="false"
+                aria-controls="collapsible-search-bar"
+                aria-label="Search categories or SKU code"
+                title="Search categories or SKU"
+                class="w-9 h-9 rounded-full bg-white border border-stonewarm text-[#431067] hover:bg-sand hover:border-[#431067]/40 inline-flex items-center justify-center shadow-xs transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]/40"
+              >
+                <i class="fa-solid fa-magnifying-glass text-sm" aria-hidden="true"></i>
+              </button>
             </div>
-            <p class="hidden sm:block mt-1.5 text-sm text-stone-600 max-w-2xl">
-              Click any category card to open its product page, or search by category name and SKU code.
-            </p>
           </div>
 
           <div class="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-start gap-2 sm:gap-3">
@@ -410,49 +419,42 @@
                 Blouses
               </button>
             </div>
-
-            <a
-              href="search.html"
-              class="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0"
-            >
-              <span class="sm:hidden">Collection</span><span class="hidden sm:inline">Browse Full Collection</span>
-              <i class="fa-solid fa-arrow-right text-[10px] sm:text-xs text-gold-soft" aria-hidden="true"></i>
-            </a>
           </div>
         </div>
 
-        <!-- Category Name & SKU Code Search + SKU Filter Bar -->
-        <div class="order-2 bg-white border border-stonewarm rounded-xl p-2 sm:p-5 shadow-sm">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
-            <div class="flex flex-row items-center gap-2 sm:gap-3 flex-1 min-w-0">
-              <div class="relative flex-1 min-w-0">
-                <label for="search-input" class="sr-only">Search by category name or SKU code</label>
-                <i
-                  class="fa-solid fa-magnifying-glass absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-xs sm:text-sm pointer-events-none"
-                  aria-hidden="true"
-                ></i>
-                <input
-                  id="search-input"
-                  type="search"
-                  placeholder="Search category or SKU (e.g. Kanjivaram, NC-SAR-101)…"
-                  class="w-full pl-8 sm:pl-10 pr-8 sm:pr-10 py-1.5 sm:py-2.5 text-xs sm:text-sm bg-ivory/70 border border-stonewarm rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] transition-colors"
-                />
-                <button
-                  id="clear-search-btn"
-                  type="button"
-                  aria-label="Clear search"
-                  class="hidden absolute right-1.5 sm:right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1"
-                >
-                  <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
-                </button>
-              </div>
+        <!-- Collapsible Category / SKU Search Bar -->
+        <div id="collapsible-search-bar" class="hidden order-2">
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1 min-w-0">
+              <label for="search-input" class="sr-only">Search by category name or SKU code</label>
+              <i
+                class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-xs sm:text-sm pointer-events-none"
+                aria-hidden="true"
+              ></i>
+              <input
+                id="search-input"
+                type="search"
+                placeholder="Search category or SKU (e.g. Kanjivaram, SAR001)…"
+                class="w-full pl-9 sm:pl-10 pr-9 py-2 sm:py-2.5 text-xs sm:text-sm bg-white border border-stonewarm rounded-lg text-stone-900 placeholder:text-stone-400 shadow-xs focus:outline-none focus:ring-2 focus:ring-[#431067]/30 focus:border-[#431067] transition-colors"
+              />
+              <button
+                id="clear-search-btn"
+                type="button"
+                aria-label="Clear search"
+                class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1 cursor-pointer"
+              >
+                <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
+              </button>
             </div>
-
-            <div class="flex items-center justify-end shrink-0">
-              <span id="subcategory-bar-count" class="text-[11px] sm:text-sm font-medium text-[#431067] tabular-nums whitespace-nowrap">
-                Loading…
-              </span>
-            </div>
+            <button
+              id="close-search-bar-btn"
+              type="button"
+              aria-label="Close search bar"
+              title="Close search"
+              class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-white border border-stonewarm text-stone-600 hover:text-[#431067] hover:bg-sand inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+            >
+              <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+            </button>
           </div>
         </div>
 
@@ -489,7 +491,7 @@
           </div>
           <h3 class="font-display text-xl font-semibold text-stone-900">No categories or SKU codes match your search</h3>
           <p class="mt-1.5 text-sm text-stone-600 max-w-md mx-auto">
-            Try searching another category name (e.g. Kanjivaram, Banarasi) or SKU code (e.g. NC-SAR-101, NC-BLS-201).
+            Try searching another category name (e.g. Kanjivaram, Banarasi) or SKU code (e.g. SAR001, BLO001).
           </p>
           <button
             id="reset-filters-btn"
@@ -711,7 +713,7 @@
       id="toast-banner"
       role="status"
       aria-live="polite"
-      class="pointer-events-none fixed bottom-24 lg:bottom-6 right-4 sm:right-5 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-[#431067] text-white text-sm px-4 py-2.5 rounded-lg shadow-lg border border-gold-soft/40 flex items-center gap-2.5"
+      class="pointer-events-none fixed bottom-24 lg:bottom-6 left-4 sm:left-5 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-[#431067] text-white text-sm px-4 py-2.5 rounded-lg shadow-lg border border-gold-soft/40 flex items-center gap-2.5 max-w-[calc(100vw-2rem)]"
     >
       <i class="fa-solid fa-circle-check text-gold-soft" aria-hidden="true"></i>
       <span id="toast-message">Reserved</span>
@@ -793,7 +795,7 @@
         const INITIAL_MOCK_PRODUCTS = [
           {
             id: 'saree-1',
-            sku: 'NC-SAR-101',
+            sku: 'SAR001',
             category: 'saree',
             subcategory: 'Kanjivaram Silks',
             title: 'Royal Plum Kanjivaram Silk Saree',
@@ -808,7 +810,7 @@
           },
           {
             id: 'blouse-1',
-            sku: 'NC-BLS-201',
+            sku: 'BLO001',
             category: 'blouse',
             subcategory: 'Bridal & Maggam',
             title: 'Kanjivaram Silk Embroidery Blouse',
@@ -821,7 +823,7 @@
           },
           {
             id: 'saree-2',
-            sku: 'NC-SAR-102',
+            sku: 'SAR002',
             category: 'saree',
             subcategory: 'Banarasi Silks',
             title: 'Crimson Banarasi Katan Silk Saree',
@@ -836,7 +838,7 @@
           },
           {
             id: 'blouse-2',
-            sku: 'NC-BLS-202',
+            sku: 'BLO002',
             category: 'blouse',
             subcategory: 'Banarasi Brocade',
             title: 'Emerald Banarasi Brocade Blouse',
@@ -849,7 +851,7 @@
           },
           {
             id: 'saree-3',
-            sku: 'NC-SAR-103',
+            sku: 'SAR003',
             category: 'saree',
             subcategory: 'Organza & Festive',
             title: 'Champagne Zari Organza Saree',
@@ -864,7 +866,7 @@
           },
           {
             id: 'blouse-3',
-            sku: 'NC-BLS-203',
+            sku: 'BLO003',
             category: 'blouse',
             subcategory: 'Chikankari & Threadwork',
             title: 'Ivory Pearl Chikankari Blouse',
@@ -877,7 +879,7 @@
           },
           {
             id: 'blouse-4',
-            sku: 'NC-BLS-204',
+            sku: 'BLO004',
             category: 'blouse',
             subcategory: 'Tussar & Mirror Work',
             title: 'Mustard Tussar Mirror-Work Blouse',
@@ -890,7 +892,7 @@
           },
           {
             id: 'saree-4',
-            sku: 'NC-SAR-104',
+            sku: 'SAR004',
             category: 'saree',
             subcategory: 'Paithani Heritage',
             title: 'Handloom Paithani Lotus Silk Saree',
@@ -905,7 +907,7 @@
           },
           {
             id: 'blouse-5',
-            sku: 'NC-BLS-205',
+            sku: 'BLO005',
             category: 'blouse',
             subcategory: 'Velvet & Partywear',
             title: 'Midnight Velvet Zardozi Blouse',
@@ -918,7 +920,7 @@
           },
           {
             id: 'blouse-6',
-            sku: 'NC-BLS-206',
+            sku: 'BLO006',
             category: 'blouse',
             subcategory: 'Bridal & Maggam',
             title: 'Rosewood Bridal Zari Atelier Blouse',
@@ -933,7 +935,7 @@
           },
           {
             id: 'blouse-7',
-            sku: 'NC-BLS-207',
+            sku: 'BLO007',
             category: 'blouse',
             subcategory: 'Banarasi Brocade',
             title: 'Temple Border Paithani Silk Blouse',
@@ -946,7 +948,7 @@
           },
           {
             id: 'blouse-8',
-            sku: 'NC-BLS-208',
+            sku: 'BLO008',
             category: 'blouse',
             subcategory: 'Velvet & Partywear',
             title: 'Royal Plum Organza Sequined Blouse',
@@ -999,6 +1001,9 @@
           skuResultsGrid: document.getElementById('sku-results-grid'),
           skuViewInCollection: document.getElementById('sku-view-in-collection'),
           emptyState: document.getElementById('empty-state'),
+          toggleSearchBtn: document.getElementById('toggle-search-btn'),
+          collapsibleSearchBar: document.getElementById('collapsible-search-bar'),
+          closeSearchBarBtn: document.getElementById('close-search-bar-btn'),
           searchInput: document.getElementById('search-input'),
           clearSearchBtn: document.getElementById('clear-search-btn'),
           skuFilterSelect: document.getElementById('sku-filter-select'),
@@ -1041,7 +1046,12 @@
         }
 
         function sanitizePhone(phone) {
-          const digits = String(phone || '').replace(/\D/g, '');
+          const raw = String(phone || '').trim();
+          const urlMatch = raw.match(/(?:[?&]phone=|wa\.me\/)([\d+\-\s]+)/i);
+          let digits = (urlMatch && urlMatch[1] ? urlMatch[1] : raw).replace(/\D/g, '');
+          if (digits.startsWith('00')) digits = digits.slice(2);
+          if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+          if (digits.length === 10) digits = `91${digits}`;
           return digits || DEFAULT_WHATSAPP_NUMBER;
         }
 
@@ -1179,8 +1189,8 @@
         function generateFallbackSku(id, category) {
           const match = String(id || '').match(/(\d+)/);
           const num = match ? parseInt(match[1], 10) : Math.floor(100 + Math.random() * 900);
-          if (category === 'saree') return `NC-SAR-${100 + num}`;
-          return `NC-BLS-${200 + num}`;
+          if (category === 'saree') return `SAR${String(num).padStart(3, '0')}`;
+          return `BLO${String(num).padStart(3, '0')}`;
         }
 
         function parseSareeWithBlouse(rawVal, fallback = true) {
@@ -1495,7 +1505,7 @@
 
         function normalizeStoreSocialLinks(raw, fallbackWa) {
           const obj = raw && typeof raw === 'object' ? raw : {};
-          const waDigits = String(obj.whatsapp || '').replace(/[^\d]/g, '') || sanitizePhone(fallbackWa || state.whatsappNumber || DEFAULT_WHATSAPP_NUMBER);
+          const waDigits = sanitizePhone(obj.whatsapp || fallbackWa || state.whatsappNumber || DEFAULT_WHATSAPP_NUMBER);
           return {
             facebook: sanitizeStoreSocialUrl(obj.facebook),
             instagram: sanitizeStoreSocialUrl(obj.instagram),
@@ -2055,12 +2065,12 @@
           infoDiv.className = 'space-y-1.5 sm:space-y-2 min-w-0';
           infoDiv.innerHTML = `
             <div class="min-w-0">
-              <p class="text-[9px] sm:text-[11px] font-semibold uppercase tracking-[0.06em] sm:tracking-[0.1em] text-[#431067] truncate">
-                ${escapeHtml(product.sku)} · ${escapeHtml(product.subcategory)}
-              </p>
-              <h3 class="mt-0.5 sm:mt-1 font-display text-xs sm:text-sm md:text-base font-semibold text-stone-900 leading-snug line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem]">
+              <h3 class="font-display text-xs sm:text-sm md:text-base font-semibold text-stone-900 leading-snug line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem]">
                 <a href="${escapeHtml(buildProductDetailUrl(product.id, selectedOption))}" class="hover:text-[#431067] transition-colors">${escapeHtml(product.title)}</a>
               </h3>
+              <p class="mt-1 font-mono text-sm sm:text-base font-bold uppercase tracking-wide text-[#431067] truncate">
+                ${escapeHtml(product.sku)}
+              </p>
             </div>
           `;
 
@@ -2155,21 +2165,9 @@
           const bottomStack = document.createElement('div');
           bottomStack.className = 'mt-auto pt-2 sm:pt-2.5 border-t border-stonewarm/60 space-y-2 shrink-0';
 
-          const reviewCount = Math.max(0, parseInt(product.review_count || '0', 10) || 0);
-          const reviewAverage = reviewCount > 0 ? Math.max(0, Math.min(5, Number(product.review_average) || 0)) : 0;
-
           const priceStockRow = document.createElement('div');
           priceStockRow.className = 'flex items-center justify-between gap-1 sm:gap-2 flex-wrap';
-          priceStockRow.innerHTML = `
-            ${priceHtml}
-            <span
-              class="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold ${reviewCount > 0 ? 'text-stone-800' : 'text-stone-400'} tabular-nums whitespace-nowrap"
-              aria-label="${reviewCount > 0 ? `Rated ${reviewAverage.toFixed(1)} out of 5 from ${reviewCount} reviews` : 'No reviews yet'}"
-            >
-              <i class="${reviewCount > 0 ? 'fa-solid text-amber-500' : 'fa-regular text-stone-300'} fa-star text-[10px]" aria-hidden="true"></i>
-              <span>${reviewCount > 0 ? `${reviewAverage.toFixed(1)} (${reviewCount})` : '0.0 (0)'}</span>
-            </span>
-          `;
+          priceStockRow.innerHTML = priceHtml;
           bottomStack.appendChild(priceStockRow);
 
           const actionsRow = document.createElement('div');
@@ -2250,7 +2248,10 @@
           if (!skuFilter || skuFilter === 'ALL') return true;
           const skuUpper = String(product && product.sku ? product.sku : '').toUpperCase();
           if (skuFilter.startsWith('PREFIX:')) {
-            return skuUpper.startsWith(skuFilter.slice('PREFIX:'.length).toUpperCase());
+            const pref = skuFilter.slice('PREFIX:'.length).toUpperCase();
+            if (pref === 'SAR') return skuUpper.startsWith('SAR') || skuUpper.startsWith('NC-SAR-');
+            if (pref === 'BLO') return skuUpper.startsWith('BLO') || skuUpper.startsWith('NC-BLS-');
+            return skuUpper.startsWith(pref);
           }
           if (skuFilter.startsWith('QUERY:')) {
             const q = skuFilter.slice('QUERY:'.length).trim().toUpperCase();
@@ -2271,14 +2272,14 @@
 
           if (state.categoryFilter === 'ALL' || state.categoryFilter === 'saree') {
             const sareeOpt = document.createElement('option');
-            sareeOpt.value = 'PREFIX:NC-SAR-';
-            sareeOpt.textContent = 'Saree SKUs (NC-SAR-*)';
+            sareeOpt.value = 'PREFIX:SAR';
+            sareeOpt.textContent = 'Saree SKUs (SAR*)';
             els.skuFilterSelect.appendChild(sareeOpt);
           }
           if (state.categoryFilter === 'ALL' || state.categoryFilter === 'blouse') {
             const blouseOpt = document.createElement('option');
-            blouseOpt.value = 'PREFIX:NC-BLS-';
-            blouseOpt.textContent = 'Blouse SKUs (NC-BLS-*)';
+            blouseOpt.value = 'PREFIX:BLO';
+            blouseOpt.textContent = 'Blouse SKUs (BLO*)';
             els.skuFilterSelect.appendChild(blouseOpt);
           }
 
@@ -2660,24 +2661,68 @@
           });
         }
 
-        function bindEvents() {
-          els.searchInput.addEventListener('input', (e) => {
-            state.searchQuery = e.target.value;
-            if (state.searchQuery.trim()) {
-              els.clearSearchBtn.classList.remove('hidden');
-            } else {
-              els.clearSearchBtn.classList.add('hidden');
+        function setCategorySearchBarOpen(open) {
+          if (!els.collapsibleSearchBar || !els.toggleSearchBtn) return;
+          const isOpen = Boolean(open);
+          els.collapsibleSearchBar.classList.toggle('hidden', !isOpen);
+          els.toggleSearchBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+          if (isOpen) {
+            els.toggleSearchBtn.classList.add('bg-[#431067]', 'text-white', 'border-[#431067]');
+            els.toggleSearchBtn.classList.remove('bg-white', 'text-[#431067]', 'border-stonewarm', 'hover:bg-sand');
+            if (els.searchInput) {
+              requestAnimationFrame(() => els.searchInput.focus());
             }
-            renderCategoryDirectory();
-          });
+          } else {
+            els.toggleSearchBtn.classList.remove('bg-[#431067]', 'text-white', 'border-[#431067]');
+            els.toggleSearchBtn.classList.add('bg-white', 'text-[#431067]', 'border-stonewarm', 'hover:bg-sand');
+          }
+        }
 
-          els.clearSearchBtn.addEventListener('click', () => {
-            state.searchQuery = '';
-            els.searchInput.value = '';
-            els.clearSearchBtn.classList.add('hidden');
-            renderCategoryDirectory();
-            els.searchInput.focus();
-          });
+        function bindEvents() {
+          if (els.toggleSearchBtn && els.collapsibleSearchBar) {
+            els.toggleSearchBtn.addEventListener('click', () => {
+              const isCurrentlyHidden = els.collapsibleSearchBar.classList.contains('hidden');
+              setCategorySearchBarOpen(isCurrentlyHidden);
+            });
+          }
+
+          if (els.closeSearchBarBtn) {
+            els.closeSearchBarBtn.addEventListener('click', () => {
+              setCategorySearchBarOpen(false);
+              if (els.toggleSearchBtn) els.toggleSearchBtn.focus();
+            });
+          }
+
+          if (els.searchInput) {
+            els.searchInput.addEventListener('input', (e) => {
+              state.searchQuery = e.target.value;
+              if (els.clearSearchBtn) {
+                if (state.searchQuery.trim()) {
+                  els.clearSearchBtn.classList.remove('hidden');
+                } else {
+                  els.clearSearchBtn.classList.add('hidden');
+                }
+              }
+              renderCategoryDirectory();
+            });
+
+            els.searchInput.addEventListener('keydown', (e) => {
+              if (e.key === 'Escape') {
+                setCategorySearchBarOpen(false);
+                if (els.toggleSearchBtn) els.toggleSearchBtn.focus();
+              }
+            });
+          }
+
+          if (els.clearSearchBtn) {
+            els.clearSearchBtn.addEventListener('click', () => {
+              state.searchQuery = '';
+              if (els.searchInput) els.searchInput.value = '';
+              els.clearSearchBtn.classList.add('hidden');
+              renderCategoryDirectory();
+              if (els.searchInput) els.searchInput.focus();
+            });
+          }
 
           if (els.skuFilterSelect) {
             els.skuFilterSelect.addEventListener('change', (e) => {

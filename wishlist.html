@@ -409,11 +409,11 @@
           </p>
           <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
             <a
-              href="search.html"
+              href="index.html"
               class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors"
             >
-              <i class="fa-solid fa-magnifying-glass text-xs text-gold-soft" aria-hidden="true"></i>
-              <span>Search Collection</span>
+              <i class="fa-solid fa-house text-xs text-gold-soft" aria-hidden="true"></i>
+              <span>Back to Home</span>
             </a>
             <a
               href="category.html"
@@ -644,7 +644,7 @@
       id="toast-banner"
       role="status"
       aria-live="polite"
-      class="pointer-events-none fixed bottom-24 lg:bottom-6 right-4 sm:right-6 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-stone-900 text-ivory text-xs sm:text-sm font-medium px-4 py-3 rounded-lg shadow-lg border border-stone-700 flex items-center gap-2.5 max-w-sm"
+      class="pointer-events-none fixed bottom-24 lg:bottom-6 left-4 sm:left-6 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-stone-900 text-ivory text-xs sm:text-sm font-medium px-4 py-3 rounded-lg shadow-lg border border-stone-700 flex items-center gap-2.5 max-w-sm"
     >
       <i class="fa-solid fa-check text-gold-soft" aria-hidden="true"></i>
       <span id="toast-message">Updated</span>
@@ -733,7 +733,12 @@
         }
 
         function sanitizePhone(phone) {
-          const digits = String(phone || '').replace(/\D/g, '');
+          const raw = String(phone || '').trim();
+          const urlMatch = raw.match(/(?:[?&]phone=|wa\.me\/)([\d+\-\s]+)/i);
+          let digits = (urlMatch && urlMatch[1] ? urlMatch[1] : raw).replace(/\D/g, '');
+          if (digits.startsWith('00')) digits = digits.slice(2);
+          if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+          if (digits.length === 10) digits = `91${digits}`;
           return digits || DEFAULT_WHATSAPP_NUMBER;
         }
 
@@ -1503,12 +1508,12 @@
           infoBlock.className = 'space-y-1.5 sm:space-y-2 min-w-0';
           infoBlock.innerHTML = `
             <div class="min-w-0">
-              <p class="text-[9px] sm:text-[11px] font-semibold uppercase tracking-[0.06em] sm:tracking-[0.1em] text-[#431067] truncate">
-                ${escapeHtml(product.sku)} · ${escapeHtml(product.subcategory)}
-              </p>
-              <h3 class="mt-0.5 sm:mt-1 font-display text-xs sm:text-sm md:text-base font-semibold text-stone-900 leading-snug line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem]">
+              <h3 class="font-display text-xs sm:text-sm md:text-base font-semibold text-stone-900 leading-snug line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem]">
                 <a href="${escapeHtml(buildProductDetailUrl(product.id, selectedOption))}" class="hover:text-[#431067] transition-colors">${escapeHtml(product.title)}</a>
               </h3>
+              <p class="mt-1 font-mono text-sm sm:text-base font-bold uppercase tracking-wide text-[#431067] truncate">
+                ${escapeHtml(product.sku)}
+              </p>
             </div>
           `;
 
@@ -1603,21 +1608,9 @@
           const bottomStack = document.createElement('div');
           bottomStack.className = 'mt-auto pt-2 sm:pt-2.5 border-t border-stonewarm/60 space-y-2 shrink-0';
 
-          const reviewCount = Math.max(0, parseInt(product.review_count || '0', 10) || 0);
-          const reviewAverage = reviewCount > 0 ? Math.max(0, Math.min(5, Number(product.review_average) || 0)) : 0;
-
           const priceStockRow = document.createElement('div');
           priceStockRow.className = 'flex items-center justify-between gap-1 sm:gap-2 flex-wrap';
-          priceStockRow.innerHTML = `
-            ${priceHtml}
-            <span
-              class="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold ${reviewCount > 0 ? 'text-stone-800' : 'text-stone-400'} tabular-nums whitespace-nowrap"
-              aria-label="${reviewCount > 0 ? `Rated ${reviewAverage.toFixed(1)} out of 5 from ${reviewCount} reviews` : 'No reviews yet'}"
-            >
-              <i class="${reviewCount > 0 ? 'fa-solid text-amber-500' : 'fa-regular text-stone-300'} fa-star text-[10px]" aria-hidden="true"></i>
-              <span>${reviewCount > 0 ? `${reviewAverage.toFixed(1)} (${reviewCount})` : '0.0 (0)'}</span>
-            </span>
-          `;
+          priceStockRow.innerHTML = priceHtml;
           bottomStack.appendChild(priceStockRow);
 
           const actionsRow = document.createElement('div');

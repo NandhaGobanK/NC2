@@ -1527,7 +1527,11 @@
         };
 
         function sanitizePhone(raw) {
-          let digits = String(raw || '').replace(/[^\d]/g, '');
+          const text = String(raw || '').trim();
+          const urlMatch = text.match(/(?:[?&]phone=|wa\.me\/)([\d+\-\s]+)/i);
+          let digits = (urlMatch && urlMatch[1] ? urlMatch[1] : text).replace(/[^\d]/g, '');
+          if (digits.startsWith('00')) digits = digits.slice(2);
+          if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
           if (digits.length === 10) digits = `91${digits}`;
           return digits.length >= 10 && digits.length <= 15 ? digits : DEFAULT_WHATSAPP_NUMBER;
         }
@@ -1550,7 +1554,7 @@
 
         function normalizeStoreSocialLinks(raw, fallbackWa) {
           const obj = raw && typeof raw === 'object' ? raw : {};
-          const waDigits = String(obj.whatsapp || '').replace(/[^\d]/g, '') || sanitizePhone(fallbackWa || DEFAULT_WHATSAPP_NUMBER);
+          const waDigits = sanitizePhone(obj.whatsapp || fallbackWa || DEFAULT_WHATSAPP_NUMBER);
           return {
             facebook: sanitizeStoreSocialUrl(obj.facebook),
             instagram: sanitizeStoreSocialUrl(obj.instagram),

@@ -960,7 +960,7 @@
       id="toast-banner"
       role="status"
       aria-live="polite"
-      class="pointer-events-none fixed bottom-24 lg:bottom-6 right-4 sm:right-5 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-[#431067] text-white text-sm px-4 py-2.5 rounded-lg shadow-lg border border-gold-soft/40 flex items-center gap-2.5"
+      class="pointer-events-none fixed bottom-24 lg:bottom-6 left-4 sm:left-5 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-[#431067] text-white text-sm px-4 py-2.5 rounded-lg shadow-lg border border-gold-soft/40 flex items-center gap-2.5 max-w-[calc(100vw-2rem)]"
     >
       <i class="fa-solid fa-circle-check text-gold-soft" aria-hidden="true"></i>
       <span id="toast-message">Updated</span>
@@ -1105,7 +1105,12 @@
         }
 
         function sanitizePhone(phone) {
-          const digits = String(phone || '').replace(/\D/g, '');
+          const raw = String(phone || '').trim();
+          const urlMatch = raw.match(/(?:[?&]phone=|wa\.me\/)([\d+\-\s]+)/i);
+          let digits = (urlMatch && urlMatch[1] ? urlMatch[1] : raw).replace(/\D/g, '');
+          if (digits.startsWith('00')) digits = digits.slice(2);
+          if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+          if (digits.length === 10) digits = `91${digits}`;
           return digits || DEFAULT_WHATSAPP_NUMBER;
         }
 
@@ -1696,10 +1701,23 @@
           const isSelectedSizeOut = isProductOutOfStock || selectedSizeQty <= 0;
 
           const card = document.createElement('article');
+          card.setAttribute('tabindex', '0');
+          card.setAttribute('aria-label', `View full details for ${product.title}`);
           card.className = [
-            'w-full h-full group flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm transition-all duration-200',
+            'w-full h-full group cursor-pointer flex flex-col bg-white border border-stonewarm rounded-xl overflow-hidden shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#431067]',
             isProductOutOfStock ? 'grayscale opacity-80 bg-stone-50' : 'hover:-translate-y-0.5 hover:shadow-md hover:border-[#431067]/50',
           ].join(' ');
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('button, a, input, select, textarea, label')) return;
+            window.location.href = buildProductDetailUrl(product.id, selectedOption);
+          });
+          card.addEventListener('keydown', (e) => {
+            if (e.target !== card) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              window.location.href = buildProductDetailUrl(product.id, selectedOption);
+            }
+          });
 
           const mediaWrap = document.createElement('div');
           mediaWrap.className = 'relative aspect-square w-full shrink-0 bg-[#FAF7F2] overflow-hidden border-b border-stonewarm/70';
@@ -1769,12 +1787,12 @@
           infoDiv.className = 'space-y-1.5 sm:space-y-2 min-w-0';
           infoDiv.innerHTML = `
             <div class="min-w-0">
-              <p class="text-[9px] sm:text-[11px] font-semibold uppercase tracking-[0.06em] sm:tracking-[0.1em] text-[#431067] truncate">
-                ${escapeHtml(product.sku)} · ${escapeHtml(product.subcategory || (isSaree ? 'Saree' : 'Blouse'))}
-              </p>
-              <h3 class="mt-0.5 sm:mt-1 font-display text-xs sm:text-sm md:text-base font-semibold text-stone-900 leading-snug line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem]">
+              <h3 class="font-display text-xs sm:text-sm md:text-base font-semibold text-stone-900 leading-snug line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem] group-hover:text-[#431067] transition-colors">
                 <a href="${escapeHtml(buildProductDetailUrl(product.id, selectedOption))}" class="hover:text-[#431067] transition-colors">${escapeHtml(product.title)}</a>
               </h3>
+              <p class="mt-1 font-mono text-sm sm:text-base font-bold uppercase tracking-wide text-[#431067] truncate">
+                ${escapeHtml(product.sku)}
+              </p>
             </div>
           `;
 
@@ -1869,21 +1887,9 @@
           const bottomStack = document.createElement('div');
           bottomStack.className = 'mt-auto pt-2 sm:pt-2.5 border-t border-stonewarm/60 space-y-2 shrink-0';
 
-          const reviewCount = Math.max(0, parseInt(product.review_count || '0', 10) || 0);
-          const reviewAverage = reviewCount > 0 ? Math.max(0, Math.min(5, Number(product.review_average) || 0)) : 0;
-
           const priceStockRow = document.createElement('div');
           priceStockRow.className = 'flex items-center justify-between gap-1 sm:gap-2 flex-wrap';
-          priceStockRow.innerHTML = `
-            ${priceHtml}
-            <span
-              class="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold ${reviewCount > 0 ? 'text-stone-800' : 'text-stone-400'} tabular-nums whitespace-nowrap"
-              aria-label="${reviewCount > 0 ? `Rated ${reviewAverage.toFixed(1)} out of 5 from ${reviewCount} reviews` : 'No reviews yet'}"
-            >
-              <i class="${reviewCount > 0 ? 'fa-solid text-amber-500' : 'fa-regular text-stone-300'} fa-star text-[10px]" aria-hidden="true"></i>
-              <span>${reviewCount > 0 ? `${reviewAverage.toFixed(1)} (${reviewCount})` : '0.0 (0)'}</span>
-            </span>
-          `;
+          priceStockRow.innerHTML = priceHtml;
           bottomStack.appendChild(priceStockRow);
 
           const actionsRow = document.createElement('div');
@@ -1962,8 +1968,8 @@
 
         function formatSkuChipLabel(skuValue) {
           if (!skuValue || skuValue === 'ALL') return '';
-          if (skuValue === 'PREFIX:NC-SAR-') return 'SKU: Saree SKUs (NC-SAR-*)';
-          if (skuValue === 'PREFIX:NC-BLS-') return 'SKU: Blouse SKUs (NC-BLS-*)';
+          if (skuValue === 'PREFIX:SAR') return 'SKU: Saree SKUs (SAR*)';
+          if (skuValue === 'PREFIX:BLO') return 'SKU: Blouse SKUs (BLO*)';
           if (skuValue.startsWith('PREFIX:')) return `SKU: ${skuValue.slice('PREFIX:'.length)}*`;
           return `SKU: ${skuValue}`;
         }
@@ -1972,7 +1978,10 @@
           if (!filterVal || filterVal === 'ALL') return true;
           const upper = String(sku || '').trim().toUpperCase();
           if (filterVal.startsWith('PREFIX:')) {
-            return upper.startsWith(filterVal.slice('PREFIX:'.length).toUpperCase());
+            const pref = filterVal.slice('PREFIX:'.length).toUpperCase();
+            if (pref === 'SAR') return upper.startsWith('SAR') || upper.startsWith('NC-SAR-');
+            if (pref === 'BLO') return upper.startsWith('BLO') || upper.startsWith('NC-BLS-');
+            return upper.startsWith(pref);
           }
           return upper === filterVal.toUpperCase();
         }
@@ -2054,14 +2063,14 @@
 
             if (activeType === 'ALL' || activeType === 'saree') {
               const sareeGroupOpt = document.createElement('option');
-              sareeGroupOpt.value = 'PREFIX:NC-SAR-';
-              sareeGroupOpt.textContent = 'Saree SKUs (NC-SAR-*)';
+              sareeGroupOpt.value = 'PREFIX:SAR';
+              sareeGroupOpt.textContent = 'Saree SKUs (SAR*)';
               els.skuFilterSelect.appendChild(sareeGroupOpt);
             }
             if (activeType === 'ALL' || activeType === 'blouse') {
               const blouseGroupOpt = document.createElement('option');
-              blouseGroupOpt.value = 'PREFIX:NC-BLS-';
-              blouseGroupOpt.textContent = 'Blouse SKUs (NC-BLS-*)';
+              blouseGroupOpt.value = 'PREFIX:BLO';
+              blouseGroupOpt.textContent = 'Blouse SKUs (BLO*)';
               els.skuFilterSelect.appendChild(blouseGroupOpt);
             }
 

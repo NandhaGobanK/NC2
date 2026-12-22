@@ -133,6 +133,128 @@
         width: max-content;
       }
 
+      /* My Orders Stage Storytelling Animations */
+      @keyframes nc-ord-walk-in {
+        0% { transform: translateX(-62px); opacity: 0.4; }
+        28% { transform: translateX(0); opacity: 1; }
+        82% { transform: translateX(0); opacity: 1; }
+        100% { transform: translateX(-14px); opacity: 0.55; }
+      }
+      @keyframes nc-ord-bob {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-2.5px); }
+      }
+      @keyframes nc-ord-slip-pop {
+        0%, 24% { transform: translateY(10px) scale(0.4); opacity: 0; }
+        38%, 78% { transform: translateY(0) scale(1); opacity: 1; }
+        100% { transform: translateY(-8px) scale(0.8); opacity: 0; }
+      }
+      @keyframes nc-ord-stamp-pop {
+        0%, 15% { transform: scale(1.6) rotate(-14deg); opacity: 0; }
+        26%, 80% { transform: scale(1) rotate(-6deg); opacity: 1; }
+        100% { transform: scale(0.85) rotate(-6deg); opacity: 0; }
+      }
+      @keyframes nc-ord-pay-prompt {
+        0%, 22% { transform: translateX(26px) translateY(4px) scale(0.5); opacity: 0; }
+        40%, 78% { transform: translateX(0) translateY(0) scale(1); opacity: 1; }
+        100% { transform: translateX(-6px) translateY(-4px) scale(0.85); opacity: 0; }
+      }
+      @keyframes nc-ord-coin-slide {
+        0%, 4% { transform: translateX(0) translateY(0) scale(0.8); opacity: 0; }
+        12% { transform: translateX(0) translateY(-7px) scale(1.05); opacity: 1; }
+        26% { transform: translateX(46px) translateY(-2px) scale(1); opacity: 1; }
+        34%, 100% { transform: translateX(46px) translateY(4px) scale(0.35); opacity: 0; }
+      }
+      @keyframes nc-ord-paid-stamp {
+        0%, 26% { transform: scale(1.65) rotate(-12deg); opacity: 0; }
+        34%, 92% { transform: scale(1) rotate(-5deg); opacity: 1; }
+        100% { transform: scale(0.88) rotate(-5deg); opacity: 0; }
+      }
+      @keyframes nc-ord-staff-pick {
+        0% { transform: translate(0, 0); }
+        14% { transform: translate(30px, 0); }
+        18% { transform: translate(30px, -2px); }
+        30% { transform: translate(30px, 0); }
+        42% { transform: translate(52px, -2.5px); }
+        54% { transform: translate(74px, 0); }
+        66% { transform: translate(96px, -2.5px); }
+        78% { transform: translate(112px, 0); }
+        88% { transform: translate(112px, 0); opacity: 1; }
+        94% { transform: translate(0, 0); opacity: 0; }
+        100% { transform: translate(0, 0); opacity: 1; }
+      }
+      @keyframes nc-ord-held-box {
+        0%, 22% { opacity: 0; transform: scale(0.8); }
+        26%, 84% { opacity: 1; transform: scale(1); }
+        90%, 100% { opacity: 0; transform: scale(0.85); }
+      }
+      @keyframes nc-ord-shelf-box {
+        0%, 22% { opacity: 1; }
+        25%, 90% { opacity: 0; }
+        96%, 100% { opacity: 1; }
+      }
+      @keyframes nc-ord-driver-wait {
+        0%, 100% { transform: rotate(0deg); }
+        50% { transform: rotate(2.5deg); }
+      }
+      @keyframes nc-ord-driver-tap {
+        0%, 70%, 100% { transform: rotate(0deg); }
+        78% { transform: rotate(-10deg); }
+        86% { transform: rotate(0deg); }
+      }
+      @keyframes nc-ord-truck-drive {
+        0%, 34% { transform: translateX(0); }
+        40% { transform: translateX(-3px); }
+        46% { transform: translateX(0); }
+        72% { transform: translateX(130px); opacity: 1; }
+        84% { transform: translateX(150px); opacity: 0; }
+        90% { transform: translateX(-18px); opacity: 0; }
+        100% { transform: translateX(0); opacity: 1; }
+      }
+      @keyframes nc-ord-load-box {
+        0%, 8% { transform: translate(0, 0); opacity: 1; }
+        22% { transform: translate(34px, -12px); opacity: 1; }
+        34% { transform: translate(54px, 0); opacity: 1; }
+        35%, 90% { transform: translate(54px, 0); opacity: 0; }
+        100% { transform: translate(0, 0); opacity: 1; }
+      }
+      @keyframes nc-ord-arm-wave {
+        0%, 36% { transform: rotate(0deg); }
+        44% { transform: rotate(-48deg); }
+        52% { transform: rotate(-18deg); }
+        60% { transform: rotate(-50deg); }
+        68% { transform: rotate(-20deg); }
+        78%, 100% { transform: rotate(0deg); }
+      }
+      @keyframes nc-ord-puff {
+        0%, 42% { transform: translate(0, 0) scale(0.4); opacity: 0; }
+        54% { transform: translate(-10px, -4px) scale(1); opacity: 0.7; }
+        72% { transform: translate(-24px, -10px) scale(1.4); opacity: 0; }
+        100% { opacity: 0; }
+      }
+      @keyframes nc-ord-wheel-spin {
+        0%, 42% { transform: rotate(0deg); }
+        78% { transform: rotate(540deg); }
+        100% { transform: rotate(540deg); }
+      }
+      .nc-ord-walk-in { animation: nc-ord-walk-in 3.8s ease-in-out infinite; }
+      .nc-ord-bob { animation: nc-ord-bob 1.2s ease-in-out infinite; }
+      .nc-ord-slip-pop { animation: nc-ord-slip-pop 3.8s ease-out infinite; transform-origin: center; }
+      .nc-ord-stamp-pop { animation: nc-ord-stamp-pop 3.8s cubic-bezier(0.22,1,0.36,1) infinite; transform-box: fill-box; transform-origin: center; }
+      .nc-ord-pay-prompt { animation: nc-ord-pay-prompt 3.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+      .nc-ord-coin-slide { animation: nc-ord-coin-slide 4.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      .nc-ord-paid-stamp { animation: nc-ord-paid-stamp 4.8s cubic-bezier(0.22,1,0.36,1) infinite; transform-box: fill-box; transform-origin: center; }
+      .nc-ord-staff-pick { animation: nc-ord-staff-pick 4.2s ease-in-out infinite; }
+      .nc-ord-held-box { animation: nc-ord-held-box 4.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      .nc-ord-shelf-box { animation: nc-ord-shelf-box 4.2s ease-in-out infinite; }
+      .nc-ord-driver-wait { animation: nc-ord-driver-wait 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+      .nc-ord-driver-tap { animation: nc-ord-driver-tap 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 0% 50%; }
+      .nc-ord-truck-drive { animation: nc-ord-truck-drive 5.2s ease-in-out infinite; }
+      .nc-ord-load-box { animation: nc-ord-load-box 5.2s ease-in-out infinite; }
+      .nc-ord-arm-wave { animation: nc-ord-arm-wave 5.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 85% 90%; }
+      .nc-ord-puff { animation: nc-ord-puff 5.2s ease-out infinite; }
+      .nc-ord-wheel-spin { animation: nc-ord-wheel-spin 5.2s linear infinite; transform-box: fill-box; transform-origin: center; }
+
       @media (prefers-reduced-motion: reduce) {
         *,
         *::before,
@@ -354,9 +476,6 @@
         <!-- Header & Actions -->
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-stonewarm">
           <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#431067] mb-1">
-              Neydhal Clothing · Order Tracker
-            </p>
             <div class="flex items-center gap-3 flex-wrap">
               <h1 id="my-orders-heading" class="font-display text-2xl sm:text-4xl font-semibold text-stone-900">
                 My Orders
@@ -372,9 +491,6 @@
                 class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F3ECF8] border border-[#431067]/25 font-mono text-xs font-bold text-[#431067]"
               ></span>
             </div>
-            <p class="mt-1.5 text-xs sm:text-sm text-stone-600">
-              Live payment status, courier partner updates, and AWB shipment links for your Neydhal orders.
-            </p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -397,7 +513,7 @@
             <button
               id="toggle-lookup-btn"
               type="button"
-              aria-expanded="true"
+              aria-expanded="false"
               class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#431067] hover:bg-[#2F094B] rounded-lg shadow-sm transition-colors whitespace-nowrap"
             >
               <i class="fa-solid fa-magnifying-glass text-xs text-gold-soft" aria-hidden="true"></i>
@@ -407,7 +523,7 @@
         </div>
 
         <!-- Find / Track Any Order Card -->
-        <div id="lookup-card" class="bg-white border border-stonewarm rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
+        <div id="lookup-card" class="hidden bg-white border border-stonewarm rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
           <div class="flex items-start justify-between gap-3">
             <div>
               <h2 class="font-display text-base sm:text-lg font-semibold text-stone-900">
@@ -799,7 +915,7 @@
       id="toast-banner"
       role="status"
       aria-live="polite"
-      class="pointer-events-none fixed bottom-24 lg:bottom-6 right-4 sm:right-6 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-stone-900 text-ivory text-xs sm:text-sm font-medium px-4 py-3 rounded-lg shadow-lg border border-stone-700 flex items-center gap-2.5 max-w-sm"
+      class="pointer-events-none fixed bottom-24 lg:bottom-6 left-4 sm:left-6 z-50 translate-y-4 opacity-0 transition-all duration-200 bg-stone-900 text-ivory text-xs sm:text-sm font-medium px-4 py-3 rounded-lg shadow-lg border border-stone-700 flex items-center gap-2.5 max-w-sm"
     >
       <i class="fa-solid fa-check text-gold-soft" aria-hidden="true"></i>
       <span id="toast-message">Updated</span>
@@ -917,7 +1033,12 @@
         }
 
         function sanitizePhone(phone) {
-          const digits = String(phone || '').replace(/\D/g, '');
+          const raw = String(phone || '').trim();
+          const urlMatch = raw.match(/(?:[?&]phone=|wa\.me\/)([\d+\-\s]+)/i);
+          let digits = (urlMatch && urlMatch[1] ? urlMatch[1] : raw).replace(/\D/g, '');
+          if (digits.startsWith('00')) digits = digits.slice(2);
+          if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+          if (digits.length === 10) digits = `91${digits}`;
           return digits || DEFAULT_WHATSAPP_NUMBER;
         }
 
@@ -1161,6 +1282,254 @@
           return true;
         }
 
+        function buildOrderStageAnimationHtml(stepIndex) {
+          let sceneSvg = '';
+          let caption = '';
+
+          if (stepIndex === 1) {
+            caption = 'Customer placing order at the Neydhal counter with our store team';
+            sceneSvg = `
+              <svg viewBox="0 0 360 100" class="w-full max-w-[360px] h-[88px] sm:h-[96px] mx-auto block" role="img" aria-label="Order placed animation: customer ordering at counter with store staff">
+                <rect x="12" y="84" width="336" height="4" rx="2" fill="#E9DFD3" />
+                <!-- Boutique shelf background -->
+                <rect x="242" y="20" width="84" height="64" rx="5" fill="#F3ECF8" stroke="#D8C7E8" stroke-width="1.5" />
+                <line x1="242" y1="42" x2="326" y2="42" stroke="#D8C7E8" stroke-width="1.5" />
+                <line x1="242" y1="62" x2="326" y2="62" stroke="#D8C7E8" stroke-width="1.5" />
+                <rect x="250" y="28" width="18" height="14" rx="2" fill="#C89B3C" opacity="0.7" />
+                <rect x="274" y="30" width="20" height="12" rx="2" fill="#431067" opacity="0.75" />
+                <rect x="252" y="48" width="22" height="14" rx="2" fill="#8B3A62" opacity="0.6" />
+                <rect x="282" y="50" width="18" height="12" rx="2" fill="#C89B3C" opacity="0.55" />
+                <!-- Store Staff behind counter -->
+                <g class="nc-ord-bob">
+                  <circle cx="206" cy="30" r="10" fill="#E7B98D" stroke="#431067" stroke-width="1.5" />
+                  <path d="M196 28C196 20 216 20 216 28" fill="#431067" />
+                  <circle cx="203" cy="30" r="1.1" fill="#2F094B" />
+                  <circle cx="209" cy="30" r="1.1" fill="#2F094B" />
+                  <path d="M203.5 34C205 35.5 207 35.5 208.5 34" stroke="#2F094B" stroke-width="1.1" fill="none" stroke-linecap="round" />
+                  <path d="M191 58C191 46 221 46 221 58Z" fill="#431067" />
+                  <rect x="202" y="45" width="8" height="4" rx="2" fill="#E3C17D" />
+                </g>
+                <!-- Store Counter -->
+                <rect x="140" y="54" width="92" height="30" rx="4" fill="#431067" />
+                <rect x="136" y="51" width="100" height="6" rx="3" fill="#E3C17D" />
+                <rect x="150" y="64" width="72" height="12" rx="2" fill="#5D1B8C" />
+                <text x="186" y="73" text-anchor="middle" font-size="6.5" font-weight="700" fill="#F5D78E" letter-spacing="1.2">NEYDHAL</text>
+                <!-- Floating Order Slip -->
+                <g class="nc-ord-slip-pop">
+                  <rect x="158" y="21" width="24" height="28" rx="3" fill="#FFFFFF" stroke="#431067" stroke-width="1.5" />
+                  <line x1="163" y1="29" x2="177" y2="29" stroke="#C89B3C" stroke-width="2" stroke-linecap="round" />
+                  <line x1="163" y1="35" x2="174" y2="35" stroke="#B7A8C4" stroke-width="1.8" stroke-linecap="round" />
+                  <circle cx="176" cy="42" r="4.5" fill="#16A34A" />
+                  <path d="M174 42L175.6 43.6L178.4 40.6" stroke="#FFFFFF" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                </g>
+                <!-- Customer walking up to counter -->
+                <g class="nc-ord-walk-in">
+                  <circle cx="108" cy="30" r="10" fill="#E7B98D" stroke="#2F094B" stroke-width="1.5" />
+                  <path d="M98 29C98 19 118 19 118 29C118 27 114 25 108 25C102 25 98 27 98 29Z" fill="#2F094B" />
+                  <circle cx="111" cy="30" r="1.1" fill="#2F094B" />
+                  <path d="M108.5 34.5C110 35.5 112 35.2 113 34" stroke="#2F094B" stroke-width="1.1" fill="none" stroke-linecap="round" />
+                  <path d="M94 64C94 48 122 48 122 64L120 74H96Z" fill="#9D4EDD" stroke="#431067" stroke-width="1.2" />
+                  <line x1="103" y1="74" x2="102" y2="84" stroke="#2F094B" stroke-width="3.5" stroke-linecap="round" />
+                  <line x1="113" y1="74" x2="115" y2="84" stroke="#2F094B" stroke-width="3.5" stroke-linecap="round" />
+                  <!-- Reached arm holding order note -->
+                  <line x1="118" y1="53" x2="139" y2="49" stroke="#E7B98D" stroke-width="3.2" stroke-linecap="round" />
+                </g>
+              </svg>`;
+          } else if (stepIndex === 2) {
+            caption = 'Order confirmed! Our staff is requesting payment to begin packing';
+            sceneSvg = `
+              <svg viewBox="0 0 360 100" class="w-full max-w-[360px] h-[88px] sm:h-[96px] mx-auto block" role="img" aria-label="Order confirmed animation: staff confirmed order and asks customer for payment">
+                <rect x="12" y="84" width="336" height="4" rx="2" fill="#E9DFD3" />
+                <!-- Staff behind counter -->
+                <g class="nc-ord-bob">
+                  <circle cx="218" cy="30" r="10" fill="#E7B98D" stroke="#431067" stroke-width="1.5" />
+                  <path d="M208 28C208 20 228 20 228 28" fill="#431067" />
+                  <circle cx="215" cy="30" r="1.1" fill="#2F094B" />
+                  <circle cx="221" cy="30" r="1.1" fill="#2F094B" />
+                  <path d="M215.5 34C217 35.5 219 35.5 220.5 34" stroke="#2F094B" stroke-width="1.1" fill="none" stroke-linecap="round" />
+                  <path d="M203 58C203 46 233 46 233 58Z" fill="#431067" />
+                  <rect x="214" y="45" width="8" height="4" rx="2" fill="#E3C17D" />
+                </g>
+                <!-- Store Counter -->
+                <rect x="150" y="54" width="104" height="30" rx="4" fill="#431067" />
+                <rect x="146" y="51" width="112" height="6" rx="3" fill="#E3C17D" />
+                <rect x="166" y="64" width="72" height="12" rx="2" fill="#5D1B8C" />
+                <text x="202" y="73" text-anchor="middle" font-size="6.5" font-weight="700" fill="#F5D78E" letter-spacing="1.2">NEYDHAL</text>
+                <!-- Customer waiting on left -->
+                <g>
+                  <circle cx="104" cy="30" r="10" fill="#E7B98D" stroke="#2F094B" stroke-width="1.5" />
+                  <path d="M94 29C94 19 114 19 114 29C114 27 110 25 104 25C98 25 94 27 94 29Z" fill="#2F094B" />
+                  <circle cx="107" cy="30" r="1.1" fill="#2F094B" />
+                  <path d="M90 64C90 48 118 48 118 64L116 74H92Z" fill="#9D4EDD" stroke="#431067" stroke-width="1.2" />
+                  <line x1="99" y1="74" x2="98" y2="84" stroke="#2F094B" stroke-width="3.5" stroke-linecap="round" />
+                  <line x1="109" y1="74" x2="111" y2="84" stroke="#2F094B" stroke-width="3.5" stroke-linecap="round" />
+                </g>
+                <!-- Confirmed Stamp Badge -->
+                <g class="nc-ord-stamp-pop">
+                  <rect x="242" y="14" width="66" height="22" rx="6" fill="#ECFDF5" stroke="#16A34A" stroke-width="1.6" />
+                  <text x="275" y="28" text-anchor="middle" font-size="7.8" font-weight="800" fill="#15803D">CONFIRMED ✓</text>
+                </g>
+                <!-- Staff payment request bubble sliding to customer -->
+                <g class="nc-ord-pay-prompt">
+                  <rect x="132" y="14" width="60" height="24" rx="12" fill="#FFFBEB" stroke="#C89B3C" stroke-width="1.6" />
+                  <circle cx="145" cy="26" r="7" fill="#C89B3C" />
+                  <text x="145" y="29" text-anchor="middle" font-size="8.5" font-weight="800" fill="#FFFFFF">₹</text>
+                  <text x="171" y="29" text-anchor="middle" font-size="7.5" font-weight="800" fill="#431067">Pay Now</text>
+                </g>
+              </svg>`;
+          } else if (stepIndex === 3) {
+            caption = 'Payment received! Picking your parcel & carrying it to the waiting truck';
+            sceneSvg = `
+              <svg viewBox="0 0 360 100" class="w-full max-w-[360px] h-[88px] sm:h-[96px] mx-auto block" role="img" aria-label="Paid animation: staff picking parcel from inventory and walking toward a waiting delivery truck with driver leaning outside">
+                <rect x="8" y="84" width="344" height="4" rx="2" fill="#E9DFD3" />
+                <!-- Inventory Shelf -->
+                <rect x="132" y="18" width="48" height="66" rx="4" fill="#F3ECF8" stroke="#D8C7E8" stroke-width="1.5" />
+                <line x1="132" y1="40" x2="180" y2="40" stroke="#D8C7E8" stroke-width="1.5" />
+                <line x1="132" y1="62" x2="180" y2="62" stroke="#D8C7E8" stroke-width="1.5" />
+                <rect x="138" y="25" width="15" height="14" rx="2" fill="#C89B3C" opacity="0.65" />
+                <rect x="157" y="25" width="16" height="14" rx="2" fill="#431067" opacity="0.45" />
+                <rect x="138" y="68" width="16" height="13" rx="2" fill="#8B3A62" opacity="0.45" />
+                <!-- Parcel sitting on shelf before staff picks it up -->
+                <g class="nc-ord-shelf-box">
+                  <rect x="145" y="45" width="20" height="16" rx="2" fill="#E3C17D" stroke="#431067" stroke-width="1.4" />
+                  <line x1="155" y1="45" x2="155" y2="61" stroke="#431067" stroke-width="1.5" />
+                  <line x1="145" y1="53" x2="165" y2="53" stroke="#431067" stroke-width="1.3" />
+                </g>
+                <!-- Customer on left -->
+                <g>
+                  <circle cx="34" cy="30" r="9.5" fill="#E7B98D" stroke="#2F094B" stroke-width="1.5" />
+                  <path d="M24.5 29C24.5 19.5 43.5 19.5 43.5 29C43.5 27 40 25 34 25C28 25 24.5 27 24.5 29Z" fill="#2F094B" />
+                  <circle cx="37" cy="30" r="1.1" fill="#2F094B" />
+                  <path d="M21 64C21 48 47 48 47 64L45 74H23Z" fill="#9D4EDD" stroke="#431067" stroke-width="1.2" />
+                  <line x1="29" y1="74" x2="28" y2="84" stroke="#2F094B" stroke-width="3.2" stroke-linecap="round" />
+                  <line x1="39" y1="74" x2="40" y2="84" stroke="#2F094B" stroke-width="3.2" stroke-linecap="round" />
+                </g>
+                <!-- Gold Coin Sliding from Customer to Counter -->
+                <g class="nc-ord-coin-slide">
+                  <circle cx="52" cy="48" r="7.5" fill="#F2D082" stroke="#9A721E" stroke-width="1.4" />
+                  <text x="52" y="51" text-anchor="middle" font-size="8.5" font-weight="900" fill="#431067">₹</text>
+                </g>
+                <!-- Small Counter -->
+                <rect x="80" y="58" width="38" height="26" rx="3" fill="#431067" />
+                <rect x="77" y="55" width="44" height="5" rx="2.5" fill="#E3C17D" />
+                <!-- PAID Stamp -->
+                <g class="nc-ord-paid-stamp">
+                  <rect x="71" y="12" width="54" height="20" rx="5" fill="#ECFDF5" stroke="#16A34A" stroke-width="1.6" />
+                  <text x="98" y="25" text-anchor="middle" font-size="7.8" font-weight="900" fill="#15803D">PAID ✓</text>
+                </g>
+                <!-- Staff continuously picking parcel & walking toward the truck -->
+                <g class="nc-ord-staff-pick">
+                  <circle cx="122" cy="34" r="9" fill="#E7B98D" stroke="#431067" stroke-width="1.5" />
+                  <path d="M113 32C113 24 131 24 131 32" fill="#431067" />
+                  <circle cx="125.5" cy="34" r="1" fill="#2F094B" />
+                  <path d="M110 62C110 46 134 46 134 62L132 73H112Z" fill="#431067" />
+                  <line x1="117" y1="73" x2="116" y2="84" stroke="#2F094B" stroke-width="3.2" stroke-linecap="round" />
+                  <line x1="127" y1="73" x2="128" y2="84" stroke="#2F094B" stroke-width="3.2" stroke-linecap="round" />
+                  <!-- Parcel carried right in staff's hands -->
+                  <g class="nc-ord-held-box">
+                    <line x1="129" y1="53" x2="138" y2="55" stroke="#E7B98D" stroke-width="3" stroke-linecap="round" />
+                    <rect x="132" y="46" width="20" height="16" rx="2" fill="#E3C17D" stroke="#431067" stroke-width="1.4" />
+                    <line x1="142" y1="46" x2="142" y2="62" stroke="#431067" stroke-width="1.5" />
+                    <line x1="132" y1="54" x2="152" y2="54" stroke="#431067" stroke-width="1.3" />
+                  </g>
+                </g>
+                <!-- Parked Delivery Truck waiting for parcel -->
+                <g>
+                  <rect x="276" y="34" width="48" height="42" rx="4" fill="#431067" />
+                  <rect x="282" y="43" width="36" height="22" rx="2" fill="#5D1B8C" />
+                  <text x="300" y="56.5" text-anchor="middle" font-size="5.6" font-weight="800" fill="#F5D78E" letter-spacing="0.6">EXPRESS</text>
+                  <!-- Truck Cab -->
+                  <path d="M324 46H340C343 46 344 48 345 51L348 62V76H324V46Z" fill="#C89B3C" />
+                  <path d="M328 50H338L341 60H328V50Z" fill="#FAF7F2" opacity="0.92" />
+                  <rect x="344" y="65" width="5" height="4.5" rx="1.5" fill="#FEF08A" />
+                  <!-- Wheels -->
+                  <circle cx="292" cy="78" r="7" fill="#2F094B" stroke="#E3C17D" stroke-width="1.6" />
+                  <line x1="292" y1="73.5" x2="292" y2="82.5" stroke="#E3C17D" stroke-width="1.2" />
+                  <circle cx="334" cy="78" r="7" fill="#2F094B" stroke="#E3C17D" stroke-width="1.6" />
+                  <line x1="334" y1="73.5" x2="334" y2="82.5" stroke="#E3C17D" stroke-width="1.2" />
+                </g>
+                <!-- Driver leaning outside against the waiting truck -->
+                <g class="nc-ord-driver-wait">
+                  <!-- Leaning back torso against truck edge (x=276) -->
+                  <path d="M261 62C261 48 275 46 276 62L273 73H258Z" fill="#6D28D9" stroke="#2F094B" stroke-width="1.2" />
+                  <!-- Arm resting on truck side -->
+                  <line x1="268" y1="53" x2="276" y2="56" stroke="#E7B98D" stroke-width="3" stroke-linecap="round" />
+                  <!-- Head with Driver Cap looking left toward staff -->
+                  <circle cx="264" cy="36" r="8.5" fill="#E7B98D" stroke="#2F094B" stroke-width="1.4" />
+                  <path d="M255 34C255 27 273 27 273 34Z" fill="#431067" />
+                  <path d="M252 34H263" stroke="#E3C17D" stroke-width="2.2" stroke-linecap="round" />
+                  <circle cx="261" cy="36" r="1" fill="#2F094B" />
+                  <path d="M259.5 39.5C261 40.5 262.5 40.5 263.5 39.5" stroke="#2F094B" stroke-width="1" fill="none" stroke-linecap="round" />
+                  <!-- Relaxed crossed legs leaning against truck + tapping foot -->
+                  <line x1="268" y1="73" x2="269" y2="84" stroke="#2F094B" stroke-width="3.2" stroke-linecap="round" />
+                  <line x1="262" y1="73" x2="256" y2="83" stroke="#2F094B" stroke-width="3.2" stroke-linecap="round" />
+                  <ellipse class="nc-ord-driver-tap" cx="254.5" cy="83.5" rx="3" ry="1.6" fill="#2F094B" />
+                </g>
+              </svg>`;
+          } else {
+            caption = 'Loaded onto the delivery truck & waving goodbye — on its way to you!';
+            sceneSvg = `
+              <svg viewBox="0 0 360 100" class="w-full max-w-[360px] h-[88px] sm:h-[96px] mx-auto block overflow-hidden" role="img" aria-label="Dispatched animation: staff loading parcel into delivery truck and waving goodbye">
+                <rect x="12" y="84" width="336" height="4" rx="2" fill="#E9DFD3" />
+                <!-- Boutique Dispatch Arch -->
+                <rect x="20" y="34" width="52" height="50" rx="4" fill="#F3ECF8" stroke="#D8C7E8" stroke-width="1.5" />
+                <text x="46" y="47" text-anchor="middle" font-size="6" font-weight="800" fill="#431067">NEYDHAL</text>
+                <!-- Store Staff waving goodbye -->
+                <g>
+                  <circle cx="96" cy="34" r="9" fill="#E7B98D" stroke="#431067" stroke-width="1.5" />
+                  <path d="M87 32C87 24 105 24 105 32" fill="#431067" />
+                  <circle cx="99" cy="34" r="1.1" fill="#2F094B" />
+                  <path d="M95 38C96.5 39.5 98.5 39.5 100 38" stroke="#2F094B" stroke-width="1.1" fill="none" stroke-linecap="round" />
+                  <path d="M84 62C84 46 108 46 108 62L106 73H86Z" fill="#431067" />
+                  <line x1="91" y1="73" x2="90" y2="84" stroke="#2F094B" stroke-width="3.2" stroke-linecap="round" />
+                  <line x1="101" y1="73" x2="102" y2="84" stroke="#2F094B" stroke-width="3.2" stroke-linecap="round" />
+                  <!-- Waving Arm -->
+                  <g class="nc-ord-arm-wave">
+                    <line x1="105" y1="50" x2="120" y2="34" stroke="#E7B98D" stroke-width="3.3" stroke-linecap="round" />
+                    <circle cx="121" cy="32" r="2.6" fill="#E7B98D" />
+                  </g>
+                </g>
+                <!-- Parcel being loaded into truck -->
+                <g class="nc-ord-load-box">
+                  <rect x="116" y="48" width="22" height="17" rx="2.5" fill="#E3C17D" stroke="#431067" stroke-width="1.4" />
+                  <line x1="127" y1="48" x2="127" y2="65" stroke="#431067" stroke-width="1.6" />
+                  <line x1="116" y1="56.5" x2="138" y2="56.5" stroke="#431067" stroke-width="1.4" />
+                </g>
+                <!-- Soft Exhaust Puffs -->
+                <circle class="nc-ord-puff" cx="150" cy="76" r="5" fill="#D4C7DE" />
+                <circle class="nc-ord-puff" style="animation-delay:0.18s" cx="144" cy="72" r="4" fill="#E3C17D" />
+                <!-- Delivery Truck -->
+                <g class="nc-ord-truck-drive">
+                  <rect x="156" y="34" width="66" height="42" rx="4" fill="#431067" />
+                  <rect x="164" y="43" width="50" height="24" rx="2" fill="#5D1B8C" />
+                  <text x="189" y="57" text-anchor="middle" font-size="6.8" font-weight="800" fill="#F5D78E" letter-spacing="0.8">EXPRESS</text>
+                  <!-- Truck Cab -->
+                  <path d="M222 46H244C247 46 249 48 250 51L254 62V76H222V46Z" fill="#C89B3C" />
+                  <path d="M227 50H241L245 60H227V50Z" fill="#FAF7F2" opacity="0.92" />
+                  <rect x="249" y="65" width="6" height="5" rx="1.5" fill="#FEF08A" />
+                  <!-- Wheels -->
+                  <g class="nc-ord-wheel-spin">
+                    <circle cx="176" cy="78" r="7.5" fill="#2F094B" stroke="#E3C17D" stroke-width="1.6" />
+                    <line x1="176" y1="73" x2="176" y2="83" stroke="#E3C17D" stroke-width="1.2" />
+                  </g>
+                  <g class="nc-ord-wheel-spin">
+                    <circle cx="236" cy="78" r="7.5" fill="#2F094B" stroke="#E3C17D" stroke-width="1.6" />
+                    <line x1="236" y1="73" x2="236" y2="83" stroke="#E3C17D" stroke-width="1.2" />
+                  </g>
+                </g>
+              </svg>`;
+          }
+
+          return `
+            <div class="mt-3 pt-2.5 border-t border-stonewarm/60">
+              <div class="rounded-lg bg-gradient-to-b from-[#FAF7F2] to-[#F3ECF8]/60 border border-stonewarm/70 px-2 pt-2 pb-1.5 overflow-hidden">
+                ${sceneSvg}
+              </div>
+              <p class="mt-1.5 text-center text-[11px] font-medium text-[#431067]/90">${caption}</p>
+            </div>
+          `;
+        }
+
         function buildStepperHtml(order) {
           if (isOrderClosedStatus(order)) return '';
           const st = String(order.orderStatus || 'New').trim();
@@ -1203,6 +1572,7 @@
                   })
                   .join('')}
               </div>
+              ${buildOrderStageAnimationHtml(stepIndex)}
             </div>
           `;
         }
