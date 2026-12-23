@@ -1034,6 +1034,14 @@ alter table public.invoice_archives drop constraint if exists invoice_archives_d
 alter table public.invoice_archives add constraint invoice_archives_doc_type_check
   check (doc_type in ('tax_invoice', 'credit_note', 'cumulative_summary_pdf', 'cumulative_summary_csv', 'cumulative_register_pdf', 'cumulative_register_csv'));
 
+drop trigger if exists trg_invoice_archives_updated_at on public.invoice_archives;
+create trigger trg_invoice_archives_updated_at
+  before update on public.invoice_archives
+  for each row execute function public.set_updated_at();
+
+alter table public.invoice_archives enable row level security;
+grant all on table public.invoice_archives to service_role;
+
 -- 12. MANUAL GST INVOICES (Admin-Entered B2C, B2B & Credit Note Records)
 create table if not exists public.manual_gst_invoices (
   id text primary key,
